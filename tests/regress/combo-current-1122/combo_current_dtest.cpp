@@ -56,3 +56,26 @@ DIL_TEST(ComboCurrent1122, current_row_marked_while_another_is_lit)
     DIL_EXPECT_COMPARE(s->lit(), 3);
     s.grab().matches(shot("lit-other"));
 }
+
+// Rows given by `delegate:` move the highlight under the pointer as the box's
+// own do (2026-12-22: only the default row did, so hovering lit nothing).
+DIL_TEST(ComboCurrent1122, pointer_moves_the_highlight_over_own_rows)
+{
+    Screen<P> s(opts());
+    s.frames(4);
+    run(s, &P::fn_openOwn);
+    DIL_EXPECT_COMPARE(s->ownOpen(), true);
+    DIL_EXPECT_COMPARE(s->ownLit(), 1);
+    int moved = 0;
+    for (float y = 4.0f; y < 360.0f; y += 8.0f)
+    {
+        const int before = s->over();
+        s.hover(100.0f, y);
+        s.frames(2);
+        if (s->over() == before)
+            continue;
+        ++moved;
+        DIL_EXPECT_COMPARE(s->ownLit(), s->over());
+    }
+    DIL_EXPECT_COMPARE(moved >= 3, true);
+}
