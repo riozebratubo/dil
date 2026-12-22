@@ -120,8 +120,10 @@ printf '\n%-28s %10s bytes\n' 'binary (unstripped)' "$(stat -c %s "$bin")"
 printf '%-28s %10s bytes\n' 'binary (stripped)' "$(stat -c %s "$folder/$id")"
 echo "-> $folder"
 
-if [ "$appimage" = 1 ] && [ -x "$root/tools/linux/make-appimage.sh" ]; then
-    "$root/tools/linux/make-appimage.sh" "$folder" "$arch" "$build" "$project" "$variant"
+# Run with bash, not by its executable bit: the .sh files are committed without it, and a clone
+# that missed the chmod would otherwise end here with no AppImage and no word about it.
+if [ "$appimage" = 1 ]; then
+    bash "$root/tools/linux/make-appimage.sh" "$folder" "$arch" "$build" "$project" "$variant"
 fi
 
 if [ "$run" = 1 ]; then
