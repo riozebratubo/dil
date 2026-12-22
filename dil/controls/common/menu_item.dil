@@ -363,7 +363,8 @@ MenuItem : Item {
         dil::menu_item_join(&self, &self.root(),
             +[](void* p_, bool v_) { static_cast<decltype(&self)>(p_)->set_highlighted(v_); },
             +[](void* p_, const dil::Ctx& c_) { static_cast<decltype(&self)>(p_)->fn_click(c_); },
-            +[](void* p_) -> bool { return static_cast<decltype(&self)>(p_)->dil_submenu(); });
+            +[](void* p_) -> bool { return static_cast<decltype(&self)>(p_)->dil_submenu(); },
+            +[](void* p_) -> std::string { return static_cast<decltype(&self)>(p_)->text(); });
     }
     function dil_hover() -> bool native { return dil::menu_item_hovered(&self); }
     // In a Menu the Menu moves the highlight here; a row in no Menu -- in a

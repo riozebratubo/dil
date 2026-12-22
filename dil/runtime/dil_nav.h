@@ -22,6 +22,8 @@
 
 #include "dil/runtime/dil.h"
 
+#include <string>
+
 namespace dil {
 
 class Animation;
@@ -291,7 +293,8 @@ Item* tab_bar_item(const Item& row, int index);
 void menu_item_join(void* self, const Item* item,
                     void (*set_highlighted)(void*, bool),
                     void (*click)(void*, const Ctx&),
-                    bool (*submenu)(void*) = nullptr);
+                    bool (*submenu)(void*) = nullptr,
+                    std::string (*text)(void*) = nullptr);
 void menu_item_leave(void* self);
 
 // The pointer is over this row: its menu's currentIndex moves to it
@@ -324,6 +327,11 @@ void menu_trigger(void* self, int index, const Ctx& c);
 
 // Whether the row at `index` opens a submenu (Right opens it).
 bool menu_row_submenu(void* self, int index);
+
+// The label of the row at `index`, its `&` and all: what a typed letter is
+// looked for in. "" for a row that cannot be picked (a separator, one that is
+// disabled or hidden) and past the end.
+std::string menu_row_text(void* self, int index);
 
 // A pick made from the keyboard: the submenu it opens starts with its first
 // row highlighted, as a desktop menu's does (dil_openSubmenu() asks).

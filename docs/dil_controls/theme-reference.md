@@ -12,7 +12,7 @@ is a plain value an app may set (`Theme.dark = true`, `Theme.accentLight =
 "#00897b"`), and an expression is worked out from the others, so it follows
 them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 
-## Shared by every style (431 properties)
+## Shared by every style (433 properties)
 
 | property | type | material | simple | material2 | fluent | cupertino | materialyou |
 |---|---|---|---|---|---|---|---|
@@ -314,7 +314,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `menuMargin` | real | `popupMargin` | `popupMargin` | `0` | `popupMargin` | `popupMargin` | `popupMargin` |
 | `menuItemRadius` | real | `0` | `0` | `0` | `0` | `8` | `shapeMedium` |
 | `menuSidePadding` | real | `menuPadding` | `menuPadding` | `0` | `menuPadding` | `6` | `4` |
-| `menuFontSize` | real | `fontSize` | `fontSize` | `largeFontSize` | `fontSize` | `fontSize` | `fontSize` |
+| `menuFontSize` | real | `fontSize` | `fontSize` | `largeFontSize - 2` | `fontSize` | `fontSize` | `fontSize` |
 | `menuItemPadding` | real | `padding` | `padding` | `16` | `compact ? 11 : 14` | `16` | `12` |
 | `menuItemHeight` | real | `48` | `44` | `48` | `compact ? 34 : 44` | `44` | `48` |
 | `menuItemVerticalPadding` | real | `delegateVerticalPadding` | `delegateVerticalPadding` | `12` | `delegateVerticalPadding` | `delegateVerticalPadding` | `delegateVerticalPadding` |
@@ -327,6 +327,8 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `drawerDragMargin` | real | `20` | `20` | `20` | `20` | `20` | `20` |
 | `toolTipColor` | color | `inverseSurface` | `inverseSurface` | `toolTipBase` | `flyoutFill` | `dark ? "#48484a" : "#2c2c2e"` | `inverseSurface` |
 | `toolTipTextColor` | color | `inverseOnSurface` | `inverseOnSurface` | `toolTipText` | `textPrimary` | `"#ffffff"` | `inverseOnSurface` |
+| `toolTipOutline` | color | `"#00000000"` | `"#00000000"` | `"#00000000"` | `dark ? "#ffffff24" : "#00000024"` | `"#00000000"` | `"#00000000"` |
+| `toolTipOutlineWidth` | real | `0` | `0` | `0` | `1` | `0` | `0` |
 | `toolTipRadius` | real | `4` | `6` | `4` | `controlRadius` | `8` | `shapeExtraSmall` |
 | `toolTipPadding` | real | `8` | `8` | `8` | `8` | `8` | `8` |
 | `popupEnterDuration` | real | `220` | `0` | `150` | `83` | `200` | `220` |
@@ -403,7 +405,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `comboRowHighlight` | color | `delegateHighlight` | `delegateHighlight` | `delegateHighlight` | `subtleFillSecondary` | `rowPressed` | `tertiaryContainer` |
 | `comboRowHighlightText` | color | `onSecondaryContainer` | `onSecondaryContainer` | `accent` | `onSecondaryContainer` | `onSecondaryContainer` | `onTertiaryContainer` |
 | `comboRowsAccent` | bool | `false` | `false` | `true` | `false` | `false` | `false` |
-| `comboCurrentFill` | bool | `true` | `true` | `true` | `false` | `false` | `true` |
+| `comboCurrentFill` | bool | `true` | `true` | `false` | `false` | `false` | `true` |
 | `comboCurrentCheck` | bool | `false` | `false` | `false` | `false` | `true` | `false` |
 | `comboBoxMinWidth` | real | `0` | `0` | `112` | `0` | `0` | `0` |
 | `comboPopupMaxRows` | real | `5` | `5` | `0` | `5` | `5` | `5` |

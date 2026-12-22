@@ -135,6 +135,14 @@ public:
     // The control puts back whatever of it it does not take (shift_y).
     // A count, as more than one such control can watch one view.
     int       nested_pull_top     = 0;
+    // How much of a wheel turned back at the start such a control still takes,
+    // in dp (LargeTopAppBar: what it has shrunk by): contentY goes below 0 by no
+    // more than that, for the control to put back in the same frame. 0: a wheel
+    // at the start is whatever holds this view's (review 2026-12-22).
+    float     nested_wheel_top    = 0.0f;
+    // Counts the vertical wheel notches taken: a wheel leaves no motion behind,
+    // so this is how such a control tells one from the app scrolling the view.
+    int       wheels_y            = 0;
 
     // Controls that hold this view by pointer (`property element`) hear when
     // it goes, and let go of it: on_gone() adds one, forget_gone() takes the
@@ -357,7 +365,8 @@ protected:
     void note_placed();
 
     // A finger, a stylus or a mouse dragging the content, and the throw it
-    // leaves; a wheel never goes past the ends (handle_wheel clamps).
+    // leaves; a wheel never goes past the ends (handle_wheel clamps), but for
+    // what nested_wheel_top asks.
     bool allows_drag_over() const
     {
         return bounds_behavior == Bounds::DragOverBounds ||

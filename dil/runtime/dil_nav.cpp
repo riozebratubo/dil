@@ -224,6 +224,7 @@ struct MenuItemEntry
     void      (*set_highlighted)(void*, bool) = nullptr;
     void      (*click)(void*, const Ctx&) = nullptr;
     bool      (*submenu)(void*) = nullptr;
+    std::string (*text)(void*) = nullptr;
     // The row the menu's currentIndex names (menu_current): a row that goes
     // while it is takes the highlight with it (menu_item_leave).
     bool        lit = false;
@@ -1672,7 +1673,8 @@ void tab_bar_unwatch(void* owner)
 void menu_item_join(void* self, const Item* item,
                     void (*set_highlighted)(void*, bool),
                     void (*click)(void*, const Ctx&),
-                    bool (*submenu)(void*))
+                    bool (*submenu)(void*),
+                    std::string (*text)(void*))
 {
     if (MenuItemEntry* e = menu_item_set().find(self))
     {
@@ -1680,9 +1682,10 @@ void menu_item_join(void* self, const Item* item,
         e->set_highlighted = set_highlighted;
         e->click           = click;
         e->submenu         = submenu;
+        e->text            = text;
         return;
     }
-    menu_item_set().add(MenuItemEntry{ self, item, set_highlighted, click, submenu });
+    menu_item_set().add(MenuItemEntry{ self, item, set_highlighted, click, submenu, text });
 }
 
 void menu_item_leave(void* self)
@@ -1848,6 +1851,20 @@ bool menu_row_submenu(void* self, int index)
         if (e.item && e.item->parent == m->column && index_in_row(*m->column, e.item) == index)
             return e.submenu && e.submenu(e.self);
     return false;
+}
+
+std::string menu_row_text(void* self, int index)
+{
+    const MenuEntry* m = nullptr;
+    for (const MenuEntry& it : menus())
+        if (it.self == self)
+            m = &it;
+    if (!m || !m->column || index < 0)
+        return std::string();
+    for (const MenuItemEntry& e : menu_items())
+        if (e.item && e.item->parent == m->column && index_in_row(*m->column, e.item) == index)
+            return e.text && e.item->visible && e.item->enabled ? e.text(e.self) : std::string();
+    return std::string();
 }
 
 void menu_key_trigger(void* self, int index, const Ctx& c)

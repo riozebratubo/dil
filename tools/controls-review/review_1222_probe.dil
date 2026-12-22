@@ -1,0 +1,34 @@
+// Uses every control changed by the 2026-12-22 review fixes, for `dilc --check`.
+Review1222Probe : Page {
+    id: page
+    header: LargeTopAppBar { title: "Inbox"; scrollTarget: list }
+    ListView {
+        id: list
+        model: 50
+        delegate: ItemDelegate { text: "Row"; width: fill }
+    }
+    Column {
+        TabBar { TabButton { text: "One" } TabButton { text: "Two"; width: 200 } }
+        Slider { stepSize: 5; from: 0; to: 100; wheelEnabled: true }
+        Dial { stepSize: 5; from: 0; to: 100; wheelEnabled: true }
+        ColorPicker { showAlpha: true }
+        SegmentedButton { options: ["Show", "A label that is too long"]; segmentWidth: 60 }
+        Skeleton { shape: "text"; width: 200 }
+        TimePicker { inputMode: "keyboard" }
+        CodeView { width: 200; height: 100 }
+        NavigationBar { NavigationItem { text: "Home"; font.italic: true } }
+        SplitView { width: 200; height: 100; Rectangle { } Rectangle { } }
+        ToolTip { text: "tip" }
+        CheckDelegate { text: "Check" }
+        DatePickerDialog { id: dates }
+        Button {
+            text: "Menu"
+            onClicked: { more.open() }
+            Menu {
+                id: more
+                MenuItem { text: "&Copy" }
+                MenuItem { text: "Cut" }
+            }
+        }
+    }
+}

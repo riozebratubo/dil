@@ -1393,8 +1393,14 @@ bool Flickable::Flick::handle_wheel(const Ctx& c, const InputEvent& e)
     if (!m || n == 0.0f)
         return false;
 
+    // What a control above takes of a wheel past the start, in px
+    // (nested_wheel_top).
+    const bool  vertical = m == &f_.v_;
+    const float past     = vertical && f_.nested_wheel_top > 0.0f
+                         ? f_.nested_wheel_top * (c.scale > 0.0f ? c.scale : 1.0f) : 0.0f;
+
     // At that end already: whatever holds this one may scroll instead.
-    if ((n > 0.0f && m->pos <= 0.0f) || (n < 0.0f && m->pos >= max))
+    if ((n > 0.0f && m->pos <= 0.0f && past <= 0.0f) || (n < 0.0f && m->pos >= max))
         return false;
 
     // A wheel is a jump, not a throw: no velocity is left behind, and a notch
@@ -1407,9 +1413,21 @@ bool Flickable::Flick::handle_wheel(const Ctx& c, const InputEvent& e)
         const float lines = g_wheel.lines < 0.0f ? system_wheel_lines() : g_wheel.lines;
         notch = lines < 0.0f ? span : lines * g_wheel.line_dp * (c.scale > 0.0f ? c.scale : 1.0f);
     }
-    m->pos = inside(m->pos - n * notch, max);
+    const float to = m->pos - n * notch;
+    m->pos = n > 0.0f && to < 0.0f ? fmaxf(to, -past) : inside(to, max);
     m->halt();
     ++f_.wheel_serial_;
+    if (vertical)
+    {
+        ++f_.wheels_y;
+        // The control above takes its part before this frame is laid out: seen
+        // only after the tick, the rows jumped by it for a frame.
+        if (f_.nested_pull_top > 0)
+        {
+            f_.serial_ = next_serial(f_.serial_);
+            want_next_frame();
+        }
+    }
     return true;
 }
 
