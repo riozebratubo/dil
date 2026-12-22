@@ -45,6 +45,8 @@ struct Hooks
     // A MenuBarItem's: give it the keyboard, and whether it has it.
     void        (*focus)(void* self)     = nullptr;
     bool        (*has_focus)(void* self) = nullptr;
+    // ...and that its Menu has opened or closed, for its look.
+    void        (*menu_shown)(void* self, bool open) = nullptr;
 };
 
 // join() / leave(): below.
@@ -451,6 +453,17 @@ inline void leave_keys()
 // Whether the keyboard is on a bar (an item of one has it, or one of its
 // menus is open from it).
 inline bool keys_on() { return detail::g_keys_on; }
+
+// A Menu opened or closed: when it is a bar's, its item is told, and stays lit
+// while the menu is up (review 2026-12-22: nothing showed whose menu it was
+// once the pointer had moved into it).
+inline void menu_shown(void* menu_self, bool open)
+{
+    using namespace detail;
+    const int item = item_of_menu(index_of(menu_self));
+    if (item >= 0 && g_entries[(size_t)item].hooks.menu_shown)
+        g_entries[(size_t)item].hooks.menu_shown(g_entries[(size_t)item].self, open);
+}
 
 // A bar's Menu closed: from the keyboard's bar mode, that ends it -- unless
 // another menu of the bar is open by now (Left/Right, or the pointer, moved

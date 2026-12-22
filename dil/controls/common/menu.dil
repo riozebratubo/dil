@@ -119,6 +119,7 @@ Menu : ControlBase {
     onOpenedChanged: {
         control.dil_keyed = false
         control.dil_heldRow = -1
+        control.dil_barShown(control.opened)
         if control.opened {
             // At its top, however far the last showing was scrolled.
             sv.offset = 0
@@ -131,6 +132,8 @@ Menu : ControlBase {
     }
     // A MenuBar's menu closing ends the bar's keyboard mode (dil_menubar.h).
     function dil_barClosed() native { dil::menubar::menu_closed(&self); }
+    // Its MenuBarItem is drawn pressed while it is open.
+    function dil_barShown(open: bool) native { dil::menubar::menu_shown(&self, open); }
 
     // Menu.title: the text of the row a submenu is opened from.
     property string title: ""

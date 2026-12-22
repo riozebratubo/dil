@@ -67,6 +67,36 @@ inline std::string letter(const std::string& text)
     return at < 0 ? std::string() : text.substr((size_t)at + 1, (size_t)n);
 }
 
+// Whether the label is drawn right to left: its first letter is Hebrew, Arabic
+// or another script written that way. The text before the mark is then to the
+// right of the marked character, and the underline is measured from that end
+// (review 2026-12-22).
+inline bool rtl(const std::string& text)
+{
+    for (size_t at = 0; at < text.size();)
+    {
+        const unsigned char b = (unsigned char)text[at];
+        const int n  = b < 0x80 ? 1 : (b >> 5) == 6 ? 2 : (b >> 4) == 14 ? 3 : 4;
+        unsigned  cp = n == 1 ? b : n == 2 ? b & 0x1Fu : n == 3 ? b & 0x0Fu : b & 0x07u;
+        for (int k = 1; k < n && at + (size_t)k < text.size(); ++k)
+            cp = (cp << 6) | ((unsigned char)text[at + (size_t)k] & 0x3Fu);
+        at += (size_t)n;
+        // The Arabic blocks' digits and marks say no direction of their own.
+        if ((cp >= 0x0660 && cp <= 0x0669) || (cp >= 0x06F0 && cp <= 0x06F9) || (cp >= 0x064B && cp <= 0x065F) ||
+            (cp >= 0x0591 && cp <= 0x05BD) || cp == 0x060C)
+            continue;
+        if ((cp >= 0x0590 && cp <= 0x08FF) || cp == 0x200F || (cp >= 0xFB1D && cp <= 0xFDFF) ||
+            (cp >= 0xFE70 && cp <= 0xFEFE) || (cp >= 0x10800 && cp <= 0x10FFF) || (cp >= 0x1E800 && cp <= 0x1EFFF))
+            return true;
+        // A letter of any other script; signs and punctuation (Latin-1's, the
+        // general blocks', the pictures) are passed over.
+        if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') || (cp >= 0xC0 && cp < 0x2000) || cp == 0x200E ||
+            (cp >= 0x3005 && cp < 0xFB1D) || (cp >= 0x20000 && cp < 0xE0000))
+            return false;
+    }
+    return false;
+}
+
 // The key code (an ASCII letter's upper case, a digit) a press must have
 // to be the mnemonic; 0 for none or a character past ASCII.
 inline int key(const std::string& text)
