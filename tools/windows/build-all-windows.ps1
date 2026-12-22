@@ -57,7 +57,10 @@ foreach ($a in $apps) {
     $bargs = @{ Project = $a[0]; Compiler = $Compiler }
     if ($a[1]) { $bargs.Variant = $a[1] }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $log = & (Join-Path $root 'tools\windows\build-windows.ps1') @bargs *>&1 | ForEach-Object { "$_" }
+    # (a failed build throws: caught, so the apps after it are built too)
+    $log = [Collections.Generic.List[string]]::new()
+    try { & (Join-Path $root 'tools\windows\build-windows.ps1') @bargs *>&1 | ForEach-Object { $log.Add("$_") } }
+    catch { $log.Add("$_") }
     $exe = Get-ChildItem (Join-Path $root "out\$label-win64") -Filter '*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
     # The folder is recreated by every successful build (the exe keeps its build time).
     $ok = $exe -and ((Get-Item (Join-Path $root "out\$label-win64")).LastWriteTime -gt $started)

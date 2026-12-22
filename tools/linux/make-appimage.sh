@@ -34,7 +34,7 @@ rt="$cache/runtime-$arch"
 want="$(awk -v f="runtime-$arch" '$2 == f { print $1 }' "$root/tools/linux/appimage-runtime.sha256")"
 if [ ! -f "$rt" ]; then
     echo "fetching the AppImage runtime ($arch) ..."
-    curl -sSL -o "$rt.part" "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$arch"
+    curl -fsSL -o "$rt.part" "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$arch"
     mv "$rt.part" "$rt"
 fi
 got="$(sha256sum "$rt" | cut -d' ' -f1)"

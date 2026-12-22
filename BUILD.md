@@ -362,7 +362,7 @@ A debug build never overwrites the release build.
 | Build folder | `build\<abi>-<app>[-<variant>][-debug]\` | `build\win64-<app>[-<variant>][-debug]\` |
 | Output | `out\<app>[-<variant>][-debug].apk` | `out\<app>[-<variant>]-win64[-debug]\<id>.exe` |
 | Extra outputs | `-Aab`: `out\<app>.aab`, `out\<app>-native-debug-symbols.zip` | none |
-| Full build log | the console | `build\win64-<app>\build-windows.log` (on failure the console shows only the errors) |
+| Full build log | the console | `build\win64-<app>\build-windows.log` (the console shows a progress bar, and on failure the errors) |
 | Crash symbols | `build\<abi>-<app>\libmain.so` (unstripped, for `ndk-stack`) | the PDB (with `-Debug`) |
 
 The Windows output folder also holds the files the app ships with: shared libraries such as

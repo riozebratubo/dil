@@ -117,16 +117,23 @@ $outDir  = Join-Path $out "$appFull-win64$modeSuffix"
 # The Visual Studio environment and its tools
 # ---------------------------------------------------------------------------
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (-not (Test-Path $vswhere)) { throw 'Visual Studio is not installed (vswhere.exe not found)' }
+if (-not (Test-Path $vswhere)) { throw 'Visual Studio is not installed (vswhere.exe not found): .\install-deps-windows.ps1 installs it' }
 $vs = & $vswhere -latest -products * -property installationPath
-if (-not $vs) { throw 'no Visual Studio installation found' }
+if (-not $vs) { throw 'no Visual Studio installation found: .\install-deps-windows.ps1 installs it' }
 $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
 $cmake  = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
 $ninja  = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe'
 $llvm   = Join-Path $vs 'VC\Tools\Llvm\x64\bin'
-foreach ($t in @($vcvars, $cmake, $ninja)) { if (-not (Test-Path $t)) { throw "missing tool: $t" } }
+foreach ($t in @($vcvars, $cmake, $ninja)) { if (-not (Test-Path $t)) { throw "missing tool: $t (.\install-deps-windows.ps1 adds what is missing)" } }
 if ($Compiler -eq 'clang' -and -not (Test-Path (Join-Path $llvm 'clang-cl.exe'))) {
-    throw "clang-cl.exe not found in $llvm. Install Visual Studio's 'C++ Clang tools for Windows', or pass -Compiler msvc."
+    throw "clang-cl.exe not found in $llvm. Install Visual Studio's 'C++ Clang tools for Windows' (.\install-deps-windows.ps1 adds them), or pass -Compiler msvc."
+}
+# What -SignCert needs, before anything is compiled.
+if ($SignCert) {
+    if (-not (Test-Path -LiteralPath $SignCert)) { throw "-SignCert names no file: $SignCert" }
+    $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+        Sort-Object FullName | Select-Object -Last 1
+    if (-not $signtool) { throw 'signtool.exe not found: install a Windows SDK (.\install-deps-windows.ps1)' }
 }
 $toolchain = Join-Path $root "dil\cmake\$(if ($Compiler -eq 'clang') { 'windows-clang-cl' } else { 'windows-msvc' }).cmake"
 
@@ -178,12 +185,38 @@ $lines = @(
     "`"$cmake`" --build `"$build`"",
     'if errorlevel 1 exit /b 3'
 )
-Set-Content -Path $bat -Value $lines -Encoding ASCII
+# (in the console's code page, which cmd reads a .bat in: a path may have an accent)
+$batEncoding = [Console]::OutputEncoding
+if ($batEncoding.CodePage -eq 65001) { $batEncoding = New-Object Text.UTF8Encoding $false }   # no byte order mark
+[IO.File]::WriteAllLines($bat, [string[]]$lines, $batEncoding)
 # The whole log goes to a file (build-windows.log beside the .bat), so a
-# failure can be read in full; the errors and the tail are shown here.
+# failure can be read in full; the errors and the tail are shown here. On a
+# console, Ninja's steps are a progress bar meanwhile; with the output going to
+# another program there is none (Build All follows the log file itself).
 $logFile = Join-Path $build 'build-windows.log'
-& cmd.exe /c "`"$bat`" > `"$logFile`" 2>&1"
-$code = $LASTEXITCODE
+if ([Console]::IsOutputRedirected) {
+    & cmd.exe /c "`"$bat`" > `"$logFile`" 2>&1"
+    $code = $LASTEXITCODE
+} else {
+    Write-Host "building ...   (log: $logFile)"
+    $activity = "Building $appFull"
+    Write-Progress -Activity $activity -Status 'configuring'
+    $logWriter = New-Object IO.StreamWriter($logFile, $false, [Console]::OutputEncoding)
+    $logWriter.AutoFlush = $true
+    try {
+        & cmd.exe /c "`"$bat`" 2>&1" | ForEach-Object {
+            $logWriter.WriteLine("$_")
+            if ("$_" -match '^\[(\d+)/(\d+)\]\s*(.*)$' -and [int]$Matches[2] -gt 0) {
+                Write-Progress -Activity $activity -Status "[$($Matches[1])/$($Matches[2])] $($Matches[3])" `
+                    -PercentComplete ([Math]::Min(100, 100 * [int]$Matches[1] / [int]$Matches[2]))
+            }
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        $logWriter.Dispose()
+        Write-Progress -Activity $activity -Completed
+    }
+}
 if ($code) {
     $log = Get-Content $logFile
     $errs = @($log | Select-String -Pattern 'error|FAILED|undefined|Error' | Select-Object -First 40 | ForEach-Object { $_.Line })
@@ -193,7 +226,6 @@ if ($code) {
     if ($code -eq 2) { throw 'cmake configure failed' }
     throw 'build failed'
 }
-Get-Content $logFile | Select-String -Pattern 'warning' | Select-Object -First 0 | Out-Null
 
 # ---------------------------------------------------------------------------
 # A bundle (dil/cmake/dil_bundle.cmake): several programs as one app. Its
@@ -206,7 +238,7 @@ if ($isBundle) {
     $bundleFile = Join-Path $build 'gen\dil_bundle.txt'
     if (-not (Test-Path $bundleFile)) { throw 'a bundle build wrote no gen\dil_bundle.txt' }
     $entries = @()
-    foreach ($line in (Get-Content $bundleFile)) {
+    foreach ($line in (Get-Content $bundleFile -Encoding UTF8)) {
         if (-not $line.Trim()) { continue }
         $p = $line -split "`t", 2
         if ($p.Count -ne 2) { throw "dil_bundle.txt: '$line' is not name<TAB>file" }
@@ -226,9 +258,6 @@ if ($isBundle) {
     $main = Join-Path $outDir $entries[0].Name
 
     if ($SignCert) {
-        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
-            Sort-Object FullName | Select-Object -Last 1
-        if (-not $signtool) { throw 'signtool.exe not found' }
         $signArgs = @('sign', '/f', $SignCert, '/fd', 'SHA256', '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256')
         if ($SignPassword) { $signArgs += @('/p', $SignPassword) }
         foreach ($e in ($entries | Where-Object { $_.Name -match '\.(exe|dll)$' })) {
@@ -277,7 +306,7 @@ if ($DebugBuild) {
 $libsFile = Join-Path $build 'gen\dil_shared_libs.txt'
 $libs = @()
 if (Test-Path $libsFile) {
-    foreach ($line in (Get-Content $libsFile)) {
+    foreach ($line in (Get-Content $libsFile -Encoding UTF8)) {
         if (-not $line.Trim()) { continue }
         $p = $line -split "`t", 2
         if ($p.Count -ne 2 -or -not (Test-Path $p[1])) { throw "dil_shared_libs.txt: there is no library at $($p[1])" }
@@ -293,7 +322,7 @@ if (Test-Path $libsFile) {
 # Folders the app ships beside the exe ("name<TAB>dir", from dil_ship()).
 $shipFile = Join-Path $build 'gen\dil_ship.txt'
 if (Test-Path $shipFile) {
-    foreach ($line in (Get-Content $shipFile)) {
+    foreach ($line in (Get-Content $shipFile -Encoding UTF8)) {
         if (-not $line.Trim()) { continue }
         $p = $line -split "`t", 2
         if ($p.Count -ne 2 -or -not (Test-Path $p[1] -PathType Container)) { throw "dil_ship.txt: there is no folder at $($p[1])" }
@@ -304,9 +333,6 @@ if (Test-Path $shipFile) {
 }
 
 if ($SignCert) {
-    $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
-        Sort-Object FullName | Select-Object -Last 1
-    if (-not $signtool) { throw 'signtool.exe not found' }
     $signArgs = @('sign', '/f', $SignCert, '/fd', 'SHA256', '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256')
     if ($SignPassword) { $signArgs += @('/p', $SignPassword) }
     & $signtool.FullName @signArgs (Join-Path $outDir "$id.exe")

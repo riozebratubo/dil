@@ -23,8 +23,8 @@ on. Each is safe to run again: what is already installed is left alone. `-DryRun
 
 | Script | Installs |
 |---|---|
-| `install-deps-windows.ps1` | Visual Studio (Community, or the components added to the one `vswhere` finds): the C++ desktop workload, its Clang tools, its CMake tools and a Windows 11 SDK; a JDK 17 (and `JAVA_HOME`); the Android SDK's command-line tools, then `platform-tools`, `platforms;android-35`, `build-tools;35.0.0`, `cmake;3.22.1` and `ndk;27.0.12077973`, licences accepted; Python 3 and Pillow |
-| `install-deps-linux.sh` | (Debian/Ubuntu, with apt) clang, lld, CMake, Ninja, the AppImage tools and the Debian 11 sysroot(s) Linux apps compile against; a JDK 17 and the Android SDK as above; Pillow |
+| `install-deps-windows.ps1` | Git; Visual Studio (Community, or the components added to the one `vswhere` finds): the C++ desktop workload, its Clang tools, its CMake tools and a Windows 11 SDK; a JDK 17 (and `JAVA_HOME`); the Android SDK's command-line tools, then `platform-tools`, `platforms;android-35`, `build-tools;35.0.0`, `cmake;3.22.1` and `ndk;27.0.12077973`, licences accepted; Python 3 and Pillow |
+| `install-deps-linux.sh` | (Debian/Ubuntu, with apt) git, clang, lld, CMake, Ninja, the AppImage tools and the Debian 11 sysroot(s) Linux apps compile against; a JDK 17 and the Android SDK as above; Pillow |
 | `install-deps-macos.sh` | (with Homebrew) Xcode's command-line tools, CMake, Ninja; a JDK 17 and the Android SDK as above; spirv-tools and Pillow |
 
 | Option | Windows | Linux | macOS | What it does |
@@ -449,7 +449,7 @@ Open, on others.
 
 ## 3.2 Android from a Mac
 
-1. A JDK 17: `brew install openjdk@17` (and `export JAVA_HOME=$(/usr/libexec/java_home -v 17)` if it is not found).
+1. A JDK 17: `brew install openjdk@17`. `build.sh` finds it there; for `sdkmanager` by hand, `export JAVA_HOME="$(brew --prefix)/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"`.
 2. The SDK: `brew install --cask android-commandlinetools`, then
    `sdkmanager --sdk_root=$HOME/Library/Android/sdk "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724" "platform-tools"`
    and accept the licenses it shows (`sdkmanager --licenses`). `build.sh` looks in `$ANDROID_HOME`, then
@@ -458,7 +458,7 @@ Open, on others.
 
 ### macOS checklist
 
-- [ ] `tools/macos/bootstrap.sh` reports nothing missing (or only the Android part, if you build no APKs)
+- [ ] `tools/macos/bootstrap.sh` reports nothing missing (`--no-android` if you build no APKs)
 - [ ] `./build.sh --platform macos samples/blank` ends with `-> out/blank-macos.zip`, and `lipo -archs` on its executable says `x86_64 arm64`
 - [ ] `tests/dil-test.sh` runs (the Mac's skips are in `tools/macos/dtest-skips.txt`)
 

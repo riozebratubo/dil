@@ -3,7 +3,7 @@
 # macOS SDK), CMake and Ninja (Homebrew); then a JDK 17 and the Android SDK with its build components
 # (APKs); and the development extras (spirv-tools, Pillow). Safe to run again.
 #
-#   ./install-deps-macos.sh [--no-android] [--no-extras] [--video] [--dry-run]
+#   ./install-deps-macos.sh [--help] [--no-android] [--no-extras] [--video] [--dry-run]
 #
 #   --video   also what FFmpeg is built with, for apps with VIDEO (meson, pkg-config; nasm on Intel)
 #
@@ -19,7 +19,8 @@ while [ $# -gt 0 ]; do
         --no-extras) extras=0; shift ;;
         --video) video=1; shift ;;
         --dry-run) dry=1; shift ;;
-        *) echo "install-deps-macos: unknown option $1" >&2; exit 2 ;;
+        -h|--help) sed -n '2,/^set -e/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "install-deps-macos: unknown option $1 (see --help)" >&2; exit 2 ;;
     esac
 done
 android_packages=(platform-tools "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724")
@@ -42,6 +43,16 @@ brew_install() { # <formula>...: the ones not installed yet
     local f todo=()
     for f in "$@"; do brew list --formula "$f" > /dev/null 2>&1 && echo "   ok: $f" || todo+=("$f"); done
     [ ${#todo[@]} -eq 0 ] || run brew install "${todo[@]}"
+}
+# Pillow for the python3 on PATH. Homebrew's Python refuses pip installs (PEP 668) and takes Homebrew's
+# own package; and only some test suites want it, so no Pillow is a note rather than the end of the script.
+install_pillow() {
+    if python3 -c 'import PIL' > /dev/null 2>&1; then echo "   ok: Pillow"; return; fi
+    if [ "$dry" = 1 ]; then echo "   > python3 -m pip install --user pillow   (or: brew install pillow)"; return; fi
+    echo "   > python3 -m pip install --user pillow"
+    python3 -m pip install --user pillow > /dev/null 2>&1 || brew_install pillow || true
+    python3 -c 'import PIL' > /dev/null 2>&1 \
+        || echo "   note: no Pillow for $(command -v python3): the test suites that draw images with it will not run"
 }
 
 echo "== CMake and Ninja"
@@ -66,15 +77,15 @@ if [ "$android" = 1 ]; then
     echo "   licences: accepted (sdkmanager --licenses)"
     [ "$dry" = 1 ] || yes | "$sm" --sdk_root="$sdk" --licenses > /dev/null || true
     run "$sm" --sdk_root="$sdk" "${android_packages[@]}"
-    echo "   note: build.sh finds a JDK 17 by itself; for sdkmanager by hand: export JAVA_HOME=\$(/usr/libexec/java_home -v 17)"
+    echo "   note: build.sh finds a JDK 17 by itself; for sdkmanager by hand: export JAVA_HOME=\"$JAVA_HOME\""
 fi
 
 if [ "$extras" = 1 ]; then
     echo "== development extras: spirv-tools (spirv-cases.sh), Pillow (some test suites)"
     brew_install spirv-tools
-    run python3 -m pip install --user --upgrade pillow
+    install_pillow
     echo "   (the Metal toolchain, for tools/macos/msl-cases.sh only: xcodebuild -downloadComponent MetalToolchain, ~700 MB)"
 fi
 
 echo
-echo "done; check with tools/macos/bootstrap.sh, then ./build.sh --tools && ./build.sh --platform macos samples/blank"
+echo "done; check with tools/macos/bootstrap.sh$([ "$android" = 1 ] || echo ' --no-android'), then ./build.sh --tools && ./build.sh --platform macos samples/blank"

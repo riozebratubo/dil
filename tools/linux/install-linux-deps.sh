@@ -27,7 +27,7 @@ for a in "${archs[@]}"; do
 done
 
 # Host tools: the compiler and linker, the build system, and the packages bootstrap.sh checks for.
-pkgs=(clang lld cmake ninja-build make python3 unzip pkg-config libwayland-bin)
+pkgs=(clang lld cmake ninja-build make git python3 unzip pkg-config libwayland-bin)
 # The AppImage step (make-appimage.sh): curl fetches the runtime, mksquashfs packs; llvm-strip and readelf
 # (build-linux.sh, check-glibc.sh).
 pkgs+=(curl squashfs-tools llvm binutils)

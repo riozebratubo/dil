@@ -220,6 +220,15 @@ if ($Variant -eq 'all') {
 $DebugBuild = $PSBoundParameters.ContainsKey('Debug') -and [bool]$PSBoundParameters['Debug']
 $DebugPreference = 'SilentlyContinue'
 
+# Options of the other platform's do nothing here: said, rather than left to be wondered about.
+$notHere = if ($Platform -eq 'windows') { 'Abi', 'MinSdk', 'Stl', 'Install', 'Serial', 'Aab', 'Armv7', 'TargetSdk' }
+           else { 'Compiler', 'Run', 'SignCert', 'SignPassword', 'OpenGL' }
+foreach ($n in $notHere) {
+    if ($PSBoundParameters.ContainsKey($n) -and "$($PSBoundParameters[$n])" -notin '', 'False') {
+        Write-Warning "-$n does nothing for -Platform $Platform"
+    }
+}
+
 if ($Platform -eq 'windows') {
     & (Join-Path $PSScriptRoot 'tools\windows\build-windows.ps1') -Project $Project `
         -Variant $Variant -Compiler $Compiler -Clean:$Clean -Run:$Run -OutDir $OutDir -Debug:$DebugBuild `
@@ -248,12 +257,12 @@ if ($LocalDil) { Write-Host 'dil         this working tree (-LocalDil)' }
 $sdk = $env:ANDROID_SDK_ROOT
 if (-not $sdk) { $sdk = $env:ANDROID_HOME }
 if (-not $sdk) { $sdk = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-if (-not (Test-Path $sdk)) { throw "Android SDK not found. Set ANDROID_SDK_ROOT." }
+if (-not (Test-Path $sdk)) { throw 'Android SDK not found. Set ANDROID_SDK_ROOT, or run .\install-deps-windows.ps1 to install it.' }
 
 function Get-Newest([string] $dir) {
     # A stray directory (a temp folder, a partial download) must not kill the
     # [version] cast; a one-part name ("27") gets a ".0" so the cast takes it.
-    $best = Get-ChildItem $dir -Directory | ForEach-Object {
+    $best = Get-ChildItem $dir -Directory -ErrorAction SilentlyContinue | ForEach-Object {
         $v = $_.Name -replace '[^0-9.].*$', ''
         if ($v -and $v -notmatch '\.') { $v = "$v.0" }
         $parsed = $null
@@ -261,7 +270,7 @@ function Get-Newest([string] $dir) {
             [pscustomobject]@{ Version = $parsed; Path = $_.FullName }
         }
     } | Sort-Object Version | Select-Object -Last 1
-    if (-not $best) { throw "no versioned directories under $dir" }
+    if (-not $best) { throw "nothing installed under $dir`: run .\install-deps-windows.ps1, which installs what is missing" }
     $best.Path
 }
 
@@ -303,17 +312,23 @@ alias "androiddebugkey").
 '@
 }
 
-$ndk        = Get-Newest (Join-Path $sdk 'ndk')
+# The NDK: ANDROID_NDK_HOME (or ANDROID_NDK_ROOT), else the newest in the SDK, as build.sh has it.
+$ndk = if ($env:ANDROID_NDK_HOME) { $env:ANDROID_NDK_HOME } else { $env:ANDROID_NDK_ROOT }
+if ($ndk -and -not (Test-Path (Join-Path $ndk 'build\cmake\android.toolchain.cmake'))) {
+    Write-Warning "ANDROID_NDK_HOME is $ndk, which is not an NDK: using the newest one in the SDK"
+    $ndk = $null
+}
+if (-not $ndk) { $ndk = Get-Newest (Join-Path $sdk 'ndk') }
 $buildTools = Get-Newest (Join-Path $sdk 'build-tools')
 $cmakeBin   = Join-Path (Get-Newest (Join-Path $sdk 'cmake')) 'bin'
 
 # Highest installed numbered platform jar, for aapt2 -I. A preview platform
 # ("android-Baklava") is named, not numbered, and is skipped.
-$sdkPlatform = Get-ChildItem (Join-Path $sdk 'platforms') -Directory |
+$sdkPlatform = Get-ChildItem (Join-Path $sdk 'platforms') -Directory -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -match '^android-[0-9]+$' } |
     Sort-Object { [int]($_.Name -replace 'android-', '') } |
     Select-Object -Last 1 -ExpandProperty FullName
-if (-not $sdkPlatform) { throw "no numbered android-<n> platform under $sdk\platforms" }
+if (-not $sdkPlatform) { throw "no numbered android-<n> platform under $sdk\platforms: run .\install-deps-windows.ps1, which installs one" }
 $androidJar = Join-Path $sdkPlatform 'android.jar'
 # -TargetSdk, kept before $targetSdk is assigned: PowerShell's names ignore case,
 # so the parameter and the variable below are one and the same.
@@ -364,7 +379,7 @@ if ($javac -and (Test-Path $d8)) {
 }
 
 foreach ($t in @($cmake, $ninja, $aapt2, $zipalign, $apksigner, $strip, $androidJar)) {
-    if (-not (Test-Path $t)) { throw "missing tool: $t" }
+    if (-not (Test-Path $t)) { throw "missing tool: $t (.\install-deps-windows.ps1 installs what is missing)" }
 }
 
 Write-Host "SDK         $sdk"
@@ -403,6 +418,46 @@ or set DIL_MAKE_DEBUG_KEY=1 and the build makes it. To sign with a release key i
 DIL_KEYSTORE, DIL_KEY_ALIAS, DIL_STORE_PASS (and DIL_KEY_PASS): see BUILD.md, "Signing".
 "@
 }
+if ($env:DIL_KEYSTORE) {
+    if (-not (Test-Path $env:DIL_KEYSTORE)) { throw "DIL_KEYSTORE names no file: $env:DIL_KEYSTORE" }
+    if (-not $env:DIL_KEY_ALIAS -or -not $env:DIL_STORE_PASS) {
+        throw 'DIL_KEYSTORE needs DIL_KEY_ALIAS and DIL_STORE_PASS (and DIL_KEY_PASS when it differs)'
+    }
+}
+
+# What -Aab and -Install need, before anything is compiled too.
+if ($Aab) {
+    $bundletool = $env:BUNDLETOOL_JAR
+    if (-not $bundletool -or -not (Test-Path $bundletool)) {
+        throw @'
+-Aab needs bundletool: download bundletool-all-<version>.jar from
+https://github.com/google/bundletool/releases and set BUNDLETOOL_JAR to its path.
+'@
+    }
+    $java = if ($javac) { Join-Path (Split-Path $javac) 'java.exe' } else { $null }
+    $jarsigner = if ($javac) { Join-Path (Split-Path $javac) 'jarsigner.exe' } else { $null }
+    if (-not $java -or -not (Test-Path $java) -or -not (Test-Path $jarsigner)) {
+        throw '-Aab needs a JDK (java and jarsigner): set JAVA_HOME'
+    }
+}
+if ($Install) {
+    $adb = Join-Path $sdk 'platform-tools\adb.exe'
+    if (-not (Test-Path $adb)) { throw "adb not found: $adb (.\install-deps-windows.ps1 installs it)" }
+    # Without a serial, adb fails with a terse message when several devices are
+    # attached. Name them instead.
+    if (-not $Serial) {
+        $attached = @(& $adb devices | Select-Object -Skip 1 |
+                      Where-Object { $_ -match '\sdevice\s*$' })
+        if ($attached.Count -eq 0) {
+            throw 'no device or emulator attached'
+        }
+        if ($attached.Count -gt 1) {
+            Write-Host 'more than one device attached:' -ForegroundColor Yellow
+            $attached | ForEach-Object { Write-Host "  $_" }
+            throw 'pass -Serial <serial> to pick one'
+        }
+    }
+}
 
 # ---------------------------------------------------------------------------
 # 1. Compile
@@ -436,7 +491,7 @@ foreach ($needed in @('CMakeLists.txt', $manifestLeaf)) {
 $app      = Get-DilAppName $projectDir
 $appFull  = if ($Variant) { "$app-$Variant" } else { $app }
 $manifest = Join-Path $projectDir $manifestLeaf
-$mx       = [xml](Get-Content $manifest -Raw)
+$mx       = [xml](Get-Content $manifest -Raw -Encoding UTF8)
 $andns    = 'http://schemas.android.com/apk/res/android'
 $package  = $mx.manifest.GetAttribute('package')
 $label    = $mx.manifest.application.GetAttribute('label', $andns)
@@ -711,7 +766,7 @@ if ($DebugBuild) {
 $additionsList = Join-Path $build 'gen\dil_manifest_additions.txt'
 if (Test-Path $additionsList) {
     $linkManifest = Join-Path $build 'gen\AndroidManifest.merged.xml'
-    Merge-DilManifest -Base $manifest -Fragments (Get-Content $additionsList) -Package $package `
+    Merge-DilManifest -Base $manifest -Fragments (Get-Content $additionsList -Encoding UTF8) -Package $package `
         -HasCode ($appDex.Count -gt 0) -Out $linkManifest
     Write-Host "manifest    merged with $(@(Get-Content $additionsList | Where-Object { $_.Trim() }).Count) fragment(s) -> $linkManifest"
 } elseif ($appDex.Count -gt 0 -and $mx.manifest.application.GetAttribute('hasCode', $andns) -eq 'false') {
@@ -724,7 +779,7 @@ if (Test-Path $additionsList) {
 # strings and integers through R, which Gradle would have generated.
 $aarRes = @()
 $aarResList = Join-Path $build 'gen\dil_aar_res.txt'
-if (Test-Path $aarResList) { $aarRes = @(Get-Content $aarResList | Where-Object { $_.Trim() }) }
+if (Test-Path $aarResList) { $aarRes = @(Get-Content $aarResList -Encoding UTF8 | Where-Object { $_.Trim() }) }
 $libResArgs = @()
 $rJavaDir = Join-Path $build 'gen\r-java'
 if ($aarRes.Count) {
@@ -768,8 +823,9 @@ if ($aarRes.Count) {
     & $javac -source 8 -target 8 -Xlint:-options -nowarn -encoding UTF-8 -d $rClasses @rSources
     if ($LASTEXITCODE) { throw 'javac (R classes) failed' }
     $rClassFiles = @(Get-ChildItem $rClasses -Recurse -Filter '*.class' | ForEach-Object { $_.FullName })
-    Set-Content -Path (Join-Path $build 'r-d8-args.txt') -Encoding ascii -Value (
-        @('--release', '--min-api', "$MinSdk", '--lib', $androidJar, '--output', $rDex) + $rClassFiles)
+    # (UTF-8 without a byte order mark, which d8 reads: a path may have an accent)
+    [IO.File]::WriteAllLines((Join-Path $build 'r-d8-args.txt'), [string[]](
+        @('--release', '--min-api', "$MinSdk", '--lib', $androidJar, '--output', $rDex) + $rClassFiles))
     & $d8 "@$(Join-Path $build 'r-d8-args.txt')"
     if ($LASTEXITCODE) { throw 'd8 (R classes) failed' }
     $appDex += @(Get-ChildItem $rDex -Filter 'classes*.dex')
@@ -791,7 +847,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $assets = @{}
 foreach ($list in (Get-ChildItem -Path (Join-Path $build 'gen') -Filter '*.dil.assets' -ErrorAction SilentlyContinue)) {
-    foreach ($line in (Get-Content $list.FullName)) {
+    foreach ($line in (Get-Content $list.FullName -Encoding UTF8)) {
         if (-not $line.Trim()) { continue }
         $parts = $line -split "`t", 2
         if ($parts.Count -ne 2) { continue }
@@ -811,7 +867,7 @@ function Read-SharedLibs([string] $laneBuild) {
     $libs = @{}
     $list = Join-Path $laneBuild 'gen\dil_shared_libs.txt'
     if (Test-Path $list) {
-        foreach ($line in (Get-Content $list)) {
+        foreach ($line in (Get-Content $list -Encoding UTF8)) {
             if (-not $line.Trim()) { continue }
             $parts = $line -split "`t", 2
             if ($parts.Count -ne 2) { continue }
@@ -963,21 +1019,7 @@ if ($DebugBuild) {
 #    manifest/AndroidManifest.xml and resources.pb, res/ as it is, dex/ for the
 #    classes, lib/<abi>/ and assets/ as in the APK. BundleConfig.json keeps what
 #    the APK does: native libraries compressed (extractNativeLibs), fonts stored.
-if ($Aab) {
-    $bundletool = $env:BUNDLETOOL_JAR
-    if (-not $bundletool -or -not (Test-Path $bundletool)) {
-        throw @'
--Aab needs bundletool: download bundletool-all-<version>.jar from
-https://github.com/google/bundletool/releases and set BUNDLETOOL_JAR to its path.
-'@
-    }
-    $jdkBin = if ($javac) { Split-Path $javac } else { $null }
-    $java = if ($jdkBin) { Join-Path $jdkBin 'java.exe' } else { $null }
-    $jarsigner = if ($jdkBin) { Join-Path $jdkBin 'jarsigner.exe' } else { $null }
-    if (-not $java -or -not (Test-Path $java) -or -not (Test-Path $jarsigner)) {
-        throw '-Aab needs a JDK (java and jarsigner): set JAVA_HOME'
-    }
-
+if ($Aab) {   # (bundletool and the JDK: found before the build, step 0)
     $aabWork = Join-Path $build 'aab'
     if (Test-Path $aabWork) { Remove-Item $aabWork -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $aabWork | Out-Null
@@ -1043,27 +1085,8 @@ https://github.com/google/bundletool/releases and set BUNDLETOOL_JAR to its path
     Write-Host "-> $aabFile"
 }
 
-if ($Install) {
-    $adb = Join-Path $sdk 'platform-tools\adb.exe'
-    if (-not (Test-Path $adb)) { throw "adb not found: $adb" }
-
+if ($Install) {   # (adb and the device: found before the build, step 0)
     $target = if ($Serial) { @('-s', $Serial) } else { @() }
-
-    # Without a serial, adb fails with a terse message when several devices are
-    # attached. Name them instead.
-    if (-not $Serial) {
-        $attached = @(& $adb devices | Select-Object -Skip 1 |
-                      Where-Object { $_ -match '\sdevice\s*$' })
-        if ($attached.Count -eq 0) {
-            throw 'no device or emulator attached'
-        }
-        if ($attached.Count -gt 1) {
-            Write-Host ''
-            Write-Host 'more than one device attached:' -ForegroundColor Yellow
-            $attached | ForEach-Object { Write-Host "  $_" }
-            throw 'pass -Serial <serial> to pick one'
-        }
-    }
 
     Write-Host ''
     Write-Host "installing to $(if ($Serial) { $Serial } else { 'the attached device' })"

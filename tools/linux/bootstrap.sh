@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # Checks what building DIL apps on this machine needs, and says what is missing
 # with the apt line that gets it. Changes nothing.
-#   tools/linux/bootstrap.sh [--linux]   (--linux: also what the Linux target needs)
+#   tools/linux/bootstrap.sh [--linux] [--no-android]
+#   --linux: also what the Linux target needs; --no-android: not what the APKs need
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-linux=0; [ "${1:-}" = "--linux" ] && linux=1
+linux=0 android=1
+for a in "$@"; do
+    case "$a" in
+        --linux) linux=1 ;;
+        --no-android) android=0 ;;
+        *) echo "usage: bootstrap.sh [--linux] [--no-android]" >&2; exit 2 ;;
+    esac
+done
 missing=() apt=() notes=()
 
 need() {   # need <command> <apt package> [why]
@@ -31,28 +39,31 @@ need curl curl "fetches the AppImage runtime"
 need mksquashfs squashfs-tools "packs the AppImage"
 need llvm-strip llvm "strips the Linux binary"
 need make make
+need git git "installs the DIL version an app's Manifest.json names"
 echo
-echo "Android (build.sh)"
-sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"; [ -n "$sdk" ] || sdk="$HOME/Android/Sdk"
-if [ -d "$sdk" ]; then echo "  ok   SDK            $sdk"; else echo "  MISSING SDK        set ANDROID_HOME (Android Studio's sdkmanager)"; missing+=(sdk); fi
-ndk="${ANDROID_NDK_HOME:-}"
-[ -n "$ndk" ] || for d in "$HOME"/android-ndk-*/android-ndk-* "$HOME"/android-ndk-* "$sdk"/ndk/*; do [ -f "$d/build/cmake/android.toolchain.cmake" ] && ndk="$d"; done
-if [ -n "$ndk" ]; then echo "  ok   NDK            $ndk"; else echo "  MISSING NDK        set ANDROID_NDK_HOME (r27 or newer)"; missing+=(ndk); fi
-bt="$(ls -d "$sdk"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
-for t in aapt2 zipalign apksigner d8; do
-    if [ -n "$bt" ] && [ -e "${bt}$t" ]; then echo "  ok   $t$(printf '%*s' $((14 - ${#t})) '') ${bt}$t"; else echo "  MISSING $t        (SDK build-tools)"; missing+=("$t"); fi
-done
-jdk=""
-for c in "${JAVA_HOME:+$JAVA_HOME/bin/javac}" "$(command -v javac 2>/dev/null)" "$HOME"/OpenJDK*/*/bin/javac /usr/lib/jvm/*/bin/javac; do
-    [ -n "$c" ] && [ -x "$c" ] && "$c" -version >/dev/null 2>&1 && { jdk="$c"; break; }
-done
-if [ -n "$jdk" ]; then echo "  ok   javac          $jdk"; else echo "  MISSING javac      a JDK 17 (apt: openjdk-17-jdk-headless); apksigner and d8 need java too"; apt+=(openjdk-17-jdk-headless); fi
-opt adb android-sdk-platform-tools-common "needed for --install / deploy.sh"
+if [ "$android" = 1 ]; then
+    echo "Android (build.sh)"
+    sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"; [ -n "$sdk" ] || sdk="$HOME/Android/Sdk"
+    if [ -d "$sdk" ]; then echo "  ok   SDK            $sdk"; else echo "  MISSING SDK        set ANDROID_HOME (Android Studio's sdkmanager)"; missing+=(sdk); fi
+    ndk="${ANDROID_NDK_HOME:-}"
+    [ -n "$ndk" ] || for d in "$HOME"/android-ndk-*/android-ndk-* "$HOME"/android-ndk-* "$sdk"/ndk/*; do [ -f "$d/build/cmake/android.toolchain.cmake" ] && ndk="$d"; done
+    if [ -n "$ndk" ]; then echo "  ok   NDK            $ndk"; else echo "  MISSING NDK        set ANDROID_NDK_HOME (r27 or newer)"; missing+=(ndk); fi
+    bt="$(ls -d "$sdk"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+    for t in aapt2 zipalign apksigner d8; do
+        if [ -n "$bt" ] && [ -e "${bt}$t" ]; then echo "  ok   $t$(printf '%*s' $((14 - ${#t})) '') ${bt}$t"; else echo "  MISSING $t        (SDK build-tools)"; missing+=("$t"); fi
+    done
+    jdk=""
+    for c in "${JAVA_HOME:+$JAVA_HOME/bin/javac}" "$(command -v javac 2>/dev/null)" "$HOME"/OpenJDK*/*/bin/javac /usr/lib/jvm/*/bin/javac; do
+        [ -n "$c" ] && [ -x "$c" ] && "$c" -version >/dev/null 2>&1 && { jdk="$c"; break; }
+    done
+    if [ -n "$jdk" ]; then echo "  ok   javac          $jdk"; else echo "  MISSING javac      a JDK 17 (apt: openjdk-17-jdk-headless); apksigner and d8 need java too"; apt+=(openjdk-17-jdk-headless); fi
+    opt adb android-sdk-platform-tools-common "needed for --install / deploy.sh"
+fi
 
 if [ "$linux" = 1 ]; then
     echo
     echo "Linux target"
-    opt qemu-aarch64 qemu-user "runs the aarch64 builds (decision 4); tools/linux/make-sysroot.sh can fetch a static one"
+    opt qemu-aarch64 qemu-user "runs the aarch64 builds (decision 4); tools/linux/make-sysroot.py can fetch a static one"
     opt qemu-aarch64-static qemu-user-static "same, static"
     opt dbus-daemon dbus "the D-Bus conformance suite"
     opt gdbus libglib2.0-bin "the D-Bus conformance suite compares against it"
@@ -63,7 +74,7 @@ if [ "$linux" = 1 ]; then
     opt podman podman "the clean-machine check (L15)"
     opt wayland-scanner libwayland-bin "generates the Wayland protocol code (or use the sysroot's)"
     for s in "$root"/build/sysroot-x86_64 "$root"/build/sysroot-aarch64; do
-        if [ -d "$s/usr/include" ]; then echo "  ok   sysroot        $s"; else echo "  --   sysroot        $s missing: tools/linux/make-sysroot.sh $(basename "$s" | sed s/sysroot-//)"; fi
+        if [ -d "$s/usr/include" ]; then echo "  ok   sysroot        $s"; else echo "  --   sysroot        $s missing: tools/linux/make-sysroot.py $(basename "$s" | sed s/sysroot-//)"; fi
     done
 fi
 echo

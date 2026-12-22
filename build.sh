@@ -71,6 +71,10 @@ die() { echo "build.sh: $*" >&2; exit 1; }
 orig_args=("$@")
 while [ $# -gt 0 ]; do
     case "$1" in
+        --platform|--project|--variant|--abi|--arch|--min-sdk|--target-sdk|--stl|--serial|--sign|--notarize|--mac-arch|\
+        --sdk|--ios-arch|--profile|--sim|--device|--dil-root) [ $# -ge 2 ] || die "$1 needs a value (see --help)" ;;
+    esac
+    case "$1" in
         --platform) platform="$2"; shift 2 ;;
         --project)  project="$2"; shift 2 ;;
         --variant)  variant="$2"; shift 2 ;;
@@ -120,6 +124,21 @@ if [ "$dil_root_found" != "$root" ]; then
 fi
 
 case "$platform" in android|linux|macos|ios) ;; *) die "--platform is android, linux, macos or ios" ;; esac
+# Options of another platform's do nothing here: said, rather than left to be wondered about.
+for a in ${orig_args[@]+"${orig_args[@]}"}; do
+    case "$a" in
+        --) break ;;
+        --abi|--min-sdk|--target-sdk|--stl|--aab|--armv7|--serial) for_='android' ;;
+        --install) for_='android ios' ;;
+        --arch|--no-appimage) for_='linux' ;;
+        --run) for_='linux macos ios' ;;
+        --no-zip|--notarize|--mac-arch) for_='macos' ;;
+        --sign) for_='macos ios' ;;
+        --sdk|--ios-arch|--profile|--sim|--device) for_='ios' ;;
+        *) continue ;;
+    esac
+    case " $for_ " in *" $platform "*) ;; *) echo "warning: $a does nothing for --platform $platform (it is for: $for_)" >&2 ;; esac
+done
 case "$abi" in arm64-v8a|armeabi-v7a|x86_64) ;; *) die "--abi: arm64-v8a, armeabi-v7a or x86_64" ;; esac
 case "$arch" in arm64) arch=aarch64 ;; amd64) arch=x86_64 ;; esac
 dil_local_def=-DDIL_LOCAL=$([ "$local_dil" = 1 ] && echo ON || echo OFF)
@@ -262,10 +281,17 @@ DIL_KEYSTORE, DIL_KEY_ALIAS, DIL_STORE_PASS (and DIL_KEY_PASS).
 KEYS
     exit 1
 fi
+if [ -n "${DIL_KEYSTORE:-}" ]; then
+    [ -f "$DIL_KEYSTORE" ] || die "DIL_KEYSTORE names no file: $DIL_KEYSTORE"
+    [ -n "${DIL_KEY_ALIAS:-}" ] && [ -n "${DIL_STORE_PASS:-}" ] || die "DIL_KEYSTORE needs DIL_KEY_ALIAS and DIL_STORE_PASS"
+fi
 
-[ -d "$sdk" ] || die "Android SDK not found. Set ANDROID_HOME."
+case "$(uname -s)" in Darwin) deps=./install-deps-macos.sh ;; *) deps=./install-deps-linux.sh ;; esac
+[ -d "$sdk" ] || die "Android SDK not found. Set ANDROID_HOME, or run $deps to install it."
 
-newest() { ls -d "$1"/*/ 2>/dev/null | sed 's:/$::' | sort -V | tail -1; }
+# the highest version under a folder; nothing (and no failure, under pipefail) when there is none
+newest() { { ls -d "$1"/*/ 2>/dev/null || true; } | sed 's:/$::' | sort -V | tail -1; }
+size_of() { wc -c < "$1" | tr -d ' '; }   # (stat's options differ between Linux and macOS)
 
 # The NDK: ANDROID_NDK_HOME, else the newest in the SDK (what build.ps1 uses, so both hosts build with the
 # same one), else a standalone unpack in ~ (android-ndk-r27d-linux/android-ndk-r27d).
@@ -277,11 +303,19 @@ if [ -z "$ndk" ] || [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
         [ -f "$d/build/cmake/android.toolchain.cmake" ] && ndk="$d" && break
     done
 fi
-[ -f "$ndk/build/cmake/android.toolchain.cmake" ] || die "Android NDK not found. Set ANDROID_NDK_HOME."
+[ -f "$ndk/build/cmake/android.toolchain.cmake" ] || die "Android NDK not found. Set ANDROID_NDK_HOME, or run $deps to install it."
 build_tools="$(newest "$sdk/build-tools")"
-platform_dir="$(ls -d "$sdk"/platforms/android-*/ | sed 's:/$::' | sort -t- -k2 -n | tail -1)"
+[ -n "$build_tools" ] || die "no build-tools under $sdk/build-tools: run $deps, or sdkmanager \"build-tools;35.0.0\""
+# The highest numbered platform; a preview ("android-Baklava") or a minor release ("android-36.1") is skipped, as
+# build.ps1 does.
+platform_dir='' target_sdk=0
+for d in "$sdk"/platforms/android-*/; do
+    n="${d%/}"; n="${n##*/android-}"
+    case "$n" in ''|*[!0-9]*) continue ;; esac
+    [ "$n" -le "$target_sdk" ] || { target_sdk="$n"; platform_dir="${d%/}"; }
+done
+[ -n "$platform_dir" ] || die "no numbered android-<n> platform under $sdk/platforms: run $deps, or sdkmanager \"platforms;android-35\""
 android_jar="$platform_dir/android.jar"
-target_sdk="${platform_dir##*android-}"
 newest_sdk="$target_sdk" newest_jar="$android_jar"
 # A pinned target (--target-sdk, or the project's dil_app(... TARGET_SDK n) once CMake has configured): aapt2
 # links against that platform's jar when it is installed, else against the newest one, which still knows every
@@ -298,25 +332,44 @@ set_target_sdk() {
 case "$(uname -s)" in Darwin) tag=darwin-x86_64 ;; *) tag=linux-x86_64 ;; esac
 strip="$ndk/toolchains/llvm/prebuilt/$tag/bin/llvm-strip"
 aapt2="$build_tools/aapt2" zipalign="$build_tools/zipalign" apksigner="$build_tools/apksigner" d8="$build_tools/d8"
-cmake="$(pick_cmake)" ninja="$(pick_ninja)"
+cmake="$(pick_cmake)"; ninja="$(pick_ninja)"
 for t in "$cmake" "$ninja" "$aapt2" "$zipalign" "$apksigner" "$strip" "$android_jar"; do
-    [ -e "$t" ] || die "missing tool: $t"
+    [ -e "$t" ] || die "missing tool: $t (run $deps to install what is missing)"
 done
 
 # javac for DIL's input method bridge; without one the app still builds.
 javac=''
 for c in "${JAVA_HOME:+$JAVA_HOME/bin/javac}" "$(command -v javac 2>/dev/null || true)" \
+         /opt/homebrew/opt/openjdk@17/bin/javac /usr/local/opt/openjdk@17/bin/javac \
          "$HOME"/OpenJDK*/*/bin/javac /usr/lib/jvm/*/bin/javac; do
     # An asdf/jenv shim can exist and still not run: ask it.
     if [ -n "$c" ] && [ -x "$c" ] && "$c" -version >/dev/null 2>&1; then javac="$c"; break; fi
 done
 # Put the JDK we verified first on PATH: apksigner, d8 and keytool find `java` there.
 if [ -n "$javac" ]; then
-    export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$javac")")")"
+    # (python's realpath: macOS before 12.3 has no readlink -f)
+    javac="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$javac")"
+    export JAVA_HOME="$(dirname "$(dirname "$javac")")"
     export PATH="$JAVA_HOME/bin:$PATH"
 fi
 ime=()
 [ -z "$javac" ] || [ ! -x "$d8" ] || ime=("-DDIL_JAVAC=$javac" "-DDIL_D8=$d8" "-DDIL_ANDROID_JAR=$android_jar")
+
+# What --aab and --install need, before anything is compiled.
+if [ "$aab" = 1 ]; then
+    [ -n "${BUNDLETOOL_JAR:-}" ] && [ -f "$BUNDLETOOL_JAR" ] || die "--aab needs bundletool: download bundletool-all-<version>.jar from https://github.com/google/bundletool/releases and set BUNDLETOOL_JAR"
+    command -v jarsigner >/dev/null || [ -z "${JAVA_HOME:-}" ] || export PATH="$JAVA_HOME/bin:$PATH"
+    command -v java >/dev/null && command -v jarsigner >/dev/null || die "--aab needs a JDK (java, jarsigner): set JAVA_HOME"
+fi
+if [ "$install" = 1 ]; then
+    adb="$sdk/platform-tools/adb"; [ -x "$adb" ] || adb="$(command -v adb)" || die "adb not found (run $deps, or sdkmanager platform-tools)"
+    target=(); [ -z "$serial" ] || target=(-s "$serial")
+    if [ -z "$serial" ]; then
+        n="$("$adb" devices | tail -n +2 | grep -c $'\tdevice' || true)"
+        [ "$n" -gt 0 ] || die "no device or emulator attached"
+        if [ "$n" -gt 1 ]; then "$adb" devices | tail -n +2 | grep $'\tdevice' | sed 's/^/  /'; die "more than one device attached: pass --serial"; fi
+    fi
+fi
 
 # A variant with no AndroidManifest.<variant>.xml of its own builds from the plain one: aapt2 renames the
 # package to <package>.<variant> and a literal label gets " (<variant>)" (dil/cmake/dil_variants.cmake).
@@ -326,7 +379,7 @@ for n in CMakeLists.txt "$manifest_leaf"; do
     [ -f "$project/$n" ] || die "$project is not a DIL app project: it has no $n"
 done
 manifest="$project/$manifest_leaf"
-{ IFS=$'\t' read -r package label; IFS= read -r has_code_attr; } < <(python3 "$root/tools/linux/manifest_info.py" "$manifest")
+{ IFS=$'\t' read -r package label; IFS= read -r has_code_attr; IFS= read -r activity; } < <(python3 "$root/tools/linux/manifest_info.py" "$manifest")
 [ -n "$package" ] || die "$manifest declares no package"
 # The label: the manifest's android:label, else Manifest.json's name (the central manifest every platform
 # reads first; dil/cmake/dil_manifest.cmake), written into the copy aapt2 links -- else the folder name.
@@ -529,9 +582,9 @@ export DIL_SIGN_KS_PASS_="$ks_pass" DIL_SIGN_KEY_PASS_="$key_pass"
 rm -f "$apk_raw" "$apk_aligned"
 
 echo
-printf '%-28s %10s bytes\n' 'libmain.so (unstripped)' "$(stat -c %s "$so_in")"
-printf '%-28s %10s bytes\n' 'libmain.so (stripped)' "$(stat -c %s "$so_out")"
-printf '%-28s %10s bytes\n' 'APK' "$(stat -c %s "$apk")"
+printf '%-28s %10s bytes\n' 'libmain.so (unstripped)' "$(size_of "$so_in")"
+printf '%-28s %10s bytes\n' 'libmain.so (stripped)' "$(size_of "$so_out")"
+printf '%-28s %10s bytes\n' 'APK' "$(size_of "$apk")"
 echo
 echo "-> $apk"
 
@@ -547,9 +600,6 @@ fi
 
 # --aab: the App Bundle Play takes, and the native debug symbols.
 if [ "${aab:-0}" = 1 ]; then
-    [ -n "${BUNDLETOOL_JAR:-}" ] && [ -f "$BUNDLETOOL_JAR" ] || die "--aab needs bundletool: download bundletool-all-<version>.jar from https://github.com/google/bundletool/releases and set BUNDLETOOL_JAR"
-    command -v jarsigner >/dev/null || [ -z "${JAVA_HOME:-}" ] || export PATH="$JAVA_HOME/bin:$PATH"
-    command -v java >/dev/null && command -v jarsigner >/dev/null || die "--aab needs a JDK (java, jarsigner): set JAVA_HOME"
     work="$build/aab"; rm -rf "$work"; mkdir -p "$work"
     "$aapt2" link --proto-format -o "$work/proto.apk" -I "$android_jar" --manifest "$link_manifest" \
         --min-sdk-version "$min_sdk" --target-sdk-version "$target_sdk" \
@@ -569,19 +619,12 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for abi, so in zip(rest[0::2], rest[1::2]):
         z.write(so, f'{abi}/libmain.so')
 PY
-    printf '%-28s %10s bytes\n' 'AAB' "$(stat -c %s "$aab_out")"
-    printf '%-28s %10s bytes\n' 'native debug symbols' "$(stat -c %s "$symbols")"
+    printf '%-28s %10s bytes\n' 'AAB' "$(size_of "$aab_out")"
+    printf '%-28s %10s bytes\n' 'native debug symbols' "$(size_of "$symbols")"
     echo "-> $aab_out"
 fi
 
-if [ "$install" = 1 ]; then
-    adb="$sdk/platform-tools/adb"; [ -x "$adb" ] || adb="$(command -v adb)" || die "adb not found"
-    target=(); [ -z "$serial" ] || target=(-s "$serial")
-    if [ -z "$serial" ]; then
-        n="$("$adb" devices | tail -n +2 | grep -c $'\tdevice$' || true)"
-        [ "$n" -gt 0 ] || die "no device or emulator attached"
-        if [ "$n" -gt 1 ]; then "$adb" devices | tail -n +2 | grep $'\tdevice$' | sed 's/^/  /'; die "more than one device attached: pass --serial"; fi
-    fi
+if [ "$install" = 1 ]; then   # (adb and the device: found before the build)
     echo; echo "installing to ${serial:-the attached device}"
     "$adb" ${target[@]+"${target[@]}"} install -r "$apk"
     if [ -n "$expect_name" ]; then
@@ -592,5 +635,5 @@ if [ "$install" = 1 ]; then
             die "installed $package reports versionName=$got_name versionCode=$got_code, expected $expect_name ($expect_code)"
         echo "verified    dumpsys package: versionName=$got_name versionCode=$got_code"
     fi
-    "$adb" ${target[@]+"${target[@]}"} shell am start -n "$package/android.app.NativeActivity"
+    "$adb" ${target[@]+"${target[@]}"} shell am start -n "$package/$activity"
 fi

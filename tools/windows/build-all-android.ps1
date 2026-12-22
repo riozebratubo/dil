@@ -50,7 +50,10 @@ foreach ($a in $apps) {
     $bargs = @{ Project = (Join-Path $root $a[0]) }
     if ($a[1]) { $bargs.Variant = $a[1] }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $log = & (Join-Path $root 'build.ps1') @bargs *>&1 | ForEach-Object { "$_" }
+    # (a failed build throws: caught, so the apps after it are built too)
+    $log = [Collections.Generic.List[string]]::new()
+    try { & (Join-Path $root 'build.ps1') @bargs *>&1 | ForEach-Object { $log.Add("$_") } }
+    catch { $log.Add("$_") }
     $apkLine = ($log | Where-Object { $_ -match '^-> (.*\.apk)\s*$' } | Select-Object -Last 1)
     $ok = $false
     if ($apkLine -match '^-> (.*\.apk)\s*$') { $ok = (Get-Item $Matches[1]).LastWriteTime -gt $started }

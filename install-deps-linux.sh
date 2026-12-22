@@ -4,7 +4,7 @@
 # (tools/linux/install-linux-deps.sh); then a JDK 17 and the Android SDK with its build components
 # (APKs); and Python's Pillow (some test suites). Safe to run again: what is there is left alone.
 #
-#   ./install-deps-linux.sh [--no-android] [--arch x86_64|aarch64|both] [--video] [--dry-run]
+#   ./install-deps-linux.sh [--help] [--no-android] [--arch x86_64|aarch64|both] [--video] [--dry-run]
 #
 #   --no-android   skip the JDK and the Android SDK
 #   --arch         which sysroot(s) to make (default: this machine's)
@@ -20,12 +20,14 @@ android=1 arch="$(uname -m)" video=0 dry=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-android) android=0; shift ;;
-        --arch) arch="$2"; shift 2 ;;
+        --arch) [ $# -ge 2 ] || { echo "install-deps-linux: --arch needs a value" >&2; exit 2; }; arch="$2"; shift 2 ;;
         --video) video=1; shift ;;
         --dry-run) dry=1; shift ;;
-        *) echo "install-deps-linux: unknown option $1" >&2; exit 2 ;;
+        -h|--help) sed -n '2,/^set -e/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "install-deps-linux: unknown option $1 (see --help)" >&2; exit 2 ;;
     esac
 done
+case "$arch" in x86_64|aarch64|both) ;; *) echo "install-deps-linux: --arch is x86_64, aarch64 or both" >&2; exit 2 ;; esac
 
 cmdline_tools_url='https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip'
 android_packages=(platform-tools "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973")
@@ -78,4 +80,4 @@ if [ "$android" = 1 ]; then
 fi
 
 echo
-echo "done; check with tools/linux/bootstrap.sh, then ./build.sh --platform linux samples/blank"
+echo "done; check with tools/linux/bootstrap.sh$([ "$android" = 1 ] || echo ' --no-android'), then ./build.sh --platform linux samples/blank"

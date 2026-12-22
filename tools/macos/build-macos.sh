@@ -109,17 +109,21 @@ printf '%-28s %10s bytes\n' 'executable (stripped)' "$(stat -f %z "$exe")"
 printf '%-28s %10s bytes\n' '.app' "$(du -sk "$dest" | awk '{print $1 * 1024}')"
 echo "-> $dest"
 
+# Apple takes a zip to notarize: with --no-zip one is made for that alone, and the .app is stapled.
+if [ -n "$notarize" ]; then
+    z="$build/notarize.zip"
+    rm -f "$z"
+    ditto -c -k --sequesterRsrc --keepParent "$dest" "$z"
+    xcrun notarytool submit "$z" --keychain-profile "$notarize" --wait
+    xcrun stapler staple "$dest"
+    rm -f "$z"
+fi
 if [ "$zip" = 1 ]; then
     z="$root/out/$app_full-macos.zip"
     rm -f "$z"
     ditto -c -k --sequesterRsrc --keepParent "$dest" "$z"
     printf '%-28s %10s bytes\n' 'zip' "$(stat -f %z "$z")"
     echo "-> $z"
-    if [ -n "$notarize" ]; then
-        xcrun notarytool submit "$z" --keychain-profile "$notarize" --wait
-        xcrun stapler staple "$dest"
-        rm -f "$z"; ditto -c -k --sequesterRsrc --keepParent "$dest" "$z"
-    fi
 fi
 
 if [ "$run" = 1 ]; then
