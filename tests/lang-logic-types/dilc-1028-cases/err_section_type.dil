@@ -1,0 +1,15 @@
+// expect: a section delegate's 'section' is the section's text
+// dilc review 2026-11-11d: declared as anything but a string, the property was
+// handed the section's string in the C++ all the same.
+struct Person { name: string, team: string }
+SectionType : Item {
+    property model<Person> people
+    Component { id: label; Rectangle { required property int section; height: 14 } }
+    ListView {
+        height: 200
+        model: people
+        section.property: "team"
+        section.delegate: label
+        delegate: Text { text: name }
+    }
+}

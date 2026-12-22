@@ -1,0 +1,11 @@
+Restore : Item {
+    property string restoring: ""
+
+    FileDialog {
+        id: pick
+        title: "Restore a backup"
+        nameFilters: ["Zip files (*.zip)", "All files (*)"]
+        onAccepted: { restoring = pick.selectedFile }
+    }
+    Button { text: "Restore..."; onClicked: { pick.open() } }
+}

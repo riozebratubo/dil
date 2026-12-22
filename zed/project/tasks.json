@@ -1,0 +1,80 @@
+[
+  {
+    "label": "DIL: check this file",
+    "command": "@DILC@",
+    "args": ["--check", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: check whole app",
+    "command": "@DILC@",
+    "args": ["--check-app", "--all", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: format this file",
+    "command": "@DILC@",
+    "args": ["--format", "--write", "$ZED_FILE"],
+    "reveal": "never",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: build debug preview (for the debugger)",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "debugbuild", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: build APK (this app)",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "build", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: build + install on phone",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "install", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: desktop preview (hot reload on save)",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "preview", "$ZED_FILE"],
+    "reveal": "no_focus",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "DIL: preview screenshot",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "shot", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "DIL: phone log (this app)",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "logcat-app", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": true
+  },
+  {
+    "label": "DIL: phone log (all apps)",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/zed/tools/dil-task.ps1", "logcat", "$ZED_FILE"],
+    "reveal": "always",
+    "use_new_terminal": true
+  },
+  {
+    "label": "DIL: rebuild dilc",
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "@REPO@/tests/net-req/req-build-dilc.ps1"],
+    "reveal": "always",
+    "use_new_terminal": false
+  }
+]

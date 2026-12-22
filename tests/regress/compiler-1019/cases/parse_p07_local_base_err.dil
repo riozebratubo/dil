@@ -1,0 +1,14 @@
+// expect: unknown name 'nosuchname'
+// P-7 (medium): a sema error in a base declared in the same file is said once,
+// not once per component based on it (parse/fix/extra.ps1 counts it).
+ParseP07Base : Item {
+    Text { text: nosuchname }
+}
+
+ParseP07 : ParseP07Base {
+    width: 10
+}
+
+ParseP07b : ParseP07Base {
+    width: 20
+}

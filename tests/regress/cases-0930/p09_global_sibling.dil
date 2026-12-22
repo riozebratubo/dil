@@ -1,0 +1,13 @@
+// probe: a global binding reading a sibling property by its bare name.
+
+global Theme {
+    property color accent: "#7a5af0"
+    property real alpha: accent.a
+    property int base: 4
+    property int twice: base * 2
+}
+
+P09 : Item {
+    Text { text: "{Theme.alpha} {Theme.twice}" }
+    Component.onCompleted: { Theme.base = 7; Theme.accent = "#80ff0000" }
+}

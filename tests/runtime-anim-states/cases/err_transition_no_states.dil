@@ -1,0 +1,9 @@
+// expect: has none
+Screen : Item {
+    Rectangle {
+        id: r
+        width: 10
+        height: 10
+        transitions: [ Transition { } ]
+    }
+}

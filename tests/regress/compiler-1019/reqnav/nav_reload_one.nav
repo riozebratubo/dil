@@ -1,0 +1,6 @@
+// One stack, Navigator reload left at its default; a per-route reload and a
+// `keep` on a route that is created on demand (nothing to keep).
+routes Nav
+route settings()           -> SettingsPage
+route book(bookId: int)    -> BookPage reload path "book/{bookId}"
+route chapter(n: int)      -> ChapterPage keep

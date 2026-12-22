@@ -1,0 +1,28 @@
+// emit1: a path write (`xs.push(v)`, `xs[i] = v`) on a repeated block's OWN
+// property: path_write() addresses the storage as `k.out() + name_` (the
+// component) where the member lives in the copy (Ref::BlockProp reads it via
+// copy_of()).
+Case : Item {
+    id: root
+    width: 200; height: 200
+    property list<int> rows: [1, 2, 3]
+    Column {
+        Repeater {
+            model: root.rows
+            delegate: Rectangle {
+                id: cell
+                property list<int> hits: []
+                property int n: 0
+                height: 20; width: 100
+                Text { text: "{cell.hits.length} {cell.n}" }
+                TapHandler {
+                    onTapped: {
+                        cell.hits.push(1)
+                        if (cell.hits.length > 0) { cell.hits[0] = 5 }
+                        cell.n = cell.hits.length
+                    }
+                }
+            }
+        }
+    }
+}

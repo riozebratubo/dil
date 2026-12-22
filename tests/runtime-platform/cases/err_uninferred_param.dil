@@ -1,0 +1,6 @@
+// expect: is never called
+// dilc review 2026-09-25: an untyped parameter takes its type from the first
+// call; a function nothing calls has none to take it from.
+S : Item {
+    function f(a) { return a }
+}

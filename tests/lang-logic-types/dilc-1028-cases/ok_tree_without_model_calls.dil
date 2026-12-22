@@ -1,0 +1,23 @@
+// expect: ok
+// dilc review 2026-11-13b: a TreeView given no model has no rows, and its
+// row methods fell through to the last of a table's size getters:
+// `tree.expandToPath([1, 2])` was implicit_row_height(std::vector<int>),
+// C2664, and `tree.expand(0)` asked a row's height instead. They do nothing
+// now, and the three that answer say false and 0.
+TreeNoModel : Item {
+    id: root
+    property int d: 0
+    property bool open: false
+    TreeView { id: tree }
+    function t() {
+        tree.expand(0)
+        tree.collapse(0)
+        tree.toggleExpanded(0)
+        tree.expandRecursively()
+        tree.expandRecursively(0, 2)
+        tree.collapseRecursively(0)
+        tree.expandToPath([1, 2])
+        root.open = tree.isExpanded(0) || tree.hasChildren(0)
+        root.d = tree.depth(0)
+    }
+}

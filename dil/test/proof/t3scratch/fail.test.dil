@@ -1,0 +1,7 @@
+FailTest : TestCase {
+    property int n: 0
+
+    function test_fails() {
+        compare(n + 1, 5)
+    }
+}

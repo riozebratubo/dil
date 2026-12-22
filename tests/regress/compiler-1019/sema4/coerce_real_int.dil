@@ -1,0 +1,21 @@
+// README "Expressions": "a real never narrows to an int on its own: assigning,
+// passing or returning one where an int is expected is an error". converted()
+// (dil_sema.cpp ~25861) wraps real->int in `int(...)` under check_assign.
+// Which is it?
+Coerce : Item {
+    id: root
+    property int  a: 3.7
+    property real r: 2.5
+    property int  b: r
+    property int  c: r * 2
+    property int  d: Math.sqrt(10)
+    function take(n: int) -> int { return n }
+    function give() -> int { return r }
+    function body() {
+        let i: int = r
+        a = r
+        take(r)
+        take(2.5)
+    }
+    Text { text: "{a} {b} {c} {d} {give()}" }
+}

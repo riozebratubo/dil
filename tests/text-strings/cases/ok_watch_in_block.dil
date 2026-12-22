@@ -1,0 +1,7 @@
+// expect: ok
+// 2026-10-20: per-copy on<Prop>Changed in a repeated block works; this was a refusal case.
+Screen : Column {
+    for i in 0..3 {
+        Rectangle { width: 10; height: 10; onColorChanged: { } }
+    }
+}

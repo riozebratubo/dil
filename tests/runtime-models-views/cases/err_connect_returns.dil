@@ -1,0 +1,7 @@
+// expect: 'onClosed' returns a value, which nothing would read
+Card : Rectangle { signal closed() }
+Screen : VerticalLayout {
+    property Card last
+    function onClosed(sender: Card) -> int { return 1 }
+    Text { text: "x"; onClicked: last.closed.connect(onClosed) }
+}

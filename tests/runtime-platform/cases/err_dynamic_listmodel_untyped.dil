@@ -1,0 +1,6 @@
+// expect: is never written as a literal, so nothing says what
+S : Item {
+    property string t: "x"
+    ListModel { id: m }
+    Component.onCompleted: { m.append({ name: t }) }
+}

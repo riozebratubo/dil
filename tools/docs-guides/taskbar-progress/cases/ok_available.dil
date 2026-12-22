@@ -1,0 +1,24 @@
+// docs/TASKBAR_PROGRESS.md, "Phones, and saying so": available() is a fact of
+// the platform, so a binding may read it.
+Settings : ApplicationWindow {
+    id: win
+    title: "Settings"
+
+    persist property bool showOnTaskbar: true
+
+    VerticalLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        CheckBox {
+            visible: Dil.taskbarProgress.available()   // no such setting on a phone
+            text: "Show progress on the taskbar button"
+            checked: win.showOnTaskbar
+            onToggled: {
+                win.showOnTaskbar = checked
+                if (!checked) {
+                    Dil.taskbarProgress.end()
+                }
+            }
+        }
+    }
+}

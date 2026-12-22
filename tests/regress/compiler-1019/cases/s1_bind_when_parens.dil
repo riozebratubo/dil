@@ -1,0 +1,14 @@
+// expect: ok
+// L3: a Binding's when is parenthesised once (-Wparentheses-equality).
+S1BindWhenParens : Column {
+    id: root
+    property int hot: 1
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 60; height: 24
+            Rectangle { id: cell; anchors.fill: parent; color: "#00ff00" }
+            Binding { on: cell.color; value: "#ff0000"; when: index == root.hot }
+        }
+    }
+}

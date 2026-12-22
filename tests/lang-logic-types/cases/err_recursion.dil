@@ -1,0 +1,12 @@
+// expect: recursion: even -> odd -> even
+Cases : VerticalLayout {
+    function even(n: int) -> bool {
+        if n == 0 { return true }
+        return odd(n - 1)
+    }
+    function odd(n: int) -> bool {
+        if n == 0 { return false }
+        return even(n - 1)
+    }
+    Text { text: "{even(4)}" }
+}

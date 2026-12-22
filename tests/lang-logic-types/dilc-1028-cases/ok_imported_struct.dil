@@ -1,0 +1,13 @@
+// expect: ok
+// also: imports/point_base.dil
+// dilc review 2026-10-29 #7: a struct holding an imported struct by value
+// wrote the imported one again, which its own header defines (C2011).
+import "imports/point_base.dil"
+
+struct Seg { a: Point2; b: Point2 }
+
+SegUser : Item {
+    width: 10; height: 10
+    property Seg s: Seg { a: Point2 { x: 1, y: 2 } }
+    readonly property bool same: s.a == s.b
+}

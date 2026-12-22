@@ -1,0 +1,14 @@
+// A statement write to u0 with NO custom uniforms stays legal.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            id: eff
+            u0: 0.1
+            fragment {
+void main() { fColor = vec4(u0, 0.0, 0.0, 1.0); }
+            }
+        }
+        onClicked: { eff.u0 = 0.5 }
+    }
+}

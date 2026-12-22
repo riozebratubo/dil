@@ -1,0 +1,5 @@
+contains CMakeLists.txt ICONS
+contains ui/main.dil source: "icons/" + which + ".svg"
+contains CONVERSION.md listed under ICONS
+contains CONVERSION.md without sourceSize
+contains CONVERSION.md private-use glyphs

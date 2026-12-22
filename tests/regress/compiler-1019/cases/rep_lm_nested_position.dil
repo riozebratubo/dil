@@ -1,0 +1,18 @@
+// expect: ok
+// fix rep (2026-10-19 S2-14 ListModel in a Loader Component); from sema2/lm_nested_position.dil.
+// Where a ListModel is written does not matter: one deep inside Columns and
+// used by a Repeater written before it; one inside a Component template used
+// by a Repeater in the same template (through a Loader).
+LmNested : Column {
+    id: root
+    Repeater { model: deep; delegate: Text { text: model.name } }
+    Column { Column { ListModel { id: deep; ListElement { name: "a" } } } }
+    Component {
+        id: tpl
+        Column {
+            ListModel { id: inner; ListElement { v: 1 } }
+            Repeater { model: inner; delegate: Text { text: "{model.v}" } }
+        }
+    }
+    Loader { sourceComponent: tpl }
+}

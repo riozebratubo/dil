@@ -1,0 +1,12 @@
+// expect: calls 'writer', which assigns 'counter', but Calc calls 'f' from a binding
+// S3-4: the by-name form, `f: writer`, the same.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: f(1)
+    Text { text: "{v}" }
+}
+S3OverrideByName : Item {
+    property int counter: 0
+    function writer(x: int) -> int { counter = counter + 1; return x }
+    Calc { f: writer }
+}

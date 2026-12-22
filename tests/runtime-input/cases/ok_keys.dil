@@ -1,0 +1,38 @@
+// expect: ok
+// Keys handlers with the key's names in scope and `accepted` assigned, the key
+// and modifier names, focus written, bound and read, activeFocus read, and
+// forceActiveFocus qualified and alone.
+Screen : Rectangle {
+    id: root
+    property int    moves: 0
+    property string typed: ""
+    property bool   armed: true
+
+    focus: armed
+    Keys.enabled: armed
+    Keys.onPressed: {
+        if (key == Dil.Key_Space && modifiers == Dil.NoModifier) {
+            accepted = true
+            root.moves += 1
+        }
+        if (text != "" && !isAutoRepeat) {
+            root.typed = "{root.typed}{text}"
+        }
+    }
+    Keys.onReleased: { accepted = count > 0 }
+    Keys.onLeftPressed: { root.moves -= 1 }
+    Keys.onReturnPressed: { accepted = false }
+    Keys.onDigit5Pressed: { box.forceActiveFocus() }
+    Keys.onVolumeUpPressed: { accepted = root.armed }
+
+    Rectangle {
+        id: box
+        width: 40
+        height: 40
+        activeFocusOnTab: true
+        color: activeFocus ? "#ffffff" : (focus ? "#888888" : "#222222")
+        onClicked: { forceActiveFocus() }
+        Keys.onEscapePressed: { root.forceActiveFocus(); box.focus = false }
+    }
+    Text { y: 50; text: "{root.moves} {root.typed} {box.activeFocus} {root.focus}" }
+}

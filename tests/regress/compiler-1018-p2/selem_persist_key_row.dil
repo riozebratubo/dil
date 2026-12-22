@@ -1,0 +1,18 @@
+// Probe: persist(key: model.name) in a ListView delegate -- on reuse, is the
+// key computed from the NEW row or is the row still the old one when
+// dil_set_index_ reloads?
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+        ListElement { name: "b" }
+    }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Text {
+            persist(key: model.name) property bool fav: false
+            text: model.name
+        }
+    }
+}

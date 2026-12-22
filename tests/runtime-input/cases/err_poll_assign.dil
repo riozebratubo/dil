@@ -1,0 +1,5 @@
+// expect: cannot be assigned
+Screen : Rectangle {
+    TapHandler { id: tap }
+    onClicked: { tap.pressed = false }
+}

@@ -1,0 +1,40 @@
+// probe: F1 `MultiPointTouchArea` -- pressed/touchUpdated/
+// released/canceled, all carrying `list<TouchPoint>`, referenced bare inside
+// the handler body (the same convention a MouseArea's x/y/button already
+// use) rather than through a declared `(points) =>` parameter list.
+
+T46 : Item {
+    id: root
+    property int pressedCount: 0
+    property int updatedCount: 0
+    property int releasedCount: 0
+    property int canceledCount: 0
+    property int lastId: -1
+    property real lastX: 0
+    property real lastY: 0
+
+    MultiPointTouchArea {
+        id: mpta
+        anchors.fill: parent
+        mouseEnabled: true
+        minimumTouchPoints: 1
+        maximumTouchPoints: 10
+
+        onPressed: {
+            root.pressedCount += points.length
+            if (points.length > 0) {
+                root.lastId = points[0].pointId
+                root.lastX = points[0].x
+                root.lastY = points[0].y
+            }
+        }
+        onTouchUpdated: {
+            root.updatedCount += 1
+            for (var i = 0; i < points.length; i++) {
+                if (points[i].pressed) root.lastX = points[i].startX
+            }
+        }
+        onReleased: { root.releasedCount += points.length }
+        onCanceled: { root.canceledCount += points.length }
+    }
+}

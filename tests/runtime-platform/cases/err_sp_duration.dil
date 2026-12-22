@@ -1,0 +1,2 @@
+// expect: 16sp is a size that follows the system font scale; it is not a duration
+S : Item { NumberAnimation { duration: 2sp } }

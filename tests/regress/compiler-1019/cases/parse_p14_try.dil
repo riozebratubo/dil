@@ -1,0 +1,8 @@
+// expect: DIL has no try/catch/finally
+// P-14 (low): JavaScript's try gives one message and is skipped whole
+// (extra.ps1: one error).
+ParseP14 : Item {
+    property int n: 0
+    function b() { try { n = 1 } catch (e) { n = 2 } finally { n = 3 } }
+    Rectangle { width: n; height: 1 }
+}

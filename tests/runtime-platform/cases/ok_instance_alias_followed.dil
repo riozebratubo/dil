@@ -1,0 +1,19 @@
+// expect: ok
+// An instance's alias is followed from outside: a binding reading it and an
+// on<Alias>Changed on the instance both see what the element inside changes,
+// as the text typed into a field.
+Field : Item {
+    property alias text: input.text
+    TextInput { id: input }
+}
+
+S : VerticalLayout {
+    id: root
+    property int    edits: 0
+    property string shown: field.text
+    Field {
+        id: field
+        onTextChanged: { root.edits += 1 }
+    }
+    Text { text: "{root.shown} ({root.edits})" }
+}

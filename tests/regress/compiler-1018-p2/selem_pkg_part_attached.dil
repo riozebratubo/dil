@@ -1,0 +1,21 @@
+// Probe: a Package part reading the delegate context -- index, model.*, and
+// DelegateModel.in<Group> -- after the split gives the view the part copy.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        groups: [ DelegateModelGroup { id: hot; name: "hot"; includeByDefault: false } ]
+        delegate: Package {
+            Text {
+                Package.name: "a"
+                text: model.name + index + (DelegateModel.inHot ? "!" : "")
+                TapHandler {
+                    onTapped: { dm.items.addGroups(DelegateModel.itemsIndex, 1, "hot") }
+                }
+            }
+        }
+    }
+    ListView { width: 100; height: 100; model: dm.parts.a }
+    Text { text: "hot " + hot.count }
+}

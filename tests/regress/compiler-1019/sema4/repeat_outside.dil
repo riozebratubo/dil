@@ -1,0 +1,19 @@
+// Reading an element inside a repeated block from outside it, by id, and the
+// `for row in m` write-back that names a made index (row_target, new in
+// 6f0ae01) -- plus a binding cycle through it so slot_name() has to print it.
+struct R { done: bool, n: int }
+Rep : Column {
+    id: root
+    width: 200; height: 200
+    property list<R> rows: [R { done: false, n: 1 }, R { done: true, n: 2 }]
+    property int total: 0
+    for row in rows {
+        Rectangle {
+            id: cell
+            width: 50; height: 20
+            property int twice: row.n * 2
+            MouseArea { anchors.fill: parent; onClicked: { row.done = !row.done; row.n = row.n + 1 } }
+        }
+    }
+    Text { text: "{cell.twice}" }
+}

@@ -1,0 +1,7 @@
+import "pot_lib/shared.dil"
+
+// Derives from an IMPORTED component: the base's body is merged in with
+// from_base elements, whose dTr() literals live in pot_lib/shared.dil.
+PotDerived : SharedCard {
+    Text { text: dTr("DerivedOwn") }
+}

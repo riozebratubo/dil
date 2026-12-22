@@ -1,0 +1,25 @@
+// probe (review 2026-10-06c): a call with an `out` argument that is not a plain
+// local -- a swizzle, a module-scope variable -- used as a declaration's
+// initialiser and as a global's initialiser. dil_msl.cpp turns such a call into
+// a comma sequence; decl() and dil_run's global init strip its parentheses.
+//   build/dilc-host/dilc.exe --check --msl <outdir> msl_outparam_probe.dil
+
+MslOutParamProbe : Item {
+    Rectangle {
+        width: 100; height: 100; color: "red"
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float split(vec2 p, out vec2 q) { q = p * 2.0; return p.x + p.y; }
+                vec2 g2;
+                void main()
+                {
+                    vec4 v = vec4(dil_TexCoord0, 0.0, 1.0);
+                    float r = split(dil_TexCoord0, v.xy);
+                    float s = split(dil_TexCoord0, g2);
+                    fColor = vec4(v.xy, r, s);
+                }
+            }
+        }
+    }
+}

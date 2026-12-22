@@ -1,0 +1,4 @@
+// expect: an Instantiator takes a model, a delegate and active; 'x' is not one of them
+Screen : VerticalLayout {
+    Instantiator { model: 3; x: 4; delegate: Timer { } }
+}

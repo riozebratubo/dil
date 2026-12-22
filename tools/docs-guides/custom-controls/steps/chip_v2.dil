@@ -1,0 +1,68 @@
+// Step 2 of the guide: an API. The chip no longer decides anything: it is
+// told whether it is selected, and it says what the finger asked for.
+
+TagChip : Rectangle {
+    id: chip
+
+    required property string text
+    property bool   selected: false
+    property bool   removable: false
+    property color  tint: Theme.primary
+
+    signal toggled(on: bool)
+    signal removed()
+
+    readonly property real pad: 12
+
+    width: row.implicitWidth + chip.pad * 2
+    height: 32
+    radius: height / 2
+    color: chip.selected ? chip.tint : Theme.surfaceContainerHigh
+    border.width: chip.selected ? 0 : 1
+    border.color: Theme.outline
+
+    onClicked: { chip.toggled(!chip.selected) }
+
+    Row {
+        id: row
+        anchors.centerIn: parent
+        spacing: 6
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: chip.text
+            color: chip.selected ? Theme.onPrimary : Theme.onSurface
+            font.pixelSize: Theme.labelFontSize
+        }
+        Text {
+            visible: chip.removable
+            anchors.verticalCenter: parent.verticalCenter
+            text: "×"
+            color: chip.selected ? Theme.onPrimary : Theme.onSurfaceVariant
+            font.pixelSize: Theme.labelFontSize + 4
+            onClicked: { chip.removed() }
+        }
+    }
+}
+
+ChipStep2 : Item {
+    id: root
+
+    property bool work: false
+    property bool home: true
+    property int  removals: 0
+
+    Column {
+        x: 16
+        y: 16
+        spacing: 12
+        Row {
+            spacing: 8
+            TagChip { text: "work"; selected: root.work; onToggled: { root.work = on } }
+            TagChip { text: "home"; selected: root.home; removable: true
+                      onToggled: { root.home = on }
+                      onRemoved: { root.removals += 1 } }
+            TagChip { text: "urgent"; tint: "#c62828"; selected: true; onToggled: { } }
+        }
+        Label { text: "work {root.work}, home {root.home}, removed {root.removals}" }
+    }
+}

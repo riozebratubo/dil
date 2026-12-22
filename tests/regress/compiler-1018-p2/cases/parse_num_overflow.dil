@@ -1,0 +1,6 @@
+// expect: number is too large
+// 1e999 overflows strtod to infinity without a word; the generated C++ held
+// `inff`, which no compiler takes.
+Case : Item {
+    property real r: 1e999
+}

@@ -1,0 +1,432 @@
+// Review 2026-11-15 (second pass): a host draws a frame when something arrives
+// (a touch, a key) and after that only when DIL asks for one -- the next one,
+// or one at a time to come (dil::take_frame_wants()). A change that asks for
+// none stays unseen until something else wakes the window. These pages are
+// driven twice (framework_1115b_dtest.cpp): by a host that sleeps as a real
+// one does, and by one that draws sixty frames a second; what each shows and
+// holds at rest must be the same.
+
+// A value handed on by a handler: three of these in a row take three rounds.
+R1115bChain : Item {
+    id: me
+    property int inp: 0
+    property int out: 0
+    onInpChanged: { me.out = me.inp * 2 }
+}
+
+R1115bLogic : Item {
+    id: root
+    width: 400; height: 900
+    property int n: 0
+    property int viaHandler: 0
+    property int late: 0
+    property int shot: 0
+    property bool hot: false
+    property bool shown: true
+    property list<string> names: ["a", "b"]
+    property string log: ""
+    onNChanged: { root.viaHandler = root.n + 1 }
+    onViaHandlerChanged: { root.log = root.log + "v" }
+    function bumpLater() { root.late = root.late + 1 }
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+    Timer { id: t0; interval: 0; onTriggered: { root.shot = root.shot + 1 } }
+    Timer { id: t1; interval: 250; onTriggered: { root.shot = root.shot + 100 } }
+
+    Column {
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: inc; text: "inc"; onClicked: { root.n = root.n + 1 } }
+            Button { id: lat; text: "later"; onClicked: { Dil.callLater(bumpLater) } }
+            Button { id: tz; text: "t0"; onClicked: { t0.start() } }
+            Button { id: tq; text: "t250"; onClicked: { t1.restart() } }
+        }
+        Row {
+            spacing: 4
+            Button { id: ht; text: "hot"; onClicked: { root.hot = !root.hot } }
+            Button { id: sh; text: "show"; onClicked: { root.shown = !root.shown } }
+            Button { id: ad; text: "add"; onClicked: { root.names.append("n{root.n}") } }
+            Button { id: rm; text: "rm"; onClicked: { if root.names.length > 0 { root.names.removeAt(0) } } }
+        }
+        Text { id: line; text: "n={root.n} v={root.viaHandler} later={root.late} shot={root.shot} c3={c3.out}" }
+        R1115bChain { id: c1; inp: root.n }
+        R1115bChain { id: c2; inp: c1.out }
+        R1115bChain { id: c3; inp: c2.out }
+        Rectangle {
+            id: box
+            width: 50; height: 30
+            color: "#333333"
+            states: [
+                State {
+                    name: "warm"
+                    when: root.hot
+                    PropertyChanges { target: box; color: "#ff0000"; width: 180 }
+                }
+            ]
+            transitions: [
+                Transition {
+                    NumberAnimation { properties: "width"; duration: 150 }
+                }
+            ]
+        }
+        Rectangle {
+            id: beh
+            width: root.hot ? 200 : 40
+            height: 20
+            color: "#0000ff"
+            Behavior on width { NumberAnimation { duration: 200 } }
+        }
+        Text { visible: root.shown; text: "a row that comes and goes" }
+        Row {
+            spacing: 2
+            for nm in root.names {
+                Rectangle { width: 34; height: 22; color: "#00aa00"; Text { text: nm } }
+            }
+        }
+        Text { id: wide; text: root.hot ? "a much longer piece of text" : "short" }
+        Rectangle { width: wide.width; height: 6; color: "#ff00ff" }
+        Item {
+            width: 300; height: 6
+            Rectangle { x: wide.implicitWidth; width: 10; height: 6; color: "#00ffff" }
+        }
+        ListView {
+            id: lv
+            width: 300; height: 150
+            clip: true
+            model: root.n + 20
+            delegate: Text { height: 30; text: "row {index} of {root.n}" }
+        }
+        Text { text: "under the list: {root.log}" }
+    }
+
+    function state() -> string {
+        return "n={root.n} v={root.viaHandler} later={root.late} shot={root.shot} c={c1.out},{c2.out},{c3.out} hot={root.hot} box={box.width} beh={beh.width} shown={root.shown} names={root.names.length} wide={wide.width} y={lv.contentY} log={root.log}"
+    }
+}
+
+R1115bNav : Item {
+    id: root
+    width: 400; height: 900
+    property int reps: 0
+    property string log: ""
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+
+    Column {
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: pu; text: "push"; onClicked: { stack.push(second) } }
+            Button { id: po; text: "pop"; onClicked: { stack.pop() } }
+            Button { id: dro; text: "drawer"; onClicked: { dr.open() } }
+            Button { id: dgo; text: "dialog"; onClicked: { dg.open() } }
+        }
+        Row {
+            spacing: 4
+            Button {
+                id: rep
+                text: "rep"
+                autoRepeat: true; autoRepeatDelay: 300; autoRepeatInterval: 100
+                onClicked: { root.reps += 1 }
+            }
+            DelayButton { id: db; text: "db"; delay: 400; onActivated: { root.log = root.log + "db " } }
+            Button { id: tst; text: "toast"; onClicked: { Toast.show("hello {root.reps}") } }
+            Button { id: tip; text: "tip"; ToolTip.text: "a tip"; ToolTip.visible: hovered; ToolTip.delay: 300 }
+        }
+        Label { text: "reps={root.reps} depth={stack.depth} page={pager.currentIndex} log={root.log}" }
+        Slider { id: sl; width: 300 }
+        ProgressBar { width: 300; value: sl.value }
+        TextField { id: tf; width: 300 }
+        ComboBox { id: cb; width: 200; model: ["one", "two", "three"] }
+        TabBar {
+            id: bar
+            width: 300
+            TabButton { text: "A" }
+            TabButton { text: "B" }
+            TabButton { text: "C" }
+        }
+        SwipeView {
+            id: pager
+            width: 300; height: 120
+            currentIndex: bar.currentIndex
+            Rectangle { color: "#ffcccc"; Label { text: "first" } }
+            Rectangle { color: "#ccffcc"; Label { text: "second" } }
+            Rectangle { color: "#ccccff"; Label { text: "third" } }
+        }
+        StackView {
+            id: stack
+            width: 300; height: 200
+            initialItem: first
+            Rectangle { id: first; color: "#eeeeee"; Label { text: "home page" } }
+            Rectangle { id: second; color: "#eeee88"; Label { text: "second page" } }
+        }
+    }
+    Drawer {
+        id: dr
+        edge: "left"
+        drawerWidth: 200
+        Label { text: "in the drawer" }
+    }
+    Dialog {
+        id: dg
+        title: "dg"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label { text: "sure?" }
+    }
+
+    function openDrawer() { dr.open() }
+    function state() -> string {
+        return "hov={dgo.hovered} reps={root.reps} depth={stack.depth} page={pager.currentIndex} tab={bar.currentIndex} sl={sl.value} tf={tf.text} tff={tf.activeFocus} cb={cb.currentIndex} cbo={cb.opened} dr={dr.opened} dg={dg.opened} db={db.checked} log={root.log}"
+    }
+}
+
+// Views that glide and snap, rows that light under a mouse, pieces made and
+// dropped, popups: what moves by itself, and what a mouse at rest is over.
+R1115bViews : Item {
+    id: root
+    width: 400; height: 900
+    property bool big: false
+    property bool on: true
+    property int picks: 0
+    property string log: ""
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+    Component { id: small; Rectangle { width: 40; height: 20; color: "#888800" } }
+    Component { id: wide;  Rectangle { width: 160; height: 20; color: "#008888" } }
+
+    Column {
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: bg; text: "big"; onClicked: { root.big = !root.big } }
+            Button { id: bo; text: "on"; onClicked: { root.on = !root.on } }
+            Button { id: bm; text: "menu"; onClicked: { mn.open() } }
+            Button { id: bp; text: "popup"; onClicked: { pp.open() } }
+        }
+        Loader { id: ld; sourceComponent: root.big ? wide : small; active: root.on }
+        ListView {
+            id: lv
+            width: 300; height: 160
+            clip: true
+            model: 40
+            delegate: ItemDelegate {
+                width: 300
+                text: "row {index}"
+                highlighted: ListView.isCurrentItem
+                onClicked: { lv.currentIndex = index; root.picks += 1 }
+            }
+        }
+        GridView {
+            id: gv
+            width: 300; height: 100
+            clip: true
+            cellWidth: 60; cellHeight: 40
+            model: 30
+            delegate: Rectangle {
+                width: 56; height: 36
+                color: ma.containsMouse ? "#ffcc00" : "#dddddd"
+                Text { text: "{index}" }
+                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: { root.picks += 100 } }
+            }
+        }
+        ScrollView {
+            id: sv
+            width: 300; height: 80
+            Column {
+                spacing: 2
+                Button { id: sb; text: "in a ScrollView"; onClicked: { root.log = root.log + "sb " } }
+                Rectangle { width: 200; height: 300; color: "#ccddee" }
+            }
+        }
+        SwipeDelegate {
+            id: sd
+            width: 300
+            text: "swipe me"
+            swipe.right: Rectangle { color: "#c00000" }
+        }
+        Row {
+            spacing: 4
+            Tumbler { id: tm; width: 60; height: 100; model: ["a", "b", "c", "d", "e", "f"]; visibleItemCount: 3 }
+            Dial { id: dl; width: 80; height: 80 }
+            SpinBox { id: sp; from: 0; to: 50; value: 5 }
+        }
+        RangeSlider { id: rs; width: 300; first.value: 0.2; second.value: 0.8 }
+        Row {
+            spacing: 4
+            Switch { id: sw; text: "sw" }
+            CheckBox { id: ck; text: "ck" }
+            ComboBox { id: cb; width: 140; model: ["one", "two", "three", "four"] }
+        }
+        TextArea { id: ta; width: 300; height: 70 }
+    }
+    Menu {
+        id: mn
+        x: 40; y: 60
+        MenuItem { text: "m0"; onTriggered: { root.log = root.log + "m0 " } }
+        MenuItem { text: "m1"; checkable: true }
+        MenuItem { text: "m2"; onTriggered: { root.log = root.log + "m2 " } }
+    }
+    Popup {
+        id: pp
+        x: 60; y: 200
+        width: 200; height: 120
+        Button { id: px; text: "close"; onClicked: { pp.close() } }
+    }
+
+    function state() -> string {
+        return "big={root.big} on={root.on} picks={root.picks} cur={lv.currentIndex} ly={lv.contentY} gy={gv.contentY} tm={tm.currentIndex} dl={dl.value} sp={sp.value} rs={rs.first.value},{rs.second.value} sw={sw.checked} ck={ck.checked} cb={cb.currentIndex} cbo={cb.opened} mn={mn.opened} pp={pp.opened} ta={ta.text} taf={ta.activeFocus} log={root.log}"
+    }
+}
+
+// Signals, animations that end in a handler, a Timer another Timer's handler
+// sets running, a property tied both ways to a control, and pieces created
+// while running.
+R1115bCard : Rectangle {
+    id: card
+    signal poked(int n)
+    property int n: 0
+    property int seen: 0
+    onNChanged: { card.seen = card.seen + 1 }
+    width: 34; height: 24
+    color: "#aa66cc"
+    Text { text: "{card.n}/{card.seen}"; onClicked: { poked(card.n) } }
+}
+
+R1115bEmit : Item {
+    id: me
+    signal fired(int k)
+    property int k: 0
+    function go() { me.k = me.k + 1; fired(me.k) }
+}
+
+R1115bLogic2 : Item {
+    id: root
+    width: 400; height: 900
+    property int a: 0
+    property int a2: 0
+    property int heard: 0
+    property int fin: 0
+    property int beats: 0
+    property int made: 0
+    property bool run2: false
+    property int t2: 0
+    property real lvl: 0
+    property real val <=> sl.value
+    onAChanged: { root.a2 = root.a * 3 }
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+    R1115bEmit { id: em }
+    Connections {
+        target: em
+        onFired: { root.heard = root.heard + k }
+    }
+    // What has the keyboard goes out of sight by a Timer: the keyboard moves on.
+    property bool gone: false
+    Timer { id: th; interval: 150; onTriggered: { root.gone = !root.gone } }
+    Timer { id: ta; interval: 120; onTriggered: { root.run2 = true } }
+    Timer { id: tb; interval: 80; running: root.run2; onTriggered: { root.t2 = root.t2 + 1; root.run2 = false } }
+    NumberAnimation {
+        id: an
+        target: root; property: "lvl"
+        from: 0; to: 100; duration: 200
+        onFinished: { root.fin = root.fin + 1; em.go() }
+    }
+    SequentialAnimation {
+        id: seq
+        NumberAnimation { target: bar; property: "width"; to: 200; duration: 100 }
+        ScriptAction { script: { root.beats += 1 } }
+        PauseAnimation { duration: 100 }
+        ScriptAction { script: { root.beats += 10; root.a = root.a + 1 } }
+        NumberAnimation { target: bar; property: "width"; to: 50; duration: 100 }
+    }
+    function onPoked(sender: R1115bCard, n: int) { sender.n = n + 1 }
+    // Queued work that changes what the runtime keeps -- who has the keyboard,
+    // where a Flickable is -- and what reads those.
+    function grab() { sl.forceActiveFocus() }
+    function scroll() { fl.contentY = fl.contentY > 0 ? 0 : 40 }
+    function make() {
+        if root.made < 8 {
+            let c = R1115bCard.create(board)
+            c.n = root.made
+            c.poked.connect(onPoked)
+            root.made = root.made + 1
+        }
+    }
+
+    Column {
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: bgo; text: "go"; onClicked: { em.go() } }
+            Button { id: bta; text: "ta"; onClicked: { ta.restart() } }
+            Button { id: ban; text: "an"; onClicked: { an.restart() } }
+            Button { id: bsq; text: "seq"; onClicked: { seq.restart() } }
+        }
+        Row {
+            spacing: 4
+            Button { id: bmk; text: "make"; onClicked: { root.make() } }
+            Button { id: btw; text: "half"; onClicked: { root.val = 0.5 } }
+            Button { id: bze; text: "zero"; onClicked: { sl.value = 0 } }
+            Button { id: bfo; text: "focus"; onClicked: { Dil.callLater(grab) } }
+            Button { id: bhi; text: "hide"; onClicked: { th.restart() } }
+            Button { id: bsc; text: "scroll"; onClicked: { Dil.callLater(scroll) } }
+        }
+        Text { text: "a={root.a}/{root.a2} heard={root.heard} fin={root.fin} beats={root.beats} t2={root.t2} made={root.made}" }
+        Rectangle { id: bar; width: 50; height: 12; color: "#cc4400" }
+        Rectangle { width: root.lvl * 2; height: 12; color: "#0044cc" }
+        Slider { id: sl; width: 300; visible: !root.gone }
+        Text { text: "val={root.val}" }
+        Row { id: board; spacing: 2; height: 30 }
+        Rectangle { id: lamp; width: 40; height: 12; color: sl.activeFocus ? "#00cc00" : "#cc0000" }
+        Text { id: where; text: "at {fl.contentY}" }
+        Flickable {
+            id: fl
+            width: 300; height: 60
+            clip: true
+            contentHeight: 200
+            Rectangle { width: 300; height: 200; gradient: Gradient { GradientStop { position: 0; color: "#ffffff" } GradientStop { position: 1; color: "#404040" } } }
+        }
+    }
+
+    function state() -> string {
+        return "foc={sl.activeFocus} gone={root.gone} at={where.text} a={root.a}/{root.a2} heard={root.heard} fin={root.fin} beats={root.beats} t2={root.t2} run2={root.run2} made={root.made} lvl={root.lvl} bar={bar.width} val={root.val} sl={sl.value}"
+    }
+}
+
+// A piece created while running that queues work with Dil.callLater(), made by
+// a component that queues none itself and is held by another.
+R1115bLate : Rectangle {
+    id: me
+    property int n: 0
+    width: 30; height: 20
+    color: "#226688"
+    function bump() { me.n = me.n + 1 }
+    Text { text: "{me.n}" }
+    Component.onCompleted: { Dil.callLater(bump) }
+}
+
+R1115bBoard : Item {
+    id: bd
+    width: 300; height: 30
+    property int made: 0
+    function add() {
+        R1115bLate.create(box)
+        bd.made = bd.made + 1
+    }
+    Row { id: box; spacing: 2 }
+}
+
+R1115bLatePage : Item {
+    id: root
+    width: 400; height: 200
+    R1115bBoard { id: board }
+    function add() { board.add() }
+}
+
+// A handler that sets itself off sixty times: eight rounds a frame, and the
+// rest in the frames after, which it has to ask for.
+R1115bCount : Item {
+    id: root
+    width: 200; height: 100
+    property int n: 0
+    onNChanged: { if root.n > 0 && root.n < 60 { root.n = root.n + 1 } }
+    Timer { interval: 50; running: true; onTriggered: { root.n = 1 } }
+    Text { text: "{root.n}" }
+}

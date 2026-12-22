@@ -1,0 +1,6 @@
+// expect: a GridView has no sections; a ListView does
+struct Row { name: string }
+Screen : VerticalLayout {
+    property list<Row> rows
+    GridView { height: 100; model: rows; section.property: "name"; delegate: Text { text: "x" } }
+}

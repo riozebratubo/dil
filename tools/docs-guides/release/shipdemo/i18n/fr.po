@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Ship demo"
+msgstr "Démo de livraison"
+
+msgid "Hello from DIL"
+msgstr "Bonjour de DIL"
+
+msgid "Tap me"
+msgstr "Touchez-moi"

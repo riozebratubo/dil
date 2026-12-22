@@ -1,0 +1,5 @@
+// expect: an AnchorAnimation belongs in a state's Transition
+Screen : Row {
+    add: Transition { AnchorAnimation { duration: 100 } }
+    Rectangle { width: 10; height: 10 }
+}

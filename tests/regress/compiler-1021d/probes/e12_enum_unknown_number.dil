@@ -1,0 +1,8 @@
+// expect: 'elide' has no value 7
+// 1021d #1: a number written out that stands for no word is refused, naming
+// the numbers for the property (on the element; e12b/e12c cover a handler
+// and a state).
+E12EnumUnknownNumber : Item {
+    width: 100; height: 20
+    Text { text: "abcdef"; width: 30; elide: 7 }
+}

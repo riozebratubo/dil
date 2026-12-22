@@ -1,0 +1,6 @@
+// expect: a ParentChange moves an element into an Item
+Screen : Item {
+    VerticalLayout { id: col; width: 100; height: 100 }
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; ParentChange { target: r; parent: col } } ]
+}

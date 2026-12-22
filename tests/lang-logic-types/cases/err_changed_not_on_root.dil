@@ -1,0 +1,5 @@
+// expect: write it on the root element
+Screen : VerticalLayout {
+    property int taps: 0
+    Text { text: "{taps}"; onTapsChanged: { taps = 0 } }
+}

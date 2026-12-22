@@ -1,0 +1,4 @@
+// expect: a struct literal written without its type
+Screen : VerticalLayout {
+    Text { text: "x"; onClicked: { let p = { a: 1 } } }
+}

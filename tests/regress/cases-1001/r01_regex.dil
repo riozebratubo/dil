@@ -1,0 +1,19 @@
+// probe: regular expression literals at the edges: counted repeats that
+// multiply, a class holding a slash, an escaped slash, division beside a
+// regex, flags, a regex after `return` and inside a hole.
+R01 : Item {
+    id: root
+    property string s: "a/b 12"
+    property real w: 8
+    property bool a: /[/]/.test(s)
+    property bool b: /\//.test(s)
+    property bool c0: /^(\d+)\s*\/\s*(\d+)$/i.test(s)
+    property real half: w / 2 / 2
+    property real div: (w) / 2
+    property bool d: s.length / 2 > 1 && /b/.test(s)
+    property string e: s.replace(/\s+/g, "_")
+    property bool f: /(a{20}){20}/.test(s)
+    property bool g: /a{2000}/.test(s)
+    function t(x: string) -> bool { return /^\d+$/.test(x) }
+    Text { text: "{t(s)}" }
+}

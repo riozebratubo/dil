@@ -1,0 +1,15 @@
+// expect: ok
+struct P { name: string }
+Inner : VerticalLayout {
+    property model<P> people
+    Text { text: "{people.count}" }
+    for p[i] in people { Text { text: "{i} {p.name}" } }
+}
+Screen : VerticalLayout {
+    property model<P> people
+    property bool other: false
+    property model<P> spare
+    Inner { people: root.other ? root.spare : root.people }
+    Text { text: "{(other ? spare : people).count}" }
+    id: root
+}

@@ -1,0 +1,10 @@
+// expect: calls 'poke', which is native C++ with no reads(...)
+Cases : VerticalLayout {
+    property int taps: 0
+    function poke() native { self.set_taps(1); }
+    function wrap() -> int {
+        poke()
+        return taps
+    }
+    Text { text: "{wrap()}" }
+}

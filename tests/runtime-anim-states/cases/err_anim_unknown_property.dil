@@ -1,0 +1,5 @@
+// expect: has no property 'wibble'
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    NumberAnimation { target: sq; property: "wibble"; to: 1 }
+}

@@ -1,0 +1,4 @@
+// expect: a StateGroup holds no states
+Screen : Item {
+    StateGroup { id: g }
+}

@@ -1,0 +1,7 @@
+Options : VerticalLayout {
+    property bool wrap: true
+    property bool numbers: false
+
+    CheckBox { text: "Wrap lines"; checked: wrap; onToggled: { wrap = checked } }
+    CheckBox { text: "Line numbers"; checked: numbers; onToggled: { numbers = checked } }
+}

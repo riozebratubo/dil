@@ -1,0 +1,19 @@
+// expect: ok
+// fix rep (2026-10-19 sema3 improvement): `visible: cond` on a popup inside a
+// repeated block, per copy -- a hidden property of the copy's element, opened
+// and closed as it turns (it was a hard error).
+RepPopupVisible : Column {
+    id: root
+    property int open: -1
+    for i in 0..3 {
+        Item {
+            width: 200; height: 30
+            Button { text: "row {i}"; onClicked: root.open = i }
+            Popup {
+                id: tip
+                visible: root.open == i
+                width: 80; height: 30
+            }
+        }
+    }
+}

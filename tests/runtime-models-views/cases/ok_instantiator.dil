@@ -1,0 +1,33 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+    property int alarms: 3
+    property bool armed: true
+    property int rings: 0
+    property int made: 0
+    property list<int> seconds: [1, 2]
+    Instantiator {
+        model: root.alarms
+        active: root.armed
+        delegate: Timer {
+            interval: 1000 + index * 100
+            running: true
+            repeat: true
+            onTriggered: root.rings += 1
+        }
+        onObjectAdded: root.made += 1
+        onObjectRemoved: root.made -= 1
+    }
+    Instantiator {
+        model: root.seconds
+        delegate: Timer { interval: modelData * 1000; running: true }
+    }
+    Column {
+        Repeater {
+            model: 4
+            Text { text: "{index}" }
+            onItemAdded: { root.made += index }
+            onItemRemoved: root.made -= 1
+        }
+    }
+}

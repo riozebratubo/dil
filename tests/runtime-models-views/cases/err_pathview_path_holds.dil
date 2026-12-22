@@ -1,0 +1,12 @@
+// expect: PathText, PathAttribute and PathPercent, not a Text
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    PathView {
+        height: 10
+        model: root.cards
+        delegate: Text { }
+        path: Path { startX: 0; startY: 0; PathLine { x: 1; y: 1 } Text { } }
+    }
+}

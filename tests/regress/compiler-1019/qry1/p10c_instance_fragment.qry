@@ -1,0 +1,32 @@
+// qry1 probe: a fragment statement (set / where lines) beside an `instance:`
+// ("where, set, order: and limit: beside an instance read its
+// members as binds"). p10b showed an update of this shape refused as
+// "returns rows, and its statement returns no columns".
+native {
+namespace app {
+struct P { int64_t id = 0; std::string name; int64_t n = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+UpdWhere { table: "t"  kind: update  entity: native "app::P"  instance: p
+    set "name = {p.name}"
+    where "id = {p.id}" }
+
+UpdWhereChanges { table: "t"  kind: update  entity: native "app::P"  instance: p
+    set "name = {p.name}"
+    where "id = {p.id}"
+    returns: changes }
+
+DelWhere { table: "t"  kind: delete  entity: native "app::P"  instance: p
+    where "id = {p.id}" }
+
+SelWhere { table: "t"  kind: select  entity: native "app::P"  instance: p
+    where "n = {p.n}" }
+
+// The column forms, for contrast: these are what good-gen-insert-instance pins.
+UpdCols { table: "t"  kind: update  entity: native "app::P"  instance: p }
+DelCols { table: "t"  kind: delete  entity: native "app::P"  instance: p }

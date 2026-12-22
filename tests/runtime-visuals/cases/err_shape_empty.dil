@@ -1,0 +1,7 @@
+// expect: draws nothing
+// A Shape with no path in it paints nothing at all.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+    }
+}

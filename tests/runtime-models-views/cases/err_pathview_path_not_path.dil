@@ -1,0 +1,12 @@
+// expect: 'path' takes a Path { }, not a ShapePath
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    PathView {
+        height: 10
+        model: root.cards
+        delegate: Text { }
+        path: ShapePath { PathLine { x: 1; y: 1 } }
+    }
+}

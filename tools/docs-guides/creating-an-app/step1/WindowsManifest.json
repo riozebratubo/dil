@@ -1,0 +1,8 @@
+{
+  "name": "Habits",
+  "id": "habits",
+  "publisher": "DIL",
+  "description": "A habit tracker, the CREATING_AN_APP tutorial",
+  "min_size": [320, 400],
+  "default_size": [420, 720]
+}

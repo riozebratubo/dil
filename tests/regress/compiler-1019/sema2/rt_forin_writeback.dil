@@ -1,0 +1,15 @@
+// `for row in m` (no index named) with a <=> write-back on the row: the path
+// the latest commit added to row_target() (dil_row_indexN). Expect: compiles,
+// generated C++ clang-clean, and the handler writes todos[<this copy's index>].done.
+struct Todo { title: string, done: bool }
+
+ForInWriteback : Column {
+    id: root
+    property list<Todo> todos: [{ title: "a", done: false }, { title: "b", done: true }]
+    property int flips: 0
+
+    for row in todos {
+        CheckBox { text: row.title; checked <=> row.done; onToggled: root.flips += 1 }
+    }
+    Text { text: "{root.flips} flips" }
+}

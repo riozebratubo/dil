@@ -1,0 +1,6 @@
+// expect: a Transition runs when a state change picks it
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10; onClicked: { t.start() } }
+    states: [ State { name: "a"; PropertyChanges { target: r; opacity: 0 } } ]
+    transitions: [ Transition { id: t; NumberAnimation { properties: "opacity" } } ]
+}

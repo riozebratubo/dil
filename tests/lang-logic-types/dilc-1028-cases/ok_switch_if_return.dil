@@ -1,0 +1,17 @@
+// expect: ok
+// dilc review 2026-10-28: a case whose last statement is an if (or a nested
+// switch with a default) that returns on every branch does not go on into the
+// next case.
+SwitchIfReturn : Item {
+    property int n: 1
+    function f(v: int) -> int {
+        switch (v) {
+        case 1:
+            if (v > 0) { return 1 } else { return 2 }
+        case 2:
+            switch (n) { case 2: return 5; default: return 6 }
+        default:
+            return 0
+        }
+    }
+}

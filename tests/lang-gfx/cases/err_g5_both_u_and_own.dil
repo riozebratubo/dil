@@ -1,0 +1,14 @@
+// expect: reads either u0..u7 or uniforms of its own, not both
+Screen : VerticalLayout {
+    Rectangle {
+        width: 20; height: 20
+        ShaderEffect {
+            u0: 1
+            time: 2
+            fragment {
+                uniform float time;
+                void main() { fColor = texture(source, dil_TexCoord0) * u0 * time; }
+            }
+        }
+    }
+}

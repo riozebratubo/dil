@@ -1,0 +1,17 @@
+// expect: ok
+// 1021c #6: a transition's PropertyAction holds an enum a state changes (the
+// deferred path: dil_old_, dil_pendN_).
+E03StateEnumPropertyAction : Item {
+    id: r
+    width: 100; height: 20
+    property bool tight: false
+    Text { id: t; text: "abcdef"; width: 30 }
+    states: State { name: "narrow"; when: r.tight; PropertyChanges { target: t; elide: Text.ElideMiddle } }
+    transitions: Transition {
+        SequentialAnimation {
+            PauseAnimation { duration: 100 }
+            PropertyAction { target: t; property: "elide" }
+        }
+    }
+    MouseArea { anchors.fill: parent; onClicked: r.tight = !r.tight }
+}

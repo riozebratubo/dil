@@ -1,0 +1,8 @@
+// expect: 'mirror' is a string and 'level' a real; the two sides of <=> hold one value
+// dilc review 2026-11-11d: a write to one side of <=> is given to the other as
+// it is, so a string linked to a real compiled into a cast that cannot be.
+TwowayTypes : Item {
+    id: root
+    property real level: 0.5
+    property string mirror <=> root.level
+}

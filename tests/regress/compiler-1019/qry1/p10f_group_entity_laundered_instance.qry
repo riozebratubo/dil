@@ -1,0 +1,24 @@
+// qry1 probe (second half of p10e): in a group with an `entity:` default, an
+// update/delete with an instance beside `where`, written with `use` of a
+// sibling fragment. The group default arrives as an "own" entity through the
+// `use`, and the map pass then refuses the write as "returns rows".
+native {
+namespace app {
+struct Note { int64_t id = 0; std::string owner; int64_t stars = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, stars INTEGER)" }
+}
+
+Notes { table: "notes"  entity: native "app::Note"
+    ByOwner { property string owner  where "owner = {owner}" }
+
+    // Control: the documented shape, no `use`.
+    StarNote0 { kind: update  instance: note  set "stars = {note.stars}"  where "id = {note.id}" }
+
+    // With `use ByOwner`.
+    StarNote  { use ByOwner  kind: update  instance: note  set "stars = {note.stars}" }
+    DropNote  { use ByOwner  kind: delete  instance: note  where "id <> {note.id}" }
+}

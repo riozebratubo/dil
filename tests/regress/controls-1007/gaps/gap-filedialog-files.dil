@@ -1,0 +1,5 @@
+// Pass 6 API gap: FileDialog.selectedFiles.
+GapFileDialogFiles : Item {
+    FileDialog { id: fd; fileMode: FileDialog.OpenFiles }
+    readonly property int n: fd.selectedFiles.length
+}

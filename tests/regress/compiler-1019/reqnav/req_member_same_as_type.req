@@ -1,0 +1,9 @@
+// A member named after the struct dilc writes for it.
+A {
+    url "https://example.com/a"
+    result json object {
+        type "Thing"
+        member int "Thing"
+        member string "name"
+    }
+}

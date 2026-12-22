@@ -1,0 +1,10 @@
+// parse: enum values past what long long holds. enum_decl() casts the lexer's
+// double with (long long), which is undefined once the value is past 2^63;
+// only infinity is refused by the lexer.
+enum Wide { Small = 1, Huge = 99999999999999999999, Hex = 0xFFFFFFFFFFFFFFFFFF }
+
+Case : Item {
+    enum Inner { One = 1, Big = 18446744073709551616 }
+    property int a: Wide.Huge
+    property int b: Case.Big
+}

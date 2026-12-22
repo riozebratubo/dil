@@ -1,0 +1,3 @@
+Case : Item {
+    Button { Accessible.name: ""; width: 10 }
+}

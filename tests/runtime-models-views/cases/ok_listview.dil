@@ -1,0 +1,102 @@
+// expect: ok
+// v9 stage 4: ListViews in the form and with a block inside, over every kind
+// of model, with a header, a footer, a highlight, the current row, keys,
+// snapping, ranges, reuse and the delegate's attached names.
+struct Person { name: string, age: int }
+
+Card : Rectangle {
+    property string title: ""
+    function poke() { title = "poked" }
+    height: 30
+}
+
+Screen : VerticalLayout {
+    id: root
+    property model<Person> people
+    property list<string>  tags: ["a", "b"]
+    property int           rows: 20
+    property string        status
+    property Card          picked
+
+    Component { id: heading; Rectangle { height: 12 } }
+    Component { id: marker; Rectangle { color: "#336699" } }
+
+    ListView {
+        id: first
+        height: 200
+        spacing: 2
+        cacheBuffer: 100
+        currentIndex: 0
+        keyNavigationWraps: true
+        highlightFollowsCurrentItem: true
+        highlightMoveVelocity: 800
+        highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin: 20
+        preferredHighlightEnd: 120
+        snapMode: ListView.SnapToItem
+        headerPositioning: ListView.OverlayHeader
+        footerPositioning: ListView.PullBackFooter
+        focus: true
+        model: root.people
+        header: heading
+        highlight: marker
+        footer: Component { Rectangle { height: 8 } }
+        delegate: Rectangle {
+            required property string name
+            property bool here: ListView.isCurrentItem
+            height: here ? 40 : 30
+            width: ListView.view.width
+            Text { text: "{index} {name} {model.age}" }
+            onClicked: first.currentIndex = index
+        }
+    }
+
+    ListView {
+        id: second
+        height: 100
+        orientation: ListView.Horizontal
+        reuseItems: true
+        highlightRangeMode: ListView.StrictlyEnforceRange
+        model: ListModel { ListElement { word: "x" } ListElement { word: "y" } }
+        delegate: Text {
+            width: 40
+            text: model.word
+            ListView.onPooled: { root.status = "pooled" }
+            ListView.onReused: { root.status = "reused {index}" }
+        }
+    }
+
+    ListView {
+        id: third
+        height: 100
+        for n[i] in root.rows {
+            Card { title: "{i}" }
+        }
+    }
+
+    ListView {
+        id: fourth
+        height: 100
+        model: root.tags
+        delegate: Text { text: modelData; height: 20 }
+    }
+
+    Text {
+        text: "{first.count} {second.count} {third.count} {fourth.count} {first.currentIndex} {Math.round(first.contentY)}"
+        onClicked: {
+            first.positionViewAtIndex(3, ListView.Center)
+            first.positionViewAtBeginning()
+            third.positionViewAtEnd()
+            first.incrementCurrentIndex()
+            first.decrementCurrentIndex()
+            let row = third.indexAt(5, 10)
+            picked = third.itemAtIndex(row)
+            picked.poke()
+            let now = third.currentItem
+            now.title = "now"
+            let item = fourth.currentItem
+            status = "{item.valid} {row}"
+            third.currentIndex = 2
+        }
+    }
+}

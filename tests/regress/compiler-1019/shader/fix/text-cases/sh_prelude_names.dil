@@ -1,0 +1,26 @@
+// expect: ok
+// SH-2: a local vUV / a global uTex / a function uU: renamed, and the
+// interface written by the prelude's declared names.
+// gl: has vec2 dil_vUV = vUV * vec2(0.5);
+// gl: has texture(uTex, vUV)
+// gl: has dil_uTex
+// gl: has dil_uU(uU[0].x)
+// hlsl: has dil_r_uTex
+// hlsl: has dil_u_uU(
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float uTex = 0.5;
+                float uU(float x) { return x; }
+                void main()
+                {
+                    vec2 vUV = dil_TexCoord0 * 0.5;
+                    fColor = texture(source, dil_TexCoord0) * vUV.x * uTex * uU(u0);
+                }
+            }
+        }
+    }
+}

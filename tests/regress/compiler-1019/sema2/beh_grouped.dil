@@ -1,0 +1,18 @@
+// Behavior on a grouped property (font.pixelSize) and on a colour, both the
+// animate-lowered form, plus the long form with easing numbers.
+BehGrouped : Column {
+    id: root
+    property bool big: false
+    Text {
+        text: "size"
+        font.pixelSize: root.big ? 30 : 14
+        color: root.big ? "#ff0000" : "#000000"
+        Behavior on font.pixelSize { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        Behavior on color { ColorAnimation { duration: 150 } }
+    }
+    Rectangle {
+        width: root.big ? 100 : 50; height: 10; color: "#00ff00"
+        Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.Bezier; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
+    }
+    Button { text: "big"; onClicked: root.big = !root.big }
+}

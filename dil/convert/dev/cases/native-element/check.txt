@@ -1,0 +1,8 @@
+contains ui/gauge.dil native element Gauge : PaintedItem class "Gauge"
+contains ui/gauge.dil property real value
+contains ui/gauge.dil property bool showTicks
+contains ui/gauge.dil function reset()
+contains ui/gauge.dil signal valueChanged()
+contains src/gauge.cpp dil::Painter& painter
+contains src/gauge.cpp painter.drawLine
+compiles ui/gauge.dil

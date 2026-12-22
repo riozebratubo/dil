@@ -1,0 +1,13 @@
+// README: "A property has one Behavior or one animate, not both." Expect a
+// refusal naming the pair.
+BehAndAnimate : Item {
+    id: root
+    width: 200; height: 100
+    property bool on: false
+    Rectangle {
+        x: root.on ? 100 : 0; width: 20; height: 20; color: "#ff0000"
+        animate x { duration: 100ms }
+        Behavior on x { NumberAnimation { duration: 200 } }
+    }
+    Button { text: "go"; y: 50; onClicked: root.on = !root.on }
+}

@@ -1,0 +1,8 @@
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER)" }
+}
+Items {
+  database: d
+  returning "a"
+  Q { query: "SELECT a FROM t"; returns: list int }
+}

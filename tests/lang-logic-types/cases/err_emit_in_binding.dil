@@ -1,0 +1,5 @@
+// expect: a binding cannot emit 'tapped'
+Cases : VerticalLayout {
+    callback tapped(int)
+    Text { text: "{tapped(1)}" }
+}

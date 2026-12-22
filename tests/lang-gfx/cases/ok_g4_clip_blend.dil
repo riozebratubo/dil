@@ -1,0 +1,29 @@
+// expect: ok
+// clipRadius (one and per corner) and every layer.blendMode.
+Screen : VerticalLayout {
+    id: root
+    property real r: 12
+
+    Rectangle {
+        width: 120; height: 80
+        clipRadius: root.r
+        Image { width: 200; height: 200; source: "pixel.png" }
+    }
+    Item {
+        width: 120; height: 80
+        clipRadius: 4
+        topLeftClipRadius: 30
+        bottomRightClipRadius: 0
+        Rectangle { anchors.fill: parent; color: "#7a5af0" }
+    }
+    Row {
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Normal }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Add }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Multiply }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Screen }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Darken }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Lighten }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Overlay }
+        Rectangle { width: 20; height: 20; color: "red"; layer.blendMode: Layer.Luminosity }
+    }
+}

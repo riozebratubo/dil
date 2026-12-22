@@ -1,0 +1,7 @@
+// expect: for the remainder, write `10 % -...`
+// dilc review 2026-10-28b: `10%-3` reads as ten percent minus three, as
+// `width: 50%-10` means; outside width: and height: the error says how to
+// write JavaScript's remainder.
+PercentSign : Item {
+    property int a: 10%-3
+}

@@ -1,0 +1,12 @@
+// expect: an ObjectModel inside a repeated block would be one per copy
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    for i in 0..2 {
+        Rectangle {
+            ObjectModel { id: pages; Text { } }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// expect: 'arg' takes a value that can be written out, not map<string, int>
+// A map (or a handle, an element, a model) has no text to put in %1; it went
+// through to C++ that could not write it out (review 2026-11-08).
+ArgProbe : Item {
+    property map<string, int> m
+    Text { text: "n %1".arg(m) }
+}

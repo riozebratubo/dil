@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil font.weight: 600
+contains ui/main.dil font.weight: 400

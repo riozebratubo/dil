@@ -1,0 +1,9 @@
+// expect: 'vm' gives its delegate to one view, and it is the model of another already
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; delegate: Text { } }
+    ListView { height: 10; model: vm }
+    Repeater { model: vm }
+}

@@ -1,0 +1,88 @@
+// What every page of the state guide shares.
+//
+//   Session   UI state the whole app shares and DIL owns: no C++ behind it.
+//   Pantry    the C++ pantry (src/pantry.h) as the screens see it: what it
+//             publishes, as readonly properties C++ sets; what it can be asked,
+//             as native functions; what it announces, as signals.
+//   Picks     a page's answer to whoever opened it (the presets page).
+
+native {
+#include "src/pantry.h"
+}
+
+// A row of the pantry's model. dilc writes the C++ struct (ui::Grocery) with a
+// flag per field (ui::Grocery::F_name, ...) for saying which fields a change
+// touched.
+struct Grocery
+{
+    id: int
+    name: string
+    qty: int
+    done: bool
+    pending: bool      // changed here, not yet confirmed by the "server"
+}
+
+// A row the Todos request (stateguide.req) maps its answer into: a C++ struct
+// the app owns, read by DIL as it is.
+native struct Todo class "app::Todo" header "src/todo_types.h" {
+    id:        int
+    title:     string
+    completed: bool
+}
+
+// What a page that loads something is doing.
+enum LoadState { Idle, Loading, Ready, Empty, Failed }
+
+global Session
+{
+    property int taps: 0
+}
+
+global Pantry
+{
+    // ---- published by C++ ------------------------------------------------------
+    readonly property int  count: 0
+    readonly property int  left: 0
+    readonly property bool importing: false
+    readonly property bool canRestore: false
+
+    // ---- a switch the lists page flips: the fake server fails what follows ----
+    property bool failSync: false
+
+    // ---- what the pantry announces --------------------------------------------
+    signal toast(text: string)
+    signal itemChanged(id: int)
+
+    // ---- what the screens may ask ----------------------------------------------
+    function start() native { app::pantry::start(); }
+    function add(name: string, qty: int) -> int native { return app::pantry::add(name, qty); }
+    function save(id: int, name: string, qty: int) native { app::pantry::save(id, name, qty); }
+    function toggle(id: int) native { app::pantry::toggle(id); }
+    function remove(id: int) native { app::pantry::remove(id); }
+    function restore() native { app::pantry::restore_last_removed(); }
+    function importSlowly(n: int) native { app::pantry::import_slowly(n); }
+
+    // For handlers: what an item is right now.
+    function loadName(id: int) -> string native { return app::pantry::name_of(id); }
+    function loadQty(id: int) -> int native { return app::pantry::qty_of(id); }
+
+    // For bindings: the same, followed by key. A binding reading nameOf(7) is
+    // worked out again when itemChanged(7) fires, and only then.
+    function nameOf(id: int) -> string reads(key id) notify itemChanged native {
+        return app::pantry::name_of(id);
+    }
+    function qtyOf(id: int) -> int reads(key id) notify itemChanged native {
+        return app::pantry::qty_of(id);
+    }
+    function doneOf(id: int) -> bool reads(key id) notify itemChanged native {
+        return app::pantry::done_of(id);
+    }
+    function exists(id: int) -> bool reads(key id) notify itemChanged native {
+        return app::pantry::exists(id);
+    }
+}
+
+global Picks
+{
+    signal qtyPicked(qty: int)
+}

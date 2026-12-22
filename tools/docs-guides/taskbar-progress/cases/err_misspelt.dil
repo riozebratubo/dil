@@ -1,0 +1,5 @@
+// docs/TASKBAR_PROGRESS.md, "Mistakes": a name that is not one of the six.
+// Expected: unknown builtin 'Dil.taskbarProgress.stop', with a suggestion.
+Wrong : ApplicationWindow {
+    Button { text: "Stop"; onClicked: { Dil.taskbarProgress.stop() } }
+}

@@ -1,0 +1,4 @@
+// expect: unknown builtin 'Math.frobnicate'
+Cases : VerticalLayout {
+    Text { text: "{Math.frobnicate(1)}" }
+}

@@ -1,0 +1,3 @@
+compiles ui/main.dil
+contains ui/style.dil property int size: 0   // TODO(convert:
+todo global-assigned 1

@@ -1,0 +1,9 @@
+// <=> on the whole row of a list<string>: `modelData` in a Repeater, the row
+// name in a for block (no index: the made-index path with field empty).
+WholeRow : Column {
+    id: root
+    property list<string> words: ["a", "b"]
+    Repeater { model: root.words; delegate: TextField { text <=> modelData } }
+    for w in words { TextField { text <=> w } }
+    Text { text: root.words[0] }
+}

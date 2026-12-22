@@ -1,0 +1,8 @@
+Counter : Item {
+    property int taps: 0
+
+    Button {
+        text: "Tapped {taps} times"
+        onClicked: { taps += 1 }
+    }
+}

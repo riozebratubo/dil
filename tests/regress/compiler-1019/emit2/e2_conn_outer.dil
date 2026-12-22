@@ -1,0 +1,41 @@
+// emit2 probe: Connections written INSIDE a repeated block pointing at an
+// instance OUTSIDE it (the component's `bell`), beside the component's own
+// inline handler on the same signal. An instance's signal has one listener
+// slot (set_on_<sig>); multi_hooks() groups handlers per scope only, so the
+// component's hookup and each copy's hookup all write the same slot: the
+// last constructed copy hears the signal, the other copies and the inline
+// handler do not. the reference delivers it to every Connections.
+Bell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int heardByRoot: 0
+    property int heardByCopies: 0
+    Bell {
+        id: bell
+        onRang: (n) => { root.heardByRoot = root.heardByRoot + n }
+    }
+    Column {
+        Repeater {
+            model: 3
+            delegate: Item {
+                id: row
+                width: 300; height: 30
+                property int got: 0
+                Connections {
+                    target: bell
+                    onRang: (n) => { row.got = row.got + n; root.heardByCopies = root.heardByCopies + 1 }
+                }
+                Text { text: "{index}: {row.got}" }
+            }
+        }
+    }
+    Button { y: 200; text: "ring"; onClicked: bell.ring(1) }
+    Text { y: 240; text: "{root.heardByRoot} {root.heardByCopies}" }
+}

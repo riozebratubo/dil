@@ -1,0 +1,24 @@
+// emit2 probe: properties whose names used to collide with the enumerators
+// dilc makes up (6f0ae01 suffixed those with '_'): bounds, language, a
+// platform fact's spelling, a state-set spelling. (`scale` is refused up front
+// as Item's own; rep0_count / rep0_index are refused as generated members.)
+// Compiled with and without --debug-lines (the .dilmap must name them too).
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property real bounds: 1
+    property string language: "pt"
+    property int platform0: 9
+    property int state_set: 3
+    property list<P> rows: [P { name: "a" }]
+    Column {
+        Repeater {
+            model: root.rows
+            delegate: Text { text: "{index} {model.name} {root.language}" }
+        }
+        Text { id: t; text: "{root.bounds} {root.platform0} {root.state_set} {Screen.width}" }
+        Text { text: dTr("hello") }
+    }
+}

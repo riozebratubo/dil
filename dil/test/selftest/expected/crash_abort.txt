@@ -1,0 +1,5 @@
+********* Start testing of selftest_crash *********
+Config: Using DIL Test 1.0
+PASS   : Crash::passes_first()
+FAIL!  : Crash::abort() Received a fatal error: SIGABRT
+Totals: 1 passed, 1 failed, 0 skipped (crashed)

@@ -1,0 +1,55 @@
+// shipdemo -- samples/blank with a version line (docs/RELEASE.md).
+
+// What the build knows about the app, set once from C++ before run()
+// (main.cpp, out of the generated shipdemo_version.h).
+global AppInfo
+{
+    property string version: ""
+    property int    versionCode: 0
+}
+
+Shipdemo : Item {
+    id: app
+
+    property int taps: 0
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                text: dTr("Ship demo")
+            }
+        }
+
+        Item {
+            width: fill
+            height: fill
+
+            Label {
+                id: greeting
+                anchors.centerIn: parent
+                text: dTr("Hello from DIL")
+                fontSize: Theme.titleFontSize
+            }
+
+            Button {
+                id: tap
+                anchors.horizontalCenter: greeting.horizontalCenter
+                anchors.top: greeting.bottom
+                anchors.topMargin: 24
+                highlighted: true
+                text: dTr("Tap me")
+                onClicked: { app.taps += 1 }
+            }
+
+            Label {
+                anchors.horizontalCenter: greeting.horizontalCenter
+                anchors.top: tap.bottom
+                anchors.topMargin: 24
+                text: "v{AppInfo.version} ({AppInfo.versionCode})"
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: 'heard' is not something 'toast' can call: it takes what the signal carries, f(text: string)
+global Hub { signal toast(text: string) }
+Screen : VerticalLayout {
+    function heard(sender: Item, text: string) { }
+    Text { text: "x"; onClicked: Hub.toast.connect(heard) }
+}

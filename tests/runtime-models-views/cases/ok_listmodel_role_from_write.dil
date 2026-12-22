@@ -1,0 +1,6 @@
+// expect: ok
+// A role a write gives as a literal is one of the rows' roles.
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } }
+    Text { text: "x"; onClicked: m.setProperty(0, "b", 2) }
+}

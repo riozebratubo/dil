@@ -1,0 +1,51 @@
+// expect: ok
+Panel : VerticalLayout {
+    id: panel
+
+    property string title: "panel"
+
+    // Children written inside a Panel land in `body`, after whatever the
+    // component puts there itself.
+    default property alias content: body.children
+
+    spacing: 4
+    padding: 6
+
+    Text { text: panel.title; font.pixelSize: 14 }
+
+    VerticalLayout {
+        id: body
+        spacing: 2
+    }
+}
+
+Screen : VerticalLayout {
+    id: root
+
+    property int taps: 0
+
+    spacing: 8
+
+    Panel {
+        id: first
+        title: "counts"
+
+        // These belong to Screen -- they read its state and write it back --
+        // but they are placed inside the Panel's body.
+        Text {
+            text: "{root.taps} taps"
+            font.pixelSize: 12
+            onClicked: root.taps += 1
+        }
+        Rectangle {
+            height: 2px
+            color: root.taps > 0 ? "#7a5af0" : "#39394a"
+        }
+    }
+
+    Panel {
+        title: "empty"
+    }
+
+    Text { text: "{first.title}"; font.pixelSize: 11 }
+}

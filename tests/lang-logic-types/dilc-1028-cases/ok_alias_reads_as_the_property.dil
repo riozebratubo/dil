@@ -1,0 +1,35 @@
+// expect: ok
+// emits: return n_knob_.drag_attached_active();
+// emits: return n_cell_.layout_fill_w();
+// emits: return n_cell_.mirrored();
+// emits: n_label_.left_padding > dil::kUnsetMargin ? n_label_.left_padding : n_label_.padding
+// emits: n_cell_.anchors->top_margin > dil::kUnsetMargin ? n_cell_.anchors->top_margin : n_cell_.anchors->margins
+// emits: n_cell_.layout->right_margin > dil::kUnsetMargin ? n_cell_.layout->right_margin : n_cell_.layout->margins
+// emits: return dil_to_dp_(n_fl_.content_size().h);
+// omits: return n_knob_.drag;
+// omits: return n_cell_.mirror;
+// dilc review 2026-11-14c: an alias's getter returned the property's field
+// where a read of the property answers otherwise -- `drag` (a pointer: true for
+// good), Layout.fillWidth and LayoutMirroring.enabled (numbers that are -1
+// until written: true again). And one side's padding or margin never given
+// read as the marker for "not given", -1e30, where it stands for what all
+// four sides have. And how tall a Flickable's content is read as what was
+// written for it, -1 when nothing was, where a read gives what it measures.
+AliasReadsAsTheProperty : Item {
+    id: root
+    width: 200; height: 200
+    property alias dragOn: knob.Drag.active
+    property alias fills: cell.Layout.fillWidth
+    property alias mirrored: cell.LayoutMirroring.enabled
+    property alias pad: label.leftPadding
+    property alias tall: fl.contentHeight
+    property real left: label.leftPadding
+    property real top: cell.anchors.topMargin
+    property real right: cell.Layout.rightMargin
+    Rectangle { id: knob; width: 20; height: 20; Drag.keys: ["a"] }
+    RowLayout {
+        Rectangle { id: cell; width: 20; height: 20; Layout.margins: 3 }
+    }
+    Text { id: label; padding: 6; text: "x" }
+    Flickable { id: fl; width: 50; height: 50; Rectangle { width: 50; height: 300 } }
+}

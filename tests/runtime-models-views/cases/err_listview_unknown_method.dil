@@ -1,0 +1,5 @@
+// expect: a ListView has no method 'scrollTo'
+Screen : VerticalLayout {
+    ListView { id: list; height: 100; model: 3; delegate: Text { text: "a" } }
+    Text { text: "x"; onClicked: list.scrollTo(3) }
+}

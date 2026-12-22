@@ -1,0 +1,21 @@
+// probe: a repeated block's variable named as the emitter's own locals are:
+// `for i in`, `for s in`, `for v in`, read where the emitter opens a lambda.
+C02 : VerticalLayout {
+    id: root
+    property list<int> picked: [1, 3]
+    property list<string> names: ["a", "b"]
+    property string sep: ", "
+
+    for i in 0..4 {
+        Text {
+            text: "{i}: {root.picked.includes(i)} at {root.picked.indexOf(i)}"
+            visible: root.picked.includes(i)
+        }
+    }
+    for s[i] in root.names {
+        Text { text: "{i} {s} {root.names.join(s)} {root.names.indexOf(s)}" }
+    }
+    for v in root.picked {
+        Text { text: "{v} " + v + " {root.picked.join(root.sep)}" }
+    }
+}

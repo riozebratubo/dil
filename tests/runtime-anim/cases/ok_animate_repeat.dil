@@ -1,0 +1,17 @@
+// expect: ok
+// An animation inside a repeated block: one per copy.
+Screen : VerticalLayout {
+    id: root
+    property int n:      3
+    property int picked: 0
+
+    for i in 0..n {
+        Rectangle {
+            height: 16
+            color: root.picked == i ? "#7a5af0" : "#2a2a34"
+            width: root.picked == i ? 200 : 100
+            animate color, width { duration: 200ms; easing: ease-in-out }
+            onClicked: { root.picked = i }
+        }
+    }
+}

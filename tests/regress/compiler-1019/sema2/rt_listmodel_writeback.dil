@@ -1,0 +1,8 @@
+// <=> on a ListModel's row (`model.done = checked` over a ListModel):
+// row_target() makes `todos[index].done`, an Index on a model value.
+LmWriteback : Column {
+    id: root
+    ListModel { id: todos; ListElement { title: "a"; done: false } ListElement { title: "b"; done: true } }
+    Repeater { model: todos; delegate: CheckBox { text: model.title; checked <=> model.done } }
+    for c[i] in todos { Switch { text: c.title; checked <=> c.done } }
+}

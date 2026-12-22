@@ -1,0 +1,3 @@
+LoneCrProbe : Item {
+    property string s: "ab"
+}

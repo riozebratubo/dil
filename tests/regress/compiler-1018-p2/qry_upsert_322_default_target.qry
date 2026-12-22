@@ -1,0 +1,17 @@
+// Column-mode upsert whose conflict target has a DEFAULT: the target column
+// is omittable (`omit-when-default`), and in the form that leaves it out the
+// 3.22 rewrite writes `WHERE "k" = NULL`, which never matches -- the UPDATE
+// never fires and the INSERT hits the unique constraint, while 3.24+
+// ON CONFLICT would have updated the row the default conflicts with.
+Database { id: d
+  Migration { version: 1
+    sql: "CREATE TABLE cfg(id INTEGER PRIMARY KEY, k TEXT UNIQUE DEFAULT 'main', v INTEGER)" }
+}
+Put {
+  database: d
+  table: "cfg"
+  kind: upsert
+  conflict: "k"
+  property string k
+  property int v
+}

@@ -1,0 +1,8 @@
+// expect: ok
+// P-3 (high): a derived ComboBox gives its repeated `delegate:` slot an
+// element reading `index`, as an instance's delegate does; clicking it picks
+// the row (the slot's `clicked pick`).
+ParseP03 : ComboBox {
+    model: ["a", "b", "c"]
+    delegate: ItemDelegate { text: "#" + index }
+}

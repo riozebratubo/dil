@@ -1,0 +1,20 @@
+// Outer `for t in todos` and inner `for g in groups`, each copy writing back
+// its OWN row (outer element and inner element). Both blocks name no index, so
+// both get a made index; the inner write-back must read the inner index.
+struct Todo  { title: string, done: bool }
+struct Group { name: string, on: bool }
+
+NestedForInBoth : Column {
+    id: root
+    property list<Todo>  todos:  [{ title: "a", done: false }, { title: "b", done: true }]
+    property list<Group> groups: [{ name: "g1", on: false }, { name: "g2", on: true }, { name: "g3", on: false }]
+
+    for t in todos {
+        Column {
+            CheckBox { text: t.title; checked <=> t.done }
+            for g in root.groups {
+                Switch { text: "{t.title}/{g.name}"; checked <=> g.on }
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+// A global singleton: property, derived property, a function, a signal,
+// and a component reading and writing it.
+global Prefs {
+    property int runs: 0
+    property string label: "run {Prefs.runs}"
+    signal reset()
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    Text { text: Prefs.label }
+    Button { y: 40; text: "bump"; onClicked: Prefs.runs = Prefs.runs + 1 }
+}

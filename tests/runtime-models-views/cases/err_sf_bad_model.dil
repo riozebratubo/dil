@@ -1,0 +1,7 @@
+// expect: a SortFilterModel's model is a model<T>, a ListModel, a list property or another SortFilterModel, not int
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    SortFilterModel { id: s; model: 3 }
+}

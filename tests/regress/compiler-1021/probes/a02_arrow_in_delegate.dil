@@ -1,0 +1,16 @@
+// expect: cannot read the delegate role 'index'
+// An arrow written in a delegate reads the copy's `index`. Lowered to a
+// component function, `index` is no name there -- or, worse, something else's.
+// A refusal that names the closure is what is wanted; a silent compile is wrong.
+A02ArrowInDelegate : Column {
+    property int index: 7
+    property int picked: -1
+    function pick(i: int) { picked = i }
+    Repeater {
+        model: 3
+        delegate: MouseArea {
+            width: 10; height: 10
+            onClicked: Dil.callLater(() => pick(index))
+        }
+    }
+}

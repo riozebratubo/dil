@@ -1,0 +1,12 @@
+// expect: ShapePath.FlatCap
+// A cap style is a word dilc has to know at build time.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            capStyle: "round"
+            startX: 0; startY: 0
+            PathLine { x: 10; y: 10 }
+        }
+    }
+}

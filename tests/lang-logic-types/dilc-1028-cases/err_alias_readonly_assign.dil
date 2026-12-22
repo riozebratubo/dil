@@ -1,0 +1,17 @@
+// expect: 'shown' is a read-only alias: part.total cannot be written from here, so it cannot be assigned
+// has: 'wide' is a read-only alias: part.width is worked out by layout, so it cannot be assigned
+// dilc review 2026-11-12c: an alias of something that cannot be written has no
+// setter, and a handler assigning one was accepted: cl then said C3861,
+// 'set_shown': identifier not found.
+AliasPart : Item {
+    property int n: 1
+    readonly property int total: n * 2
+}
+AliasRo : Item {
+    id: root
+    property alias shown: part.total
+    property alias wide: part.width
+    AliasPart { id: part }
+    function a() { shown = 3 }
+    function b() { root.wide = 3 }
+}

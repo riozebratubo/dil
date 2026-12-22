@@ -1,0 +1,47 @@
+// expect: ok
+// A ShaderEffect with uniforms of its own (every type), an Image
+// and an item as textures, and a ShaderEffectSource that hides its item.
+Screen : VerticalLayout {
+    id: root
+    property real t: 0.25
+
+    Image { id: pic; width: 40; height: 40; source: "pixel.png" }
+
+    Rectangle {
+        id: blob
+        width: 60; height: 60
+        color: "#7a5af0"
+    }
+    ShaderEffectSource { id: blobSrc; sourceItem: blob; hideSource: true }
+
+    Rectangle {
+        width: 120; height: 80
+        color: "white"
+        ShaderEffect {
+            time: root.t
+            tint: "#f05a7a"
+            center: Dil.point(0.5, 0.5)
+            area: Dil.rect(0, 0, 1, 1)
+            v3: Dil.vector3d(1, 2, 3)
+            map: pic
+            mask: blobSrc
+            fragment {
+                uniform float time;
+                uniform lowp vec4 tint;
+                uniform vec2 center;
+                uniform vec4 area;
+                uniform vec3 v3;
+                uniform sampler2D map;
+                uniform sampler2D mask;
+                uniform lowp float dil_Opacity;
+                void main()
+                {
+                    highp vec4 a = texture(source, dil_TexCoord0);
+                    highp vec4 b = texture(map, dil_TexCoord0 - center * time);
+                    highp vec4 m = texture(mask, dil_TexCoord0);
+                    fColor = mix(a, b * tint, m.a) * (area.z + v3.x * 0.0);
+                }
+            }
+        }
+    }
+}

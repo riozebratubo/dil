@@ -1,0 +1,23 @@
+// emit2 probe: a container that holds a repeated block AND a child drawn in
+// the overlay (a Popup). The constructor skips the Popup (placed_by_parent()
+// is false, it only records dil_overlay_parent_), but dil_rebuild_<holder>_()
+// -- run from the constructor's block_ctor() and again whenever the count
+// changes -- adds every non-repeat child with holder.add(&child), overlay or
+// not. Expect: the generated dil_rebuild_n_col_() adds n_pop_'s root item to
+// the Column, which the constructor deliberately did not.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 3
+    Column {
+        id: col
+        Repeater { model: root.n; delegate: Text { text: "row " + index } }
+        Popup {
+            id: pop
+            width: 100; height: 50
+            Text { text: "inside the popup" }
+        }
+        Button { text: "open"; onClicked: pop.open() }
+        Button { text: "more"; onClicked: root.n = root.n + 1 }
+    }
+}

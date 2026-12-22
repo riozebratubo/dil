@@ -1,0 +1,12 @@
+// expect: is outside the block 'chip' is written in
+Screen : VerticalLayout {
+    Row { id: other }
+    Column {
+        for i in 0..2 {
+            Row {
+                Component { id: chip; Text { text: "c" } }
+                Text { text: "x"; onClicked: chip.create(other) }
+            }
+        }
+    }
+}

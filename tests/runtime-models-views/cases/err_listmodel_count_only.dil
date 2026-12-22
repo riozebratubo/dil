@@ -1,0 +1,5 @@
+// expect: a ListModel has count, and get(i) for a row; not 'length'
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } }
+    Text { text: "{m.length}" }
+}

@@ -1,0 +1,10 @@
+// expect: is active while its `when` holds
+Screen : Item {
+    property bool on: false
+    Rectangle { width: 4; height: 4; onClicked: { g.state = "b" } }
+    StateGroup {
+        id: g
+        states: [ State { name: "b"; when: root.on } ]
+    }
+    id: root
+}

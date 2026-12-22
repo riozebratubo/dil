@@ -1,0 +1,52 @@
+{
+  "dilmap": 1,
+  "source": "$ROOT/tests/debugger-lines/kinds/kinds.dil",
+  "cpp": "$OUT/kinds.dil.cpp",
+  "header": "$OUT/kinds.dil.h",
+  "namespace": "ui",
+  "components": [
+    {
+      "name": "Kinds",
+      "cxx": "ui::Kinds",
+      "line": 5,
+      "elements": [
+        {"cxx": "n_root_", "name": "root", "kind": "Item", "id": "root", "line": 5},
+        {"cxx": "n_caption_", "name": "caption", "kind": "Text", "id": "caption", "line": 52},
+        {"cxx": "n_twin_", "name": "twin", "kind": "Text", "id": "twin", "line": 58},
+        {"cxx": "n3_", "name": "MouseArea", "kind": "MouseArea", "id": "", "line": 63},
+        {"cxx": "n4_", "name": "State", "kind": "State", "id": "", "line": 73},
+        {"cxx": "n5_", "name": "StateChangeScript", "kind": "StateChangeScript", "id": "", "line": 76}
+      ],
+      "properties": [
+        {"name": "taps", "cxx": "taps_", "type": "int", "line": 8},
+        {"name": "total", "cxx": "total_", "type": "int", "line": 9},
+        {"name": "page", "cxx": "page_", "type": "string", "line": 10},
+        {"name": "mirror", "cxx": "mirror_", "type": "string", "line": 11},
+        {"name": "doubled", "cxx": "doubled_", "type": "int", "line": 12},
+        {"name": "label", "cxx": "label_", "type": "string", "line": 13},
+        {"name": "dilWatch0_", "cxx": "dilWatch0__", "type": "string", "line": 60, "readonly": true},
+        {"name": "state", "cxx": "state_", "type": "KindsState", "line": 5, "readonly": true}
+      ],
+      "functions": [
+        {"cxx": "ui::Kinds::fn_sum", "name": "sum", "line": 21, "locals": [{"cxx": "l0_s", "name": "s"}, {"cxx": "l1_i", "name": "i"}, {"cxx": "l2_k", "name": "k"}, {"cxx": "p_n", "name": "n", "param": true}]},
+        {"cxx": "ui::Kinds::fn_hash", "name": "hash", "line": 37, "locals": []}
+      ],
+      "handlers": [
+        {"cxx": "ui::Kinds::h0_", "name": "root.onTapsChanged", "line": 43, "locals": []},
+        {"cxx": "ui::Kinds::h1_", "name": "root.Component.onCompleted", "line": 47, "locals": []},
+        {"cxx": "ui::Kinds::h2_", "name": "twin.onTextChanged", "line": 60, "locals": []},
+        {"cxx": "ui::Kinds::h3_", "name": "MouseArea.onClicked", "line": 65, "locals": [{"cxx": "p_x", "name": "x", "param": true}, {"cxx": "p_y", "name": "y", "param": true}, {"cxx": "p_button", "name": "button", "param": true}]},
+        {"cxx": "ui::Kinds::h4_", "name": "StateChangeScript.script", "line": 76, "locals": []}
+      ],
+      "bindings": [
+        {"slot": "S_doubled", "name": "doubled", "line": 12, "level": 0},
+        {"slot": "S_label", "name": "label", "line": 13, "level": 0},
+        {"slot": "S_dilWatch0_", "name": "dilWatch0_", "line": 60, "level": 0},
+        {"slot": "S_state", "name": "state", "line": 5, "level": 0},
+        {"slot": "B11_n_caption_text", "name": "caption.text", "line": 54, "level": 0},
+        {"slot": "B12_n_caption_color", "name": "caption.color", "line": 55, "level": 0},
+        {"slot": "B13_n_twin_text", "name": "twin.text", "line": 60, "level": 0}
+      ]
+    }
+  ]
+}

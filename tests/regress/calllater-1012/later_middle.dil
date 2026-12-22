@@ -1,0 +1,18 @@
+// The level between the screen and LaterInner: it calls Dil.callLater itself
+// nowhere, which is what made the inner one's queue never run.
+
+import "later_inner.dil"
+
+LaterMiddle : Item {
+    id: middle
+
+    readonly property int runs: inn.runs
+
+    function ask() {
+        inn.ask()
+    }
+
+    LaterInner {
+        id: inn
+    }
+}

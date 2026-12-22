@@ -1,0 +1,11 @@
+// sema3 probe: anchors on a child of a layout, which the README says is a
+// compile error; and anchors + Layout.* on the same element in an Item.
+// Expected: both refused.
+Probe : Item {
+    width: 300; height: 300
+    ColumnLayout {
+        anchors.fill: parent
+        Rectangle { id: a; width: 40; height: 40; color: "red"; anchors.left: parent.left }
+    }
+    Rectangle { id: b; width: 40; height: 40; color: "blue"; anchors.top: parent.top; Layout.fillWidth: true }
+}

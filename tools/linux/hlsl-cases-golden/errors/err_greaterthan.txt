@@ -1,0 +1,1 @@
+ShaderEffect: `greaterThan` is outside the ShaderEffect subset: the vector comparison functions are not translated; see "Layers and effects" in dil/README.md

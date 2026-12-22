@@ -1,0 +1,15 @@
+BookPage : Page {
+    property int bookId: 0
+    Label { anchors.centerIn: parent; text: "Book {bookId}" }
+}
+
+Library : ApplicationWindow {
+    StackView {
+        id: stack
+        initialItem: shelf
+        Page {
+            id: shelf
+            Button { anchors.centerIn: parent; text: "Open book 7"; onClicked: { stack.push(BookPage, { bookId: 7 }) } }
+        }
+    }
+}

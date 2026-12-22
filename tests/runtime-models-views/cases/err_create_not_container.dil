@@ -1,0 +1,5 @@
+// expect: cannot hold created children
+Card : Rectangle { }
+Screen : VerticalLayout {
+    Text { id: label; text: "add"; onClicked: Card.create(label) }
+}

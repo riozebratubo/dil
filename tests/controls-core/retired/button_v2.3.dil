@@ -1,0 +1,75 @@
+// Button -- one of the controls DIL ships with.
+//
+// Written in DIL, not hosted on a widget from the toolkit underneath. It obeys
+// the same layout model as everything else, it is read the same way, and v10
+// themes it by setting its properties rather than by replacing it.
+//
+// A .dil that writes `Button { }` gets this file without importing anything;
+// one that never mentions a Button never opens it. An app that declares its own
+// component called Button gets that one instead.
+//
+// There is no `pressed` here. Nothing in the runtime can report the moment
+// between a finger landing and lifting yet -- v6 brings press, release and
+// hover -- and a property that guessed would be a lie. What there is: a tap,
+// which arrives as `clicked`, and `enabled`, which decides whether it does.
+
+Button : HorizontalLayout {
+    id: root
+
+    // ---- what a screen sets ------------------------------------------------
+
+    property string text: ""
+
+    // Emitted on a tap. `enabled` is every element's since v6: a Button that is
+    // not enabled, or sits inside something that is not, hears no press at
+    // all. Writing `onClicked` on a Button is this signal rather than a raw tap
+    // on its box.
+    callback clicked()
+
+    // ---- what a theme sets -------------------------------------------------
+    //
+    // Every colour and measurement, so v10 can restyle a button without
+    // replacing it, and a screen can make a one-off look without writing a
+    // control of its own.
+
+    property color background:         "#7a5af0"
+    property color disabledBackground: "#2a2a34"
+    property color textColor:          "#ffffff"
+    property color disabledTextColor:  "#6a6a76"
+    property color outline:            "#00000000"
+    property real  outlineWidth:       0
+    property real  cornerRadius:       8
+    property real  contentPadding:     10
+    property real  fontSize:           14
+
+    // What is actually drawn, picked from the pairs above. Derived, so nothing
+    // outside can set them. `enabled` reads, false inside anything
+    // disabled as well.
+    property color shownBackground: root.enabled ? background : disabledBackground
+    property color shownTextColor:  root.enabled ? textColor  : disabledTextColor
+
+    // ---- the box -----------------------------------------------------------
+    //
+    // A row with a background, holding one centred label. It is as wide and as
+    // tall as its text plus the padding, at any font size and any display
+    // density; give the Button a width, a height or a stretch to say otherwise.
+
+    width:   content
+    padding: root.contentPadding
+    color:   root.shownBackground
+    radius:  root.cornerRadius
+    border.width: root.outlineWidth
+    border.color: root.outline
+
+    // A tap on the box. Disabled, the box hears no press, so neither does the
+    // screen.
+    onClicked: { clicked() }
+
+    Text {
+        text: root.text
+        color: root.shownTextColor
+        font.pixelSize: root.fontSize
+        horizontalAlignment: "center"
+        alignment: "center"
+    }
+}

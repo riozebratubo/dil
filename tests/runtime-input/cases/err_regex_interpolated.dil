@@ -1,0 +1,4 @@
+// expect: takes a pattern written literally
+Screen : VerticalLayout {
+    TextInput { validator: RegularExpressionValidator { regularExpression: "[0-9]{2}" } }
+}

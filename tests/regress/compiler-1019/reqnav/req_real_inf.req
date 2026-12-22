@@ -1,0 +1,14 @@
+// A real default past double, and a member default past double.
+A {
+    url "https://example.com/a"
+    verb post
+    param post real "x": 1e999
+    body json
+}
+B {
+    url "https://example.com/b"
+    result json object {
+        type "T"
+        member real "r": 1e999
+    }
+}

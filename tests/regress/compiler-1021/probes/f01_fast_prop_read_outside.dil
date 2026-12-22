@@ -1,0 +1,18 @@
+// expect: ok
+// A component property moved by a fast (one-hop) animation, read by a holder
+// (a binding and an on<Prop>Changed on the instance). Fixed 2026-10-21: the
+// holder calls dil::heard(n_s_, "angle") as it makes the instance, and the
+// spinner's fast writer asks for a full frame while that flag is set.
+F01Spinner : Item {
+    width: 40; height: 40
+    property real angle: 0
+    Rectangle { width: 40; height: 4; color: "red"; rotation: angle }
+    NumberAnimation on angle { from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
+}
+
+F01FastPropReadOutside : Item {
+    width: 300; height: 300
+    property int turns: 0
+    F01Spinner { id: s; onAngleChanged: turns += 1 }
+    Text { y: 50; text: "angle " + s.angle.toFixed(0) + " / " + turns }
+}

@@ -1,0 +1,1 @@
+ShaderEffect: `gl_FragCoord` is outside the ShaderEffect subset: the fragment position is not available; use dil_TexCoord0; see "Layers and effects" in dil/README.md

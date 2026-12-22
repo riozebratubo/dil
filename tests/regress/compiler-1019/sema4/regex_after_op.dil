@@ -1,0 +1,17 @@
+// A regexp literal where a value may start, after each binary operator:
+// JavaScript lexes `/` as a regexp after + * && ( , return and =; found while
+// writing builtins_all.dil (`... + /(?<w>\w+)/g.exec(s)` was read as division).
+Rx : Item {
+    id: root
+    property string s: "ab12"
+    property bool b1: true && /a/.test(s)
+    property bool b2: (/a/.test(s))
+    property int  i1: 1 + /\d/.exec(s).index
+    property int  i2: 2 * /\d/.exec(s).index
+    property int  i3: 10 - /\d/.exec(s).index
+    property string j1: "x" + /a/.exec(s).input
+    property int  i4: Math.max(0, /\d/.exec(s).index)
+    function f() -> int { return /\d/.exec(s).index }
+    function g() -> bool { let ok = /a/.test(s); return ok || /b/.test(s) }
+    Text { text: "{b1} {b2} {i1} {i2} {i3} {j1} {i4} {f()} {g()}" }
+}

@@ -1,0 +1,23 @@
+// An element id `c` (also legal: `self`) with a native C++ handler: the
+// trampoline declares `const dil::Ctx& c` and then aliases ids -- collision?
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { name: "a" }, P { name: "b" }]
+    Text { id: c; text: "hi" }
+    ListView {
+        width: 300; height: 200
+        model: root.people
+        delegate: Item {
+            width: 300; height: 40
+            Text { text: model.name }
+            Tap {
+                onTapped: native {
+                    c.text = "tapped";
+                }
+            }
+        }
+    }
+}

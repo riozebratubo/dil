@@ -1,0 +1,7 @@
+// expect: 'shown' is computed from other values, so it cannot be given a value through a handle
+Screen : VerticalLayout {
+    property int k: 0
+    Component { id: note; Rectangle { property string shown: "{k}" } }
+    Row { id: notes }
+    Text { text: "x"; onClicked: note.create(notes, { shown: "y" }) }
+}

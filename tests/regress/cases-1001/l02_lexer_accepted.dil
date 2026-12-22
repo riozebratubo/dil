@@ -1,0 +1,13 @@
+// probe: the lines of l01 that dilc accepts, to read what it made of them.
+// the finding): `>=` read inside `list<int>=`, an id given twice, a lone
+L02 : Item {
+    id: first
+    id: second
+    property string lone: "\uD83D!"
+    property real mod: 10 %-3
+    function f() -> int {
+        let ys: list<int> = [2]
+        return ys.length
+    }
+    Text { text: "{f()} {lone}" }
+}

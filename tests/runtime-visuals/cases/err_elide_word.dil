@@ -1,0 +1,4 @@
+// expect: 'elide' takes Text.ElideNone
+Screen : VerticalLayout {
+    Text { text: "x"; elide: Text.Elided }
+}

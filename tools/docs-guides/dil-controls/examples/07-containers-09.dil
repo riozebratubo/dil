@@ -1,0 +1,8 @@
+EditorBar : ToolBar {
+    property bool modified: true
+
+    ToolButton { text: "<"; Accessible.name: "Back" }
+    Label { text: modified ? "Draft *" : "Draft"; stretch: 1; fontSize: Theme.titleFontSize }
+    ToolButton { icon.source: "icons/share.svg"; Accessible.name: "Share" }
+    ToolButton { icon.source: "icons/more_vert.svg"; Accessible.name: "More" }
+}

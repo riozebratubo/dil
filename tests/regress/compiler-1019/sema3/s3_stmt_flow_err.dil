@@ -1,0 +1,20 @@
+// sema3 probe: flow errors, one clear diagnostic each: a statement after a
+// return in the same block, a function with a return type whose for loop
+// is its only return, a break outside a loop, a `return` of a value in a
+// void handler, and a break inside a while-true's nested for (the for's
+// break, so the while never ends: what follows is unreachable).
+Probe : Item {
+    id: root
+    property int n: 0
+    property list<int> xs: [1]
+    width: 100; height: 100
+    function a() -> int { return 1; n = 2 }
+    function b() -> int { for i in 0..3 { return i } }
+    function c() { break }
+    function d() -> int {
+        while true { for x in xs { break } }
+        return 1
+    }
+    MouseArea { onClicked: { return 3 } }
+    Text { text: "{n}" }
+}

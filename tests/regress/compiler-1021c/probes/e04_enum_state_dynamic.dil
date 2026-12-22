@@ -1,0 +1,20 @@
+// expect: ok
+// A state giving an enum-backed property a value worked out while running
+// (a property holding the word), and one giving it a word. write_value() now
+// maps a string through the family's mapper; leaving the state must restore
+// the written value.
+E04EnumStateDynamic : Item {
+    id: root
+    width: 300; height: 300
+    property string mode: "ElideMiddle"
+    Text { id: t; text: "abcdef"; width: 30; elide: Text.ElideRight }
+    Image { id: img; fillMode: Image.Stretch }
+    states: [
+        State {
+            name: "a"
+            PropertyChanges { target: t; elide: root.mode }
+            PropertyChanges { target: img; fillMode: Image.Pad }
+        }
+    ]
+    MouseArea { anchors.fill: parent; onClicked: root.state = root.state === "a" ? "" : "a" }
+}

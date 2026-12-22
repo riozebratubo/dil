@@ -1,0 +1,20 @@
+// Behavior on x plus a state whose transition also animates x: the README
+// says the transition takes over for that change. Does it compile, and is the
+// generated C++ clang-clean?
+BehStateAnim : Item {
+    id: root
+    width: 300; height: 100
+    property bool far: false
+    Rectangle {
+        id: ball
+        x: 10; width: 40; height: 40; color: "#ff0000"
+        Behavior on x { NumberAnimation { duration: 100 } }
+    }
+    states: [
+        State { name: "away"; when: root.far; PropertyChanges { target: ball; x: 200 } }
+    ]
+    transitions: [
+        Transition { NumberAnimation { target: ball; property: "x"; duration: 500 } }
+    ]
+    Button { text: "go"; y: 60; onClicked: root.far = !root.far }
+}

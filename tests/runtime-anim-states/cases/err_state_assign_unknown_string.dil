@@ -1,0 +1,5 @@
+// expect: has no state 'nope'
+Screen : Item {
+    Rectangle { width: 10; height: 10; onClicked: { state = "nope" } }
+    states: [ State { name: "a" } ]
+}

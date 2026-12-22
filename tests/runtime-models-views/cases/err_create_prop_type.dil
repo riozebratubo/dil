@@ -1,0 +1,6 @@
+// expect: 'title' expects string, got bool
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: "add"; onClicked: Card.create(board, { title: true }) }
+}

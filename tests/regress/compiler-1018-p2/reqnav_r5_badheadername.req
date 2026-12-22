@@ -1,0 +1,5 @@
+A {
+    url "https://example.com/x"
+    header string "X Token: foo": "v"
+    header string "Bad\r\nName": "v2"
+}

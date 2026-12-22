@@ -1,0 +1,6 @@
+// expect: unknown property 'wobble'
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on wobble { SpringAnimation { spring: 2 } }
+    }
+}

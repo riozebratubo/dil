@@ -1,0 +1,10 @@
+// expect: 'vm' has a delegate for the view whose model it is, and no ListView, GridView or Repeater names it
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; delegate: Text { } }
+    for p in vm {
+        Text { text: p.name }
+    }
+}

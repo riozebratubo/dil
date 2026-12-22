@@ -1,0 +1,7 @@
+// expect: ok
+// visible: on a ComboBox hides the box, not its list. dilc used to take
+// the ComboBox for a popup and turn visible: into open()/close().
+ComboVisible : Item {
+    property bool shown: false
+    ComboBox { visible: shown; model: ["a", "b"] }
+}

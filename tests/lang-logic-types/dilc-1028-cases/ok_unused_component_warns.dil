@@ -1,0 +1,6 @@
+// expect: ok
+// has: Component 'spare' is never used
+// A Component nothing names is said once, and costs nothing in the C++.
+UnusedComponentWarns : Item {
+    Component { id: spare; Text { text: "spare" } }
+}

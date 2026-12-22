@@ -1,0 +1,17 @@
+// Index typing and misc member reads: a real index (the reference truncates), a map
+// keyed by real indexed with an int property, parent.children, Math.E.
+Idx : Item {
+    id: root
+    width: 100; height: 100
+    property list<int> xs: [1, 2, 3, 4]
+    property int i: 3
+    property map<real, string> m: {}
+    property int mid: xs[i / 2]
+    property int half: xs[xs.length / 2]
+    property string byr: m[i]
+    Item {
+        id: kid
+        property int sib: parent.children.length
+        property real e: Math.E
+    }
+}

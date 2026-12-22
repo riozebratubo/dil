@@ -1,0 +1,5 @@
+// expect: a binding cannot drop what is being dragged
+Screen : Rectangle {
+    property bool gone: chip.Drag.drop()
+    Rectangle { id: chip; Drag.active: true }
+}

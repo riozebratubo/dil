@@ -1,0 +1,6 @@
+// expect: a Timer is not an item, so nothing drags it
+// S3-12: Drag.onActiveChanged on a Timer.
+S3DragTimer : Item {
+    property int n: 0
+    Timer { interval: 10; Drag.onActiveChanged: { n = 1 } }
+}

@@ -1,0 +1,14 @@
+// Blocks named after the generated .cpp's own unnamed-namespace names.
+jmap {
+    url "https://example.com/j"
+    result json object {
+        type "Thing"
+        member int "id"
+    }
+}
+Register {
+    url "https://example.com/r"
+}
+FieldDesc {
+    url "https://example.com/f"
+}

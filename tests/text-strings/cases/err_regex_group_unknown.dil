@@ -1,0 +1,4 @@
+// expect: has no field 'yaer'
+Screen : Item {
+    readonly property string y: /(?<year>\d{4})/.exec("2026").groups.yaer
+}

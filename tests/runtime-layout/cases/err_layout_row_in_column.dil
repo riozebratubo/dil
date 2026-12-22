@@ -1,0 +1,4 @@
+// expect: 'Layout.row' has no effect inside ColumnLayout
+Screen : ColumnLayout {
+    Rectangle { height: 10; Layout.row: 1 }
+}

@@ -1,0 +1,5 @@
+// expect: moves the item being placed; it names no target
+Screen : Row {
+    move: Transition { NumberAnimation { target: box; property: "x"; duration: 100 } }
+    Rectangle { id: box; width: 10; height: 10 }
+}

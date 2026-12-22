@@ -1,0 +1,4 @@
+Probe : Item {
+    Button { text: "a"; padding: 0; onPressed: { console.log("p") } }
+    CheckBox { padding: 0; tristate: true }
+}

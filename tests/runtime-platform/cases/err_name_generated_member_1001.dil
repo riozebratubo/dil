@@ -1,0 +1,6 @@
+// expect: 'changed' cannot be the name of a property: it is the name of state every generated class keeps (<name>_)
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    property bool changed: false
+}

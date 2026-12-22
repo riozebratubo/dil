@@ -1,0 +1,10 @@
+// Main: converted by qt2dil from qml/Main.qml.
+import "badge.dil"
+
+
+Main : ApplicationWindow {
+    visible: true
+    id: win
+    Item { id: holder }
+    Component.onCompleted: Badge.create(holder, {})
+}

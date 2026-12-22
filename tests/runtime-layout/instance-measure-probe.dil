@@ -1,0 +1,113 @@
+// A binding that reads what a component instance measures to hears it change
+// after its first measure (an app's field dialog, 2026-11-01): driven by
+// instance_measure_probe_dtest.cpp.
+//
+// The rows here size themselves from their own column (`height:
+// column.height`), and that column holds a TextField, so a row's height
+// settles a level after the form first measures. A Flickable's `height:
+// Math.min(form.height, 520)` read that first measure and kept it: the form's
+// last row and its hint were clipped, and what came after the Flickable sat
+// over them.
+
+MeasureRow : Item {
+    id: row
+    property int kind: 0
+    property string label: ""
+    property string value: ""
+    property string hint: ""
+    width: parent.width
+    height: column.height
+    Column {
+        id: column
+        width: parent.width
+        spacing: 4
+        Label { text: row.label; font.weight: 600 }
+        TextField { visible: row.kind == 0; width: parent.width; text: row.value }
+        Label { visible: row.kind == 10; width: parent.width; text: row.value; wrapMode: Text.WrapAnywhere }
+        Label { visible: row.hint != ""; width: parent.width; text: row.hint; wrapMode: Text.WordWrap; font.pixelSize: 12 }
+    }
+}
+
+// The rows from a list, as the field dialog's form has them from its model.
+MeasureForm : Column {
+    id: form
+    property list<int> kinds: []
+    spacing: 12
+    for k[i] in form.kinds {
+        MeasureRow { kind: k; label: "Field " + i; value: "value " + i; hint: "hint of field " + i }
+    }
+}
+
+// The same rows written out.
+MeasureStatic : Column {
+    spacing: 12
+    MeasureRow { kind: 0; label: "a"; value: "v"; hint: "h" }
+    MeasureRow { kind: 0; label: "b"; value: "v"; hint: "h" }
+    MeasureRow { kind: 10; label: "c"; value: "v"; hint: "h" }
+}
+
+InstanceMeasureProbe : Item {
+    id: root
+
+    // An inner instance's geometry and visibility read through functions,
+    // which dilc emits const: `soloRow.height` is own_size() of a root that
+    // gives itself a height, `soloRow.visible` reads its root(). Neither
+    // compiled before 2026-11-01 (an app's actions dialog, whose hit
+    // tests read its lists' y and height so).
+    function soloHeight() -> real { return soloRow.height }
+    function soloShown() -> bool { return soloRow.visible }
+    function soloY() -> real { return soloRow.y }
+
+    property real measuredHeight: 0
+    property bool measuredShown: false
+    property real measuredY: 0
+
+    MeasureRow { id: soloRow; y: 700; x: 600; width: 300; kind: 10; label: "solo"; value: "v"; hint: "h" }
+
+    // Read once laid out, by a timer: the reads run where a handler would.
+    Timer {
+        interval: 100
+        running: true
+        onTriggered: {
+            root.measuredHeight = root.soloHeight()
+            root.measuredShown = root.soloShown()
+            root.measuredY = root.soloY()
+        }
+    }
+
+    // The field dialog's shape: a Column with the form in a Flickable as tall
+    // as the form (up to a cap), and a button after it.
+    Column {
+        id: dialogBody
+        width: 500
+        spacing: 12
+        Flickable {
+            id: flickForm
+            width: parent.width
+            height: Math.min(form.height, 520)
+            contentHeight: form.height
+            clip: true
+            MeasureForm { id: form; width: parent.width - 12; kinds: [0, 0, 10] }
+        }
+        Button { id: after; text: "After" }
+    }
+
+    // Written-out rows: no for, the same late rows.
+    Flickable {
+        id: flickStatic
+        x: 600
+        width: 500
+        height: Math.min(staticForm.height, 520)
+        contentHeight: staticForm.height
+        MeasureStatic { id: staticForm; width: 488 }
+    }
+
+    // A plain Item as tall as what it holds.
+    Item {
+        id: box
+        y: 500
+        width: 500
+        height: boxForm.height
+        MeasureForm { id: boxForm; width: 488; kinds: [10, 0] }
+    }
+}

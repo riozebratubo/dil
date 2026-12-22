@@ -1,0 +1,136 @@
+// The pixels the value snapshots read: shapes whose look comes from a formula
+// that is going to be rewritten. `part` picks one screen.
+//
+//   1  a MultiEffect mask over white, the mask's alpha running 0 to 1 left to
+//      right, at six threshold and spread settings
+//   2  MultiEffect blur and shadow at rising amounts
+//   3  the saturation and lightness square at six hues
+
+MaskBar : Item {
+    property real min: 0
+    property real spreadMin: 0
+    property real max: 1
+    property real spreadMax: 0
+    property bool inverted: false
+    width: 256
+    height: 24
+
+    Rectangle {
+        id: ramp
+        anchors.fill: parent
+        visible: false
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "#00000000" }
+            GradientStop { position: 1; color: "#000000ff" }
+        }
+    }
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: ramp
+            maskThresholdMin: min
+            maskSpreadAtMin: spreadMin
+            maskThresholdMax: max
+            maskSpreadAtMax: spreadMax
+            maskInverted: inverted
+        }
+    }
+}
+
+BlurBox : Item {
+    property real amount: 0
+    property int most: 32
+    property real multiplier: 0
+    width: 120
+    height: 120
+
+    Rectangle {
+        id: square
+        x: 30
+        y: 30
+        width: 60
+        height: 60
+        color: "black"
+        visible: false
+    }
+    MultiEffect {
+        x: 30
+        y: 30
+        width: 60
+        height: 60
+        source: square
+        blurEnabled: true
+        blur: amount
+        blurMax: most
+        blurMultiplier: multiplier
+    }
+}
+
+ShadowBox : Item {
+    property real amount: 0
+    width: 120
+    height: 120
+
+    Rectangle {
+        x: 30
+        y: 30
+        width: 60
+        height: 60
+        color: "#808080"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: amount
+            shadowVerticalOffset: 6
+        }
+    }
+}
+
+Values : Item {
+    id: root
+    property int part: 1
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    Item {
+        anchors.fill: parent
+        visible: root.part == 1
+        MaskBar { x: 8; y: 8 }
+        MaskBar { x: 8; y: 40; min: 0.5 }
+        MaskBar { x: 8; y: 72; min: 0.5; spreadMin: 0.4 }
+        MaskBar { x: 8; y: 104; max: 0.5 }
+        MaskBar { x: 8; y: 136; min: 0.25; spreadMin: 1; max: 0.75; spreadMax: 1 }
+        MaskBar { x: 8; y: 168; min: 0.3; spreadMin: 0.2; inverted: true }
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: root.part == 2
+        BlurBox { x: 0; y: 0; amount: 0.1 }
+        BlurBox { x: 120; y: 0; amount: 0.25 }
+        BlurBox { x: 240; y: 0; amount: 0.5 }
+        BlurBox { x: 360; y: 0; amount: 1 }
+        BlurBox { x: 0; y: 120; amount: 1; most: 16 }
+        BlurBox { x: 120; y: 120; amount: 1; most: 64 }
+        BlurBox { x: 240; y: 120; amount: 0.5; multiplier: 1 }
+        ShadowBox { x: 0; y: 240; amount: 0 }
+        ShadowBox { x: 120; y: 240; amount: 0.25 }
+        ShadowBox { x: 240; y: 240; amount: 0.5 }
+        ShadowBox { x: 360; y: 240; amount: 1 }
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: root.part == 3
+        SaturationLightnessPicker { x: 8; y: 8; width: 128; height: 128; hue: 0 }
+        SaturationLightnessPicker { x: 144; y: 8; width: 128; height: 128; hue: 0.1667 }
+        SaturationLightnessPicker { x: 280; y: 8; width: 128; height: 128; hue: 0.3333 }
+        SaturationLightnessPicker { x: 8; y: 144; width: 128; height: 128; hue: 0.5 }
+        SaturationLightnessPicker { x: 144; y: 144; width: 128; height: 128; hue: 0.6667 }
+        SaturationLightnessPicker { x: 280; y: 144; width: 128; height: 128; hue: 0.8333 }
+    }
+}

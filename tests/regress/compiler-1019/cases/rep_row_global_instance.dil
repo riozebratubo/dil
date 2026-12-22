@@ -1,0 +1,32 @@
+// expect: ok
+// fix rep (2026-10-19, lead's follow-up): a path written into a global's
+// property or an instance's -- `Reg.items[0] = v`, `panel.tags.append(x)` --
+// and a row of a block over one (`for t in Reg.todos { ... t.done = v }`):
+// changed in a copy, given back through the setter.
+struct RepGTodo { title: string, done: bool }
+
+global RepReg {
+    property list<RepGTodo> todos: [RepGTodo { title: "a", done: false }]
+    property list<int> items: [1, 2, 3]
+}
+
+RepGPanel : Column {
+    id: top
+    property list<string> tags: ["a"]
+    property list<RepGTodo> rows: [RepGTodo { title: "r", done: false }]
+    Text { text: top.tags.length }
+}
+
+RepRowGlobalInstance : Column {
+    id: root
+    RepGPanel { id: panel }
+    Button { text: "g"; onClicked: { RepReg.items[0] = 9; RepReg.items.append(4) } }
+    Button { text: "i"; onClicked: { panel.tags.append("b"); panel.tags[0] = "z" } }
+    for t in RepReg.todos {
+        CheckBox { text: t.title; checked: t.done; onToggled: t.done = checked }
+    }
+    Repeater {
+        model: panel.rows
+        delegate: Button { text: model.title; onClicked: model.done = !model.done }
+    }
+}

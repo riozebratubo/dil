@@ -1,0 +1,6 @@
+// expect: :4:24: error: expected a value
+// P-12 (medium): `width: }` the same in an element body (extra.ps1: one error).
+ParseP12b : Item {
+    Rectangle { width: }
+    Rectangle { width: 10; height: 10 }
+}

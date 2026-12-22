@@ -1,0 +1,15 @@
+// expect: ok
+// Text.linkActivated, and the arrow form naming its argument.
+S : Item {
+    property string opened: ""
+    Text {
+        text: "see [the site](https://example.test)"
+        textFormat: Text.MarkdownText
+        onLinkActivated: (link) => { opened = link }
+    }
+    Text {
+        text: "<a href='https://example.test'>here</a>"
+        textFormat: Text.RichText
+        onLinkActivated: { opened = link }
+    }
+}

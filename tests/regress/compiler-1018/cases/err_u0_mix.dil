@@ -1,0 +1,16 @@
+// expect: not both
+// u0..u7 set on a ShaderEffect whose shader declares uniforms of its own:
+// both wrote the same u[] slots, silently (the graphics work's rule, property side).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.25
+            extra: 0.5
+            fragment {
+                uniform float extra;
+                void main() { fColor = vec4(extra); }
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+// emit1: a `px` literal inside a builtin call in a length binding -- builtin()
+// writes its arguments with k.plain(), so the Number case never sees k.length
+// and writes `10.0f` (dp) instead of `(10.0f * c.px / c.scale)`.
+Case : Item {
+    id: root
+    width: 200; height: 200
+    property real w: 30
+    Rectangle { id: a; width: 10px + 5; height: 10 }
+    Rectangle { id: b; width: Math.max(10px, root.w); height: 10 }
+    Rectangle { id: c; width: Math.min(10px, 20px); height: 10 }
+    Rectangle { id: d; width: root.w > 0 ? 10px : 20; height: 10 }
+    Rectangle { id: e; width: Math.abs(-10px); height: 10 }
+}

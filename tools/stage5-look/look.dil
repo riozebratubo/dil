@@ -1,0 +1,92 @@
+// What the glow, shade and ring rewrite redrew, on one screen to look at (look.cpp grabs it):
+// the glow under the Cupertino switch, slider and popup, RectangularGlow by
+// spread, contrast and saturation, and the Dial.
+
+Swatch : Item {
+    width: 150; height: 60
+    Rectangle {
+        width: 150; height: 40
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.00; color: "#c62828" }
+            GradientStop { position: 0.20; color: "#f9a825" }
+            GradientStop { position: 0.40; color: "#2e7d32" }
+            GradientStop { position: 0.60; color: "#0277bd" }
+            GradientStop { position: 0.80; color: "#8e24aa" }
+            GradientStop { position: 1.00; color: "#d7a58a" }
+        }
+    }
+    Rectangle {
+        y: 40; width: 150; height: 20
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#000000" }
+            GradientStop { position: 1.0; color: "#ffffff" }
+        }
+    }
+}
+
+Look : Item {
+    id: root
+    width: 640; height: 760
+
+    Rectangle { anchors.fill: parent; color: "#f2f2f7" }
+
+    // ---- the controls that use the glow -------------------------------------
+    Switch { x: 20; y: 16; checked: false }
+    Switch { x: 90; y: 16; checked: true }
+    Slider { x: 170; y: 16; width: 200; value: 0.35 }
+    RangeSlider { x: 400; y: 16; width: 200; first.value: 0.25; second.value: 0.75 }
+
+    // ---- RectangularGlow, spread 0, 0.25, 0.5, 1 ----------------------------
+    for i in 0..4 {
+        Item {
+            x: 30 + i * 150; y: 80; width: 100; height: 50
+            RectangularGlow {
+                anchors.fill: parent
+                glowRadius: 12
+                cornerRadius: 12
+                spread: i == 0 ? 0 : (i == 1 ? 0.25 : (i == 2 ? 0.5 : 1))
+                color: "#000000aa"
+            }
+            Rectangle { anchors.fill: parent; radius: 12; color: "#ffffff" }
+        }
+    }
+
+    // ---- Layer.Contrast: -1, -0.5, 0, 0.5, then 1 on the next row ------------
+    for i in 0..4 {
+        Swatch {
+            x: 8 + i * 158; y: 160
+            layer.enabled: true
+            layer.effect: Layer.Contrast
+            layer.amount: -1 + i * 0.5
+        }
+    }
+    Swatch { x: 8; y: 228; layer.enabled: true; layer.effect: Layer.Contrast; layer.amount: 1 }
+    // ---- MultiEffect: contrast 0.5, saturation -1, saturation 0.7 ------------
+    Swatch { x: 166; y: 228; layer.enabled: true; layer.effect: MultiEffect { contrast: 0.5 } }
+    Swatch { x: 324; y: 228; layer.enabled: true; layer.effect: MultiEffect { saturation: -1 } }
+    Swatch { x: 482; y: 228; layer.enabled: true; layer.effect: MultiEffect { saturation: 0.7 } }
+    // ---- MultiEffect: colorization 0.5 and 1, brightness 0.25, as drawn ------
+    Swatch { x: 8; y: 296; layer.enabled: true; layer.effect: MultiEffect { colorization: 0.5; colorizationColor: "#00a0ff" } }
+    Swatch { x: 166; y: 296; layer.enabled: true; layer.effect: MultiEffect { colorization: 1; colorizationColor: "#00a0ff" } }
+    Swatch { x: 324; y: 296; layer.enabled: true; layer.effect: MultiEffect { brightness: 0.25 } }
+    Swatch { x: 482; y: 296 }
+
+    // ---- the Dial -------------------------------------------------------------
+    Dial { id: d0; x: 20; y: 380; size: 130; value: 0 }
+    Dial { id: d1; x: 180; y: 380; size: 130; value: 0.5 }
+    Dial { id: d2; x: 340; y: 380; size: 130; value: 1 }
+    Dial { objectName: "drag"; id: d3; x: 500; y: 380; size: 130; value: 0.5 }
+    property real dragged: d3.value
+    property bool popped: true
+
+    // ---- a popup, for its background's glow -----------------------------------
+    Popup {
+        id: pop
+        x: 180; y: 560; width: 280; height: 150
+        visible: root.popped
+        closePolicy: Popup.NoAutoClose
+        Label { text: "Popup" }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: is attached to a Flickable or a ScrollView
+Screen : Rectangle {
+    ScrollBar.vertical: ScrollBar { }
+}

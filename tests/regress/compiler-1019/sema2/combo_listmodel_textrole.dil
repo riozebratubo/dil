@@ -1,0 +1,13 @@
+// the most common ComboBox form: a ListModel with textRole/valueRole.
+// roles_project() accepts a list of structs or strings only.
+ComboLM : Column {
+    id: root
+    property int picked: 0
+    ListModel {
+        id: fruits
+        ListElement { name: "Apple"; value: 10 }
+        ListElement { name: "Pear";  value: 20 }
+    }
+    ComboBox { id: cb; model: fruits; textRole: "name"; valueRole: "value" }
+    Text { text: "{cb.currentText} {cb.currentValue}" }
+}

@@ -1,0 +1,13 @@
+// expect: ok
+// S4-3: each branch of `?:` converted to what the value is given to.
+S3TernaryCoerce : Item {
+    property bool ok: true
+    property int n: 3
+    property real r: 1.5
+    property string s2: ok ? "yes" : n
+    property string s3: ok ? n : r
+    property bool b1: ok ? n : false
+    property real r2: ok ? "3.5" : 1
+    Text { text: ok ? "a" : 1 }
+    Text { text: s2 + s3 + (b1 ? "t" : "f") + r2 }
+}

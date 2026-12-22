@@ -1,0 +1,16 @@
+// tags.qry -- a second file over the same Database.
+//
+// It declares none of its own: `notes` is declared in notes.qry, which
+// dil_add_queries() hands this file as context (--with), so the one Database
+// visible here is the one every query means and none has to say `database:`.
+
+Tags {
+    database: notes
+    table:    "note"
+
+    // How many different tags there are.
+    Distinct {
+        query: "SELECT count(DISTINCT tag) FROM {{table}}"
+        returns: scalar int
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Video probe",
+  "id": "org.dil.videoprobe",
+  "bundle_id": "org.dil.videoprobe",
+  "description": "Video probe",
+  "category": "public.app-category.video",
+  "copyright": "© Video probe",
+  "min_size": [320, 240],
+  "default_size": [480, 360]
+}

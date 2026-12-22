@@ -1,0 +1,103 @@
+// expect: ok
+// v9 stage 3: creating, handles in properties, lists, locals and parameters,
+// functions and properties through them, casts, moves, and a container's
+// count and children in bindings and inside a block.
+enum Kind { Small, Large }
+
+Card : Rectangle {
+    property string title: "card"
+    property Kind   kind: Kind.Small
+    property int    taps: 0
+    required property int serial
+    signal closed(string why)
+    width: 40
+    height: 10 + taps
+    function bump(by: int) -> int {
+        taps = taps + by
+        return taps
+    }
+    function reset() { taps = 0 }
+    function label() -> string { return "{title}#{serial}" }
+    Text { text: label() }
+}
+
+Note : Rectangle {
+    property string body: ""
+    width: 30; height: 8
+}
+
+Board : VerticalLayout {
+    id: root
+    property Card        current
+    property Item        any
+    property list<Card>  made
+    property int         serials: 0
+    property string      status: ""
+    property list<string> groups: ["a", "b"]
+
+    function add(title: string) -> Card {
+        serials += 1
+        let c = Card.create(board, { title: title, serial: serials, kind: Kind.Large })
+        made.append(c)
+        return c
+    }
+
+    function first(of: list<Card>) -> Card {
+        return of.length > 0 ? of[0] : current
+    }
+
+    function pick(h: Item) {
+        let c = h as Card
+        if c.valid {
+            current = c
+        }
+        any = h
+    }
+
+    Text { text: "{board.count} cards, {board.children.length} kids, {mixed.count} mixed, {side.count} side" }
+
+    Column { id: board }
+    Row { id: side }
+    Flow { id: mixed }
+
+    Text {
+        text: "add"
+        onClicked: {
+            let c = add("x")
+            c.title = "y"
+            c.reset()
+            let n = c.bump(2) + first(made).taps
+            pick(c)
+            status = "{n} {c.label()} {c.kind == Kind.Large} {c == current} {any == c}"
+            Note.create(mixed, { body: "n" })
+            Card.create(mixed, { serial: 0 }, 0)
+            for k in mixed.children {
+                let note = k as Note
+                if note.valid {
+                    note.body = "seen"
+                }
+            }
+            if board.count > 3 {
+                c.parent = side
+                board.children[0].destroy()
+                current.destroy()
+            }
+        }
+    }
+
+    Column {
+        for g[gi] in groups {
+            Row {
+                id: cell
+                Text {
+                    text: "{g} {cell.count} {cell.children.length}"
+                    onClicked: {
+                        let c = Card.create(cell, { title: g, serial: gi })
+                        c.parent = cell
+                        root.current = c
+                    }
+                }
+            }
+        }
+    }
+}

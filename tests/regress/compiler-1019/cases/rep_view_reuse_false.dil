@@ -1,0 +1,16 @@
+// expect: ok
+// fix rep (2026-10-19 I3): `reuseItems: false` written out reuses nothing:
+// no parked list, no pooled/reused hooks (view_reuses()).
+struct RepRow { name: string }
+
+RepViewReuseFalse : Item {
+    id: root
+    width: 200; height: 200
+    property list<RepRow> rows: [RepRow { name: "a" }, RepRow { name: "b" }]
+    ListView {
+        anchors.fill: parent
+        reuseItems: false
+        model: root.rows
+        delegate: Text { text: model.name }
+    }
+}

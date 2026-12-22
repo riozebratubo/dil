@@ -1,0 +1,12 @@
+// expect: ok
+// JavaScript's unary `+`: a number as it is, a string the number it reads as.
+struct ParsePt { n: int, r: real }
+ParseQPlus : Item {
+    property int k: 3
+    property string s: "2.5"
+    property int m: +k
+    property real r: +s + 1
+    property ParsePt p: ParsePt { n: +1, r: -+2.5 }
+    function f() -> int { return +m * +2 }
+    Text { text: "{+m} {f()}" }
+}

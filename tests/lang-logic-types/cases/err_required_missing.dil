@@ -1,0 +1,9 @@
+// expect: requires 'label' to be set
+Gauge : VerticalLayout {
+    required property string label
+    Text { text: label }
+}
+
+Screen : VerticalLayout {
+    Gauge { }
+}

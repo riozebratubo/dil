@@ -1,0 +1,7 @@
+// expect: is a Behavior's, which runs it
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        onClicked: { springy.start() }
+        Behavior on opacity { SpringAnimation { id: springy; spring: 2 } }
+    }
+}

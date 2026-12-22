@@ -1,0 +1,8 @@
+// The user's own Component.onCompleted on the Navigator, beside the one the
+// lowering splices in (dilnav_setup).
+import "pages.dil"
+Shell : Item {
+    property int done: 0
+    StackView { id: stack; Page { } }
+    Navigator { routes: Nav; stack: stack; Component.onCompleted: { done = 1 } }
+}

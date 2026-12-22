@@ -1,0 +1,23 @@
+// P2 probe: split_packages() stress under ASan -- a Package part holding a
+// DelegateModel of its own, one part used by two views, plus an inline
+// Component that is created while running (the `made` reparse path).
+Main : Item {
+    property int n: 0
+    DelegateModel { id: dm
+        delegate: Package {
+            Item { Package.name: "a"
+                DelegateModel { id: dm2
+                    delegate: Package { Item { Package.name: "b" } }
+                }
+            }
+            Item { Package.name: "b" }
+        }
+    }
+    ListView { model: dm.parts.a }
+    GridView { model: dm.parts.a }
+    ListView { model: dm.parts.b }
+    Component { id: note
+        Text { text: "n" }
+    }
+    onNChanged: { note.create() }
+}

@@ -1,0 +1,35 @@
+// expect: ok
+// v9 stage 4: every transition a ListView plays, reading ViewTransition, and
+// the delegate's onAdd, onRemove and delayRemove.
+Screen : VerticalLayout {
+    id: root
+    property list<string> words: ["a", "b"]
+    property int told: 0
+    ListView {
+        height: 200
+        model: root.words
+        populate: Transition { NumberAnimation { property: "opacity"; from: 0; duration: 200 } }
+        add: Transition {
+            ParallelAnimation {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150 }
+                NumberAnimation { property: "x"; from: 100; duration: 150 }
+            }
+        }
+        remove: Transition { NumberAnimation { property: "scale"; to: 0; duration: 150 } }
+        move: Transition { NumberAnimation { properties: "x,y"; duration: 150 } }
+        displaced: Transition { NumberAnimation { properties: "y"; duration: 100 } }
+        addDisplaced: Transition { NumberAnimation { properties: "y"; duration: 120 + ViewTransition.index * 10 } }
+        removeDisplaced: Transition { PauseAnimation { duration: 50 } NumberAnimation { property: "y"; duration: 100 } }
+        moveDisplaced: Transition { NumberAnimation { property: "y"; duration: 90 } }
+        delegate: Text {
+            height: 20
+            text: modelData
+            ListView.onAdd: { root.told += 1 }
+            ListView.onRemove: {
+                ListView.delayRemove = true
+                root.told += ListView.delayRemove ? 1 : 0
+            }
+            onClicked: ListView.delayRemove = false
+        }
+    }
+}

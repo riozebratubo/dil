@@ -1,0 +1,11 @@
+// expect: namespace the generated C++ uses
+// A struct named `std` would shadow ::std inside namespace ui (dilc review
+// pass 2, 2026-10-18).
+struct std { x: int }
+
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property std s: std { x: 1 }
+    Text { text: "v={root.s.x}" }
+}

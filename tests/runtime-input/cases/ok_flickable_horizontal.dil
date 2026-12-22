@@ -1,0 +1,25 @@
+// expect: ok
+// Sideways, stopping at its ends, with a bar along the bottom and a thumb of
+// its own drawn from what it reports.
+Screen : Item {
+    Flickable {
+        id: strip
+        width: 300
+        height: 80
+        flickableDirection: "horizontal"
+        boundsBehavior: "stopAtBounds"
+        interactive: strip.contentWidth > strip.width
+        ScrollBar.horizontal: ScrollBar { height: 4; policy: ScrollBar.AsNeeded; trackColor: "#20ffffff" }
+        Row {
+            spacing: 8
+            for i in 0..12 { Rectangle { width: 72; height: 72 } }
+        }
+    }
+    Rectangle {
+        y: 90
+        x: strip.visibleArea.xPosition * 300
+        width: 300 * strip.visibleArea.widthRatio
+        height: 4
+        onClicked: { strip.contentX = strip.contentWidth - strip.width }
+    }
+}

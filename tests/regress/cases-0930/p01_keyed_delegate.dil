@@ -1,0 +1,23 @@
+// probe: a keyed read (reads(key ...)) whose key is a delegate's modelData.
+// The poll is emitted at component level with Ek{}: does `modelData` resolve?
+
+native {
+inline float probe_pv(int id) { return (float)id; }
+}
+
+global Synth {
+    signal paramChanged(id: int)
+
+    function paramValue(id: int) -> real reads(key id) notify paramChanged native {
+        return probe_pv(id);
+    }
+}
+
+P01 : Item {
+    Column {
+        Repeater {
+            model: [1, 2, 3]
+            Text { text: "{Synth.paramValue(modelData)}" }
+        }
+    }
+}

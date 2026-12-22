@@ -1,0 +1,19 @@
+Gain : HorizontalLayout {
+    property int tenths: 15    // 1.5
+    spacing: 8
+
+    Label { text: "Gain"; alignment: "center" }
+    SpinBox {
+        from: 0
+        to: 50
+        value: tenths
+        editable: true
+        textFromValue: function(value, locale) {
+            return (value / 10.0).toFixed(1) + " x"
+        }
+        valueFromText: function(text, locale) {
+            return Math.round(parseFloat(text) * 10)
+        }
+        onValueModified: { tenths = value }
+    }
+}

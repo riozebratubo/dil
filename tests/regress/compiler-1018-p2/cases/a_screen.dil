@@ -1,0 +1,5 @@
+import "b_import.dil"
+
+AScreen : Item {
+    BWidget { w2: 3 }
+}

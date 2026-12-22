@@ -1,0 +1,13 @@
+// A device app: the suite runs on its own thread; this only
+// says where its results go.
+Devtest : Item {
+    ApplicationWindow {
+        anchors.fill: parent
+
+        Label {
+            anchors.centerIn: parent
+            horizontalAlignment: Text.AlignHCenter
+            text: "dil::sql suite running\nresults in logcat, tag DilTest"
+        }
+    }
+}

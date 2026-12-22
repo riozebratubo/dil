@@ -1,0 +1,8 @@
+// expect: calls 'fade.start()', so a binding cannot call it
+Screen : VerticalLayout {
+    id: root
+    Rectangle { id: sq; height: 40 }
+    NumberAnimation { id: fade; target: sq; property: "opacity"; to: 0 }
+    function kick() -> bool { fade.start(); return true }
+    property bool kicked: kick()
+}

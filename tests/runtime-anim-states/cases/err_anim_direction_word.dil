@@ -1,0 +1,6 @@
+// expect: RotationAnimation.Shortest, written literally
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        RotationAnimation on rotation { to: 90; direction: "shortest" }
+    }
+}

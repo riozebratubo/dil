@@ -1,0 +1,11 @@
+// expect: unreachable
+// ...and what follows a do-while whose body always returns is unreachable.
+ParseQDo2 : Item {
+    property int n: 0
+    function f() -> int {
+        do {
+            return n
+        } while (n < 3)
+        return 1
+    }
+}

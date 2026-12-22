@@ -1,0 +1,26 @@
+// sema3 probe: the ternary-to-if lowering of `state = c ? a : b` (6f0ae01):
+// string arms, enum-name arms, nested ternaries, "" for base, a StateGroup's
+// state, a qualified root.state, a comparison on `state` as the condition,
+// inside a function only a handler calls. Expected: compiles, clang clean.
+Probe : Item {
+    id: root
+    property bool a: false
+    property bool b: false
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10; color: "red" }
+    StateGroup { id: g
+        states: [ State { name: "on";  PropertyChanges { target: band; color: "blue" } },
+                  State { name: "off"; PropertyChanges { target: band; color: "green" } } ]
+    }
+    states: [
+        State { name: "open"; PropertyChanges { target: band; width: 50 } },
+        State { name: "lit";  PropertyChanges { target: band; height: 50 } }
+    ]
+    function flip() { state = state == open ? base : open }
+    MouseArea { id: m1; onClicked: { state = a ? "open" : (b ? "lit" : "") } }
+    MouseArea { id: m2; onClicked: { root.state = a ? open : lit } }
+    MouseArea { id: m3; onClicked: { g.state = a ? "on" : "off" } }
+    MouseArea { id: m4; onClicked: { state = a ? "open" : b ? "lit" : "open" } }
+    MouseArea { id: m5; onClicked: { flip() } }
+    MouseArea { id: m6; onClicked: { g.state = a ? (b ? "on" : "off") : "" } }
+}

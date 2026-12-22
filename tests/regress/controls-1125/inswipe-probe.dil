@@ -1,0 +1,40 @@
+// Controls review 2026-11-25 (pass 43): controls that take a sideways drag, on a
+// SwipeView's page (and in a list that scrolls sideways).
+InSwipe1125 : Item {
+    id: root
+    width: 400
+    height: 700
+    property string log: ""
+    property bool inter: true
+    readonly property int page: sv.currentIndex
+    function snap() -> string {
+        return "sl {sl.value} rs {rs.first_value}/{rs.second_value} sw {sw.checked} dl {dl.value} sd {sd.swipe_position} tb {tb.currentIndex} in {inner.contentX} sel [{tf.selectedText}]"
+    }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    SwipeView {
+        id: sv
+        anchors.fill: parent
+        interactive: root.inter
+        Item {
+            Column {
+                x: 20; y: 10; width: 360; spacing: 20
+                Slider { id: sl; width: 300; value: 0.8; onMoved: { root.log += "sl " } }
+                RangeSlider { id: rs; width: 300; first.value: 0.2; second.value: 0.8; onMoved: { root.log += "rs " } }
+                Switch { id: sw; text: "Switch"; checked: true; onToggled: { root.log += "sw " } }
+                Dial { id: dl; width: 120; height: 120; value: 0.5; onMoved: { root.log += "dl " } }
+                SwipeDelegate { id: sd; width: 300; text: "Swipe me"; swipe.right: Rectangle { width: 80; height: 48; color: "red" } }
+                TabBar { id: tb; width: 300; TabButton { text: "One" } TabButton { text: "Two" } }
+                ListView {
+                    id: inner
+                    width: 300; height: 50; clip: true
+                    orientation: ListView.Horizontal
+                    model: 30
+                    delegate: Rectangle { width: 60; height: 50; color: index % 2 == 0 ? "#cccccc" : "#999999" }
+                }
+                TextField { id: tf; width: 300; text: "Some text to select with the mouse" }
+            }
+        }
+        Rectangle { color: "#88cc88" }
+        Rectangle { color: "#8888cc" }
+    }
+}

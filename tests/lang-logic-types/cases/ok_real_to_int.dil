@@ -1,0 +1,7 @@
+// expect: ok
+// A real given to an int is truncated, as the int properties take one.
+Cases : VerticalLayout {
+    property int taps: 7
+    property int half: 0
+    Text { text: "{half}"; onClicked: half = taps / 2 }
+}

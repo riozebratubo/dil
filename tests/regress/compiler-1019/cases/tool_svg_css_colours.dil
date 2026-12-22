@@ -1,0 +1,5 @@
+// expect: ok
+// Improvement: all 148 CSS colour names (darkgray, rebeccapurple, ...).
+ToolSvgCssColours : Item {
+    Image { source: "lib/tool_svg/css_colours.svg" }
+}

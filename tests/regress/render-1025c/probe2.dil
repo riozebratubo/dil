@@ -1,0 +1,10 @@
+// Scratch probe for the render-1025c review (deleted when done).
+Probe2 : Item {
+    Rectangle { anchors.fill: parent; color: "white" }
+    Rectangle {
+        x: -100; y: -100; width: 840; height: 680
+        color: "#ff0000"
+        layer.enabled: true
+        layer.effect: MultiEffect { blurEnabled: true; blur: 1.0 }
+    }
+}

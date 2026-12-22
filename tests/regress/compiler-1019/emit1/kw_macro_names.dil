@@ -1,0 +1,23 @@
+// emit1: property / id names that are Windows macros (min, max, near, far,
+// interface, small, ERROR, IN, OUT, DELETE, CONST, VOID). reserved_reason()
+// refuses C++ keywords only. Expected to compile unless <windows.h> is in the
+// translation unit (see kw_macro_names_win.dil).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int min: 1
+    property int max: 2
+    property int near: 3
+    property int far: 4
+    property int interface: 5
+    property int small: 6
+    property int ERROR: 7
+    property int IN: 8
+    property int OUT: 9
+    property int DELETE: 10
+    property int CONST: 11
+    property int VOID: 12
+    property int sum: root.min + root.max + root.near + root.far + root.interface + root.small + root.ERROR + root.IN + root.OUT + root.DELETE + root.CONST + root.VOID
+    Button { text: "go"; onClicked: { root.min = root.max; root.near = root.far } }
+    Text { text: "{root.sum}" }
+}

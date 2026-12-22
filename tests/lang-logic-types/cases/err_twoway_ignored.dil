@@ -1,0 +1,11 @@
+// expect: is accepted on Text and ignored, so it cannot be linked with <=>
+// dilc refuses <=> on a property DIL accepts and ignores (found by a debugger
+// probe: it used to emit `n_twin_.` with no member).
+TwowayIgnored : Item {
+    id: root
+    property string mirror: ""
+    Text {
+        id: twin
+        objectName <=> root.mirror
+    }
+}

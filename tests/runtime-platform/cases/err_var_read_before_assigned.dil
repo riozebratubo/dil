@@ -1,0 +1,11 @@
+// expect: read before anything is assigned
+// dilc review 2026-09-25: `var x;` is typed by its first assignment, so a read
+// before one has no type to go by.
+S : Item {
+    property int n: 0
+    Component.onCompleted: {
+        var x;
+        n = x
+        x = 1
+    }
+}

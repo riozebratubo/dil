@@ -1,0 +1,9 @@
+// expect: changes the groups of 'vm'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { id: g; name: "a" } ] }
+    function clear() -> int { g.remove(0); return 1 }
+    Text { text: "{clear()}" }
+}

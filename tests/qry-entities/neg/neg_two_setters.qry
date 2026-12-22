@@ -1,0 +1,12 @@
+native {
+#include "neg_types.h"
+}
+Database {
+    id: neg
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, user_id INTEGER)" }
+}
+ReadTwo {
+    entity: native "negc::TwoSetters"
+    query: "SELECT id, user_id FROM t"
+    returns: list
+}

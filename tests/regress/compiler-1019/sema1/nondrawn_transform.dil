@@ -1,0 +1,14 @@
+// sema1 probe: takes_transform() (dil_sema.cpp ~2831) says what may carry a
+// `transform:` (and, at ~9470, a ShaderEffect written inside it): anything with
+// a runtime class that is not a handler, validator, transform step, shape part,
+// shader effect, LayerMultiEffect, Timer, Shortcut, Request, Query or native
+// object. FontLoader, TextMetrics, FontMetrics, the animations, Behavior,
+// Transition and Gradient all pass that test but are not items: the emitter then
+// writes `.transform = &...` / layer wiring on a class that has no such member.
+// Expect: each refused ("a transform belongs to an element that is drawn").
+Main : Item {
+    width: 300; height: 300
+    FontLoader { id: fl; source: "x.ttf"; transform: Rotation { angle: 10 } }
+    TextMetrics { text: "x"; transform: Scale { xScale: 2 } }
+    FontMetrics { transform: Translate { x: 1 } }
+}

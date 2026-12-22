@@ -1,0 +1,4 @@
+// expect: DIL animates real and color properties
+Screen : VerticalLayout {
+    Rectangle { height: 10; animate visible { duration: 100ms } }
+}

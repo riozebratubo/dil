@@ -1,0 +1,16 @@
+// expect: sample itself
+// A ShaderEffect's sampler naming the item that holds the effect: it would
+// feed the effect its own output (maskSource already refused this shape).
+Case : Item {
+    Rectangle {
+        id: holder
+        width: 40; height: 40
+        ShaderEffect {
+            pic: holder
+            fragment {
+                uniform sampler2D pic;
+                void main() { fColor = texture(pic, dil_TexCoord0); }
+            }
+        }
+    }
+}

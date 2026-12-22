@@ -1,0 +1,28 @@
+// expect: ok
+// dilc review 2026-11-13 (every handler of every element, in every place): a
+// MultiEffect keeps its colours as the 32 bits the draw list takes, and one
+// read back -- `fx.shadowColor`, or the hidden property behind
+// `onShadowColorChanged` -- was that number where a colour was wanted (C2679:
+// no operator '=' takes a uint32_t). And one written from a handler,
+// `fx.shadowColor = c`, gave the 32 bits a dil::Color (C2440).
+EffectColors : Item {
+    id: root
+    width: 100; height: 100
+    property int hits: 0
+    property color seen: fx.shadowColor
+    property color tint: fx.colorizationColor
+    Rectangle { id: r; width: 50; height: 50; color: root.seen }
+    MultiEffect {
+        id: fx
+        source: r
+        width: 50; height: 50
+        shadowEnabled: true
+        shadowColor: root.hits > 2 ? "#ff0000" : "#000000"
+        onShadowColorChanged: { root.hits += 1 }
+        onColorizationColorChanged: { root.hits += 1 }
+    }
+    MouseArea {
+        width: 100; height: 100
+        onClicked: { fx.shadowColor = "#00ff00"; fx.colorizationColor = root.seen; r.layer.color = fx.shadowColor }
+    }
+}

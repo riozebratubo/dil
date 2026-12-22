@@ -1,0 +1,11 @@
+// loader strip: the reference form. PropertyChanges is a child element, so its
+// Accessible.name prop IS stripped by strip_element -- control for p09a.
+Case : Item {
+    id: root
+    property bool big: false
+    Rectangle { id: box; width: 10; height: 10; Accessible.name: "a" }
+    states: [
+        State { name: "wide"; when: root.big
+                PropertyChanges { target: box; Accessible.name: "wide"; width: 20 } }
+    ]
+}

@@ -1,0 +1,7 @@
+// expect: 'fillMode' has no value 9
+// 1021d #1: a handler writing a number that stands for no word.
+E12bEnumUnknownNumberHandler : Item {
+    width: 100; height: 20
+    Image { id: im; width: 20; height: 20 }
+    MouseArea { anchors.fill: parent; onClicked: im.fillMode = 9 }
+}

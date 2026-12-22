@@ -1,0 +1,13 @@
+// Two enum values with the same number: the generated name_of() switches on
+// the value, so duplicate numbers become duplicate case labels -- C++ that
+// does not compile. Does dilc refuse it?
+enum Mode { Old = 1, Legacy = 1, New = 2 }
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER)" }
+}
+Q1 {
+  database: d
+  property Mode m
+  query: "SELECT a FROM t WHERE a = {m:int}"
+  returns: list int
+}

@@ -1,0 +1,46 @@
+// probe: the WebSocket element (a native object) where native objects are
+// less often written: inside a repeated block, bound, aliased, linked two
+// ways, and with a handler whose parameter has a property's name.
+H01 : VerticalLayout {
+    id: root
+    property bool on: false
+    property string addr: "wss://echo.example.org"
+    property string log: ""
+    property list<string> urls: ["wss://a.example.org", "wss://b.example.org"]
+    property alias liveUrl: live.url
+    property int st: live.status
+
+    WebSocket {
+        id: live
+        url: root.addr
+        active: root.on
+        pingInterval: 30
+        onOpened: { root.log = root.log + protocol }
+        onTextMessageReceived: (message) => { root.log += message + "\n" }
+        onClosed: (code, reason) => { root.log += "{code} {reason}" }
+        onStatusChanged: { root.log += live.statusText }
+    }
+    WebSocket { id: linked; url <=> root.addr }
+
+    for u[i] in root.urls {
+        VerticalLayout {
+            WebSocket {
+                id: each
+                url: u
+                active: root.on
+                onTextMessageReceived: { root.log += "{i}:" + message }
+            }
+            Text { text: "{i} {each.status} {each.statusText}"; onClicked: { each.sendTextMessage("hi {i}"); each.close() } }
+        }
+    }
+    Text {
+        text: "{root.st} {live.statusText} {live.bufferedAmount} {root.liveUrl}"
+        onClicked: {
+            live.setHeader("X-A", "b")
+            live.url = "wss://c.example.org"
+            root.liveUrl = "wss://d.example.org"
+            if (live.sendTextMessage("x")) { live.closeWith(1000, "bye") }
+            live.open()
+        }
+    }
+}

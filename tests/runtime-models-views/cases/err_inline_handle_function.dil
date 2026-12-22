@@ -1,0 +1,7 @@
+// expect: 'note' is an inline Component: it has properties, and destroy(), but no functions
+Screen : VerticalLayout {
+    property note last
+    Component { id: note; Rectangle { property string body } }
+    Row { id: notes }
+    Text { text: "x"; onClicked: { last = note.create(notes); last.bump() } }
+}

@@ -1,0 +1,19 @@
+// expect: ok
+// Shortcuts: a string, a StandardKey, a list of both, enabled bound and read
+// back as written, autoRepeat, and both signals.
+Screen : VerticalLayout {
+    id: root
+    property int  saves:   0
+    property bool editing: true
+
+    Shortcut {
+        id: save
+        sequence: "Ctrl+S"
+        enabled: root.editing
+        onActivated: { root.saves += 1 }
+        onActivatedAmbiguously: { root.saves -= 1 }
+    }
+    Shortcut { sequence: StandardKey.Copy; autoRepeat: false; onActivated: { root.editing = !root.editing } }
+    Shortcut { sequences: ["Ctrl++", "shift+f3", StandardKey.Redo, "Alt+Left"]; onActivated: { root.saves = 0 } }
+    Text { text: "{root.saves} {save.enabled}" }
+}

@@ -1,0 +1,13 @@
+// expect: ok
+// A per-screen Screen fact read in a binding on a non-Item element: the $ITEM
+// splice used to static_cast a GradientStopDef to dil::Item (C++ that did not
+// compile); it now takes the nearest enclosing item.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        gradient: Gradient {
+            GradientStop { position: Screen.virtualX > 0 ? 0.0 : 1.0; color: "red" }
+            GradientStop { position: 1.0; color: "blue" }
+        }
+    }
+}

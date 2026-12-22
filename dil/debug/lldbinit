@@ -1,0 +1,9 @@
+# DIL's LLDB setup. DILdbg passes it to lldb-dap
+# (initCommands: command source -s true <this file> -- silent, since lldb-dap on
+# Windows dies when a sourced command is echoed); by hand:
+#
+#     lldb -o "command source dil/debug/lldbinit" <app>
+#
+# The formatters: DIL's colours, rects, dirty bits and elements readably, and
+# components named from their .dilmap once `dil-maps <folder>` has run.
+command script import -c dil_lldb.py

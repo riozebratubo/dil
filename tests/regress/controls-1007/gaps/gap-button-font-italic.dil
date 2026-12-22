@@ -1,0 +1,4 @@
+// Pass 6 API gap: Button font.italic.
+GapButtonFontItalic : Item {
+    Button { text: "a"; font.italic: true }
+}

@@ -1,0 +1,24 @@
+// sema1 probe: root_has_accessible() (dil_sema.cpp 1695, new in 6f0ae01) and
+// the has_accessible change (~15995): an instance of a component whose root
+// writes Accessible.* writes into THAT AccessibleAttached instead of getting
+// one of its own. Three shapes: direct, through a two-level instance chain,
+// and a component whose root gets its Accessible.* only through a state.
+// Expect: compiles, clang clean, every Accessible write reaches an allocated
+// attached object (no null `accessible->` in the generated C++).
+Knob : Item {
+    Accessible.role: Accessible.Slider
+    Accessible.name: "knob"
+}
+BigKnob : Item {
+    Knob { id: inner; Accessible.description: "inner" }
+}
+Stateful : Item {
+    id: s
+    property bool on: false
+    states: [ State { name: "lit"; when: s.on; PropertyChanges { target: s; Accessible.name: "lit" } } ]
+}
+Main : Item {
+    Knob { Accessible.name: "Volume" }
+    BigKnob { Accessible.name: "Big" }
+    Stateful { Accessible.name: "S" }
+}

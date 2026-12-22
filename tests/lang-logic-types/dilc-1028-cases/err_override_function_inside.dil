@@ -1,0 +1,10 @@
+// expect: 'override function' belongs on a component's root
+Base : Item {
+    function by() -> int { return 1 }
+}
+Other : Base {
+    Item {
+        override function by() -> int { return 2 }
+    }
+}
+Page : Item { Other { } }

@@ -1,0 +1,18 @@
+// expect: ? -- a scalar constructor from a vector (`float(vec2)`, `int(vec3)`):
+// GLSL takes the first component (section 5.4.1); make_ctor() refuses
+// ("takes one scalar"). truth/scalar_ctor_vec.frag asks glslang.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    float x = float(dil_TexCoord0);
+                    int i = int(vec3(1.0));
+                    fColor = vec4(x + float(i));
+                }
+            }
+        }
+    }
+}

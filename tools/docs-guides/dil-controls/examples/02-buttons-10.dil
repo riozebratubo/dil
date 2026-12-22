@@ -1,0 +1,15 @@
+Bell : Item {
+    property int count: 4
+
+    ToolButton {
+        icon.source: "icons/star.svg"
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            width: 16; height: 16; radius: 8
+            color: Theme.error
+            visible: count > 0
+            Text { anchors.centerIn: parent; text: "{count}"; color: Theme.onError; font.pixelSize: 10 }
+        }
+    }
+}

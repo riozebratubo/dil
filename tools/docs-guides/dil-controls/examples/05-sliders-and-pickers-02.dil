@@ -1,0 +1,14 @@
+Rating : VerticalLayout {
+    property int stars: 3
+
+    Slider {
+        width: fill
+        from: 1
+        to: 5
+        stepSize: 1
+        snapMode: Slider.SnapAlways
+        value: stars
+        onMoved: { stars = Math.round(value) }
+    }
+    Label { text: "{stars} stars" }
+}

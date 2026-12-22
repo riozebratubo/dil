@@ -1,0 +1,5 @@
+// expect: unknown type 'Colour'
+Cases : VerticalLayout {
+    property Colour c
+    Text { text: "x" }
+}

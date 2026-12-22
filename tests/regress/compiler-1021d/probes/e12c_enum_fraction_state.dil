@@ -1,0 +1,10 @@
+// expect: has no value that is not whole
+// 1021d #1: a state giving an enum a number that is not whole.
+E12cEnumFractionState : Item {
+    id: r
+    width: 100; height: 20
+    property bool tight: false
+    Text { id: t; text: "abcdef"; width: 30 }
+    states: State { name: "narrow"; when: r.tight; PropertyChanges { target: t; elide: 1.5 } }
+    MouseArea { anchors.fill: parent; onClicked: r.tight = !r.tight }
+}

@@ -1,0 +1,11 @@
+// qry2 probe 15 (clean check): expressions with no origin column in a generated
+// struct -- COALESCE, CASE, an aggregate, a UNION -- must ask for an `AS "n:type"`
+// alias, and a LEFT JOIN of a NOT NULL column must come out optional.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER NOT NULL, name TEXT)" }
+}
+Coal  { query: "SELECT COALESCE(n, 0) FROM t"  returns: list }
+Case  { query: "SELECT CASE WHEN n > 0 THEN 'p' ELSE 'n' END FROM t"  returns: list }
+Agg   { query: "SELECT max(n) FROM t"  returns: list }
+Union { query: "SELECT n FROM t UNION SELECT id FROM t"  returns: list }
+Ok    { query: "SELECT COALESCE(n, 0) AS \"n:int\", max(name) AS \"top:string?\" FROM t"  returns: list }

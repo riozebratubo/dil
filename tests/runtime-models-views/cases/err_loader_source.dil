@@ -1,0 +1,4 @@
+// expect: a Loader's source is a file loaded while running
+Screen : VerticalLayout {
+    Loader { source: "Card.dil" }
+}

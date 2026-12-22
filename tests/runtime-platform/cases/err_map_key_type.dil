@@ -1,0 +1,6 @@
+// expect: a map's key is an int, a string or a bool, not a color
+// dilc review 2026-09-30: a key std::map cannot order the way DIL compares
+// was accepted, and the C++ failed.
+MapKeys : Item {
+    property map<color, int> byColour
+}

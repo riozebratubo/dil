@@ -1,0 +1,11 @@
+// expect: the ListView's model is given twice
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    ListView {
+        height: 10
+        model: root.people
+        model: DelegateModel { model: root.people; delegate: Text { } }
+    }
+}

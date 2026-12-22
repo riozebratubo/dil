@@ -1,0 +1,19 @@
+// qry1 probe: backslashes SQL authors write (LIKE ... ESCAPE '\', '%\_%'),
+// a NUL escape, and non-ASCII text in SQL, in a hole fragment, and in a
+// column alias of a generated struct.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Escape {
+    query: "SELECT id FROM t WHERE name LIKE '%\_%' ESCAPE '\'" }
+
+Nul {
+    query: "SELECT id FROM t WHERE name = 'a\0b'" }
+
+Accents { property bool b: true
+    returns: list
+    query: "SELECT id, name AS \"nombre\" FROM t WHERE name = 'café' AND {{ b ? \"name <> 'naïve'\" : 'n = 1' }}" }
+
+AccentAlias { returns: list
+    query: "SELECT count(*) AS \"número:int\" FROM t" }

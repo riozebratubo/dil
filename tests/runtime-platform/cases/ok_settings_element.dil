@@ -1,0 +1,19 @@
+// expect: ok
+// Probe: Settings, as a window state saver writes it.
+S : Item {
+    id: root
+    property string windowName: "main"
+    Settings {
+        id: s
+        category: windowName
+        property int x
+        property int width: 800
+        property bool maximized: false
+    }
+    width: s.width
+    Component.onCompleted: {
+        s.x = 10
+        s.maximized = !s.maximized
+    }
+    Text { text: "{s.x} {s.width}" }
+}

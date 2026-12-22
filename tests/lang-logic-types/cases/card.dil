@@ -1,0 +1,59 @@
+// expect: ok
+//
+// A component another case file imports. The runner reads every *.dil here, so
+// this one is a case too -- and "ok" is true: it compiles on its own.
+enum Tone { Plain, Loud }
+
+struct Badge {
+    text: string
+    tone: Tone
+}
+
+global Palette {
+    property color ink: "#c8c8d0"
+}
+
+Card : VerticalLayout {
+    id: card
+
+    property string title:  "untitled"
+    property int    count:  0
+    property Badge  badge:  Badge { text: "new" }
+    property real   pad:    8
+
+    // Reads a property, so `pad` is one of the properties a parent is told can
+    // change this component's size.
+    property color  ink:    Palette.ink
+
+    callback opened(int)
+
+    function label() -> string {
+        return "{title} ({count})"
+    }
+
+    spacing: 4
+    padding: pad
+
+    Text {
+        id: heading
+        text: card.label()
+        color: card.ink
+        font.pixelSize: 14
+        onClicked: {
+            count += 1
+            opened(count)
+        }
+    }
+
+    Rectangle {
+        height: 2px
+        width: heading.implicitWidth
+        color: card.ink
+    }
+
+    Text {
+        text: card.badge.text
+        color: card.badge.tone == Tone.Loud ? "#ff5050" : card.ink
+        font.pixelSize: 11
+    }
+}

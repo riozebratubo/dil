@@ -1,0 +1,4 @@
+// Pass 6 API gap: TabButton font / icon.color.
+GapTabButtonFont : Item {
+    TabBar { TabButton { text: "a"; font.pixelSize: 12; icon.color: "red" } }
+}

@@ -1,0 +1,18 @@
+// expect: ok
+// Anchors the reference writes on a child of what places its children itself, read as
+// that container's own terms: fill, centerIn, a cross-axis edge or centre (to
+// the parent, or to a sibling's centre).
+Screen : VerticalLayout {
+    Rectangle { height: 10; anchors.left: parent.left }
+    Rectangle { width: 20; height: 10; anchors.horizontalCenter: parent.horizontalCenter }
+    HorizontalLayout {
+        Rectangle { width: 40; height: 40; id: tall }
+        Text { text: "beside"; anchors.verticalCenter: tall.verticalCenter }
+    }
+    RowLayout { ColumnLayout { anchors.fill: parent; Text { text: "filled" } } }
+    Item {
+        width: 100; height: 100
+        ColumnLayout { anchors.centerIn: parent; Text { text: "centred" } }
+    }
+    Row { Rectangle { width: 30; height: 30 } Text { text: "row"; anchors.verticalCenter: parent.verticalCenter } }
+}

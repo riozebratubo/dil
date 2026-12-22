@@ -1,0 +1,8 @@
+// expect: a role holds one type
+Screen : VerticalLayout {
+    ListModel {
+        id: m
+        ListElement { a: 1 }
+        ListElement { a: "one" }
+    }
+}

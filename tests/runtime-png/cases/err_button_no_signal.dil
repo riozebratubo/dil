@@ -1,0 +1,4 @@
+// expect: is not a signal of Button
+Screen : VerticalLayout {
+    Button { text: "x"; onPressed: { } }
+}

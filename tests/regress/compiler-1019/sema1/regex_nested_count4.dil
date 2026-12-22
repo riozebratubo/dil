@@ -1,0 +1,7 @@
+// sema1 probe: the same as regex_nested_count5.dil with four levels (1000^3
+// cheap calls): measures how the time grows with one level fewer.
+Main : Item {
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: /(((a{1000}){1000}){1000}){1000}/ }
+    }
+}

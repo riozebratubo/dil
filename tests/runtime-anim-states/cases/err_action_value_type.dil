@@ -1,0 +1,5 @@
+// expect: 'value'
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    SequentialAnimation { PropertyAction { target: sq; property: "visible"; value: Dil.point(1, 1) } }
+}

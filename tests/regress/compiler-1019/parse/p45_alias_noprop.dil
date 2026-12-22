@@ -1,0 +1,7 @@
+// parse: `property alias a: b` left mid-edit (no `.prop`). property_decl()
+// errors on the missing '.' and then takes the NEXT token -- the Rectangle on
+// the following line -- as the property name; its body arrives as a stray '{'.
+Case : Item {
+    property alias a: box
+    Rectangle { id: box; width: 10; height: 10 }
+}

@@ -1,0 +1,7 @@
+// expect: 'c' is inside a repeated block, one per copy: connect to it from inside that block
+Card : Rectangle { signal closed() }
+Screen : VerticalLayout {
+    function heard() { }
+    Repeater { model: 2; delegate: Card { id: c } }
+    Text { text: "x"; onClicked: c.closed.connect(heard) }
+}

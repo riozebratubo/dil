@@ -1,0 +1,4 @@
+// expect: a struct cannot hold a model
+struct P { name: string }
+struct Q { ps: model<P> }
+Screen : VerticalLayout { }

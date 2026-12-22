@@ -1,0 +1,7 @@
+// expect: 'onClosed' is not something 'closed' can call: it takes what the signal carries, f(why: string) or f(sender: Card, why: string)
+Card : Rectangle { signal closed(string why) }
+Screen : VerticalLayout {
+    property Card last
+    function onClosed(sender: Card) { }
+    Text { text: "x"; onClicked: last.closed.connect(onClosed) }
+}

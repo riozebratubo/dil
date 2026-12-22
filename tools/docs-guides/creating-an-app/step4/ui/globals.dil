@@ -1,0 +1,32 @@
+// What the screens see of the app's C++: the state the store publishes, as
+// the properties of one global, and everything the screens may ask of it, as
+// the global's native functions. src/bridge.cpp writes the properties; the
+// screens only read them.
+
+native {
+#include "src/bridge.h"
+#include "src/habit_store.h"
+}
+
+// One row of the home screen's list.
+struct HabitInfo {
+    id: int
+    name: string
+    doneToday: bool
+    streak: int
+    best: int
+}
+
+global Tracker {
+    // ---- read by the screens, written by C++ ----------------------------------
+    readonly property int total: 0
+    readonly property int doneToday: 0
+    readonly property string problem: ""      // why the database would not open; "" when it did
+
+    // ---- asked by the screens, answered by C++ --------------------------------
+    function start() native { habits::bridge::ensure(); }
+    function add(name: string) -> int native { return (int)habits::Store::get().add(name); }
+    function rename(id: int, name: string) native { habits::Store::get().rename(id, name); }
+    function remove(id: int) native { habits::Store::get().remove(id); }
+    function toggleToday(id: int) native { habits::Store::get().toggle_today(id); }
+}

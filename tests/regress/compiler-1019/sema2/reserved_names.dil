@@ -1,0 +1,25 @@
+// Names the generated C++ cannot take (check_reserved / written_name /
+// reserved_beside): each should be refused with a reason.
+ReservedNames : Column {
+    id: root
+    property int dirty: 0
+    property int n_box: 1
+    property int fn_go: 2
+    property int taps_given: 3
+    property int taps: 4
+    property int seen_x: 5
+    property string trailing_: ""
+    property int dil_mine: 6
+    function go() { }
+    Rectangle { id: box; width: 5; height: 5 }
+    Rectangle { id: rep0; width: 5; height: 5 }
+    Repeater {
+        model: 2
+        delegate: Item {
+            property int i: 0
+            Rectangle { id: index; width: 5; height: 5 }
+            Rectangle { id: model; width: 5; height: 5 }
+        }
+    }
+    for c[k] in [1, 2] { Rectangle { id: k; width: 5; height: 5 } }
+}

@@ -1,0 +1,8 @@
+// expect: 'init' takes no parameters in a TestCase
+LifeParamsTest : TestCase {
+    function init(x: int) {
+    }
+    function test_x() {
+        verify(true)
+    }
+}

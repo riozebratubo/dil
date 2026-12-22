@@ -1,0 +1,5 @@
+// expect: is what the states decide
+Screen : Item {
+    id: root
+    states: [ State { name: "a"; PropertyChanges { target: root; state: "a" } } ]
+}

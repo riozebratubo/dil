@@ -1,0 +1,4 @@
+// expect: 'TextEdit' has no property 'echoMode'
+Screen : VerticalLayout {
+    TextEdit { echoMode: TextInput.Password }
+}

@@ -1,0 +1,12 @@
+// A list property bound OUTSIDE an IN (...) list: the checker renders one ?1
+// and prepares fine, but the runtime expands the list to "?,?,?" -- with two
+// items the statement becomes `a = ?,?`, a syntax error only at run time.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER)" }
+}
+Q1 {
+  database: d
+  property list<int> xs
+  query: "SELECT a FROM t WHERE a = {xs}"
+  returns: list int
+}

@@ -1,0 +1,224 @@
+// v9 stage 4's windowless test screen: ListViews, driven by views-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers reported
+//   1 people  ListView over a model<Person> the test owns, the form, 300 tall
+//   2 ints    ListView over an int, a `for` block written inside it, 200 tall
+//   3 tags    horizontal ListView over a list property, reusing its copies
+//   4 fruit   ListView over a ListModel its handlers change
+//   5 counts  Text: bindings over the views' counts and positions
+//   6 buttons Row of Texts: 0 jump, 1 add fruit, 2 remove fruit, 3 item at,
+//             4 next person, 5 current person
+//   7 recycled Text: what the tag view's copies said as they were pooled and reused
+//   8 grouped ListView over the people model, sectioned by the first letter of
+//             `team`, labels inline and held at the start
+//   9 animated ListView over a ListModel with add, remove and displaced
+//             transitions; its rows count onAdd and onRemove, and hold their
+//             removal back while `hold` is true
+//  10 buttons Row: 0 insert at 1, 1 remove row 1, 2 release held rows
+//  11 events  Text: what onAdd and onRemove counted
+//  12 cells   GridView over an int, 40 x 30 cells, with a highlight
+
+struct Person { name: string, age: int, team: string }
+
+ViewsTest : VerticalLayout {
+    id: root
+    property model<Person> people
+    property int           many: 1000
+    property list<string>  tags: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+    property string        status: ""
+    property int           made: 0
+    property int           pooled: 0
+    property int           reused: 0
+    property int           adds: 0
+    property int           removes: 0
+    property bool          hold: false
+
+    spacing: 0
+
+    Text { text: status }
+
+    ListView {
+        id: peopleView
+        height: 300
+        cacheBuffer: 0
+        currentIndex: 2
+        highlightMoveDuration: 0
+        model: root.people
+        header: Rectangle { height: 10; Text { text: "head" } }
+        footer: Rectangle { height: 5 }
+        highlight: Rectangle { color: "#ff0000" }
+        delegate: Rectangle {
+            property string mark: ListView.isCurrentItem ? "*" : ""
+            height: 30
+            width: ListView.view.width - 10
+            Text { text: "{index}:{model.name}:{model.age}{mark}" }
+            onClicked: root.status = "tapped {model.name}"
+        }
+    }
+
+    ListView {
+        id: ints
+        height: 200
+        cacheBuffer: 40
+        spacing: 2
+        for n[i] in root.many {
+            Rectangle {
+                height: 18 + (i % 2) * 10
+                Text { text: "{i}" }
+            }
+        }
+    }
+
+    ListView {
+        id: tagView
+        height: 20
+        width: 100
+        alignment: "start"
+        orientation: ListView.Horizontal
+        cacheBuffer: 0
+        reuseItems: true
+        model: root.tags
+        delegate: Rectangle {
+            width: 25
+            height: 20
+            Text { text: modelData }
+            ListView.onPooled: { root.pooled += 1 }
+            ListView.onReused: { root.reused += 1 }
+        }
+    }
+
+    ListView {
+        id: fruit
+        height: 100
+        model: ListModel {
+            id: basket
+            ListElement { name: "apple"; amount: 1 }
+            ListElement { name: "kiwi"; amount: 2 }
+        }
+        delegate: Text { height: 20; text: "{model.name}={model.amount}" }
+    }
+
+    Text { text: "{peopleView.count} {ints.count} {tagView.count} {fruit.count} at {Math.round(ints.contentY)}" }
+
+    Row {
+        Text {
+            text: "jump"
+            onClicked: ints.positionViewAtIndex(500, ListView.Beginning)
+        }
+        Text {
+            text: "add"
+            onClicked: basket.append({ name: "fig", amount: 3 })
+        }
+        Text {
+            text: "remove"
+            onClicked: basket.remove(0)
+        }
+        Text {
+            text: "at"
+            onClicked: {
+                let row = ints.indexAt(5, ints.contentY + 25)
+                let item = ints.itemAtIndex(row)
+                status = "row {row} valid {item.valid}"
+            }
+        }
+        Text {
+            text: "next"
+            onClicked: peopleView.incrementCurrentIndex()
+        }
+        Text {
+            text: "current"
+            onClicked: status = "current {peopleView.currentIndex} valid {peopleView.currentItem.valid}"
+        }
+    }
+
+    Text { text: "pooled {pooled} reused {reused}" }
+
+    ListView {
+        id: grouped
+        height: 200
+        cacheBuffer: 0
+        model: root.people
+        section.property: "team"
+        section.criteria: ViewSection.FirstCharacter
+        section.labelPositioning: ViewSection.InlineLabels | ViewSection.CurrentLabelAtStart
+        section.delegate: Rectangle {
+            height: 10
+            Text { text: "[{section}]" }
+        }
+        delegate: Text {
+            height: 20
+            text: "{model.name} {ListView.section}{ListView.previousSection == ListView.section ? 0 : 1}"
+        }
+    }
+
+    ListView {
+        id: animated
+        height: 100
+        model: ListModel {
+            id: steps
+            ListElement { label: "one" }
+            ListElement { label: "two" }
+            ListElement { label: "three" }
+        }
+        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 100 } }
+        remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 100 } }
+        displaced: Transition { NumberAnimation { properties: "x,y"; duration: 100 } }
+        delegate: Rectangle {
+            height: 20
+            Text { text: model.label }
+            ListView.onAdd: { root.adds += 1 }
+            ListView.onRemove: {
+                root.removes += 1
+                ListView.delayRemove = root.hold
+            }
+            Timer {
+                interval: 10
+                repeat: true
+                running: true
+                onTriggered: {
+                    if !root.hold {
+                        ListView.delayRemove = false
+                    }
+                }
+            }
+        }
+    }
+
+    Row {
+        Text {
+            text: "insert"
+            onClicked: steps.insert(1, { label: "new" })
+        }
+        Text {
+            text: "remove"
+            onClicked: steps.remove(1)
+        }
+        Text {
+            text: "release"
+            onClicked: root.hold = false
+        }
+    }
+
+    Text { text: "adds {adds} removes {removes}" }
+
+    GridView {
+        id: cells
+        height: 90
+        width: 170
+        alignment: "start"
+        cellWidth: 40
+        cellHeight: 30
+        cacheBuffer: 0
+        currentIndex: 5
+        snapMode: GridView.SnapOneRow   // GridView name, the same as SnapOneItem
+        highlight: Rectangle { color: "#00ff00" }
+        model: 50
+        delegate: Text {
+            text: "{index}{GridView.isCurrentItem ? 1 : 0}"
+            width: GridView.view.cellWidth
+            height: 30
+            GridView.onPooled: { root.pooled += 100 }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: 'remove' is a transition a ListView plays for its rows
+Screen : VerticalLayout {
+    Row {
+        remove: Transition { NumberAnimation { property: "opacity"; duration: 100 } }
+    }
+}

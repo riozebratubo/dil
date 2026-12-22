@@ -1,0 +1,77 @@
+// Throwaway probe app for F2: a real Canvas element, drawing
+// an ADSR-envelope-shaped fill/stroke and a bezier cable, against a plain
+// background so a screenshot proves stroke/fill/bezierCurveTo actually run.
+
+CanvasProbe : ApplicationWindow {
+    id: root
+    property real bottom: 300
+    property color accent: "#7a5af0"
+    property int taps: 0
+
+    Rectangle { anchors.fill: parent; color: "#101014" }
+
+    Canvas {
+        id: env
+        anchors.fill: parent
+
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.reset()
+
+            ctx.strokeStyle = "#33FFFFFF"
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.moveTo(20, root.bottom)
+            ctx.lineTo(width - 20, root.bottom)
+            ctx.stroke()
+
+            ctx.strokeStyle = root.accent
+            ctx.lineWidth = 3
+            ctx.beginPath()
+            ctx.moveTo(40, root.bottom)
+            ctx.lineTo(120, 60)
+            ctx.lineTo(220, 140)
+            ctx.lineTo(320, 140)
+            ctx.lineTo(400, root.bottom)
+            ctx.stroke()
+
+            ctx.lineTo(40, root.bottom)
+            ctx.closePath()
+            ctx.fillStyle = "#337a5af0"
+            ctx.fill()
+        }
+    }
+
+    Canvas {
+        id: cable
+        anchors.fill: parent
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.reset()
+            ctx.lineWidth = 4
+            ctx.lineCap = "round"
+            ctx.strokeStyle = "#4FA3E3"
+            ctx.beginPath()
+            ctx.moveTo(60, 420)
+            ctx.bezierCurveTo(160, 420, 160, 520, 260, 520)
+            ctx.stroke()
+        }
+    }
+
+    Text {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 16
+        color: "white"
+        text: "taps: {root.taps}"
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            root.taps += 1
+            root.accent = root.taps % 2 == 0 ? "#7a5af0" : "#e05a5a"
+            env.requestPaint()
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// expect: 'Pt' cannot be the name of a property: it is the name of a type this file knows
+// E1-8: a property spelled like a struct.
+struct Pt { x: int }
+S1PropLikeStruct : Item {
+    property int Pt: 0
+    property Pt p
+}

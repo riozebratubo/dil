@@ -1,0 +1,6 @@
+// expect: an index is an int, not real; '/' always gives a real, so write Math.floor(...) around it
+// Improvement: an index of `/` says how to make it an int.
+S3IndexReal : Item {
+    property list<int> xs: [1, 2, 3]
+    property int mid: xs[xs.length / 2]
+}

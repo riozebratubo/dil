@@ -1,0 +1,6 @@
+// expect: ok
+// 1021d #1 (fixed): the reference elide: 1 is ElideRight; the C++ writes Elide::Right.
+E01dEnumIntLiteral : Item {
+    width: 100; height: 20
+    Text { id: t; text: "abcdef"; width: 30; elide: 1 }
+}

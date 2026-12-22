@@ -1,0 +1,8 @@
+// expect: 'nope' is not a field of S1Node2; expandKey names one
+// C1: an unknown expandKey field is refused, not dropped.
+struct S1Node2 { name: string, children: list<S1Node2> }
+S1TreeKeyUnknown : Column {
+    id: root
+    property list<S1Node2> tree: [{ name: "root", children: [] }]
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "nope"; delegate: Text { text: model.name } }
+}

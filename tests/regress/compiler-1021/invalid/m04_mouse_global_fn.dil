@@ -1,0 +1,20 @@
+// expect: ok
+// A MouseEvent handed to a GLOBAL's function: components' functions take it
+// by reference (pm.by_ref), a global's are never marked, so
+// `m.accepted = false` there is "a parameter and cannot be changed" -- or
+// silently lost.
+global M04Picker {
+    property int hits: 0
+    function decide(m: MouseEvent) {
+        hits += 1
+        m.accepted = m.x > 100
+    }
+}
+
+M04MouseGlobalFn : Item {
+    width: 300; height: 300
+    MouseArea {
+        anchors.fill: parent
+        onPressed: (mouse) => M04Picker.decide(mouse)
+    }
+}

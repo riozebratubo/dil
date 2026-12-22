@@ -1,0 +1,12 @@
+// emit1: regex_defs() writes the pattern raw into a `//` comment
+// (comment_safe() handles line breaks and a trailing backslash only); a lazy
+// optional before `)` forms the trigraph `??)`, which clang reports even in a
+// comment (-Wtrigraphs) and MSVC /Zc:trigraphs would rewrite.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property bool m1: /(a??)b/.test("ab")
+    property bool m2: /x??-y/.test("x-y")
+    property bool m3: /q??=/.test("q=")
+    Text { text: "{root.m1} {root.m2} {root.m3}" }
+}

@@ -1,0 +1,46 @@
+Editor : Page {
+    id: page
+    property string saved: "Hello"
+    property string draft: "Hello"
+    readonly property bool edited: draft != saved
+    property bool leaving: false
+
+    function save() { saved = draft }
+
+    onBackPressed: {
+        if edited { askLeave.open(); return true }
+        return false
+    }
+
+    header: ToolBar {
+        Label { text: edited ? "Note *" : "Note"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton {
+            icon.source: "icons/more_vert.svg"
+            Accessible.name: "More"
+            onClicked: { more.open() }
+            Menu {
+                id: more
+                MenuItem { text: "Save"; enabled: edited; onTriggered: { save() } }
+                MenuItem { text: "Revert"; enabled: edited; onTriggered: { draft = saved } }
+            }
+        }
+    }
+
+    TextArea {
+        anchors.fill: parent
+        anchors.margins: 16
+        text: draft
+        onTextChanged: { draft = text }
+    }
+
+    MessageDialog {
+        id: askLeave
+        title: "Unsaved changes"
+        text: "Save your changes before leaving?"
+        buttons: MessageDialog.Save | MessageDialog.Discard | MessageDialog.Cancel
+        onButtonClicked: {
+            if button == MessageDialog.Save { save(); leaving = true }
+            if button == MessageDialog.Discard { draft = saved; leaving = true }
+        }
+    }
+}

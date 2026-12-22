@@ -1,0 +1,9 @@
+// expect: a TreeView's list is of a struct whose children are a list of itself, as in struct File { name: string, children: list<File> }; File has no such field
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    property list<File> flat
+    TreeView { height: 10; model: root.flat; columns: ["name"]; delegate: Text { } }
+}

@@ -1,0 +1,62 @@
+// Image against the reference (image_1112_probe_dtest.cpp), from the review of
+// 2026-11-12e: random fill modes, alignments and mirrors drawn by both and
+// compared cell by cell.
+//
+// The picture is render-probe-quads.png, 4 x 4: red and green on top, blue
+// and yellow below, two pixels each way.
+//
+// #1 `mirror` on a tiled Image turns over all that shows -- the tile the
+//    alignment placed is then as far from the other side -- and not each
+//    tile where it lies. Left-aligned and mirrored, the cut tile stayed on
+//    the right; the reference has it on the left.
+// #2 The same down the box, with mirrorVertically.
+// #3 Image.Pad in a box narrower than the picture, mirrored: what shows is
+//    turned over (as PreserveAspectCrop's part is), not the whole picture
+//    before the box cuts it. Right-aligned, it shows the picture's right end
+//    mirrored; DIL showed its left end.
+// #4 PreserveAspectFit with one side given smaller than the picture's and the
+//    other left to it: the other is as small in proportion (the image's
+//    implicit size). It stayed the picture's own, so a photo shown 300 wide
+//    kept a box thousands of dp tall. Given larger, nothing is enlarged.
+Image1112 : Item {
+    id: root
+    width: 100; height: 60
+
+    // #1: ten wide, tiles of four from the left: the cut one is the third.
+    Image {
+        id: across
+        x: 0; y: 0; width: 10; height: 4
+        source: "render-probe-quads.png"; smooth: false
+        fillMode: Image.TileHorizontally
+        horizontalAlignment: Image.AlignLeft
+        mirror: true
+    }
+    // #2: nine tall, tiles of four from the top.
+    Image {
+        id: down
+        x: 20; y: 0; width: 4; height: 9
+        source: "render-probe-quads.png"; smooth: false
+        fillMode: Image.TileVertically
+        verticalAlignment: Image.AlignTop
+        mirrorVertically: true
+    }
+    // #3: three wide for a picture of four, kept to the right.
+    Image {
+        id: pad
+        x: 40; y: 0; width: 3; height: 4
+        source: "render-probe-quads.png"; smooth: false
+        fillMode: Image.Pad
+        horizontalAlignment: Image.AlignRight
+        mirror: true
+    }
+    // #4
+    Image { id: narrow; x: 0; y: 20; width: 2; source: "render-probe-quads.png"; fillMode: Image.PreserveAspectFit }
+    Image { id: low;    x: 20; y: 20; height: 1; source: "render-probe-quads.png"; fillMode: Image.PreserveAspectFit }
+    Image { id: wide;   x: 40; y: 20; width: 8; source: "render-probe-quads.png"; fillMode: Image.PreserveAspectFit }
+    Image { id: whole;  x: 60; y: 20; width: 2; source: "render-probe-quads.png" }
+
+    readonly property real narrowHeight: narrow.height
+    readonly property real lowWidth:     low.width
+    readonly property real wideHeight:   wide.height
+    readonly property real wholeHeight:  whole.height
+}

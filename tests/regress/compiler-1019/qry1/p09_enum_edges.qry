@@ -1,0 +1,13 @@
+// qry1 probe: enum grammar laxity. Values without commas, a unit glued to a
+// value's number, a real value, hex.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+enum NoCommas { A B C }
+enum Unit { A = 5px, B }
+enum Hex { A = 0x10 }
+
+Q { property NoCommas c: NoCommas.B
+    property Unit u: Unit.A
+    query: "SELECT id FROM t WHERE n = {c:int} AND n = {u:int}" }

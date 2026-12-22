@@ -1,0 +1,7 @@
+// expect: the two sides of '??'
+// `??` over a value that is never null keeps the left; its right is still
+// checked against it.
+ParseQNull : Item {
+    property int n: 0
+    property string s: n ?? "x"
+}

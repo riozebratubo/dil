@@ -1,0 +1,12 @@
+// expect: ShapePath.OddEvenFill or ShapePath.WindingFill
+// The rule is one of two words, written literally.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            fillRule: Shape.WindingFill
+            startX: 0; startY: 0
+            PathLine { x: 10; y: 10 }
+        }
+    }
+}

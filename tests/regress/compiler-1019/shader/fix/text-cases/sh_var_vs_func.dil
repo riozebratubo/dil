@@ -1,0 +1,16 @@
+// expect: ok
+// SH-12
+// hlsl: has float noise = dil_u_noise(dil_TexCoord0)
+// hlsl: has float dil_u_noise(float2 p)
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+                void main() { float noise = noise(dil_TexCoord0); fColor = vec4(noise); }
+            }
+        }
+    }
+}

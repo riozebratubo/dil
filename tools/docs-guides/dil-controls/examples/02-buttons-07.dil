@@ -1,0 +1,11 @@
+Actions : Flow {
+    spacing: 8
+    Button { text: "Add"; icon.source: "icons/add.svg"; highlighted: true }
+    Button { text: "Share"; icon.source: "icons/share.svg" }
+    Button { text: "Star"; icon.source: "icons/star.svg"; display: Display.TextUnderIcon; flat: true }
+    Button {
+        icon.source: "icons/settings.svg"
+        display: Display.IconOnly
+        Accessible.name: "Settings"
+    }
+}

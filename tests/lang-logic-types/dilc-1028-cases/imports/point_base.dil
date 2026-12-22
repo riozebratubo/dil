@@ -1,0 +1,7 @@
+// Imported by ok_imported_struct.dil: a struct another file holds by value.
+struct Point2 { x: int; y: int }
+
+PointBase : Item {
+    width: 10; height: 10
+    property Point2 p: Point2 { x: 1, y: 1 }
+}

@@ -1,0 +1,292 @@
+// fix rep (2026-10-20): the screen rep_dtest.cpp drives -- each part counts what
+// ran into a property of the component, which the test reads.
+//   E2-1  Connections in a delegate: on an outer instance (beside an inline
+//         handler), on an instance inside the copy, on a global
+//   E2-4  a reusing ListView: copies parked by a scroll stop listening
+//   rows  row write-back from statements: model.done = v (list and ListModel),
+//         nested blocks (groups[i].items[j].done), a delegate's own list
+//   I7    onNChanged on a delegate's property; onWidthChanged per copy
+
+global RepDtBus {
+    signal tick(n: int)
+}
+
+// An instance in a delegate that listens to a global: parked with its copy,
+// silent; reused, it hears again (dil_park_/dil_unpark_).
+global RepDtBus2 {
+    signal ping()
+}
+
+global RepDtTally {
+    property int heard: 0
+}
+
+RepDtListener : Item {
+    width: 10; height: 10
+    Connections {
+        target: RepDtBus2
+        function onPing() { RepDtTally.heard = RepDtTally.heard + 1 }
+    }
+}
+
+global RepDtReg {
+    property list<RepDtTodo> todos: [RepDtTodo { title: "g1", done: false }, RepDtTodo { title: "g2", done: false }]
+}
+
+struct RepDtTodo  { title: string, done: bool }
+struct RepDtTask  { name: string, done: bool }
+struct RepDtGroup { title: string, items: list<RepDtTask> }
+struct RepDtName  { name: string }
+
+RepDtBell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+RepScreen : Column {
+    id: root
+    width: 300; height: 900
+
+    // ---- E2-1 --------------------------------------------------------------
+    property int heardByRoot: 0
+    property int heardByCopies: 0
+    property int heardInner: 0
+    property int heardGlobal: 0
+    RepDtBell {
+        id: bell
+        onRang: (n) => { root.heardByRoot = root.heardByRoot + n }
+    }
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 300; height: 10
+            RepDtBell { id: inner }
+            Connections {
+                target: bell
+                onRang: (n) => { root.heardByCopies = root.heardByCopies + n }
+            }
+            Connections {
+                target: inner
+                onRang: (n) => { root.heardInner = root.heardInner + n }
+            }
+            Connections {
+                target: RepDtBus
+                function onTick(n: int) { root.heardGlobal = root.heardGlobal + n }
+            }
+            Timer { id: kick; interval: 20; onTriggered: inner.ring(1) }
+            Connections {
+                target: bell
+                onRang: (n) => { if (n == 7) { kick.start() } }
+            }
+        }
+    }
+    function ringOuter() { bell.ring(1) }
+    function ringInners() { bell.ring(7) }
+    function tickBus() { RepDtBus.tick(1) }
+
+    // ---- E2-4 --------------------------------------------------------------
+    property int poked: 0
+    property int timerRuns: 0
+    property list<RepDtName> people: [RepDtName { name: "a" }, RepDtName { name: "b" }, RepDtName { name: "c" },
+                                      RepDtName { name: "d" }, RepDtName { name: "e" }, RepDtName { name: "f" },
+                                      RepDtName { name: "g" }, RepDtName { name: "h" }, RepDtName { name: "i" },
+                                      RepDtName { name: "j" }, RepDtName { name: "k" }, RepDtName { name: "l" }]
+    RepDtBell { id: viewBell }
+    ListView {
+        id: view
+        width: 300; height: 60
+        reuseItems: true
+        cacheBuffer: 0
+        model: root.people
+        delegate: Item {
+            width: 300; height: 30
+            Timer { interval: 30; running: true; repeat: true; onTriggered: root.timerRuns = root.timerRuns + 1 }
+            Connections {
+                target: viewBell
+                onRang: (n) => { root.poked = root.poked + n }
+            }
+            Text { text: model.name }
+        }
+    }
+    // ...and copies of a block INSIDE a parked copy stop listening too.
+    property int nestedPoked: 0
+    RepDtBell { id: nestBell }
+    ListView {
+        id: nestView
+        width: 300; height: 60
+        reuseItems: true
+        cacheBuffer: 0
+        model: root.people
+        delegate: Column {
+            width: 300; height: 30
+            Repeater {
+                model: 2
+                delegate: Item {
+                    width: 10; height: 15
+                    Connections {
+                        target: nestBell
+                        onRang: (n) => { root.nestedPoked = root.nestedPoked + n }
+                    }
+                }
+            }
+        }
+    }
+    ListView {
+        id: instView
+        width: 300; height: 60
+        reuseItems: true
+        cacheBuffer: 0
+        model: root.people
+        delegate: Item {
+            width: 300; height: 30
+            RepDtListener { }
+        }
+    }
+    property int tally: RepDtTally.heard
+    function instHalf() { instView.contentY = 15 }
+    function instTop() { instView.contentY = 0 }
+    function pingAll() { RepDtBus2.ping() }
+    function nestHalf() { nestView.contentY = 15 }
+    function nestTop() { nestView.contentY = 0 }
+    function pokeNested() { nestBell.ring(1) }
+    function scrollFar() { view.contentY = 240 }
+    function scrollHalf() { view.contentY = 15 }
+    function scrollTop() { view.contentY = 0 }
+    function pokeView() { viewBell.ring(1) }
+
+    // ---- rows --------------------------------------------------------------
+    property list<RepDtTodo> todos: [RepDtTodo { title: "a", done: false }, RepDtTodo { title: "b", done: false }]
+    property list<RepDtGroup> groups: [RepDtGroup { title: "g", items: [RepDtTask { name: "x", done: false },
+                                                                         RepDtTask { name: "y", done: false }] },
+                                       RepDtGroup { title: "h", items: [RepDtTask { name: "z", done: false }] }]
+    property int written: 0
+    ListModel {
+        id: lm
+        ListElement { title: "p"; done: false }
+        ListElement { title: "q"; done: false }
+    }
+    Repeater {
+        model: root.todos
+        delegate: Item {
+            width: 10; height: 1
+            Timer { id: t1; interval: 10; onTriggered: model.done = true }
+            Connections { target: bell; onRang: (n) => { if (n == 5) { t1.start() } } }
+        }
+    }
+    for g in groups {
+        Column {
+            for row in g.items {
+                Item {
+                    width: 10; height: 1
+                    property list<string> tags: []
+                    Timer {
+                        id: t2
+                        interval: 10
+                        onTriggered: { row.done = true; tags.append(row.name); root.written = root.written + tags.length }
+                    }
+                    Connections { target: bell; onRang: (n) => { if (n == 5) { t2.start() } } }
+                }
+            }
+        }
+    }
+    Repeater {
+        model: lm
+        delegate: Item {
+            width: 10; height: 1
+            Timer { id: t3; interval: 10; onTriggered: model.done = true }
+            Connections { target: bell; onRang: (n) => { if (n == 5) { t3.start() } } }
+        }
+    }
+    // A row of a global's list, and a list role of a ListModel row.
+    for t in RepDtReg.todos {
+        Item {
+            width: 10; height: 1
+            Timer { id: t4; interval: 10; onTriggered: t.done = true }
+            Connections { target: bell; onRang: (n) => { if (n == 5) { t4.start() } } }
+        }
+    }
+    ListModel {
+        id: lm2
+        ListElement { name: "a"; tags: [1] }
+        ListElement { name: "b"; tags: [1, 2] }
+    }
+    Repeater {
+        model: lm2
+        delegate: Item {
+            width: 10; height: 1
+            Timer { id: t5; interval: 10; onTriggered: model.tags.append(7) }
+            Connections { target: bell; onRang: (n) => { if (n == 5) { t5.start() } } }
+        }
+    }
+    function globalDone() -> int {
+        let n = 0
+        for t in RepDtReg.todos { if (t.done) { n += 1 } }
+        return n
+    }
+    function lmTags() -> int {
+        let n = 0
+        for i in 0..lm2.count { n += lm2.get(i).tags.length }
+        return n
+    }
+    function writeRows() { bell.ring(5) }
+    function todosDone() -> int {
+        let n = 0
+        for t in todos { if (t.done) { n += 1 } }
+        return n
+    }
+    function groupsDone() -> int {
+        let n = 0
+        for g in groups { for r in g.items { if (r.done) { n += 1 } } }
+        return n
+    }
+    function lmDone() -> int {
+        let n = 0
+        for i in 0..lm.count { if (lm.get(i).done) { n += 1 } }
+        return n
+    }
+
+    // ---- I7 ----------------------------------------------------------------
+    property int base: 1
+    property int nChanges: 0
+    property real wide: 50
+    property int widthChanges: 0
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 300; height: 10
+            property int n: index * root.base
+            onNChanged: root.nChanges = root.nChanges + 1
+            Rectangle {
+                width: root.wide + index
+                height: 5
+                onWidthChanged: root.widthChanges = root.widthChanges + 1
+            }
+        }
+    }
+    function bumpBase() { root.base = root.base + 1 }
+    function widen() { root.wide = root.wide + 5 }
+
+    // ---- I7: Connections { target: root }, at the component and in copies ---
+    signal poked(n: int)
+    property int count: 0
+    property int rootSeen: 0
+    property int rootChanges: 0
+    Connections {
+        target: root
+        onPoked: (n) => { root.rootSeen = root.rootSeen + 100 * n }
+    }
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 10; height: 1
+            Connections {
+                target: root
+                onPoked: (n) => { root.rootSeen = root.rootSeen + n }
+                onCountChanged: root.rootChanges = root.rootChanges + 1
+            }
+        }
+    }
+    function poke() { root.count = root.count + 1; root.poked(1) }
+}

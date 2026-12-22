@@ -1,0 +1,6 @@
+// expect: ok
+// E1-7: the root element's own id root is fine (no accessor).
+S1IdRootOk : Item {
+    id: root
+    Rectangle { width: root.width }
+}

@@ -1,0 +1,490 @@
+// The dilc review of 2026-11-11, as the generated code runs it.
+// dilc_1111_probe_dtest.cpp calls the functions and reads the properties.
+
+struct Bag { xs: list<int> }
+
+// #1: a property reading what a Column measures to follows the rows of a
+// `for` inside it -- a row's own height changing, a row coming -- in the
+// frame they change. Each copy is flushed after the component holding it, so
+// read at level 0 the Column was still as tall as before.
+Dilc1111Rows : Item {
+    width: 200; height: 200
+    property int step: 1
+    property list<int> rows: [1, 2, 3]
+    property int count: 2
+    Column {
+        id: col
+        for r in rows { Item { width: 1; height: r + step } }
+    }
+    Column {
+        id: ranged
+        for i in 0..count { Item { width: 1; height: 10 + step } }
+    }
+    property int total: col.height
+    property int ranged_total: ranged.height
+
+    function grow_rows() { step = 5 }
+    function add_row() { rows.append(4) }
+    function more() { count = 4 }
+}
+
+// #2: ...and what reads such a property follows it too. When a block made
+// copies, the properties that read a size were run again and whatever read
+// them was left with what it had.
+Dilc1111Chain : Item {
+    width: 200; height: 200
+    property list<int> rows: [7, 7]
+    property bool extra: false
+    Row {
+        id: line
+        for r in rows { Item { width: 2; height: r } }
+        if extra { Item { width: 2; height: 2 } }
+    }
+    property int tall: line.height
+    Item { id: follower; width: 1; height: tall + 100 }
+    property int follows: follower.height
+    property int twice: tall * 2
+
+    // One row instead of two, as tall as before, and the `if` beside it.
+    function swap() { rows = [7]; extra = true }
+}
+
+// #3: what removeAt and a map's remove are given is taken before the walk
+// down to the list: a function there may change what the walk goes through,
+// and runs whether or not the walk gets anywhere.
+Dilc1111Remove : Item {
+    width: 100; height: 100
+    property list<Bag> bags: []
+    property int calls: 0
+    function next() -> int { calls = calls + 1; return 0 }
+    function wipe() -> int {
+        bags = []
+        for i in 0..40 { bags.append(Bag { xs: [i, i + 1, i + 2] }) }
+        return 1
+    }
+
+    function out_of_range() -> int {
+        calls = 0
+        bags = []
+        bags[3].xs.removeAt(next())
+        return calls
+    }
+    // wipe() replaces every bag while bags[0].xs is being walked to: the
+    // removal lands in the new first bag, [0, 1, 2] -> [0, 2].
+    function changed_under() -> string {
+        bags = [Bag { xs: [5, 6, 7] }]
+        bags[0].xs.removeAt(wipe())
+        return "{bags.length}:{bags[0].xs.length}:{bags[0].xs[1]}"
+    }
+}
+
+// #4: a size measured off a Row whose `if` row is sized a level late (its
+// width reads a laid-out width) is measured again once the copy has run:
+// at every level the component is flushed before its copies.
+Dilc1111Later : Item {
+    width: 200; height: 200
+    property int step: 0
+    Item { id: wide; anchors.left: parent.left; anchors.right: parent.right; height: 1 }
+    Row {
+        id: line
+        if step >= 0 { Item { width: wide.width / 100 + step; height: 1 } }
+    }
+    property int across: line.width
+    function widen() { step = 5 }
+}
+
+// #5: where something was laid out, read by a binding, is compared with what
+// the binding read -- not with what the last look found. An instance that
+// takes a width and gives it back in the same frame (its own handler) left
+// `at` holding the place of the layout in between.
+Dilc1111Bump : Item {
+    property int a: 0
+    property bool undo: false
+    width: (a == 1 && !undo) ? 50 : 10
+    height: 1
+    onAChanged: { undo = a == 1 }
+}
+
+Dilc1111Place : Item {
+    width: 200; height: 200
+    property int a: 0
+    Row {
+        Dilc1111Bump { a: root.a }
+        Item { id: mark; width: 1; height: 1 }
+    }
+    id: root
+    property int at: mark.x
+    function bump() { a = 1 }
+}
+
+// #6: Math.min, Math.max, Math.abs and Math.sign of ints are ints when one of
+// them is a whole number written out, as when none is: a range may end at
+// one, an index be one, a bitwise operator take one. The arguments are checked
+// as reals, which made `4` a real and the answer one with it.
+Dilc1111MinMax : Item {
+    width: 100; height: 100
+    property int n: 7
+    property list<int> xs: [10, 20, 30, 40, 50, 60]
+    function ranged() -> int { let s = 0; for i in 0..Math.min(n, 4) { s += xs[i] } return s }
+    function picked() -> int { return xs[Math.max(n - 5, 1)] }
+    function bits() -> int { return (3 ^ Math.abs(-7)) + (8 >> Math.sign(5)) }
+    function fraction() -> string { return "{Math.min(n, 2.5)}" }
+}
+
+// #7: an on<Property>Changed is run for what its property comes to, once. A
+// binding that reads its own component's state and a property of an instance
+// following the same state is worked out before the instance is: `sum` was
+// 102 for a moment in the frame g went from 0 to 2, its watcher was run for
+// that, and again a frame later for the 100 it had been all along.
+Dilc1111Half : Item {
+    property int a: 0
+    readonly property int twice: a * 2
+}
+
+Dilc1111Told : Item {
+    width: 100; height: 100
+    property int g: 0
+    property string same: ""
+    property string tens: ""
+    // g goes up by 2 and half.twice down by 2: the sum stays.
+    readonly property int sum: g + half.twice
+    readonly property int scaled: g * 10 + half.twice
+    onSumChanged: { same = same + sum + "," }
+    onScaledChanged: { tens = tens + scaled + "," }
+    Dilc1111Half { id: half; a: 50 - g / 2 }
+    function step() { g = g + 2 }
+}
+
+// #8: a component's grouped property, written through an instance's id
+// writes it -- `range.first.value = 3` -- names the property the read
+// `range.first.value` does. It was refused ("only a local or a component
+// property, or a part of one, can be changed here"): only a built-in element's
+// group was known to an assignment.
+Dilc1111Grouped : Item {
+    width: 200; height: 200
+    RangeSlider { id: range; from: 0; to: 10; first.value: 1; second.value: 9 }
+    readonly property real lo: range.first.value
+    readonly property real hi: range.second.value
+    function narrow() {
+        range.first.value = 3
+        range.second.value -= 2
+    }
+}
+
+// #9: a set of states printed. The base state is the reference's "" -- it printed as
+// "base", the word dilc gives the enum value, so `"mode " + root.state` and
+// "{root.state}" showed it (found by running random states through the reference,
+// 2026-11-11e).
+Dilc1111StateName : Item {
+    id: root
+    width: 100; height: 100
+    property bool busy: false
+    readonly property string shown: "" + root.state
+    readonly property string mood: "[{grp.state}]"
+    readonly property bool atBase: root.state == ""
+    states: [
+        State { name: "lit"; PropertyChanges { target: band; width: 60 } }
+    ]
+    StateGroup {
+        id: grp
+        states: [
+            State { name: "loading"; when: root.busy; PropertyChanges { target: band; height: 60 } }
+        ]
+    }
+    Rectangle { id: band; width: 20; height: 20 }
+    function light(on: bool) { root.state = on ? "lit" : "" }
+}
+
+// #10 (review 2026-11-12): a property called `sync` or `poll_scroll`, and an
+// id called `sync`. Every generated class had private members of those names
+// that take nothing, so beside them the getter `bool sync() const` was hidden
+// from any caller without a const object: the reflection every dil::test and
+// inspector build compiles (this file did not build), and an app's own
+// `page.sync()`. They are dil_bind_sync_ and dil_poll_own_ now.
+Dilc1112Names : Item {
+    id: root
+    width: 100; height: 100
+    property bool sync: true
+    property int poll_scroll: 3
+    readonly property int both: (root.sync ? 10 : 0) + root.poll_scroll
+    function flip() { root.sync = !root.sync; root.poll_scroll += 1 }
+}
+
+Dilc1112IdSync : Item {
+    width: 100; height: 100
+    Rectangle { id: sync; width: 30; height: 10 }
+    readonly property real w: sync.width
+}
+
+// #11 (review 2026-11-12b, the same program written in equivalent forms): a
+// property declared on an element further inside the one a block makes is
+// watched there. It could be declared, bound and read, and its
+// on<Name>Changed said "this component has none".
+Dilc1112Nested : Item {
+    id: root
+    width: 100; height: 100
+    property int s: 3
+    property string log: ""
+    Column {
+        for i in 0..2 {
+            Row {
+                property int v: root.s + i
+                onVChanged: { root.log = root.log + "r" + v + " " }
+                Column {
+                    property int q: root.s * 10 + i
+                    onQChanged: { root.log = root.log + "c" + q + " " }
+                }
+            }
+        }
+    }
+    function put(n: int) { root.s = n }
+}
+
+// #12: a watcher is run for what its property settles at when the value
+// comes through an instance -- a handler inside an instance fed by a sibling
+// instance's property, and a copy's first look, which is no change. The
+// component holding them is recomputed before they are, so each had the value
+// in between: the handler was run for it and again for the right one, and a
+// copy made in that frame (every copy, in the first) said its own first value
+// as a change.
+Dilc1112Out : Rectangle {
+    id: me
+    width: 5; height: 5
+    property int p: 0
+    property int v: me.p
+}
+
+Dilc1112In : Rectangle {
+    id: me
+    width: 5; height: 5
+    property int a: 0
+    property int b: 0
+    callback told(int val)
+    property int v: me.a * 100 + me.b
+    onVChanged: { me.told(v) }
+}
+
+Dilc1112Settle : Item {
+    id: root
+    width: 100; height: 100
+    property int s: 1
+    property string log: ""
+    Column {
+        Dilc1112Out { id: src; p: root.s }
+        Dilc1112In { a: src.v; b: root.s; onTold: { root.log = root.log + "i" + val + " " } }
+        if root.s > 3 {
+            Rectangle { width: 5; height: 5; property int v: src.v * 4; onVChanged: { root.log = root.log + "d" + v + " " } }
+        }
+        for i in 0..2 {
+            Rectangle { width: 5; height: 5; property int v: src.v + i; onVChanged: { root.log = root.log + "b" + v + " " } }
+        }
+    }
+    function put(n: int) { root.s = n }
+    function clear() { root.log = "" }
+}
+
+// #13 (2026-11-12c): a component that hands a property on with a `<=>` of its
+// own -- a labelled field passing its `value` to the TextField inside -- and
+// three of them linked in a row. Both ends changed in one frame: each link's
+// watch wrote back the value its own binding had just given it, undoing the
+// newer one on its way round, and two values went round the chain for good.
+Dilc1112Fwd : Item {
+    id: me
+    width: 1; height: 1
+    property int inner: 0
+    property int v <=> me.inner
+    function bump(k: int) { v = k }
+}
+
+Dilc1112Chain : Item {
+    id: root
+    width: 100; height: 100
+    Dilc1112Fwd { id: x; inner: 1 }
+    Dilc1112Fwd { id: y; inner <=> x.v }
+    Dilc1112Fwd { id: z; inner <=> y.v }
+    // An alias of a property linked inside its component is written as the
+    // property is (`x.v = k`); it was read-only, and assigning it did not compile.
+    property alias first: x.v
+    function ends() { x.bump(5); z.bump(6) }
+    function through_alias(k: int) { first = k }
+    property string all: "{x.v} {y.v} {z.v}"
+}
+
+// #14 (2026-11-12c): where a Flickable's content is, read back through what
+// writes it: an alias of contentY, and a state that changes it and puts it back.
+Dilc1112FlickPos : Item {
+    id: root
+    width: 100; height: 100
+    property bool down: false
+    property alias pos: fl.contentY
+    Flickable { id: fl; width: 100; height: 100; contentHeight: 500; Rectangle { width: 100; height: 500 } }
+    states: [ State { name: "d"; when: root.down; PropertyChanges { target: fl; contentY: 120 } } ]
+    function to(v: real) { pos = v }
+    function press(v: bool) { down = v }
+}
+
+// #15 (2026-11-13, every handler in every place): `onActiveFocusChanged`,
+// `onVisibleChanged`, `onEnabledChanged`, `onWidthChanged`... on a control (an
+// instance of a component) inside a `for`, an `if`, a delegate or a Component
+// was refused, with a name of dilc's own in the message ("'dilScope1' is
+// inside a repeated block"): the hidden property behind it was the
+// component's, which cannot see an instance there is one of per copy. Outside
+// a block the same handler was taken.
+// #16: a property written on an instance where it is used could be declared,
+// bound and read, and its own on<Name>Changed was "not a signal of Button".
+Dilc1113InBlocks : Item {
+    id: root
+    width: 200; height: 400
+    property int n: 2
+    property bool on: true
+    property string log: ""
+    Column {
+        for j in 0..root.n {
+            Button { width: 190; height: 40; text: "f"
+                onActiveFocusChanged: { root.log = root.log + "f{j}{activeFocus ? 1 : 0} " }
+            }
+        }
+        if root.n > 1 {
+            Button { width: 190; height: 40; text: "e"; enabled: root.on
+                onEnabledChanged: { root.log = root.log + "e{enabled ? 1 : 0} " }
+            }
+        }
+        Item {
+            width: 190; height: 40
+            Button { id: plain; width: 190; height: 40; text: "p"
+                property int taps: 0
+                onTapsChanged: { root.log = root.log + "t{taps} " }
+                onClicked: { taps += 1 }
+                onActiveFocusChanged: { root.log = root.log + "p{plain.activeFocus ? 1 : 0} " }
+            }
+        }
+        for j in 0..root.n {
+            Item {
+                width: 190; height: 40
+                Button { width: 190; height: 40; text: "t"
+                    property int taps: 0
+                    onTapsChanged: { root.log = root.log + "c{j}{taps} " }
+                    onClicked: { taps += 1 }
+                }
+            }
+        }
+    }
+    ListView {
+        y: 280; width: 190; height: 100
+        model: root.n
+        delegate: Button { width: 190; height: 40; text: "d"
+            onActiveFocusChanged: { root.log = root.log + "d{index}{activeFocus ? 1 : 0} " }
+        }
+    }
+    function off() { on = false }
+    function clear() { root.log = "" }
+}
+
+// #17 (review 2026-11-13b): a property declared on a built-in element with
+// signals of its own had no on<Name>Changed ("'onVChanged' is not a signal of
+// Canvas; it has onPaint, onPainted and onImageLoaded"): a Canvas, a
+// MouseArea, a TextInput, a Loader, a pointer handler, a Shortcut; on the
+// root of a component based on one, and in a `for` and an `if`.
+Dilc1113OwnWatch : Item {
+    id: root
+    width: 200; height: 200
+    property int n: 0
+    property int hits: 0
+    property string log: ""
+    function put(k: int) { root.n = k }
+    Canvas { property int v: root.n; onVChanged: { root.hits += 1; root.log = root.log + "c{v} " } }
+    MouseArea { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TextInput { property int v: root.n; onVChanged: { root.hits += 1 } }
+    Loader { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TapHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    Shortcut { property int v: root.n; onVChanged: { root.hits += 1 } }
+    for k in 0..2 {
+        Item {
+            MouseArea { property int v: root.n + k; onVChanged: { root.hits += 1; root.log = root.log + "m{k}{v} " } }
+        }
+    }
+    if root.n >= 0 {
+        Canvas { property int v: root.n; onVChanged: { root.hits += 1 } }
+    }
+}
+Dilc1113OwnWatchRoot : MouseArea {
+    id: root
+    width: 100; height: 100
+    property int v: 0
+    property int hits: 0
+    onVChanged: { root.hits += 1 }
+    onPressed: { root.v += 1 }
+}
+
+// #18 (review 2026-11-13d): `s = s + piece` on a local string copied the
+// whole string every turn, so a loop building one took the square of its
+// length. The old text is moved into the sum now -- only when nothing else in
+// the value reads the local, which the forms below must still get right.
+Dilc1113Append : Item {
+    id: root
+    width: 100; height: 100
+    property string out: ""
+    property int big: 0
+    function twice(t: string) -> string { return t + t }
+    function forms() {
+        let a = "x"
+        a = a + "y"                 // xy
+        a += "z"                    // xyz
+        a = a + a                   // xyzxyz: the local read twice
+        a = a + "{a.length}"        // xyzxyz6: read in a hole
+        a = a + twice(a) + "!"      // ...: read by a call's argument
+        let b = "p"
+        b = b + "q" + "r" + 1       // pqr1: a row of pieces
+        b = "<" + b + ">"           // <pqr1>: not at the start
+        let c = "m"
+        c = c + (c == "m" ? "1" : "2") + c.toUpperCase()
+        root.out = a + "|" + b + "|" + c
+    }
+    function build(n: int) {
+        let s = ""
+        for i in 0..n { s = s + "piece {i} " }
+        for i in 0..n { s += "x" }
+        root.big = s.length
+    }
+}
+
+// #19 (review 2026-11-13e): a list had no insert(i, v). `v` becomes xs[i];
+// i == length appends; any other index is said and changes nothing. A `for`
+// and a ListView over the list get the one new row where it went.
+struct Dilc1113Bag { name: string; xs: list<int> }
+Dilc1113Insert : Item {
+    id: root
+    width: 300; height: 400
+    property list<int> xs: [10, 20, 30]
+    property list<string> names: ["b"]
+    property list<bool> flags: [true, true]
+    property list<Dilc1113Bag> bags: [Dilc1113Bag { name: "one"; xs: [1, 3] }]
+    property int changes: 0
+    property string out: ""
+    property int calls: 0
+    onXsChanged: { root.changes += 1 }
+    function next() -> int { calls += 1; return calls }
+    function put(i: int, v: int) { xs.insert(i, v) }
+    function others() {
+        names.insert(0, "a")
+        names.insert(2, "c")
+        flags.insert(1, false)
+        bags[0].xs.insert(1, 2)
+        let loc = [1, 2]
+        loc.insert(0, 0)
+        loc.insert(3, 3)
+        // Where it goes is worked out before what goes there.
+        loc.insert(next() - 1, next() * 100)
+        root.out = names.join("") + "|" + (flags[0] ? "t" : "f") + (flags[1] ? "t" : "f") + (flags[2] ? "t" : "f") +
+                   "|" + bags[0].xs.join(",") + "|" + loc.join(",")
+    }
+    function dump() -> string { return xs.join(",") }
+    Column {
+        for x[i] in root.xs { Text { text: "f{i}:{x}" } }
+    }
+    ListView {
+        y: 200; width: 300; height: 200
+        model: root.xs
+        delegate: Text { width: 300; height: 20; text: "v{index}:{modelData}" }
+    }
+}

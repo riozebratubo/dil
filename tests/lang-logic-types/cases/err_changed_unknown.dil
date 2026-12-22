@@ -1,0 +1,6 @@
+// expect: watches a property called
+Screen : VerticalLayout {
+    property int taps: 0
+    onCountChanged: { taps = 1 }
+    Text { text: "{taps}" }
+}

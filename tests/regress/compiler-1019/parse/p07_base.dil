@@ -1,0 +1,11 @@
+// bases for p07_handler_params_merge.dil: Mid handles Base's signal with its
+// own parameter name
+P07Base : Item {
+    id: root
+    signal picked(int which)
+}
+
+P07Mid : P07Base {
+    property int count: 0
+    onPicked: (w) => { count = count + w }
+}

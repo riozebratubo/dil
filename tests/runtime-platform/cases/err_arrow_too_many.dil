@@ -1,0 +1,7 @@
+// expect: names 3 parameter(s), but what it handles passes 2
+Picker : Item {
+    signal picked(int i, string text)
+}
+S : Item {
+    Picker { onPicked: (a, b, c) => { } }
+}

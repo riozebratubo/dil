@@ -1,0 +1,2 @@
+// expect: belongs to the component, so write it on its root element
+S : Item { Rectangle { onBackPressed: { return true } } }

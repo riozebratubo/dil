@@ -1,0 +1,9 @@
+// probe: two-way bindings in a ring, and one with itself.
+A07 : Item {
+    id: root
+    property int a <=> root.b
+    property int b <=> root.c
+    property int c <=> root.a
+    property int s <=> root.s
+    Text { text: "{root.a} {root.s}" }
+}

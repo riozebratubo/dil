@@ -1,0 +1,7 @@
+// sema1 probe: variant D -- the same with a markup string that has no quotes
+// inside it, and the handler before the text on a second element.
+Main : Item {
+    property string s: ""
+    Text { text: "<b>l</b>"; textFormat: Text.RichText; onLinkActivated: { s = link } }
+    Text { text: "<a href=\"x\">l</a>"; textFormat: Text.RichText; onLinkActivated: { s = link } }
+}

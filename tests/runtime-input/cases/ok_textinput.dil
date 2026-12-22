@@ -1,0 +1,71 @@
+// expect: ok
+// A TextInput's properties written, bound and assigned; what it reports read;
+// its signals; its methods called from a handler.
+Screen : VerticalLayout {
+    id: root
+    property string name:    "Ada"
+    property int    edits:   0
+    property bool   secret:  false
+    property int    where:   0
+
+    TextInput {
+        id: field
+        text: root.name
+        height: 32
+        focus: true
+        placeholderText: "Your name"
+        placeholderTextColor: "#80808080"
+        color: "#ffffff"
+        selectionColor: "#7a5af0"
+        selectedTextColor: "#000000"
+        pixelSize: 16
+        cursorWidth: 2
+        maximumLength: 20
+        horizontalAlignment: "center"
+        echoMode: TextInput.Normal
+        inputMethodHints: Dil.ImhNoPredictiveText | Dil.ImhNoAutoUppercase
+        passwordCharacter: "*"
+        readOnly: root.secret
+        activeFocusOnPress: true
+        selectByMouse: true
+        persistentSelection: false
+        autoScroll: true
+        clip: true
+        onAccepted: { root.name = field.text }
+        onEditingFinished: { root.where = field.cursorPosition }
+        onTextEdited: { root.edits += 1 }
+    }
+
+    TextInput {
+        id: pin
+        echoMode: TextInput.PasswordEchoOnEdit
+        inputMethodHints: Dil.ImhDigitsOnly
+        height: 32
+        Keys.onReturnPressed: { accepted = false }
+    }
+
+    Text {
+        text: "{field.text} {field.length} {field.acceptableInput} {field.cursorPosition} {field.selectedText} {field.displayText} {field.canUndo} {field.canPaste} {Math.round(field.contentWidth)} {pin.inputMethodComposing} {pin.preeditText}"
+    }
+
+    Rectangle {
+        height: 20
+        onClicked: {
+            field.selectAll()
+            field.select(0, 2)
+            field.copy()
+            field.deselect()
+            field.insert(0, ">")
+            field.remove(0, 1)
+            field.cut()
+            field.paste()
+            field.undo()
+            field.redo()
+            field.cursorPosition = 1
+            root.where = field.positionAt(12)
+            field.text = "Grace"
+            pin.clear()
+            pin.forceActiveFocus()
+        }
+    }
+}

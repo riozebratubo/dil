@@ -1,0 +1,8 @@
+{
+  "name": "Video probe",
+  "id": "org.dil.videoprobe",
+  "description": "Video probe",
+  "categories": "AudioVideo;Video;",
+  "min_size": [320, 240],
+  "default_size": [480, 360]
+}

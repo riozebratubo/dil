@@ -1,0 +1,24 @@
+// Probe: the legal aliases from selem_alias_fwd alone -- forward ref and
+// into a Dialog's content; plus an alias of an alias through the root id.
+Probe : Item {
+    id: rootItem
+    property alias label: t.text            // forward ref: t is below
+    property alias dlgTitle: innerText.text // into a popup's content
+    // (alias of an alias through the root id: refused, see report)
+
+    Text { id: t; text: "hello" }
+
+    Dialog {
+        id: dlg
+        Text { id: innerText; text: "inside" }
+    }
+
+    Button {
+        text: label + dlgTitle
+        onClicked: {
+            label = "set"
+            dlgTitle = "t2"
+
+        }
+    }
+}

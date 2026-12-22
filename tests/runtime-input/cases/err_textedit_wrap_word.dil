@@ -1,0 +1,4 @@
+// expect: 'wrapMode' takes TextEdit.NoWrap
+Screen : VerticalLayout {
+    TextEdit { wrapMode: "word" }
+}

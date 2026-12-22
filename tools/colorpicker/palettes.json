@@ -1,0 +1,298 @@
+{
+ "simple": [
+  {
+   "name": "White",
+   "hex": "#FFFFFF"
+  },
+  {
+   "name": "Gray",
+   "hex": "#808080"
+  },
+  {
+   "name": "Black",
+   "hex": "#000000"
+  },
+  {
+   "name": "Red",
+   "hex": "#FF0000"
+  },
+  {
+   "name": "Orange",
+   "hex": "#FFA500"
+  },
+  {
+   "name": "Yellow",
+   "hex": "#FFFF00"
+  },
+  {
+   "name": "Green",
+   "hex": "#008000"
+  },
+  {
+   "name": "Cyan",
+   "hex": "#00FFFF"
+  },
+  {
+   "name": "Blue",
+   "hex": "#0000FF"
+  },
+  {
+   "name": "Purple",
+   "hex": "#800080"
+  },
+  {
+   "name": "Magenta",
+   "hex": "#FF00FF"
+  },
+  {
+   "name": "Brown",
+   "hex": "#A52A2A"
+  }
+ ],
+ "good": [
+  {
+   "name": "Red",
+   "hex": "#E64343"
+  },
+  {
+   "name": "Orange",
+   "hex": "#EF7926"
+  },
+  {
+   "name": "Amber",
+   "hex": "#F5A91F"
+  },
+  {
+   "name": "Yellow",
+   "hex": "#F4D32C"
+  },
+  {
+   "name": "Lime",
+   "hex": "#99CF3E"
+  },
+  {
+   "name": "Green",
+   "hex": "#3BAC56"
+  },
+  {
+   "name": "Emerald",
+   "hex": "#10A47A"
+  },
+  {
+   "name": "Teal",
+   "hex": "#209993"
+  },
+  {
+   "name": "Cyan",
+   "hex": "#1EB4CF"
+  },
+  {
+   "name": "Sky",
+   "hex": "#259CDE"
+  },
+  {
+   "name": "Blue",
+   "hex": "#356DDC"
+  },
+  {
+   "name": "Indigo",
+   "hex": "#544CCB"
+  },
+  {
+   "name": "Violet",
+   "hex": "#8952DB"
+  },
+  {
+   "name": "Purple",
+   "hex": "#9637AB"
+  },
+  {
+   "name": "Fuchsia",
+   "hex": "#D140B7"
+  },
+  {
+   "name": "Pink",
+   "hex": "#E96FA2"
+  },
+  {
+   "name": "Rose",
+   "hex": "#D93F61"
+  },
+  {
+   "name": "Brown",
+   "hex": "#8C5C3A"
+  },
+  {
+   "name": "Slate",
+   "hex": "#606D7D"
+  },
+  {
+   "name": "Graphite",
+   "hex": "#3A3D42"
+  }
+ ],
+ "lightgood": [
+  {
+   "name": "Red",
+   "hex": "#FFB5AE"
+  },
+  {
+   "name": "Orange",
+   "hex": "#FDB994"
+  },
+  {
+   "name": "Amber",
+   "hex": "#EDC389"
+  },
+  {
+   "name": "Yellow",
+   "hex": "#F9E9A0"
+  },
+  {
+   "name": "Lime",
+   "hex": "#B8D791"
+  },
+  {
+   "name": "Green",
+   "hex": "#A4DBAA"
+  },
+  {
+   "name": "Emerald",
+   "hex": "#9EDAC0"
+  },
+  {
+   "name": "Teal",
+   "hex": "#A2D7D2"
+  },
+  {
+   "name": "Cyan",
+   "hex": "#98D6E5"
+  },
+  {
+   "name": "Sky",
+   "hex": "#9DD2F8"
+  },
+  {
+   "name": "Blue",
+   "hex": "#AFCBFF"
+  },
+  {
+   "name": "Indigo",
+   "hex": "#C0C5FF"
+  },
+  {
+   "name": "Violet",
+   "hex": "#D1BEFF"
+  },
+  {
+   "name": "Purple",
+   "hex": "#E9B5F5"
+  },
+  {
+   "name": "Fuchsia",
+   "hex": "#FCACE9"
+  },
+  {
+   "name": "Pink",
+   "hex": "#FAB3CC"
+  },
+  {
+   "name": "Rose",
+   "hex": "#FFB3BB"
+  },
+  {
+   "name": "Brown",
+   "hex": "#E2C4B0"
+  },
+  {
+   "name": "Slate",
+   "hex": "#C4CBD5"
+  },
+  {
+   "name": "Graphite",
+   "hex": "#C8CBCE"
+  }
+ ],
+ "pastelgood": [
+  {
+   "name": "Red",
+   "hex": "#FFD6D2"
+  },
+  {
+   "name": "Orange",
+   "hex": "#FFD8C3"
+  },
+  {
+   "name": "Amber",
+   "hex": "#F7DDB9"
+  },
+  {
+   "name": "Yellow",
+   "hex": "#F9EFC6"
+  },
+  {
+   "name": "Lime",
+   "hex": "#D7E9C2"
+  },
+  {
+   "name": "Green",
+   "hex": "#CAECCD"
+  },
+  {
+   "name": "Emerald",
+   "hex": "#C0EED9"
+  },
+  {
+   "name": "Teal",
+   "hex": "#B8EEE9"
+  },
+  {
+   "name": "Cyan",
+   "hex": "#B8EBF8"
+  },
+  {
+   "name": "Sky",
+   "hex": "#C5E6FF"
+  },
+  {
+   "name": "Blue",
+   "hex": "#D2E2FF"
+  },
+  {
+   "name": "Indigo",
+   "hex": "#DBDFFF"
+  },
+  {
+   "name": "Violet",
+   "hex": "#E5DBFF"
+  },
+  {
+   "name": "Purple",
+   "hex": "#F2D6F9"
+  },
+  {
+   "name": "Fuchsia",
+   "hex": "#FAD4EF"
+  },
+  {
+   "name": "Pink",
+   "hex": "#FFD4E2"
+  },
+  {
+   "name": "Rose",
+   "hex": "#FFD5D9"
+  },
+  {
+   "name": "Brown",
+   "hex": "#FFD9BF"
+  },
+  {
+   "name": "Slate",
+   "hex": "#D4E3F6"
+  },
+  {
+   "name": "Graphite",
+   "hex": "#DDE1E8"
+  }
+ ]
+}

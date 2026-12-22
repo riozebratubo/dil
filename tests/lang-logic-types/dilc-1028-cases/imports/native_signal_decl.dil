@@ -1,0 +1,10 @@
+// ok_native_signal_native_type.dil's native element, in a file of its own as
+// one has to be: its signals carry a native type.
+native type NsSeries class "probe::Series" header "tests/lang-logic-types/dilc-1028-cases/imports/native_signal_series.h"
+
+native element NsGraph : PaintedItem class "NsGraph" header "tests/lang-logic-types/dilc-1028-cases/imports/native_signal_graph.h"
+{
+    property NsSeries series
+    signal picked(NsSeries s, int index)
+    signal both(int index, NsSeries s, string why)
+}

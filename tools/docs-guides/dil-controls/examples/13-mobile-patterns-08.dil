@@ -1,0 +1,6 @@
+RowLayout {
+    spacing: 12
+    Skeleton { shape: "circle"; width: 40; height: 40 }
+    Skeleton { shape: "text"; lines: 2; Layout.fillWidth: true }
+}
+Skeleton { width: fill; height: 160 }     // a card's picture

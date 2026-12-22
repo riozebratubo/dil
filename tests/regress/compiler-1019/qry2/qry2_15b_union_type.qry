@@ -1,0 +1,9 @@
+// qry2 probe 15b: a compound SELECT has no origin column (sqlite3_column_table_name
+// is NULL), yet probe 15's UNION compiled. What type does the generated struct's
+// member get -- and from where? The second arm's column is TEXT.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER NOT NULL, name TEXT)" }
+}
+UnionInt  { query: "SELECT n FROM t UNION SELECT id FROM t"  returns: list }
+UnionText { query: "SELECT n FROM t UNION SELECT name FROM t"  returns: list }
+Sub       { query: "SELECT x FROM (SELECT name AS x FROM t)"  returns: list }

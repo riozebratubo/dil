@@ -1,0 +1,11 @@
+Mute : Item {
+    property bool muted: false
+
+    Button {
+        id: muteButton
+        text: muteButton.checked ? "Muted" : "Mute"
+        checkable: true
+        checked: muted
+        onToggled: { muted = muteButton.checked }
+    }
+}

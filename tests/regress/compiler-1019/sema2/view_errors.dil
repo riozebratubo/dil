@@ -1,0 +1,37 @@
+// View mistakes: sections on a GridView, section.property on an int model,
+// a bad section.criteria, two delegates, a model given twice, a plain child
+// in a view, a Repeater with an unknown property, an Instantiator with a
+// Repeater's handler, a header view with neither syncView nor model, a
+// Repeater delegate given as a non-Component id.
+ViewErrors : Column {
+    id: root
+    property int n: 3
+    ListModel { id: lm; ListElement { name: "a"; group: "g" } }
+    GridView { height: 40; cellWidth: 10; cellHeight: 10; model: lm; section.property: "group"; delegate: Text { text: model.name } }
+    ListView { height: 40; model: root.n; section.property: "group"; delegate: Text { text: "{index}" } }
+    ListView { height: 40; model: lm; section.property: "name"; section.criteria: ViewSection.Nope; delegate: Text { text: model.name } }
+    ListView {
+        height: 40; model: lm
+        delegate: Text { text: "a" }
+        Text { text: "b" }
+    }
+    ListView {
+        height: 40; model: lm
+        delegate: Text { text: "a" }
+        model: ListModel { ListElement { v: 1 } }
+    }
+    ListView {
+        height: 40; model: lm
+        delegate: Text { text: "a" }
+        Rectangle { width: 5; height: 5 }
+    }
+    Repeater { model: 2; spacing: 4; delegate: Text { text: "r" } }
+    Instantiator {
+        model: 2
+        delegate: Timer { }
+        onItemAdded: root.n += 1
+    }
+    HorizontalHeaderView { height: 20 }
+    Rectangle { id: notAComponent; width: 5; height: 5 }
+    Repeater { model: 2; delegate: notAComponent }
+}

@@ -1,0 +1,12 @@
+// expect: ok
+// onClicked on an instance of a component that declares no `clicked` callback
+// is a tap on the root item it contributes.
+Card : VerticalLayout {
+    property color tone: "#333333"
+    color: tone
+    height: 24
+}
+
+Screen : VerticalLayout {
+    Card { id: a; onClicked: { a.tone = "#ff0000" } }
+}

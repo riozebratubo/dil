@@ -1,0 +1,5 @@
+// expect: 'Dil.md5': DIL has no hash builtin
+// what does not map is refused by name.
+S3Md5 : Item {
+    property string h: Dil.md5("x")
+}

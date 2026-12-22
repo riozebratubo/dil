@@ -1,0 +1,6 @@
+// expect: orders numbers, strings and dates, not Mode
+enum Mode { Idle, Run }
+Cases : VerticalLayout {
+    property Mode m: Mode.Idle
+    Text { text: "x"; visible: m < Mode.Run }
+}

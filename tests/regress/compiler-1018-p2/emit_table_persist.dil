@@ -1,0 +1,22 @@
+// A persisted property in a TableView cell delegate: the key is built from
+// i_ alone, which for a table is the ROW -- every column of a row shares it.
+struct P { name: string, done: bool }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { name: "a", done: true }, P { name: "b", done: false }]
+    TableView {
+        id: table
+        width: 300; height: 200
+        model: root.people
+        columns: ["name", "done"]
+        delegate: Rectangle {
+            persist property bool picked: false
+            implicitWidth: 100
+            implicitHeight: 30
+            Text { text: picked ? "X" : "-" }
+            TapHandler { onTapped: picked = !picked }
+        }
+    }
+}

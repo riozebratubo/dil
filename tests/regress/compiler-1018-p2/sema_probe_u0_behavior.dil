@@ -1,0 +1,18 @@
+// Behavior on u0 inside a ShaderEffect with custom uniforms: refused?
+Case : Item {
+    id: root
+    width: 100; height: 100
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            id: eff
+            strength: 0.25
+            u0: root.width
+            fragment {
+uniform float strength;
+void main() { fColor = vec4(strength, 0.0, 0.0, 1.0); }
+            }
+            Behavior on u0 { NumberAnimation { duration: 100 } }
+        }
+    }
+}

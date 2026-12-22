@@ -1,0 +1,8 @@
+// expect: a SortFilterModel has count, get(i), mapToSource(i) and mapFromSource(i); not 'rows'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    SortFilterModel { id: s; model: root.people }
+    Text { text: "{s.rows}" }
+}

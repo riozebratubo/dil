@@ -1,0 +1,11 @@
+// expect: ok
+// S1-7 in a delegate: the delegate's own function (inlined) writes the MouseArea's
+// accepted; a component function still gets the event by reference.
+S1MouseEventDelegate : Column {
+    property int n: 0
+    function decide(m: MouseEvent) { m.accepted = m.x > 3 }
+    Repeater { model: 3; delegate: MouseArea { width: 10; height: 10
+        function pick(ev: MouseEvent) { n = ev.x; ev.accepted = false }
+        onPressAndHold: (mouse) => { mouse.accepted = true; pick(mouse); decide(mouse) }
+    } }
+}

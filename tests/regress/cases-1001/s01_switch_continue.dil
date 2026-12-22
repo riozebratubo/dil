@@ -1,0 +1,19 @@
+// probe: a switch case that ends in `continue` (inside a for) is refused as
+// falling through into the next case.
+S01 : Item {
+    function f() -> int {
+        let t = 0
+        for (let i = 0; i < 4; i++) {
+            switch (i) {
+                case 0:
+                    continue
+                case 1:
+                    t += 1
+                    break
+            }
+            t += 10
+        }
+        return t
+    }
+    Text { text: "{f()}" }
+}

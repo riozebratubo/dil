@@ -1,0 +1,11 @@
+// sema3 probe: `property T p <=> inner.w` where `inner` is inside a repeated
+// block. twoway_links()'s find_el walks the whole tree and never looks at
+// owning_repeat. Expected: refused (one `inner` per copy). Suspected: accepted,
+// and every copy's `checked` is linked to the one `flag`.
+Probe : Column {
+    property list<string> names: ["a", "b"]
+    property bool flag <=> inner.checked
+    for n in names {
+        CheckBox { id: inner; text: n }
+    }
+}

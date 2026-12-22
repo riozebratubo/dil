@@ -1,0 +1,21 @@
+// Probe: alias properties through ids -- a forward reference (the alias is
+// declared before the id exists in the file), an alias into a Dialog's
+// content, and an alias into a delegate (must be refused).
+Probe : Item {
+    property alias label: t.text            // forward ref: t is below
+    property alias dlgTitle: innerText.text // into a popup's content
+    property alias rowText: rowT.text       // into a delegate: per-copy, refuse
+
+    Text { id: t; text: "hello" }
+
+    Dialog {
+        id: dlg
+        Text { id: innerText; text: "inside" }
+    }
+
+    ListView {
+        width: 100; height: 100
+        model: 3
+        delegate: Text { id: rowT; text: "row" }
+    }
+}

@@ -1,0 +1,6 @@
+// P2 probe: a SEMA error in an imported file -- which file name does the
+// diagnostic carry?
+import "parse_semaerr_imp.dil"
+Main : Item {
+    Imp { }
+}

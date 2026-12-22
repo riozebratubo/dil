@@ -1,0 +1,20 @@
+Notes : ApplicationWindow {
+    header: ToolBar {
+        ToolButton { text: "<"; visible: stack.depth > 1; onClicked: { stack.pop() } }
+        Label { text: stack.depth > 1 ? "Note" : "Notes"; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    StackView {
+        id: stack
+        initialItem: list
+
+        Page {
+            id: list
+            Button { anchors.centerIn: parent; text: "Open a note"; onClicked: { stack.push(note) } }
+        }
+        Page {
+            id: note
+            Label { anchors.centerIn: parent; text: "The note" }
+        }
+    }
+}

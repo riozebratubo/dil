@@ -1,0 +1,9 @@
+// expect: holds no element with the id 'nope' inside S1Counter2
+// S4-9: a path whose step names nothing, said plainly.
+S1Counter2 : Column {
+    Item { id: panel; width: 10; height: 10 }
+}
+S1InnerMissingTest : TestCase {
+    S1Counter2 { id: c }
+    function test_a() { verify(c.panel.nope.visible) }
+}

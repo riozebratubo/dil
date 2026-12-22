@@ -1,0 +1,3 @@
+// A helper err_selfbase_import.dil imports: a component based on itself,
+// which must be a clean error, not an endless loop, when reached this way.
+B : B { }

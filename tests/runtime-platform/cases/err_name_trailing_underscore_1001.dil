@@ -1,0 +1,7 @@
+// expect: a name ending in '_' is what dilc stores a property as
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    property int taps: 0
+    property int taps_: 1
+}

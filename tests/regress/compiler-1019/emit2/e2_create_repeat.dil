@@ -1,0 +1,41 @@
+// emit2 probe: dynamic creation of a component that itself holds a Repeater
+// (and a Timer), created into a container and destroyed from its own signal.
+// Read: the created component's own dil_models_/resize and the creator's
+// dil_created_ driving (attach/sync/flush/share), plus the pool drop path
+// (Pool::drop destructs, so the copies and the Timer go with it).
+Card : Rectangle {
+    id: card
+    property int serial: 0
+    property int n: 3
+    signal closed()
+    width: 200; height: 40 * n
+    Column {
+        Repeater {
+            model: card.n
+            delegate: Text { text: "card {card.serial} row {index}" }
+        }
+    }
+    Timer { interval: 400; running: true; repeat: true; onTriggered: card.n = (card.n % 5) + 1 }
+    TapHandler { onTapped: card.closed() }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int made: 0
+    property int gone: 0
+    Column { id: board; width: 300; height: 260 }
+    Button {
+        y: 260
+        text: "add"
+        onClicked: {
+            root.made = root.made + 1
+            let c = Card.create(board, { serial: root.made })
+            c.closed.connect(cardClosed)
+        }
+    }
+    function cardClosed(sender: Card) {
+        root.gone = root.gone + 1
+        sender.destroy()
+    }
+}

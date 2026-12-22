@@ -1,0 +1,79 @@
+// 1021b review: the 2026-10-21 an app fix (repeat_counts) makes an implicit-size
+// read depend on the counts of the if/for blocks directly under the element.
+// Suspicion: kids() flattens only one level, so a block nested straight in a
+// block would lose its count. REFUTED: dilc refuses that ("an if block holds
+// one element", "a repeated block holds one element"). Kept as a regression
+// check of if/else and for under a content-sized Column.
+
+// The same for, read as the implicit height of a component's ROOT (as
+// TimePicker's `implicitHeight: body.height` is).
+NbsList : Item {
+    property int n: 2
+    width: 100
+    implicitHeight: body.height
+    Column {
+        id: body
+        for i in 0..n {
+            Rectangle { width: 100; height: 20 }
+        }
+    }
+}
+
+NestedBlockSize : Rectangle {
+    id: root
+    width: 300
+    height: 600
+    color: "white"
+
+    property bool a: true
+    property bool b: true
+    property int  n: 2
+
+    Column {
+        Item {
+            id: box
+            width: 100
+            implicitHeight: body.height
+            Column {
+                id: body
+                Rectangle { width: 100; height: 10 }
+                if root.a && root.b {
+                    Rectangle { width: 100; height: 100 }
+                } else {
+                    Rectangle { width: 100; height: 0 }
+                }
+            }
+        }
+        Rectangle { id: after; width: 100; height: 10; color: "red" }
+
+        Item {
+            id: box2
+            width: 100
+            implicitHeight: body2.height
+            Column {
+                id: body2
+                for i in 0..root.n {
+                    Rectangle { width: 100; height: 20 }
+                }
+            }
+        }
+        Rectangle { id: after2; width: 100; height: 10; color: "blue" }
+        NbsList { id: lst; n: root.n }
+        // The reference classic: a Flickable whose contentHeight is its Column's height.
+        Flickable {
+            id: flick
+            width: 100
+            height: 50
+            contentHeight: col3.height
+            Column {
+                id: col3
+                for i in 0..root.n {
+                    Rectangle { width: 100; height: 20 }
+                }
+            }
+        }
+        // And a plain binding reading a content-sized Column's height.
+        Rectangle { id: marker; width: 10; height: col3.height }
+        Rectangle { id: after3; width: 100; height: 10; color: "green" }
+    }
+}

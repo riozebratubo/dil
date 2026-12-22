@@ -1,0 +1,15 @@
+// expect: not both
+// pass 2 probe: `uniform float u0;` -- declaring a custom uniform under one
+// of the interface's own names. The uses_u scan sees the declaration's own
+// name token, so this should be refused (and is, if confusingly).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                uniform highp float u0;
+                void main() { fColor = vec4(vec3(u0), 1.0); }
+            }
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// expect: ? -- a user function that REDEFINES mod() with the built-in's exact
+// signature (GLSL 3.30 forbids redefining a built-in; the GLES writer renames
+// it dil_mod, which the GL prelude does not define). The HLSL renames() map
+// also turns `mod` into `dil_mod` -- the name of the prelude's own helper,
+// with the same (float, float) signature.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float mod(float a, float b) { return a - b * floor(a / b); }
+                void main() { fColor = vec4(mod(u0, 0.3)); }
+            }
+        }
+    }
+}

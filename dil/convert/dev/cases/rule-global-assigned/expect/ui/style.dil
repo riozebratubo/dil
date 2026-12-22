@@ -1,0 +1,6 @@
+// Style (a global): converted by qt2dil from qml/Style.qml.
+
+
+global Style {
+    property int size: 0   // TODO(convert:1): was `Math.round(2.5 * 4)`
+}

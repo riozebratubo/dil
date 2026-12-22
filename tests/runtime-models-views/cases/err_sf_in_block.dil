@@ -1,0 +1,11 @@
+// expect: a SortFilterModel inside a repeated block would be one per copy
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    for i in 0..3 {
+        Rectangle {
+            SortFilterModel { id: s; model: root.people }
+        }
+    }
+}

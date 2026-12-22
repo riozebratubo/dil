@@ -1,0 +1,1 @@
+Probe : Item { id: root; property string a: "x"; property string b: "y"; Text { text: root.a + root.b } }

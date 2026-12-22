@@ -1,0 +1,20 @@
+// Main: converted by qt2dil from qml/Main.qml.
+import "globals.dil"
+
+native {
+#include "dil_bridge.h"
+}
+
+
+Main : ApplicationWindow {
+    // convert: publishes the C++ values into the globals (main() does too, on the device; the preview has no main)
+    Item {
+        visible: false
+        Component.onCompleted: native { dil_compat::install_bridge(); }
+    }
+
+    visible: true
+    Text { text: Backend.greeting + " " + Backend.add(2, 3) }
+    Button { text: "Go"; onClicked: Backend.reset() }
+    Connections { target: Backend; function onGreetingChanged() { console.log("changed") } }
+}

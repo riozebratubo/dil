@@ -1,0 +1,38 @@
+// expect: ok
+// v9 stage 4: sections by a string, an enum and an int field, with labels in
+// each placement, and the delegate's section names.
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    property list<Person>  more
+    Component { id: label; Rectangle { required property string section; height: 14; Text { text: section } } }
+
+    ListView {
+        height: 200
+        model: people
+        section.property: "team"
+        section.criteria: ViewSection.FirstCharacter
+        section.labelPositioning: ViewSection.InlineLabels | ViewSection.CurrentLabelAtStart | ViewSection.NextLabelAtEnd
+        section.delegate: label
+        delegate: Text {
+            height: 20
+            text: "{model.name} {ListView.section} {ListView.previousSection} {ListView.nextSection}"
+        }
+    }
+    ListView {
+        height: 200
+        model: more
+        section.property: "kind"
+        section.criteria: ViewSection.FullString
+        section.delegate: Component { Text { text: "== {section} ==" } }
+        delegate: Text { text: model.name }
+    }
+    ListView {
+        height: 200
+        model: people
+        section.property: "age"
+        delegate: Text { text: ListView.section }
+    }
+}

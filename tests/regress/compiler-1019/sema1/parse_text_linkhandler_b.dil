@@ -1,0 +1,10 @@
+// sema1 probe: variant B -- the handler after the enum value, on its own line.
+Main : Item {
+    property string s: ""
+    Text {
+        text: "<a href='x'>l</a>"
+        textFormat: Text.RichText
+        onLinkActivated: { s = link }
+    }
+    Text { text: "y"; textFormat: Text.RichText; onLinkActivated: { s = link } }
+}

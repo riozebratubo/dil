@@ -1,0 +1,43 @@
+// Controls review 2026-11-25 (pass 43): popups in a right-to-left language.
+Pop1125 : Item {
+    id: root
+    width: 1000
+    height: 600
+    function openCombo() { co.open() }
+    function openMenu() { menu.popup(400, 40) }
+    function openDialog() { dlg.open() }
+    function openMsg() { msg.open() }
+    function openTip() { tip.open() }
+    function openDrawer() { drw.open() }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    ComboBox { id: co; x: 20; y: 20; width: 240; currentIndex: 3
+               model: ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega"] }
+    Button { id: tb; x: 700; y: 400; text: "Tip"; ToolTip { id: tip; text: "A tooltip text" } }
+    Menu {
+        id: menu
+        MenuItem { text: "Open"; icon.glyph: "+" }
+        MenuItem { text: "Wrap lines"; checkable: true; checked: true }
+        MenuItem { text: "Disabled"; enabled: false }
+        MenuSeparator {}
+        Menu { title: "More"; MenuItem { text: "Sub one" } MenuItem { text: "Sub two" } }
+        MenuItem { text: "A longer item text" }
+    }
+    Dialog {
+        id: dlg
+        title: "Dialog title"
+        standardButtons: Dialog.Ok | Dialog.Cancel | Dialog.Help
+        Label { text: "Body text of the dialog" }
+    }
+    MessageDialog {
+        id: msg
+        title: "Question"
+        text: "Save the changes?"
+        informativeText: "They are lost otherwise."
+        buttons: MessageDialog.Yes | MessageDialog.No
+    }
+    Drawer {
+        id: drw
+        Label { text: "Drawer body" }
+    }
+}

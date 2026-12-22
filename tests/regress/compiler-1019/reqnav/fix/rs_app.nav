@@ -1,0 +1,7 @@
+// RN-7 (fix round 2026-10-20): the .nav imports a file that is ALSO a routed
+// screen -- it declares the types the routes use and its pages call Nav.
+routes Nav
+import "rs_pages.dil"
+route sorted(s: Sort) -> SortPage       path "sorted/{s}"
+route filtered(f: Filter = {}) -> FilterPage path "filtered?f={f}"
+route book(id: int) -> BookBase   reload path "book/{id}"

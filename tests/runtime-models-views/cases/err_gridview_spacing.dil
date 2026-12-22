@@ -1,0 +1,4 @@
+// expect: has no property 'spacing'
+Screen : VerticalLayout {
+    GridView { height: 100; spacing: 4; model: 3; delegate: Text { text: "x" } }
+}

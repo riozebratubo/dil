@@ -1,0 +1,4 @@
+// Pass 7 API gap: SpinBox.wrap (the value wraps round the ends).
+GapSpinBoxWrap : Item {
+    SpinBox { from: 0; to: 59; wrap: true }
+}

@@ -1,0 +1,6 @@
+// Pass 8 API-gap probe: DelayButton is an AbstractButton, with
+// pressAndHold(), released() and the checkable group.
+GapDelayButtonHold : Item {
+    property int n: 0
+    DelayButton { text: "Erase"; onPressAndHold: { n = n + 1 } }
+}

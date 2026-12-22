@@ -1,0 +1,3 @@
+Foo : Text {
+    property int b: 2
+}

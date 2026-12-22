@@ -1,0 +1,17 @@
+// A write-back on the OUTER block's row from inside an inner (range) block.
+// Reads of `t.done` resolve through row_block() at any depth; row_target()
+// only looks at the innermost block. What does dilc say?
+struct Todo { title: string, done: bool }
+
+NestedOuterRow : Column {
+    id: root
+    property list<Todo> todos: [{ title: "a", done: false }, { title: "b", done: true }]
+
+    for t in todos {
+        Row {
+            for k in 0..2 {
+                CheckBox { text: "{t.title} {k}"; checked <=> t.done }
+            }
+        }
+    }
+}

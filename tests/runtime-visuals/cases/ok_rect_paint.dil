@@ -1,0 +1,46 @@
+// expect: ok
+// v7 stage 3: a gradient at an angle, a radius per corner, and a width per side
+// on a rectangle whose corners are square.
+Screen : VerticalLayout {
+    id: root
+    property color warm: "#f0c05a"
+    property real  turn: 40
+
+    Rectangle {
+        height: 60
+        radius: 8
+        gradient: Gradient {
+            angle: root.turn
+            GradientStop { position: 0;   color: "#7a5af0" }
+            GradientStop { position: 0.5; color: root.warm }
+            GradientStop { position: 1;   color: "#2bd6c0" }
+        }
+    }
+
+    Rectangle {
+        height: 60
+        color: "#2f7fd6"
+        topLeftRadius: 20
+        bottomRightRadius: 20
+        radius.topRight: 0
+        radius.bottomLeft: 0
+    }
+
+    Rectangle {
+        height: 60
+        color: "#23232d"
+        borderColor: "#f05a7a"
+        border.left: 6
+        border.top: 1
+        border.bottom: 3
+    }
+
+    Rectangle {
+        height: 40
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "#000000" }
+            GradientStop { position: 1; color: "#ffffff" }
+        }
+    }
+}

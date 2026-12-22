@@ -1,0 +1,23 @@
+// expect: ok
+// Two views over the same Package part stay fine while the part declares no
+// model of its own: the copies are independent.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    property list<P> people: [P { name: "a" }]
+
+    DelegateModel {
+        id: outer
+        model: root.people
+        delegate: Package {
+            Item {
+                Package.name: "a"
+                width: 100; height: 40
+                Text { text: model.name }
+            }
+        }
+    }
+    ListView { width: 100; height: 100; model: outer.parts.a }
+    GridView { y: 100; width: 100; height: 100; model: outer.parts.a }
+}

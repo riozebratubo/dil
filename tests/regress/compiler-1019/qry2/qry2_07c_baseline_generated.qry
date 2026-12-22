@@ -1,0 +1,13 @@
+// qry2 probe 07c: Baseline proof blind spot -- a generated column. The chain
+// adds `total` GENERATED ALWAYS AS (a + b) VIRTUAL; the Baseline has no such
+// column. PRAGMA table_info hides generated columns (table_xinfo shows them):
+// does the proof pass? A SELECT of `total` would then fail on a fresh file.
+Database { id: d
+    versions: table "schema_version" column "version"
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, a INTEGER, b INTEGER)" }
+    Migration { version: 2; sql: "ALTER TABLE t ADD COLUMN total INTEGER GENERATED ALWAYS AS (a + b) VIRTUAL" }
+    Baseline  { version: 2; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, a INTEGER, b INTEGER)" }
+}
+// (A query naming `total` IS refused -- "no such column" on the fresh schema --
+// but by the per-query prepare, not by the proof: with none, the Database passes.)
+Q { query: "SELECT id, a, b FROM t"  returns: list }

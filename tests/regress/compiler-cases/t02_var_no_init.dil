@@ -1,0 +1,9 @@
+// probe: JavaScript `var x;` with no initialiser
+S : Item {
+    property int n: 0
+    Component.onCompleted: {
+        var x;
+        x = 3
+        n = x
+    }
+}

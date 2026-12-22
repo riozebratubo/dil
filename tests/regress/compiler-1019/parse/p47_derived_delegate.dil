@@ -1,0 +1,8 @@
+// inherit fill_slot(): a derived component gives a slot whose holder sits in a
+// repeated block (ComboBox's `slot delegate: rowHolder`). The element goes
+// straight into the holder inside the block, so each copy gets one and it
+// reads modelData / index as the block's own. Expected: compiles, clang clean.
+Case : ComboBox {
+    model: ["a", "b", "c"]
+    delegate: ItemDelegate { text: modelData + " #" + index }
+}

@@ -1,0 +1,80 @@
+struct Task {
+    title: string
+    done: bool
+}
+
+TaskList : ApplicationWindow {
+    id: app
+    property list<Task> tasks: [Task { title: "Order beans", done: false }, Task { title: "Descale", done: true }]
+    property string draft: ""
+    readonly property int left: app.countLeft()
+
+    function countLeft() -> int {
+        var n = 0
+        for t in tasks { if !t.done { n += 1 } }
+        return n
+    }
+    function add() {
+        if draft.trim() == "" { return }
+        tasks.append(Task { title: draft.trim(), done: false })
+        draft = ""
+    }
+    function setDone(i: int, d: bool) { tasks[i].done = d }
+    function remove(i: int) { tasks.removeAt(i) }
+
+    header: ToolBar {
+        Label { text: "Tasks ({left} left)"; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    VerticalLayout {
+        width: fill
+        height: fill
+
+        HorizontalLayout {
+            width: fill
+            padding: 12
+            spacing: 8
+            TextField {
+                stretch: 1
+                placeholderText: "New task"
+                text: draft
+                onTextEdited: { app.draft = text }
+                onAccepted: { app.add() }
+            }
+            Button { text: "Add"; highlighted: true; enabled: draft.trim() != ""; onClicked: { app.add() } }
+        }
+
+        ListView {
+            width: fill
+            stretch: 1
+            model: app.tasks
+            delegate: SwipeDelegate {
+                id: row
+                swipe.right: Rectangle {
+                    color: Theme.error
+                    Label {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Delete"
+                        color: Theme.onError
+                    }
+                }
+                onOpened: { app.remove(index) }
+                contentItem: HorizontalLayout {
+                    spacing: 12
+                    CheckBox {
+                        checked: model.done
+                        onToggled: { app.setDone(index, checked) }
+                    }
+                    Label {
+                        stretch: 1
+                        text: model.title
+                        font.strikeout: model.done
+                        color: model.done ? Theme.onSurfaceVariant : Theme.onSurface
+                    }
+                }
+            }
+        }
+    }
+}

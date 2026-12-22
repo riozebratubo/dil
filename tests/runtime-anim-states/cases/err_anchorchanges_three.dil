@@ -1,0 +1,5 @@
+// expect: would follow left, right and horizontalCenter at once
+Screen : Item {
+    Rectangle { id: r; height: 10; anchors.left: parent.left; anchors.right: parent.right }
+    states: [ State { name: "a"; AnchorChanges { target: r; anchors.horizontalCenter: parent.horizontalCenter } } ]
+}

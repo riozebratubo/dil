@@ -1,0 +1,9 @@
+Mute : Item {
+    property bool muted: false
+
+    Button {
+        text: muted ? "Muted" : "Mute"
+        highlighted: muted
+        onClicked: { muted = !muted }
+    }
+}

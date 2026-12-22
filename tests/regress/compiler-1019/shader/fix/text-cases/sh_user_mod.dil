@@ -1,0 +1,23 @@
+// expect: ok
+// SH-24
+// hlsl: has float dil_u_mod(float a, float b)
+// hlsl: has dil_mod(dil_TexCoord0 * 3.0, 0.5)
+// gl: has dil_mod(uU[0].x, 0.3)
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float mod(float a, float b) { return a - b * floor(a / b); }
+                ivec2 mod(ivec2 a, int b) { return a - b * (a / b); }
+                void main()
+                {
+                    ivec2 k = mod(ivec2(7, 9), 4);
+                    vec2 m = mod(dil_TexCoord0 * 3.0, 0.5);
+                    fColor = vec4(mod(u0, 0.3), float(k.x) * 0.1, m);
+                }
+            }
+        }
+    }
+}

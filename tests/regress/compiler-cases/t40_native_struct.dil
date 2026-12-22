@@ -1,0 +1,20 @@
+// probe: F5 `native struct` -- a C++ struct the app already
+// owns (Blob, t40_native_struct.h), read by value in a binding and held in a
+// list<T>, without dilc generating its definition.
+
+native struct Blob class "Blob" header "t40_native_struct.h" {
+    ok: bool
+    label: string
+    amount: real
+}
+
+T40 : Item {
+    id: root
+    property list<Blob> items: []
+    readonly property bool firstOk: items.length > 0 && items[0].ok
+
+    Repeater {
+        model: root.items
+        delegate: Text { text: "{model.label} {model.amount}" }
+    }
+}

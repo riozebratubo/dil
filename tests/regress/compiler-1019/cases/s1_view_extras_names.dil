@@ -1,0 +1,42 @@
+// expect: ok
+// S1-4 / S1-8: a ListView or GridView with a drawn child is boxed; the bindings
+// moved onto the box (height: contentHeight, visible: count > 0,
+// Layout.preferredHeight) and the child's `parent.count` still read the view's.
+// Its opacity, implicit size and clip go with the box; a ShaderEffect stays.
+S1ViewExtrasNames : Item {
+    width: 300; height: 600
+    property list<string> names: ["a", "b"]
+    ColumnLayout {
+        anchors.fill: parent
+        ListView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: contentHeight
+            visible: count > 0
+            opacity: 0.9
+            clip: true
+            model: names
+            delegate: Text { text: modelData }
+            Rectangle { anchors.fill: parent; z: -1; color: "#eee" }
+        }
+        GridView {
+            Layout.fillWidth: true
+            height: Math.min(contentHeight, 200)
+            cellWidth: 50; cellHeight: 50
+            model: names
+            delegate: Text { text: modelData }
+            Text { anchors.centerIn: parent; text: "empty"; visible: parent.count === 0 }
+        }
+    }
+    Column {
+        y: 300
+        width: 300
+        ListView {
+            id: lv
+            width: parent.width
+            implicitHeight: contentHeight
+            model: names
+            delegate: Text { text: modelData }
+            Text { visible: lv.count === 0; text: "nothing here" }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: is only meaningful on a child of
+Screen : Item {
+    Row { Rectangle { width: 10; height: 10; Layout.minimumWidth: 10 } }
+}

@@ -1,0 +1,18 @@
+// expect: ok (GLSL allows a prototype after the definition) -- but
+// parse_function() does `f->params = params` for the later prototype, so the
+// Func's parameter Vars are swapped for the prototype's (`y`) while the body's
+// Var nodes still point at the definition's (`x`): the emitters then name /
+// id parameters the body never uses.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x) { return x * 2.0; }
+                float f(float y);
+                void main() { fColor = vec4(f(u0)); }
+            }
+        }
+    }
+}

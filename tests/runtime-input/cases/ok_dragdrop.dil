@@ -1,0 +1,62 @@
+// expect: ok
+// the drag and drop: `Drag.active` starts it, `Drag.drop()` is what makes it a
+// drop, and a DropArea takes what its keys accept.
+Screen : Rectangle {
+    id: root
+    property int  dropped: 0
+    property real dropX:   0
+    property bool over:    false
+    height: 300
+
+    Rectangle {
+        id: chip
+        x: 10 + chipDrag.translation.x
+        y: 10 + chipDrag.translation.y
+        width: 60
+        height: 60
+        radius: 8
+        color: chipDrag.active ? "#e0a030" : "#3a7bd5"
+
+        Drag.keys: ["fruit"]
+        Drag.hotSpot.x: 30
+        Drag.hotSpot.y: 30
+        Drag.active: chipDrag.active
+
+        DragHandler {
+            id: chipDrag
+            target: null   // x and y are bound to its translation
+            onActiveChanged: {
+                if !chipDrag.active {
+                    chip.Drag.drop()
+                }
+            }
+        }
+    }
+
+    DropArea {
+        id: basket
+        x: 140
+        y: 140
+        width: 120
+        height: 120
+        keys: ["fruit", "veg"]
+
+        onEntered:  { root.over = true }
+        onExited:   { root.over = false }
+        onDropped:  { root.dropped += 1; root.dropX = x }
+        onPositionChanged: { root.dropX = x }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+            color: basket.containsDrag ? "#2a8a5a" : "#2a2a34"
+        }
+    }
+
+    Text {
+        x: 10
+        y: 270
+        text: "{root.dropped} dropped at {Math.round(root.dropX)} {root.over}"
+        pixelSize: 12
+    }
+}

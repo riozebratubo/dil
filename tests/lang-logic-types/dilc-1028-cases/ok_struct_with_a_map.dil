@@ -1,0 +1,13 @@
+// expect: ok
+// omits: to_value(const Tally&
+// dilc review 2026-11-11d: a struct holding a map (which reflection does not
+// carry) had its conversion to a dil::Value written against a map conversion
+// that does not exist. Like a map, such a struct is left out of reflection.
+struct Inner { a: int }
+struct Tally { name: string, counts: map<string, int>, parts: list<map<string, Inner>> }
+StructWithAMap : Item {
+    property Tally tally
+    property int n: tally.counts.length
+    signal counted(t: Tally)
+    Text { text: "{tally.name} {n}" }
+}

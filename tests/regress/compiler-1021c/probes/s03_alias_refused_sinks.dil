@@ -1,0 +1,8 @@
+// expect: cannot be aliased
+// 1021c #1: what has no value while running (Accepted, decode) is refused at
+// the alias line, as a read of it is.
+S03Icon : Item {
+    property alias cache: img.cache
+    Image { id: img }
+}
+S03AliasRefusedSinks : Item { S03Icon { } }

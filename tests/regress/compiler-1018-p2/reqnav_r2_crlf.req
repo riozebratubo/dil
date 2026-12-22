@@ -1,0 +1,5 @@
+Api {
+    url "https://example.com/x"
+    header string "X-A": "ok\r\nX-Evil: injected"
+    auth bearer "tok\r\nX-Evil2: boo"
+}

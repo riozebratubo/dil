@@ -1,0 +1,8 @@
+// expect: a table<T> property starts empty and is given its model by C++
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property table<int> sheet: 3
+}

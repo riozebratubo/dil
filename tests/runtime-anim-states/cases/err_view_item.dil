@@ -1,0 +1,5 @@
+// expect: ViewTransition.item is an item, which a value in DIL cannot hold
+Screen : Row {
+    add: Transition { NumberAnimation { duration: ViewTransition.item } }
+    Rectangle { width: 10; height: 10 }
+}

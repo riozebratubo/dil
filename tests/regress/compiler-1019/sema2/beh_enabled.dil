@@ -1,0 +1,13 @@
+// A Behavior with `enabled:` goes the long way (not lowered to animate).
+BehEnabled : Item {
+    id: root
+    width: 300; height: 100
+    property bool smooth: true
+    property bool on: false
+    Rectangle {
+        id: ball
+        x: root.on ? 200 : 10; width: 40; height: 40; color: "#ff0000"
+        Behavior on x { enabled: root.smooth; NumberAnimation { duration: 100 } }
+    }
+    Button { text: "go"; y: 60; onClicked: root.on = !root.on }
+}

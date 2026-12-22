@@ -1,0 +1,7 @@
+{
+  "name": "Kinds",
+  "id": "kinds",
+  "publisher": "DIL",
+  "description": "the plan probe",
+  "default_size": [640, 480]
+}

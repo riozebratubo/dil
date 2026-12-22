@@ -1,0 +1,15 @@
+// Loader: sourceComponent as a ternary over Component ids, active, an inline
+// Component, item handle read in a handler, a Loader inside a Repeater.
+LoaderChoices : Column {
+    id: root
+    property bool wide: false
+    property bool shown: true
+    Component { id: big;   Rectangle { width: 100; height: 20; color: "#ff0000" } }
+    Component { id: small; Rectangle { width: 50;  height: 20; color: "#00ff00" } }
+    Loader { id: l1; sourceComponent: root.wide ? big : small; active: root.shown }
+    Loader { id: l2; sourceComponent: Component { Text { text: "inline" } } }
+    Loader { id: l3; sourceComponent: big; asynchronous: true }
+    Repeater { model: 2; delegate: Loader { sourceComponent: index == 0 ? big : small } }
+    Button { text: "flip"; onClicked: { root.wide = !root.wide; if (l1.item) root.shown = true } }
+    Text { text: l1.status == Loader.Ready ? "ready" : "not" }
+}

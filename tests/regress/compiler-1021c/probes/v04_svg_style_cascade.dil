@@ -1,0 +1,9 @@
+// expect: ok
+// 1021c #3: CSS's cascade over an icon. Expected fills, left to right (check
+// the C++): #000001 (type), #000002 (class), #000003 (two classes, double
+// space), #000003 (id beats class), #000005 (style attribute beats rules),
+// #000004 (a rule beats the fill attribute), the last two stroked blue.
+V04SvgStyleCascade : Item {
+    width: 100; height: 100
+    Image { source: "svg/cascade.svg" }
+}

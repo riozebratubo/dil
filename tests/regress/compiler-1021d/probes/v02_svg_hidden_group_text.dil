@@ -1,0 +1,10 @@
+// expect: ok
+// 1021c #5 made visibility inherited, so the children of a hidden <g> are now
+// visited. A hidden group holding a <text> (an editor's hidden label layer)
+// compiled before 1021c (the group was skipped) and is now refused: "<text> is
+// not supported in an icon". Nothing in it can be drawn unless a child says
+// visibility="visible", so it should still compile.
+V02SvgHiddenGroupText : Item {
+    width: 100; height: 100
+    Image { source: "svg/hidden_text.svg" }
+}

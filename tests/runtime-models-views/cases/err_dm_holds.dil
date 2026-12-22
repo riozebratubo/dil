@@ -1,0 +1,7 @@
+// expect: a DelegateModel holds its delegate and its groups
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; Text { } }
+}

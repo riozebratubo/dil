@@ -1,0 +1,4 @@
+UnicodeOne : Item {
+    property int b: 2
+    Text { text: "{b}" }
+}

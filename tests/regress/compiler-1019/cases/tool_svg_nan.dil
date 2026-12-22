@@ -1,0 +1,5 @@
+// expect: not a finite number
+// T-8: translate(1e999) translate(-1e999) came out NaN, written as `nan(ind)f`.
+ToolSvgNan : Item {
+    Image { source: "lib/tool_svg/nan.svg" }
+}

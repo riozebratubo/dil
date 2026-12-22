@@ -1,0 +1,4 @@
+Main : Item {
+    property int m: 50%-10
+    property int k: 50 % -10
+}

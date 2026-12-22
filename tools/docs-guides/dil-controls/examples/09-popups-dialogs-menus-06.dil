@@ -1,0 +1,16 @@
+Profiles : Item {
+    property int removed: 0
+
+    Button {
+        text: "Delete profile"
+        onClicked: { confirm.open() }
+    }
+    MessageDialog {
+        id: confirm
+        title: "Profiles"
+        text: "Delete this profile?"
+        informativeText: "Its roasts stay in the log."
+        buttons: MessageDialog.Yes | MessageDialog.No
+        onAccepted: { removed += 1 }
+    }
+}

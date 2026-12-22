@@ -1,0 +1,8 @@
+// expect: it is readonly
+Card : Rectangle {
+    readonly property real level: 0
+}
+Screen : VerticalLayout {
+    Card { id: card; height: 40 }
+    NumberAnimation { target: card; property: "level"; to: 1 }
+}

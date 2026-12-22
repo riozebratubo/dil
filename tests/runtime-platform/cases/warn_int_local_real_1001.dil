@@ -1,0 +1,12 @@
+// expect: warning: 'total' is an int, as its first value was
+// 2026-10-01 review: JavaScript's `var total = 0` is an int here, and the reals
+// added to it are cut down each time. By the rules, so it compiles; dilc says so.
+Screen : Item {
+    property list<real> prices: [0.5, 0.25, 0.75]
+    function sum() -> real {
+        var total = 0
+        for p in prices { total += p }
+        return total
+    }
+    Text { text: "{sum()}" }
+}

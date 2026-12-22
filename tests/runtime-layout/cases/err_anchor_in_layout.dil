@@ -1,0 +1,6 @@
+// expect: 'anchors.top' has no effect inside VerticalLayout, which places its children itself; anchors place
+// Along the axis the layout places, an anchor cannot be honoured. (Across it,
+// or fill and centerIn, it is translated: see ok_anchor_in_layout_translated.)
+Screen : VerticalLayout {
+    Rectangle { height: 10; anchors.top: parent.top }
+}

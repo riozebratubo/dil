@@ -1,0 +1,18 @@
+// expect: ok
+// Font.AllUppercase is now a string ("AllUppercase") wherever written. A Text's
+// own font.capitalization is a dil::Capitalization in C++: comparing it with
+// Font.AllUppercase must compile and compare the same words. Also Font.Bold
+// against a Text's weight given by number, and Font.Normal (400) in a ternary.
+W11FontCaseCompare : Item {
+    width: 300; height: 300
+    property bool upper: true
+    Text { id: t; text: "a"; font.capitalization: upper ? Font.AllUppercase : Font.MixedCase; font.weight: 700 }
+    Label { id: l; text: "b"; font.capitalization: Font.AllUppercase }
+    Text {
+        y: 40
+        text: (t.font.capitalization === Font.AllUppercase ? "t up " : "t not ")
+              + (l.font.capitalization === Font.AllUppercase ? "l up " : "l not ")
+              + (t.font.weight === Font.Bold ? "bold" : "not")
+        font.weight: upper ? Font.Bold : Font.Normal
+    }
+}

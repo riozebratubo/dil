@@ -1,0 +1,8 @@
+// expect: 'background' is given twice
+// P-4 (high): one slot given twice on a derived root, in the element form,
+// kept only the last in silence.
+ParseP04 : Button {
+    text: "x"
+    background: Rectangle { color: "red"; Text { text: "a" } }
+    background: Rectangle { color: "blue"; Text { text: "b" } }
+}

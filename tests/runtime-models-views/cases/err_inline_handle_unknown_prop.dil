@@ -1,0 +1,7 @@
+// expect: 'note' has no property 'bod'
+Screen : VerticalLayout {
+    property note last
+    Component { id: note; Rectangle { property string body } }
+    Row { id: notes }
+    Text { text: "x"; onClicked: { last = note.create(notes); last.bod = "y" } }
+}

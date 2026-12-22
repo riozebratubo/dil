@@ -1,0 +1,28 @@
+// expect: vertex stage samples nothing
+// pass 2 probe: texture(source, ...) in a ShaderEffect's VERTEX stage. The
+// vertex predeclarations have no `source`, so every backend should refuse it
+// through the shared front end, in the same words.
+// FIXED 2026-10-19: the message now says a vertex stage samples nothing,
+// instead of the fragment-centric "may only sample `source`...".
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    highp vec4 d = texture(source, dil_MultiTexCoord0);
+                    gl_Position = dil_Matrix * (dil_Vertex + d * 0.0);
+                }
+            }
+            fragment {
+                void main() { fColor = vec4(dil_TexCoord0, 0.0, 1.0); }
+            }
+        }
+    }
+}

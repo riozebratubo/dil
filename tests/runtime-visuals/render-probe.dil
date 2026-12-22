@@ -1,0 +1,690 @@
+// What the renderer draws, checked as pixels against (rendering
+// review, 2026-10-24; render_probe_dtest.cpp has the checks).
+//
+//   grd   Rectangle gradient with a hard edge (red to 0.5, blue from 0.5): the
+//         lower half is solid blue, as it draws it.
+//   tro   transform: [Rotation, Translate]: the first entry acts on a point
+//         first (the item transform, as recorded:
+//         (5,0) -> (100,5)), so the box lands right of the item, not below it.
+//   lcl   A layered item scaled 0.5 whose own frame is wider than the screen:
+//         what it draws past the screen's edge comes into view once scaled,
+//         and must not have been cut off by the layer's box.
+//   dsat  Layer.Desaturate on red: the grey is the plain average,
+//         (1 + 0 + 0) / 3, so 85 in every channel.
+//   mfx   MultiEffect on #808080, contrast 0.5 and brightness 0.25: the reference's
+//         multieffect.frag applies the contrast first, so about 192.
+//
+// From the review of 2026-10-25:
+//
+//   cvc   Canvas: red everywhere, then clearRect inside a clip(): the clip's
+//         inside is cleared (it was left red: the clear only reached the
+//         clip's own, empty, layer).
+//   cvp   Canvas isPointInPath() under translate(50, 0): the point is in the
+//         canvas's coordinates, as the is, so (55, 5) is in a rect(0, 0, 10, 10).
+//   cvk   Canvas createConicalGradient(.., PI / 2): 0 straight up, growing
+//         counter-clockwise (conical), black to white.
+//   gci   ConicalGradient, angle 0: 0 straight up, growing clockwise.
+//   rgi   RadialGradient with its radii left alone: the reference binds them to
+//         width and height.
+//   crv   PathCurve after a PathLine: with no curve before it, it takes the
+//         incoming tangent from the current point, so this one runs straight.
+//
+// From the second pass of 2026-10-25 (tests/regress/render-1025b), on a black
+// backdrop so that red reads as coverage:
+//
+//   srt   layer.sourceRect three times the item's width: the reference squeezes it into
+//         the item's own bounds, red over x 353..370 and blue 370..387.
+//   mk1   MultiEffect mask, thresholdMin 0.5 and spreadAtMin 0.2, over an
+//         alpha ramp: the ramp runs from alpha 0.4 to 0.6 (the reference run).
+//   mk2   The same mask inverted, thresholds left alone: it shows nothing.
+//   mir   Mirrored, underlined Text with the default alignment: the line
+//         is under the text at the right of its box, not at the left.
+//   cvb   Canvas red "difference" over white: cyan. The blend shader was
+//         never registered for a Canvas, so it drew plain red.
+//   grb   1000 px wide with a clipRadius (a layer), far below the screen:
+//         grab_to_file draws all of it, not what the window's width leaves.
+//
+// From the third pass of 2026-10-25 (tests/regress/render-1025c):
+//
+//   g3s   Rectangle gradient red, green, red: the box's right edge is green
+//         half way down, as it draws it (the edge ring ran corner to corner).
+//   bwr   radius 8 and a 20 px border: the outer corner stays round.
+//   bfd   radius 8 and a 12 px border at half alpha: flat inside the corner
+//         (the stroke folded over itself there and drew it three times).
+//   bop   opacity 0.5, red fill, black 6 px border: the border is grey, as
+//         the fill stops at the border (it showed the red fill through).
+//   ipd   Image Pad, 10 px picture (red | blue halves) in a 21 px box: the reference
+//         offsets it by a whole 5 px, so it is not smeared on a half pixel.
+//   ccl   Canvas lineTo after closePath: a new subpath from the start, so
+//         the triangle keeps its closing edge.
+//
+// RenderProbe2, from the review of 2026-10-26 (tests/regress/render-1026):
+//
+//   rgo   RadialGradient whose focus lies outside its circle: behind the
+//         focus no circle of the gradient passes, and it leaves it clear
+//         (it was painted the first stop's red).
+//   dsh   ShapePath dashPattern [3], 2 wide, flat caps: a pen makes an odd
+//         pattern even with a gap of 1, so 6 px on and 2 off (it was 6 and 6),
+//         and a dash's end is not smeared half a pixel past it.
+//   bim   BorderImage mirror: the picture (red | blue halves) turned over,
+//         blue on the left (mirror was ignored).
+//   gbd   A horizontal-gradient Rectangle, radius 12, opaque 3 px border:
+//         its rounded corners' outer pixels are the border fading out, with
+//         no red of the gradient under them.
+//   iar   Image.PreserveAspectCrop with horizontalAlignment: Image.AlignRight
+//         (dilc refused the Image scope): the right, blue, half shows.
+//
+// From the review of 2026-10-26, second pass:
+//
+//   cdu   Canvas setLineDash([4, 2]) at lineWidth 2: the reference hands the pattern to a
+//         pen, which measures it in line widths, so 8 px on and 4 off
+//         (the reference run); it was 4 and 2, the HTML canvas's user units.
+//   mfb   MultiEffect blur 0.5 of the default blurMax: the blur mixes
+//         half-size copies and comes to a sigma of about 3 px, so 6 px past
+//         the edge is nearly clear (the reference run: 17 of 255) and 6 px in nearly
+//         solid; as a radius of 16 it was 61 and 204.
+//   mfe   The same with blurMax: 32 written: at a screen scale of 2 it blurs
+//         as mfb does (an unwritten blurMax was 32 px, not 32 dp).
+//   mfp   A MultiEffect shadow with autoPaddingEnabled: false: the effect is
+//         the item's size, so nothing of the shadow shows past its edge.
+//   csx   Canvas stroke under scale(4, 1), lineWidth 4: the pen is in
+//         user space, so the line is 16 px wide where it runs up and down and
+//         4 where it runs across (the reference run); it was 8 everywhere.
+//   cdi   Canvas drawImage of the picture's blue half (a source rect), and of
+//         the whole picture, each scaled up: the reference copies the rectangle out and
+//         scales it unfiltered, so the half is blue to its
+//         edge -- the red beside it in the picture was filtered in -- and the
+//         whole one turns from red to blue in one pixel.
+//   tdc   A Text with no colour: the is black (DIL's was white).
+
+RenderProbe : Item {
+    id: root
+    property bool pipCanvas: false
+    property bool pipUser: true
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- grd ----------------------------------------------------------------
+    Rectangle {
+        id: grd
+        x: 10; y: 10; width: 100; height: 100
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#ff0000" }
+            GradientStop { position: 0.5; color: "#ff0000" }
+            GradientStop { position: 0.5; color: "#0000ff" }
+            GradientStop { position: 1.0; color: "#0000ff" }
+        }
+    }
+
+    // ---- tro ----------------------------------------------------------------
+    Rectangle {
+        id: tro
+        x: 200; y: 10; width: 20; height: 20
+        color: "#ff0000"
+        transform: [ Rotation { angle: 90 }, Translate { x: 100 } ]
+    }
+
+    // ---- lcl ----------------------------------------------------------------
+    Item {
+        id: lcl
+        x: 0; y: 300; width: 1280; height: 60
+        scale: 0.5
+        transformOrigin: Item.TopLeft
+        layer.enabled: true
+        Rectangle { x: 960; y: 0; width: 80; height: 60; color: "#ff0000" }
+    }
+
+    // ---- dsat ---------------------------------------------------------------
+    Rectangle {
+        id: dsat
+        x: 400; y: 10; width: 40; height: 40
+        color: "#ff0000"
+        layer.enabled: true
+        layer.effect: Layer.Desaturate
+        layer.amount: 1
+    }
+
+    // ---- mfx ----------------------------------------------------------------
+    Rectangle {
+        id: mfx
+        x: 460; y: 10; width: 40; height: 40
+        color: "#808080"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            contrast: 0.5
+            brightness: 0.25
+        }
+    }
+
+    // ---- cvc ----------------------------------------------------------------
+    Canvas {
+        id: cvc
+        x: 10; y: 140; width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#ff0000"
+            ctx.fillRect(0, 0, 100, 100)
+            ctx.save()
+            ctx.beginPath()
+            ctx.rect(20, 20, 60, 60)
+            ctx.clip()
+            ctx.clearRect(0, 0, 100, 100)
+            ctx.restore()
+        }
+    }
+
+    // ---- cvp ----------------------------------------------------------------
+    Canvas {
+        id: cvp
+        x: 120; y: 140; width: 100; height: 40
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.translate(50, 0)
+            ctx.beginPath()
+            ctx.rect(0, 0, 10, 10)
+            root.pipCanvas = ctx.isPointInPath(55, 5)
+            root.pipUser = ctx.isPointInPath(5, 5)
+        }
+    }
+
+    // ---- cvk ----------------------------------------------------------------
+    Canvas {
+        id: cvk
+        x: 240; y: 140; width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            let g = ctx.createConicalGradient(50, 50, Math.PI / 2)
+            g.addColorStop(0, "#000000")
+            g.addColorStop(1, "#ffffff")
+            ctx.fillStyle = g
+            ctx.fillRect(0, 0, 100, 100)
+        }
+    }
+
+    // ---- gci ----------------------------------------------------------------
+    ConicalGradient {
+        id: gci
+        x: 360; y: 140; width: 100; height: 100
+        angle: 0
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#000000" }
+            GradientStop { position: 1; color: "#ffffff" }
+        }
+    }
+
+    // ---- rgi ----------------------------------------------------------------
+    RadialGradient {
+        id: rgi
+        x: 470; y: 140; width: 160; height: 80
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#000000" }
+            GradientStop { position: 1; color: "#ffffff" }
+        }
+    }
+
+    // ---- crv ----------------------------------------------------------------
+    Shape {
+        id: crv
+        x: 10; y: 350; width: 200; height: 120
+        ShapePath {
+            strokeColor: "#0000ff"; strokeWidth: 1; fillColor: "transparent"
+            startX: 0; startY: 0
+            PathLine { x: 100; y: 0 }
+            PathCurve { x: 100; y: 100 }
+        }
+    }
+
+    // ---- the backdrop for srt, mk1, mk2 and mir -----------------------------
+    Rectangle { x: 220; y: 340; width: 420; height: 140; color: "black" }
+
+    // ---- srt ----------------------------------------------------------------
+    Rectangle {
+        id: srt
+        x: 320; y: 345; width: 100; height: 30
+        color: "#ff0000"
+        Rectangle { x: 50; width: 50; height: 30; color: "#0000ff" }
+        layer.enabled: true
+        layer.sourceRect: Dil.rect(-100, 0, 300, 30)
+    }
+
+    // ---- mk1 / mk2 ----------------------------------------------------------
+    Rectangle {
+        id: ramp
+        width: 200; height: 20; visible: false
+        layer.enabled: true
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "#00000000" }
+            GradientStop { position: 1; color: "#000000ff" }
+        }
+    }
+    Rectangle { id: msrc; width: 200; height: 20; color: "#ff0000"; visible: false }
+    MultiEffect {
+        id: mk1
+        x: 220; y: 380; width: 200; height: 20
+        source: msrc
+        maskEnabled: true
+        maskSource: ramp
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 0.2
+    }
+    MultiEffect {
+        id: mk2
+        x: 220; y: 405; width: 200; height: 20
+        source: msrc
+        maskEnabled: true
+        maskSource: ramp
+        maskInverted: true
+    }
+
+    // ---- mir ----------------------------------------------------------------
+    Item {
+        x: 220; y: 430; width: 300; height: 40
+        LayoutMirroring.enabled: true
+        LayoutMirroring.childrenInherit: true
+        Text {
+            id: mir
+            width: 300
+            text: "abc"
+            color: "#ff0000"
+            font.pixelSize: 20
+            font.underline: true
+        }
+    }
+
+    // ---- cvb ----------------------------------------------------------------
+    Canvas {
+        id: cvb
+        x: 530; y: 345; width: 100; height: 60
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#ffffff"
+            ctx.fillRect(0, 0, 100, 60)
+            ctx.globalCompositeOperation = "difference"
+            ctx.fillStyle = "#ff0000"
+            ctx.fillRect(0, 0, 100, 60)
+        }
+    }
+
+    // ---- grb ----------------------------------------------------------------
+    Rectangle {
+        id: grb
+        x: 0; y: 600; width: 1000; height: 40
+        color: "#ff0000"
+        clipRadius: 4
+        Rectangle { x: 900; width: 100; height: 40; color: "#0000ff" }
+    }
+
+    // ---- g3s ----------------------------------------------------------------
+    Rectangle {
+        id: g3s
+        x: 520; y: 10; width: 100; height: 100
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#ff0000" }
+            GradientStop { position: 0.5; color: "#00ff00" }
+            GradientStop { position: 1.0; color: "#ff0000" }
+        }
+    }
+
+    // ---- bwr ----------------------------------------------------------------
+    Rectangle {
+        id: bwr
+        x: 130; y: 50; width: 60; height: 60
+        radius: 8
+        color: "#0000ff"
+        border.width: 20
+        border.color: "#ff0000"
+    }
+
+    // ---- bfd ----------------------------------------------------------------
+    Rectangle {
+        id: bfd
+        x: 200; y: 50; width: 60; height: 60
+        radius: 8
+        color: "#ff0000"
+        border.width: 12
+        border.color: "#00000080"
+    }
+
+    // ---- bop ----------------------------------------------------------------
+    Rectangle {
+        id: bop
+        x: 280; y: 50; width: 60; height: 40
+        opacity: 0.5
+        color: "#ff0000"
+        border.width: 6
+        border.color: "#000000"
+    }
+
+    // ---- ipd ----------------------------------------------------------------
+    Image {
+        id: ipd
+        x: 360; y: 60; width: 21; height: 21
+        source: "render-probe-halves.png"
+        fillMode: Image.Pad
+    }
+
+    // ---- ccl ----------------------------------------------------------------
+    Canvas {
+        id: ccl
+        x: 120; y: 245; width: 100; height: 50
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.strokeStyle = "#ff0000"
+            ctx.lineWidth = 4
+            ctx.beginPath()
+            ctx.moveTo(5, 5)
+            ctx.lineTo(45, 5)
+            ctx.lineTo(45, 45)
+            ctx.closePath()
+            ctx.lineTo(5, 45)
+            ctx.stroke()
+        }
+    }
+}
+
+RenderProbe2 : Item {
+    id: root2
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- rgo ----------------------------------------------------------------
+    Shape {
+        id: rgo
+        x: 0; y: 0; width: 200; height: 100
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: RadialGradient {
+                centerX: 60; centerY: 50; centerRadius: 20
+                focalX: 120; focalY: 50; focalRadius: 0
+                GradientStop { position: 0.0; color: "#ff0000" }
+                GradientStop { position: 1.0; color: "#0000ff" }
+            }
+            startX: 0; startY: 0
+            PathLine { x: 200; y: 0 }
+            PathLine { x: 200; y: 100 }
+            PathLine { x: 0; y: 100 }
+            PathLine { x: 0; y: 0 }
+        }
+    }
+
+    // ---- dsh ----------------------------------------------------------------
+    Shape {
+        id: dsh
+        x: 0; y: 120; width: 200; height: 20
+        ShapePath {
+            strokeWidth: 2; strokeColor: "black"; fillColor: "transparent"
+            capStyle: ShapePath.FlatCap
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [3]
+            startX: 0; startY: 10
+            PathLine { x: 200; y: 10 }
+        }
+    }
+
+    // ---- bim ----------------------------------------------------------------
+    BorderImage {
+        id: bim
+        x: 220; y: 10; width: 40; height: 40
+        source: "render-probe-halves.png"
+        mirror: true
+    }
+
+    // ---- gbd ----------------------------------------------------------------
+    Rectangle {
+        id: gbd
+        x: 280; y: 10; width: 120; height: 60; radius: 12
+        border.width: 3; border.color: "#202080"
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#ff0000" }
+            GradientStop { position: 1.0; color: "#00ff00" }
+        }
+    }
+
+    // ---- iar ----------------------------------------------------------------
+    Image {
+        id: iar
+        x: 420; y: 10; width: 20; height: 40
+        source: "render-probe-halves.png"
+        fillMode: Image.PreserveAspectCrop; horizontalAlignment: Image.AlignRight
+    }
+
+    // ---- cdu ----------------------------------------------------------------
+    Canvas {
+        id: cdu
+        x: 0; y: 160; width: 200; height: 20
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.strokeStyle = "black"
+            ctx.lineWidth = 2
+            ctx.lineCap = "butt"
+            ctx.setLineDash([4, 2])
+            ctx.beginPath()
+            ctx.moveTo(0, 10)
+            ctx.lineTo(200, 10)
+            ctx.stroke()
+        }
+    }
+
+    // ---- mfb / mfe ----------------------------------------------------------
+    Rectangle {
+        id: mfb
+        x: 40; y: 240; width: 40; height: 40; color: "#ff0000"
+        layer.enabled: true
+        layer.effect: MultiEffect { blurEnabled: true; blur: 0.5 }
+    }
+    Rectangle {
+        id: mfe
+        x: 160; y: 240; width: 40; height: 40; color: "#ff0000"
+        layer.enabled: true
+        layer.effect: MultiEffect { blurEnabled: true; blur: 0.5; blurMax: 32 }
+    }
+
+    // ---- mfp ----------------------------------------------------------------
+    Rectangle {
+        id: mfp
+        x: 280; y: 240; width: 40; height: 40; color: "#ff8000"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true; shadowBlur: 0.3
+            shadowHorizontalOffset: 10; shadowVerticalOffset: 10
+            autoPaddingEnabled: false
+        }
+    }
+
+    // ---- csx ----------------------------------------------------------------
+    Canvas {
+        id: csx
+        x: 360; y: 300; width: 200; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.scale(4, 1)
+            ctx.lineWidth = 4
+            ctx.strokeStyle = "#ff0000"
+            ctx.beginPath()
+            ctx.arc(25, 50, 20, 0, 2 * Math.PI)
+            ctx.stroke()
+        }
+    }
+
+    // ---- cdi ----------------------------------------------------------------
+    Canvas {
+        id: cdi
+        x: 0; y: 420; width: 200; height: 50
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.drawImage("render-probe-halves.png", 5, 0, 5, 10, 0, 5, 40, 40)
+            ctx.drawImage("render-probe-halves.png", 60, 5, 40, 40)
+        }
+    }
+
+    // ---- tdc ----------------------------------------------------------------
+    Text { id: tdc; x: 600; y: 0; text: "a" }
+}
+
+// RenderProbe3, what dilc used to refuse or drop (2026-10-26, after the
+// review's second pass). render-probe-quads.png is 4 x 4: red top-left, green
+// top-right, blue bottom-left, yellow bottom-right.
+//
+//   imv   Image mirrorVertically: blue on top.
+//   isc   Image sourceClipRect Dil.rect(2, 0, 2, 2), stretched: all green.
+//   isn   sourceClipRect Dil.rect(0, 2, 4, 2) with no size: 4 x 2 dp.
+//   bsm   BorderImage smooth: false: its middle unfiltered, red at 18, 18.
+//   bmv   BorderImage mirrorVertically: blue at the top left.
+//   cfr   Canvas ctx.fillRule = Dil.OddEvenFill: a rect inside a rect is a hole.
+//   cfe   fill("evenodd"), the HTML canvas's way: the same.
+//   ccl   clip("evenodd") and a fillRect: the same; and isPointInPath(...,
+//         "evenodd") says the hole is outside (a green mark at its corner).
+//   cli   loadImage() and requestPaint() written with no Canvas id
+//         allows: the picture is drawn.
+//   ses   A ShaderEffectSource with a size: its source's sourceRect (the
+//         green quarter) stretched over it, unfiltered (it drew nothing).
+//   seh   hideSource: true: the red source is shown there and not where it is.
+//   sei   A source written visible: false is shown all the same.
+//   sen   One with no size -- a ShaderEffect's wiring -- draws nothing.
+
+RenderProbe3 : Item {
+    id: root3
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    Image { id: imv; x: 10; y: 10; width: 40; height: 40; source: "render-probe-quads.png"; smooth: false; mirrorVertically: true }
+    Image { id: isc; x: 60; y: 10; width: 40; height: 40; source: "render-probe-quads.png"; smooth: false; sourceClipRect: Dil.rect(2, 0, 2, 2) }
+    Image { id: isn; x: 60; y: 60; source: "render-probe-quads.png"; sourceClipRect: Dil.rect(0, 2, 4, 2) }
+    BorderImage {
+        id: bsm
+        x: 110; y: 10; width: 40; height: 40; source: "render-probe-quads.png"; smooth: false
+        border.left: 1; border.right: 1; border.top: 1; border.bottom: 1
+    }
+    BorderImage { id: bmv; x: 160; y: 10; width: 40; height: 40; source: "render-probe-quads.png"; smooth: false; mirrorVertically: true }
+
+    Canvas {
+        id: cfr
+        x: 210; y: 10; width: 80; height: 80
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#ff0000"
+            ctx.fillRule = Dil.OddEvenFill
+            ctx.beginPath()
+            ctx.rect(0, 0, 60, 60)
+            ctx.rect(15, 15, 30, 30)
+            ctx.fill()
+        }
+    }
+    Canvas {
+        id: cfe
+        x: 300; y: 10; width: 80; height: 80
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#ff0000"
+            ctx.beginPath()
+            ctx.rect(0, 0, 60, 60)
+            ctx.rect(15, 15, 30, 30)
+            ctx.fill("evenodd")
+        }
+    }
+    Canvas {
+        id: ccl
+        x: 390; y: 10; width: 80; height: 80
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.beginPath()
+            ctx.rect(0, 0, 60, 60)
+            ctx.rect(15, 15, 30, 30)
+            const outside = !ctx.isPointInPath(30, 30, "evenodd")
+            ctx.save()
+            ctx.clip("evenodd")
+            ctx.fillStyle = "#ff0000"
+            ctx.fillRect(0, 0, 80, 80)
+            ctx.restore()
+            if (outside) {
+                ctx.fillStyle = "#00ff00"
+                ctx.fillRect(70, 70, 10, 10)
+            }
+        }
+    }
+    Canvas {
+        id: cli
+        x: 480; y: 10; width: 80; height: 80
+        Component.onCompleted: loadImage("render-probe-halves.png")
+        onImageLoaded: requestPaint()
+        onPaint: {
+            let ctx = getContext("2d")
+            if (isImageLoaded("render-probe-halves.png"))
+                ctx.drawImage("render-probe-halves.png", 0, 0, 40, 40)
+        }
+    }
+
+    Image { id: sesSrc; x: 10; y: 120; width: 40; height: 40; source: "render-probe-quads.png"; smooth: false }
+    ShaderEffectSource { id: ses; x: 60; y: 120; width: 60; height: 60; sourceItem: sesSrc; sourceRect: Dil.rect(20, 0, 20, 20); smooth: false }
+    Rectangle { id: sehSrc; x: 130; y: 120; width: 30; height: 30; color: "#ff0000" }
+    ShaderEffectSource { id: seh; x: 170; y: 120; width: 30; height: 30; sourceItem: sehSrc; hideSource: true }
+    Rectangle { id: seiSrc; width: 30; height: 30; color: "#0000ff"; visible: false }
+    ShaderEffectSource { id: sei; x: 210; y: 120; width: 30; height: 30; sourceItem: seiSrc }
+    ShaderEffectSource { id: sen; sourceItem: sesSrc }
+}
+
+// The ninth rendering pass (2026-10-27), each against the reference run:
+//
+//   gso   Gradient stops written out of order (0 red, 0.7 lime, 0.3 blue,
+//         1 white): the reference sorts them, so blue at 0.3 and lime at 0.7.
+//   smi   ShapePath miterLimit 2 at a 120-degree turn: the pen keeps the miter
+//         (its tip within 2 widths of the outer edge); SVG's ratio bevelled it.
+//   cde   A dashed Canvas ellipse: no spike where it closes (a segment of
+//         rounding error was stroked as a miter 25 px long).
+//   lgd   LinearGradient on the diagonal of a 120 x 90 item: the t
+//         at the top right is 0.56 (red 111), not the projection's 0.64.
+//   rcc   bottomRightRadius 45 on a box 80 high: it holds it to 40.
+
+RenderProbe4 : Item {
+    id: root4
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    Rectangle {
+        id: gso
+        x: 10; y: 10; width: 40; height: 100
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#ff0000" }
+            GradientStop { position: 0.7; color: "#00ff00" }
+            GradientStop { position: 0.3; color: "#0000ff" }
+            GradientStop { position: 1.0; color: "#ffffff" }
+        }
+    }
+    Shape {
+        id: smi
+        x: 70; y: 10; width: 100; height: 90
+        ShapePath {
+            strokeWidth: 6; strokeColor: "black"; fillColor: "transparent"
+            joinStyle: ShapePath.MiterJoin; miterLimit: 2; capStyle: ShapePath.FlatCap
+            startX: 10; startY: 80
+            PathLine { x: 50; y: 10 }
+            PathLine { x: 90; y: 80 }
+        }
+    }
+    Canvas {
+        id: cde
+        x: 190; y: 10; width: 120; height: 90
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.lineWidth = 3
+            ctx.setLineDash([3, 2])
+            ctx.lineDashOffset = 1
+            ctx.strokeStyle = "black"
+            ctx.beginPath()
+            ctx.ellipse(10, 10, 100, 70)
+            ctx.stroke()
+        }
+    }
+    LinearGradient {
+        id: lgd
+        x: 330; y: 10; width: 120; height: 90
+        start: Dil.point(0, 0); end: Dil.point(120, 90)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#ff0000" }
+            GradientStop { position: 1.0; color: "#0000ff" }
+        }
+    }
+    Rectangle { id: rcc; x: 470; y: 10; width: 110; height: 80; color: "#ff0000"; bottomRightRadius: 45 }
+}

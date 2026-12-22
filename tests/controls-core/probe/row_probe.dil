@@ -1,0 +1,19 @@
+// Probe: how tall an IconLabel is inside a Row, inside a box layout, and on
+// its own. Run with tests/controls-core/screen-test.ps1 -Name row-probe.
+RowProbe : VerticalLayout {
+    spacing: 4
+    Row {
+        leftPadding: 10
+        rightPadding: 10
+        topPadding: 10
+        bottomPadding: 10
+        IconLabel { text: "probe"; fontSize: 20 }
+    }
+    Row {
+        IconLabel { text: "probe"; fontSize: 20 }
+    }
+    Row {
+        Text { text: "probe"; font.pixelSize: 20 }
+    }
+    IconLabel { text: "probe"; fontSize: 20 }
+}

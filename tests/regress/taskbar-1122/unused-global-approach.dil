@@ -1,0 +1,44 @@
+// Dil.taskbarProgress -- a progress bar on the app's taskbar button (Windows),
+// Dock icon (macOS) or launcher icon (Linux), over dil::taskbar_progress
+// (dil/taskbar/dil_taskbar_progress.h). Nothing happens on Android and iOS.
+//
+//     Button {
+//         text: "Copy"
+//         onClicked: {
+//             Dil.taskbarProgress.start()          // busy: indeterminate
+//         }
+//     }
+//     Connections {
+//         target: job
+//         function onProgressChanged() { Dil.taskbarProgress.set(job.progress) }   // 0..100
+//         function onFailed() { Dil.taskbarProgress.error() }
+//         function onFinished() { Dil.taskbarProgress.end() }
+//     }
+//
+// start() is indeterminate until the first set(). set() shows the value and
+// ends a pause() or an error(), which keep the value and change only the
+// colour (a full bar while indeterminate). end() takes the bar away.
+//
+// Each takes a Window last, optionally: null (the default) is the app's own
+// window. Only Windows has a button per window -- the app's own and each
+// independent Window; an owned Window has none -- so only there does it
+// choose; macOS and Linux have the one icon, and show the last call made.
+//
+// Opt-in: dil_app(... TASKBAR_PROGRESS). The name a .dil writes is
+// Dil.taskbarProgress; dilc reads it as this global.
+
+native {
+#include "dil/taskbar/dil_taskbar_progress.h"
+}
+
+global DilTaskbarProgress {
+    // Whether this platform has a taskbar button or dock icon to put a bar
+    // on: false on Android and iOS.
+    function available() -> bool native { return dil::taskbar_progress::available(); }
+
+    function start(window: Window = null) native { dil::taskbar_progress::start(window); }
+    function set(percent: real, window: Window = null) native { dil::taskbar_progress::set(percent, window); }
+    function pause(window: Window = null) native { dil::taskbar_progress::pause(window); }
+    function error(window: Window = null) native { dil::taskbar_progress::error(window); }
+    function end(window: Window = null) native { dil::taskbar_progress::end(window); }
+}

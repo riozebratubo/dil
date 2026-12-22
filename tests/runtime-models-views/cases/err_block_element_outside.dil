@@ -1,0 +1,5 @@
+// expect: 'cell' is inside a repeated block, and there is one of it per copy; it can only be read from inside that block
+Screen : VerticalLayout {
+    for i in 0..3 { Text { id: cell; text: "x" } }
+    Text { text: "{cell.width}" }
+}

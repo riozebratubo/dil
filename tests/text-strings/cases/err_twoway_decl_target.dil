@@ -1,0 +1,4 @@
+// expect: linked to a property of an element of this component
+Screen : Item {
+    property real p <=> nowhere
+}

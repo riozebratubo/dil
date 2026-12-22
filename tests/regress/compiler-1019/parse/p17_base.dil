@@ -1,0 +1,6 @@
+// base for p17_base_root_slot.dil: the root itself is a slot's holder
+P17Base : StackLayout {
+    id: root
+    slot content: root
+    Rectangle { id: art; width: 10; height: 10; color: "red" }
+}

@@ -1,0 +1,14 @@
+// Affine mistakes: percent times percent, divide by percent, percent in a
+// condition, percent in a call, percent in a comparison, percent in an
+// interpolation. Each should be refused with its own message.
+AffineErrors : Item {
+    id: root
+    width: 400; height: 300
+    property real k: 2
+    Rectangle { width: 50% * 50%; height: 10 }
+    Rectangle { width: 100 / 50%; height: 10 }
+    Rectangle { width: 50% > 10 ? 1 : 2; height: 10 }
+    Rectangle { width: Math.max(50%, 10); height: 10 }
+    Rectangle { width: 50% % 3; height: 10 }
+    Text { width: 50%; text: "{50%}" }
+}

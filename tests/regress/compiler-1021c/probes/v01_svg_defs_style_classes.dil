@@ -1,0 +1,11 @@
+// expect: ok
+// A multicolour icon as Illustrator/Figma export it: `<defs><style>.st0{fill:..}
+// </style></defs>` and `class="st0"` on each shape. dil_svg.cpp skips <defs>
+// wholesale (node(): title/desc/metadata/defs return early), so the <style>
+// refusal in kNo never fires, `class` is never read, and both rects compile
+// BLACK with no word. An untinted Image draws the icon's own colours. Expect a
+// refusal naming the style (or the colours honoured).
+V01SvgDefsStyleClasses : Item {
+    width: 100; height: 100
+    Image { source: "svg/defs_style.svg" }
+}

@@ -1,0 +1,10 @@
+// expect: needs square corners
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        radius: 4
+        borderColor: "#fff"
+        border.left: 2
+    }
+}

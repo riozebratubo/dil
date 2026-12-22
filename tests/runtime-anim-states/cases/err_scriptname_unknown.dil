@@ -1,0 +1,6 @@
+// expect: no state here has a StateChangeScript named 'log'
+Screen : Item {
+    property int n: 0
+    states: [ State { name: "a"; StateChangeScript { name: "count"; script: { n += 1 } } } ]
+    transitions: [ Transition { ScriptAction { scriptName: "log" } } ]
+}

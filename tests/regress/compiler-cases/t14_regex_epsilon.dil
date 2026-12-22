@@ -1,0 +1,9 @@
+// probe: a validator pattern whose star body can match nothing
+S : Item {
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: /(a*)*b/ }
+    }
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: /()*x/ }
+    }
+}

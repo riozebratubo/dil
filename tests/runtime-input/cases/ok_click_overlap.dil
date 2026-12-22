@@ -1,0 +1,19 @@
+// expect: ok
+// onClicked on a root, on children stacked by z, and gathered in a Connections
+// for an instance: each compiles to a TapHandler on its item.
+Chip : Rectangle {
+    width: 40
+    height: 20
+}
+
+Screen : Rectangle {
+    id: root
+    property int last: 0
+    height: 100
+    onClicked: { last = 1 }
+
+    Rectangle { x: 0;  y: 0;  width: 60; height: 60; onClicked: { root.last = 2 } }
+    Rectangle { x: 30; y: 30; width: 60; height: 60; z: 1; onClicked: { root.last = 3 } }
+    Chip { id: chip; x: 100; y: 10 }
+    Connections { target: chip; onClicked: { root.last = 4 } }
+}

@@ -1,0 +1,18 @@
+// A tree<T> from C++: a DelegateModel over it with rootIndex, a TreeView over
+// it, and a DelegateModel over a list with rootIndex (refused).
+struct Node { name: string }
+
+native {
+namespace app { dil::TreeModel<ui::Node>* tree(); }
+}
+
+DmTree : Column {
+    id: root
+    property tree<Node> t bind "app::tree()"
+    property list<Node> flat: [{ name: "a" }]
+    property list<int>  at: [0]
+    DelegateModel { id: dm; model: root.t; rootIndex: root.at; delegate: Text { text: model.name } }
+    ListView { height: 100; model: dm }
+    TreeView { height: 100; model: root.t; columns: ["name"]; delegate: Text { text: "{depth} {model.name} {hasChildren}" } }
+    Text { text: "{dm.items.count}" }
+}

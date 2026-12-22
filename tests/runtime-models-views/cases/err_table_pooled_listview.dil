@@ -1,0 +1,8 @@
+// expect: 'TableView.onPooled' belongs on a TableView's delegate
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    ListView { height: 10; model: root.people; delegate: Text { TableView.onPooled: {} } }
+}

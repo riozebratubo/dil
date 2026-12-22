@@ -1,0 +1,8 @@
+// expect: 'i' cannot be the name of a property: it is the name of a member every copy of a repeated block has
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : VerticalLayout {
+    for n in 0..3 {
+        Rectangle { property int i: 1; height: i }
+    }
+}

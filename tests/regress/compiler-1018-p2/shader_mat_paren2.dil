@@ -1,0 +1,27 @@
+// expect: ok
+// pass 2 probe: the pass-1 fix rewrote `(dil_Matrix) * v` to mul(); two pairs
+// of parentheses -- `((dil_Matrix)) * v` -- still slip past both the paren
+// branch and the ident branch of the HLSL rewrite, leaving an element-wise
+// float4x4 * float4 that fxc refuses.
+// FIXED 2026-10-19: the mul() rewrite matches any number of parentheses.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    gl_Position = ((dil_Matrix)) * dil_Vertex;
+                }
+            }
+            fragment {
+                void main() { fColor = vec4(dil_TexCoord0, 0.0, 1.0); }
+            }
+        }
+    }
+}

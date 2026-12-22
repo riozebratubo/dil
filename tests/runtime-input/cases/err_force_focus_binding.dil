@@ -1,0 +1,5 @@
+// expect: a binding cannot move focus
+Screen : Rectangle {
+    Rectangle { id: box }
+    Text { text: "{box.forceActiveFocus()}" }
+}

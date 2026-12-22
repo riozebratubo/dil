@@ -1,0 +1,12 @@
+// expect: a switch case breaks before its end
+S : Item {
+    property int n: 0
+    Component.onCompleted: {
+        switch (n) {
+            case 0:
+                if (n == 0) { break }
+                n = 1
+                break
+        }
+    }
+}

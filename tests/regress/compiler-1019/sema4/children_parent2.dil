@@ -1,0 +1,13 @@
+// children_parent.dil without the id-based read: only `parent.children.length`
+// names the container, which creations()'s pre-pass cannot resolve (it looks
+// ids up, and `parent` is not one), so no created slot is made for box and
+// created_read() refuses the binding with "dilc did not see this read".
+Kids2 : Item {
+    id: root
+    width: 100; height: 100
+    Item {
+        id: box
+        Item { id: kid; property int n: parent.children.length }
+    }
+    Text { text: "{kid.n}" }
+}

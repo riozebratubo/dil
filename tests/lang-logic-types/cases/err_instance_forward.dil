@@ -1,0 +1,9 @@
+// expect: is declared after this one
+Screen : VerticalLayout {
+    Card { title: "a" }
+}
+
+Card : VerticalLayout {
+    property string title: "x"
+    Text { text: title }
+}

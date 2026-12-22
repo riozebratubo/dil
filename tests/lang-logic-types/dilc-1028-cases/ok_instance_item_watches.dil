@@ -1,0 +1,50 @@
+// expect: ok
+// dilc review 2026-11-13: what a built-in element is asked about, asked of a
+// control. `onFocusChanged`, `onOpacityChanged`, `onScaleChanged`,
+// `onRotationChanged`, `onZChanged`, `onClipChanged` and the implicit sizes
+// were "not a signal of TextField" (only activeFocus, visible, enabled and
+// the geometry were taken), and `field.clip` read through the id was C2039,
+// 'clip' is not a member of 'dil::Item'. In a block too, where none of them
+// compiled ("'dilScope1' is inside a repeated block").
+InstanceWatches : Item {
+    id: root
+    width: 200; height: 300
+    property int n: 2
+    property int hits: 0
+    property bool cut: field.clip
+    Column {
+        TextField {
+            id: field
+            width: 190
+            onFocusChanged: { root.hits += 1 }
+            onActiveFocusChanged: { root.hits += 1 }
+            onOpacityChanged: { root.hits += 1 }
+            onScaleChanged: { root.hits += 1 }
+            onRotationChanged: { root.hits += 1 }
+            onZChanged: { root.hits += 1 }
+            onClipChanged: { root.hits += 1 }
+            onImplicitWidthChanged: { root.hits += 1 }
+            onImplicitHeightChanged: { root.hits += 1 }
+        }
+        for j in 0..root.n {
+            Button {
+                text: "b"
+                onFocusChanged: { root.hits += 1 }
+                onVisibleChanged: { root.hits += 1 }
+                onEnabledChanged: { root.hits += 1 }
+                onWidthChanged: { root.hits += 1 }
+                onOpacityChanged: { root.hits += j }
+            }
+        }
+        if root.n > 1 {
+            Switch { onActiveFocusChanged: { root.hits += 1 }; onHeightChanged: { root.hits += 1 } }
+        }
+    }
+    ListView {
+        y: 200; width: 190; height: 90
+        model: root.n
+        delegate: CheckBox { text: "c"; onActiveFocusChanged: { root.hits += index }; onXChanged: { root.hits += 1 } }
+    }
+    Component { id: one; Slider { onVisibleChanged: { root.hits += 1 }; onYChanged: { root.hits += 1 } } }
+    Loader { sourceComponent: one }
+}

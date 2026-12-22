@@ -1,0 +1,27 @@
+Stepper : HorizontalLayout {
+    id: stepper
+    property int value: 0
+    property int from: 0
+    property int to: 10
+    property string unit: ""
+    callback valueModified()
+
+    function step(by: int) {
+        let v = Math.max(from, Math.min(to, value + by))
+        if v != value {
+            value = v
+            valueModified()
+        }
+    }
+
+    spacing: 4
+    RoundButton { text: "-"; enabled: value > from; autoRepeat: true; onClicked: { stepper.step(-1) } }
+    Label { text: unit == "" ? "{value}" : "{value} {unit}"; width: 64; horizontalAlignment: "center"; alignment: "center" }
+    RoundButton { text: "+"; enabled: value < to; autoRepeat: true; onClicked: { stepper.step(1) } }
+}
+
+Order : VerticalLayout {
+    property int cups: 2
+    Stepper { value: cups; from: 1; to: 12; unit: "cups"; onValueModified: { cups = value } }
+    Label { text: "{cups * 18} g of coffee" }
+}

@@ -1,0 +1,13 @@
+native {
+#include "neg_types.h"
+}
+Database {
+    id: neg
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, user_id INTEGER)" }
+}
+AddTwo {
+    kind: insert
+    table: "t"
+    entity: native "negc::TwoGetters"
+    instance: g
+}

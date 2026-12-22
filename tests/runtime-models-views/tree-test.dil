@@ -1,0 +1,73 @@
+// v9 stage 5's TreeView test screen, driven by tree-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers reported
+//   1 tree    TreeView over `nodes`, a list of a struct whose children are a list
+//             of itself: columns name and size; tapping a node's cell toggles it
+//   2 buttons Row: 0 expand everything, 1 collapse everything, 2 add a child to
+//             the first node, 3 ask the view about rows 0 and 1
+//   3 files   TreeView over the tree<File> the test owns
+
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string, size: int }
+
+TreeTest : VerticalLayout {
+    id: root
+    property list<Node> nodes: [
+        Node {
+            name: "docs",
+            size: 3,
+            children: [
+                Node { name: "a.txt", size: 10, children: [] },
+                Node { name: "old", size: 1, children: [ Node { name: "c.txt", size: 5, children: [] } ] }
+            ]
+        },
+        Node { name: "music", size: 0, children: [] }
+    ]
+    property tree<File> files
+    property string status: ""
+    spacing: 0
+
+    Text { text: status }
+
+    TreeView {
+        id: tree
+        height: 200
+        model: root.nodes
+        columns: ["name", "size"]
+        delegate: Rectangle {
+            property string sign: hasChildren ? (expanded ? "-" : "+") : "."
+            property string mark: isTreeNode ? "{sign}{depth} " : ""
+            implicitWidth: 80
+            implicitHeight: 20
+            Text { text: "{mark}{display}" }
+            onClicked: tree.toggleExpanded(row)
+        }
+    }
+
+    Row {
+        Text {
+            text: "all"
+            onClicked: tree.expandRecursively()
+        }
+        Text {
+            text: "none"
+            onClicked: tree.collapseRecursively()
+        }
+        Text {
+            text: "add"
+            onClicked: root.nodes[0].children.append(Node { name: "new", size: 2, children: [] })
+        }
+        Text {
+            text: "ask"
+            onClicked: root.status = "{tree.isExpanded(0)} {tree.depth(1)} {tree.hasChildren(1)}"
+        }
+    }
+
+    TreeView {
+        height: 120
+        model: root.files
+        columns: ["name"]
+        delegate: Text { text: "{depth}{display}{expanded}" }
+    }
+}

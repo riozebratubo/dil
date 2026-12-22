@@ -1,0 +1,19 @@
+// expect: ok
+// E1-2: a global initialiser with nested struct literals and interpolations.
+// emit1: a global's initialiser at namespace scope -- global_defs() rewrites
+// only a LEADING `[&]` to `[]`; a struct literal nested in a list literal (or
+// any other nested IIFE) keeps `[&]`, which a non-local lambda may not have.
+struct S1GPt { x: real, y: real }
+
+global S1Shapes {
+    property list<S1GPt> pts: [{ x: 1, y: 2 }, { x: 3, y: 4 }]
+    property S1GPt one: { x: 5, y: 6 }
+    property string label: "n=" + 3
+    property list<string> names: ["a" + "b", "c"]
+}
+
+S1GlobalNested : Item {
+    id: root
+    width: 200; height: 100
+    Text { text: "{S1Shapes.pts.length} {S1Shapes.one.x} {S1Shapes.label} {S1Shapes.names.length}" }
+}

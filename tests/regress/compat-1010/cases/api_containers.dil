@@ -1,0 +1,152 @@
+// the reference API probe (2026-10-10): popups and containers -- Popup, Dialog, Drawer,
+// Menu, MenuItem, MenuBar, ToolTip, StackView, SwipeView, TabBar, ToolBar,
+// Page, Pane, Frame, GroupBox, SplitView, ScrollView, ApplicationWindow.
+ApiContainers : Item {
+    id: root
+
+    Popup {
+        id: pp
+        x: 1; y: 1; width: 100; height: 100
+        modal: true; dim: true; focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        margins: 4; leftMargin: 1; topMargin: 1
+        padding: 4; leftPadding: 1; topInset: 0
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1 } }
+        exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0 } }
+        opacity: 1; scale: 1; z: 2
+        spacing: 2
+        popupType: Popup.Window
+        Overlay.modal: Rectangle { color: "#80000000" }
+        Overlay.modeless: Rectangle { color: "#20000000" }
+        background: Rectangle { color: "red" }
+        contentItem: Item { }
+        onAboutToShow: { console.log("s") }
+        onAboutToHide: { console.log("h") }
+        onOpened: { console.log("o") }
+        onClosed: { console.log("c") }
+        onVisibleChanged: { console.log(pp.visible + pp.opened + pp.availableWidth + pp.contentWidth + pp.implicitContentWidth + pp.mirrored) }
+    }
+    Button { onClicked: { pp.open(); pp.close(); pp.forceActiveFocus(); pp.visible = true } }
+
+    Dialog {
+        id: dg
+        title: "t"; modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        header: Label { text: "h" }
+        footer: DialogButtonBox { }
+        anchors.centerIn: parent
+        implicitWidth: 300
+        onAccepted: { dg.close() }
+        onRejected: { console.log("r") }
+        onApplied: { console.log("a") }
+        onReset: { console.log("r") }
+        onDiscarded: { console.log("d") }
+        onHelpRequested: { console.log("h") }
+        Label { text: dg.result + " " + dg.standardButton(Dialog.Ok).text }
+    }
+    Button { onClicked: { dg.open(); dg.accept(); dg.reject(); dg.done(Dialog.Accepted) } }
+
+    Drawer {
+        id: dr
+        edge: Dil.LeftEdge; width: 200; height: root.height
+        dragMargin: 10; interactive: true; modal: false
+        position: 0.5
+        closePolicy: Popup.NoAutoClose
+        onOpened: { console.log(dr.position) }
+    }
+
+    Menu {
+        id: mn
+        title: "m"
+        cascade: true; overlap: 2
+        delegate: MenuItem { }
+        MenuItem { text: "a"; checkable: true; checked: true; icon.source: "x.png"; onTriggered: { console.log("t") } }
+        MenuSeparator { }
+        Menu { title: "sub"; MenuItem { text: "b" } }
+        Action { text: "c"; shortcut: "Ctrl+C" }
+        onAboutToShow: { console.log(mn.count + mn.currentIndex) }
+    }
+    Button { onClicked: { mn.popup(); mn.popup(root, 1, 1); mn.open(); mn.dismiss(); mn.addItem(mi); mn.removeItem(mi); mn.itemAt(0); mn.insertItem(0, mi); mn.addMenu(mn); mn.takeItem(0) } }
+    MenuItem { id: mi; text: "x"; highlighted: true; onTriggered: { console.log(mi.menu + mi.subMenu) } }
+
+    MenuBar {
+        id: mb
+        Menu { title: "File" }
+        delegate: MenuBarItem { }
+    }
+
+    ToolTip { id: tt; text: "t"; delay: 100; timeout: 1000; visible: true; x: 1; y: 1; padding: 4 }
+    Button {
+        id: tipped
+        ToolTip.visible: hovered
+        ToolTip.text: "tip"
+        ToolTip.delay: 500
+        ToolTip.timeout: 3000
+        onClicked: { ToolTip.show("x", 1000); ToolTip.hide() }
+    }
+
+    StackView {
+        id: sv
+        initialItem: Item { }
+        pushEnter: Transition { }
+        popExit: Transition { }
+        onCurrentItemChanged: { console.log(sv.depth + sv.busy + sv.empty) }
+    }
+    Button { onClicked: { sv.push(Item); sv.pop(); sv.replace(Item); sv.clear(); sv.get(0); sv.pushItem(Item); sv.popToIndex(0); sv.popToItem(sv.currentItem); sv.replaceCurrentItem(Item) } }
+
+    SwipeView {
+        id: swv
+        currentIndex: 1; interactive: false; orientation: Dil.Vertical
+        Item { } Item { }
+        onCurrentIndexChanged: { console.log(swv.count + swv.currentItem + swv.horizontal) }
+    }
+    Button { onClicked: { swv.setCurrentIndex(0); swv.incrementCurrentIndex(); swv.decrementCurrentIndex(); swv.addItem(mi); swv.removeItem(mi); swv.itemAt(0); swv.moveItem(0, 1); swv.takeItem(0) } }
+    Label { text: swv.contentChildren.length + " " + SwipeView.isCurrentItem + SwipeView.index }
+
+    TabBar {
+        id: tb
+        currentIndex: 0; position: TabBar.Footer; contentHeight: 40; spacing: 1
+        TabButton { text: "a"; width: implicitWidth }
+        onCurrentIndexChanged: { console.log(tb.count + tb.currentItem) }
+    }
+    Label { text: tb.TabBar.index + " " + TabBar.position }
+
+    ToolBar { position: ToolBar.Footer; padding: 0; background: Rectangle { color: "red" } }
+
+    Page {
+        id: pg
+        title: "t"
+        header: ToolBar { }
+        footer: TabBar { }
+        padding: 4
+        background: Rectangle { color: "red" }
+        Label { text: pg.availableWidth + pg.contentWidth + pg.implicitHeaderWidth }
+    }
+    Pane { padding: 0; contentWidth: 10; contentHeight: 10; background: Rectangle { } }
+    Frame { padding: 0; contentWidth: 10 }
+    GroupBox { title: "g"; checkable: true; checked: true; padding: 0; label: CheckBox { } }
+
+    SplitView {
+        id: spv
+        orientation: Dil.Vertical
+        handle: Rectangle { implicitWidth: 4; color: SplitHandle.pressed ? "red" : "blue" }
+        Item { SplitView.preferredWidth: 100; SplitView.minimumWidth: 50; SplitView.fillWidth: true }
+        Component.onCompleted: { spv.restoreState(spv.saveState()) }
+    }
+
+    ScrollView {
+        id: scv
+        contentWidth: 100; contentHeight: 100; padding: 0
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn }
+        Label { text: scv.availableWidth + " " + scv.effectiveScrollBarWidth }
+    }
+
+    Flickable {
+        id: fl
+        ScrollBar.vertical: ScrollBar { id: vb; policy: ScrollBar.AsNeeded; interactive: true; snapMode: ScrollBar.SnapAlways; minimumSize: 0.1; stepSize: 0.1; active: true; orientation: Dil.Vertical }
+        ScrollIndicator.horizontal: ScrollIndicator { }
+        onMovementEnded: { vb.increase(); vb.decrease() }
+    }
+}

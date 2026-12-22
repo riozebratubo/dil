@@ -1,0 +1,13 @@
+// A Binding and a state's PropertyChanges on the same property: both compile
+// onto band.color's slot. Expect: compiles; inspect which is applied last.
+BindVsState : Item {
+    id: root
+    width: 200; height: 100
+    property bool alarm: false
+    property bool night: false
+    Rectangle { id: band; width: 100; height: 20; color: "#00ff00" }
+    Binding { on: band.color; value: "#ff0000"; when: root.alarm }
+    states: [ State { name: "dark"; when: root.night; PropertyChanges { target: band; color: "#000000" } } ]
+    Button { text: "a"; y: 30; onClicked: root.alarm = !root.alarm }
+    Button { text: "n"; y: 60; onClicked: root.night = !root.night }
+}

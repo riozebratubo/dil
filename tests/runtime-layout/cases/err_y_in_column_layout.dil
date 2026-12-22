@@ -1,0 +1,4 @@
+// expect: has no effect inside ColumnLayout
+Screen : ColumnLayout {
+    Rectangle { y: 4; height: 20 }
+}

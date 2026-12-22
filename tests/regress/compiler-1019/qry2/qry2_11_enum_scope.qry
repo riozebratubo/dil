@@ -1,0 +1,18 @@
+// qry2 probe 11: enum bind typing by the column it meets.
+// A: `SET state = {st}` on t (INTEGER) while a sub-select reads u.state (TEXT):
+//    SQL scoping makes the SET unambiguous; the checker looks the name up in
+//    every table of the statement.
+// B: `?3` after ON CONFLICT (bundled engine): `SET b = {z}` typed by column b.
+// C: alias shadowing: `t` is the alias of u in the join; t.state is u.state (TEXT).
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, state INTEGER, b TEXT);
+                                  CREATE TABLE u(id INTEGER PRIMARY KEY, t_id INTEGER, state TEXT)" }
+}
+enum State { Open, Done }
+
+A { property State st  property State st2
+    query: "UPDATE t SET state = {st} WHERE id IN (SELECT t_id FROM u WHERE state = {st2})" }
+B { property int id  property State z
+    query: "INSERT INTO t (id, b) VALUES ({id}, 'x') ON CONFLICT (id) DO UPDATE SET state = {z}" }
+C { property State st
+    query: "SELECT a.id FROM t a JOIN u t ON t.t_id = a.id WHERE t.state = {st}"  returns: list int }

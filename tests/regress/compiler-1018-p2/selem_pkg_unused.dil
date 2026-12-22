@@ -1,0 +1,17 @@
+// Probe: DelegateModel with id and a Package delegate, but the view uses
+// `model: dm` directly (not dm.parts.x). split_packages erases the Package
+// unconditionally -- is there any diagnostic, or does the delegate vanish?
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { Package.name: "list"; text: model.name }
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: dm
+    }
+}

@@ -1,0 +1,55 @@
+struct Coffee {
+    name: string
+    origin: string
+    grams: int
+    notes: string
+}
+
+CoffeeForm : VerticalLayout {
+    property Coffee coffee: Coffee { name: "", origin: "", grams: 18, notes: "" }
+    readonly property bool valid: coffee.name.trim() != "" && coffee.grams > 0
+    property int saves: 0
+
+    function save() { saves += 1 }
+
+    width: fill
+    padding: 16
+    spacing: 12
+
+    TextField {
+        id: nameField
+        placeholderText: "Name"
+        text: coffee.name
+        onTextEdited: { coffee.name = text }
+        onAccepted: { originField.forceActiveFocus() }
+    }
+    TextField {
+        id: originField
+        placeholderText: "Origin"
+        text: coffee.origin
+        onTextEdited: { coffee.origin = text }
+    }
+    HorizontalLayout {
+        spacing: 12
+        Label { text: "Dose (g)"; alignment: "center"; stretch: 1 }
+        SpinBox {
+            from: 5
+            to: 40
+            value: coffee.grams
+            editable: true
+            onValueModified: { coffee.grams = value }
+        }
+    }
+    TextArea {
+        placeholderText: "Tasting notes"
+        height: 120
+        text: coffee.notes
+        onTextChanged: { coffee.notes = text }
+    }
+    Button {
+        text: "Save"
+        highlighted: true
+        enabled: valid
+        onClicked: { save() }
+    }
+}

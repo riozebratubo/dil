@@ -1,0 +1,10 @@
+// sema1 probe: RegularExpressionValidator pattern with five nested counted
+// repeats. regex_emit() (dil_sema.cpp ~2579) sets too_big once the code passes
+// 4000 instructions but every enclosing Repeat keeps iterating its count, so
+// the work is the PRODUCT of the counts (1000^4 cheap calls here).
+// Expect: dilc should refuse quickly ("more than 4000 states"); suspected hang.
+Main : Item {
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: /((((a{1000}){1000}){1000}){1000}){1000}/ }
+    }
+}

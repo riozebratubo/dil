@@ -1,0 +1,7 @@
+// expect: a PathView places its rows along a path: give it one
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    PathView { height: 10; model: root.cards; delegate: Text { } }
+}

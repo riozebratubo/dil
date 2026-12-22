@@ -1,0 +1,20 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+struct MainItem
+{
+    name: string
+    n: int
+}
+
+
+Main : ApplicationWindow {
+    visible: true
+    property int count: 0
+    property real ratio: 1.5
+    property string heading: "hello"
+    property bool on: true
+    property string source: ""
+    property real zoom: 1
+    property list<MainItem> items: [ { name: "a", n: 1 }, { name: "b", n: 2 } ]
+    Text { text: heading + count + items.length }
+}

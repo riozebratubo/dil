@@ -1,0 +1,59 @@
+// probe: switch and the three-part for, lowered: continue inside a switch
+// inside a for, nested switches, a default in the middle, shared labels, a
+// switch over a string and an enum, a for with two variables and no parts.
+enum Mood { Calm, Busy = 4, Gone }
+
+B02 : Item {
+    id: root
+    property int n: 0
+    property string out: ""
+    property Mood mood: Mood.Calm
+
+    function run(k: int, name: string) -> int {
+        let total = 0
+        for (var i = 0, j = 10; i < j; i++) {
+            total += i
+        }
+        return total
+    }
+    function loop(k: int) -> int {
+        let total = 0
+        for (let i = 0; i < 10; i++) {
+            switch (i % 4) {
+                case 0:
+                    continue
+                    break
+                case 1:
+                case 2:
+                    total += 1
+                    break
+                default:
+                    switch (k) {
+                        case 1: total += 100; break
+                        case 2: return -1
+                    }
+            }
+            if (i == 7) break
+            total += 1000
+        }
+        for (;;) { total++; if (total > 5) break }
+        let i = 5
+        while (i > 0) i--
+        return total
+    }
+    function mid(name: string) -> int {
+        switch (name) {
+            case "a": return 1
+            default: return 0
+            case "b": return 2
+        }
+    }
+    function em(m: Mood) -> string {
+        switch (m) {
+            case Mood.Calm: return "calm"
+            case Mood.Busy: { let x = "bu"; return x + "sy" }
+        }
+        return "?"
+    }
+    Text { text: "{loop(1)} {mid(\"a\")} {em(mood)}" }
+}

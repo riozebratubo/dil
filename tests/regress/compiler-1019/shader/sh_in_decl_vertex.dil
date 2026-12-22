@@ -1,0 +1,26 @@
+// expect: refused, but see the message -- a vertex stage that spells the reference's
+// names GLSL-3 style (`in vec4 dil_Vertex;` / `out vec2 dil_TexCoord0;`).
+// effect_interface_vertex() strips `attribute` / `varying` / `uniform` only;
+// parse_global() then refuses `in` with the FRAGMENT's wording ("the shader
+// reads dil_TexCoord0 and writes fColor").
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                in highp vec4 dil_Vertex;
+                in highp vec2 dil_MultiTexCoord0;
+                out highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    gl_Position = dil_Matrix * dil_Vertex;
+                }
+            }
+            fragment {
+                void main() { fColor = texture(source, dil_TexCoord0); }
+            }
+        }
+    }
+}

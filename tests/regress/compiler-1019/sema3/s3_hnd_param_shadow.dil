@@ -1,0 +1,18 @@
+// sema3 probe: a signal parameter named like an element id (`band`) and
+// like a component property (`n`). the rule: the parameter wins inside
+// the handler. Expected: `band.width = 1` is refused (an int has no
+// width), `n` reads the parameter, and `root.n` still reaches the property.
+Inner : Item {
+    signal picked(band: int, n: int)
+    width: 10; height: 10
+}
+Probe : Item {
+    id: root
+    property int n: 0
+    property int got: 0
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10 }
+    Inner { id: i1; onPicked: { got = n + band; root.n = n } }
+    Inner { id: i2; onPicked: { band.width = 1 } }
+    Text { text: "{got}{n}" }
+}

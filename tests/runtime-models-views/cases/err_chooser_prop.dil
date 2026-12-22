@@ -1,0 +1,16 @@
+// expect: a DelegateChooser takes a role and its DelegateChoices; not 'column'
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+        role: "kind"
+        column: 1
+            DelegateChoice { Text { } }
+        }
+    }
+}

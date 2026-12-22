@@ -1,0 +1,22 @@
+// expect: ? -- local variables named after GLSL built-in FUNCTIONS (`step`,
+// `length`, `mix`), with no call of those functions. Whether GLSL allows a
+// variable to hide a built-in function is settled by truth/var_builtin_name.frag;
+// what each backend writes for the name is what matters here (HLSL renames
+// `mix` to `lerp`, an intrinsic).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec2 step = dil_TexCoord0 * u0;
+                    float length = 2.0;
+                    float mix = 0.5;
+                    fColor = vec4(step, length, mix);
+                }
+            }
+        }
+    }
+}

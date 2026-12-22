@@ -1,0 +1,7 @@
+// emit1: a child instance with id `root` while the component's root is `top`
+// -- `Button& root()` beside `dil::Item& root() override`.
+Case : Item {
+    id: top
+    width: 200; height: 100
+    Button { id: root; text: "x" }
+}

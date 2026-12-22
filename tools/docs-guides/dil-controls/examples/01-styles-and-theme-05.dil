@@ -1,0 +1,4 @@
+App : ApplicationWindow {
+    Material.theme: Material.System
+    Label { text: Theme.dark ? "dark" : "light" }
+}

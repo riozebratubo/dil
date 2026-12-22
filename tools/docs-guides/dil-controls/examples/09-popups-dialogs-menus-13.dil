@@ -1,0 +1,15 @@
+SortMenu : Item {
+    property int sortBy: 0
+
+    ToolButton {
+        text: "Sort"
+        onClicked: { sort.open() }
+        Menu {
+            id: sort
+            ButtonGroup { id: sortGroup }
+            MenuItem { text: "By name"; checkable: true; checked: sortBy == 0; ButtonGroup.group: sortGroup; onTriggered: { sortBy = 0 } }
+            MenuItem { text: "By date"; checkable: true; checked: sortBy == 1; ButtonGroup.group: sortGroup; onTriggered: { sortBy = 1 } }
+            MenuItem { text: "By size"; checkable: true; checked: sortBy == 2; ButtonGroup.group: sortGroup; onTriggered: { sortBy = 2 } }
+        }
+    }
+}

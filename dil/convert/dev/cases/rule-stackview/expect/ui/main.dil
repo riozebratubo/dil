@@ -1,0 +1,21 @@
+// Main: converted by qt2dil from qml/Main.qml.
+import "detail.dil"
+
+
+Main : ApplicationWindow {
+    visible: true
+    StackView {
+        id: stack
+        anchors.fill: parent
+        initialItem: home
+        Page {
+            id: home
+            Button { text: "go"; onClicked: stack.push(stack_Detail) }
+        }
+    
+        Detail {
+            id: stack_Detail
+            onPopRequested: stack.pop()
+        }
+    }
+}

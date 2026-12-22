@@ -1,0 +1,4 @@
+// expect: warning: 'x' is ignored: anchors place it horizontally
+Screen : Item {
+    Rectangle { x: 10; width: 10; height: 10; anchors.right: parent.right }
+}

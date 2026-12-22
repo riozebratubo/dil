@@ -1,0 +1,33 @@
+// Probe (corrected): SortFilterModel with filter function and sortBy.
+struct Row2 { name: string, num: int }
+
+Probe : Item {
+    property string needle: ""
+    ListModel {
+        id: lm
+        ListElement { name: "b"; num: 2 }
+        ListElement { name: "a"; num: 1 }
+    }
+    function keep(r: Probe_lmRow) -> bool {
+        return r.name.indexOf(needle) >= 0
+    }
+    SortFilterModel {
+        id: sf
+        model: lm
+        filter: keep
+        sortBy: "num"
+    }
+    ListView {
+        width: 100; height: 100
+        model: sf
+        delegate: Text {
+            text: model.name
+            TapHandler {
+                onTapped: {
+                    let src = sf.mapToSource(index)
+                    lm.setProperty(src, "num", 9)
+                }
+            }
+        }
+    }
+}

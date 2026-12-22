@@ -1,0 +1,6 @@
+// expect: the import path is not valid UTF-8
+// dilc review 2026-11-01: an import path that is not UTF-8 (a Latin-1 file)
+// threw from std::filesystem under dilc's UTF-8 code page and aborted dilc.
+import "café.dil"
+
+ImportNotUtf8 : Item { width: 10; height: 10 }

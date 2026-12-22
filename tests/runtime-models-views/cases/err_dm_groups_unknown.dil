@@ -1,0 +1,8 @@
+// expect: 'vm' has no group 'b'; it has items, a
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { id: g; name: "a" } ] }
+    Text { onClicked: vm.items.addGroups(0, 1, ["a", "b"]) }
+}

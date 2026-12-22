@@ -1,0 +1,9 @@
+// expect: 'count_' cannot be the name of an id here: it is what dilc stores the property 'count' as
+// dilc review 2026-11-12: an id is an accessor of its own name and a property
+// is stored as <name>_, so these two were one member twice and cl said so
+// (C2365) instead of dilc.
+IdStorage : Item {
+    property int count: 1
+    Rectangle { id: count_; width: 5; height: 5 }
+    Text { text: "n={count} w={count_.width}" }
+}

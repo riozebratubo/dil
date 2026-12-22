@@ -1,0 +1,18 @@
+Editor : ApplicationWindow {
+    id: app
+    property int saves: 0
+
+    menuBar: MenuBar {
+        Menu {
+            title: "&File"
+            MenuItem { text: "&Save"; onTriggered: { app.saves += 1 } }
+            MenuSeparator { }
+            MenuItem { text: "&Quit" }
+        }
+        Menu {
+            title: "&Edit"
+            MenuItem { text: "Undo" }
+            MenuItem { text: "Redo" }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+// qry1 probe: an instance named like a property's generated member (`name_`
+// beside `property int name`), and an instance named Row / Result. The
+// reserved_run_name() list guards db, r, clk, a, ... but not these.
+native {
+namespace app {
+struct P { int64_t id = 0; std::string name; int64_t n = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Shadow { table: "t"  kind: update  entity: native "app::P"  instance: name_
+    property int name
+    set "name = {name}"
+    where "id = {name_.id}" }
+
+RowName { table: "t"  kind: insert  entity: native "app::P"  instance: Row
+    require Row.n > 0 "n" }
+
+ResultName { table: "t"  kind: insert  entity: native "app::P"  instance: Result
+    require Result.n > 0 "n" }

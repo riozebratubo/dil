@@ -1,0 +1,11 @@
+// expect: holds no elements
+// A ShaderEffect is a shader, not a container.
+Screen : VerticalLayout {
+    Rectangle {
+        height: 40
+        ShaderEffect {
+            fragment { void main() { fColor = vec4(1.0); } }
+            Text { text: "inside" }
+        }
+    }
+}

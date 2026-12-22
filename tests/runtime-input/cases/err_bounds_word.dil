@@ -1,0 +1,4 @@
+// expect: 'boundsBehavior' takes Flickable.StopAtBounds
+Screen : VerticalLayout {
+    Flickable { height: 100; boundsBehavior: Flickable.Bouncy }
+}

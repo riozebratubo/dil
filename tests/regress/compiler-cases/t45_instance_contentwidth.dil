@@ -1,0 +1,18 @@
+// A component that gives itself a `contentWidth` property
+// (PanelFlow, wrapping a Flow the way ScrollView wraps a Flickable) used to be
+// rejected reading it back from an instance -- dilc special-cases
+// offset/contentWidth/contentHeight as ScrollView-only names and checked for
+// that before checking whether the component declared one of its own, so the
+// component's real property was shadowed by the fallback error, whose own
+// suggested fix ("give that component a property of its own that exposes
+// it") did not actually work. Fixed in dil_sema.cpp by requiring
+// !instance_prop(el, name) before the fallback fires.
+Box : Item {
+    id: root
+    readonly property real contentWidth: 42
+}
+
+Probe : Item {
+    Box { id: b }
+    property real w: b.contentWidth // used to be "not visible on an instance of Box"
+}

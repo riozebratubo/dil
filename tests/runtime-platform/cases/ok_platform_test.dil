@@ -1,0 +1,60 @@
+// expect: ok
+// DIL v11's runtime test screen, driven by platform-test.cpp:
+// Screen.* reactivity, the sp unit, `persist property`, onActivated /
+// onSuspended, onBackPressed and the clipboard.
+// A theme-like global whose type size follows the system font scale.
+global Type {
+    property real body: 10sp
+}
+
+// A page with its own onBackPressed, held by the screen: asked before the
+// screen's own, and only while it is shown.
+Inner : Item {
+    property int  backs: 0
+    property bool eat: true
+    width: 10
+    height: 10
+    onBackPressed: {
+        backs = backs + 1
+        return eat
+    }
+}
+
+PlatformTest : Column {
+    id: root
+
+    persist property int    page: 0
+    persist property string name: "nobody"
+    persist property color  tint: "#336699"
+    property int resumes: 0
+    property int suspends: 0
+    property bool innerShown: false
+    property bool innerEats: true
+    property int innerBacks: inner.backs
+
+    onActivated: resumes = resumes + 1
+    onSuspended: suspends = suspends + 1
+
+    // The screen's own last stop for Back: step back a page, and let the app
+    // leave from the first one.
+    onBackPressed: {
+        if (page > 0) {
+            page = page - 1
+            return true
+        }
+        return false
+    }
+
+    Text { id: dims;  text: "{Screen.width}x{Screen.height} {Screen.orientation}" }
+    Text { id: dark;  text: Screen.darkMode ? "dark" : "light" }
+    Text { id: life;  text: Application.state }
+    Text { id: clip;  text: "[{Clipboard.text}]" }
+    Text { id: big;   text: "big"; pixelSize: 10sp }
+    Text { id: fixed; text: "fixed"; pixelSize: 10 }
+    Text { id: shown; text: "{root.page} {root.name}" }
+    Text { id: themed; text: "themed"; pixelSize: Type.body }
+
+    Inner { id: inner; visible: root.innerShown; eat: root.innerEats }
+
+    function copyName() { Clipboard.setText(root.name) }
+}

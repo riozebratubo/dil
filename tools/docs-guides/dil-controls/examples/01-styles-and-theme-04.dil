@@ -1,0 +1,6 @@
+DarkToggle : Item {
+    Button {
+        text: Theme.dark ? "Light" : "Dark"
+        onClicked: { Theme.dark = !Theme.dark }
+    }
+}

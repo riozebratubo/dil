@@ -1,0 +1,30 @@
+// Properties and functions declared on child elements (lower_element_props /
+// lower_element_funcs): outside a block (lowered onto the component), inside
+// a block (the copy's own; the function inlined), an alias declared on a
+// child, a function read from a binding and a handler.
+ChildPropsFuncs : Column {
+    id: root
+    Rectangle {
+        id: box
+        property int taps: 0
+        property alias boxColor: inner.color
+        function bump() { taps += 1 }
+        function twice(n: int) -> int { return n * 2 }
+        width: 50; height: 50; color: "#ff0000"
+        Rectangle { id: inner; width: 10; height: 10; color: "#00ff00" }
+        onClicked: box.bump()
+    }
+    Text { text: "{box.taps} {box.twice(box.taps)} {box.boxColor}" }
+    Repeater {
+        model: 2
+        delegate: Rectangle {
+            id: cell
+            property int hits: 0
+            function hit() -> int { hits += 1; return hits }
+            function label() -> string { return "cell {index}: {hits}" }
+            width: 20; height: 20; color: "#0000ff"
+            onClicked: cell.hit()
+            Text { text: cell.label() }
+        }
+    }
+}

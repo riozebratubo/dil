@@ -1,0 +1,20 @@
+// Mixed codegen checks: empty map literal, map index, ternary in
+// interpolation, int division, modulo, list<color> element write.
+SexprMiscCodegen : Item {
+    id: root
+    property bool flag: true
+    property map<string, int> stock: {}
+    property int a: stock["k"]
+    property string t: "n {flag ? 1 : 2} m"
+    property int half: 4 / 2
+    property int r5: 7 % 3
+    property real r6: 7.5 % 2
+    property list<color> cols: ["red", "#00ff00"]
+    TapHandler {
+        onTapped: {
+            root.stock["k"] = 3
+            root.cols[0] = "blue"
+        }
+    }
+    Text { text: root.t + root.a + root.half + root.r5 + root.r6 }
+}

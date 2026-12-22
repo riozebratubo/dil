@@ -1,0 +1,5 @@
+// expect: 'sync' cannot be the name of an id
+// E1-7: a container called sync would redeclare the private sync().
+S1IdSync : Item {
+    Rectangle { id: sync; width: 10; height: 10; Text { text: "a" } }
+}

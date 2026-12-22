@@ -1,0 +1,20 @@
+// emit1: the same names with a file-scope native { } that includes <windows.h>,
+// as a Windows app's helpers might. The .cpp's handler bodies then meet the
+// macros (min/max are function-like; near/far expand to nothing).
+native {
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int min: 1
+    property int max: 2
+    property int near: 3
+    property int far: 4
+    property int sum: root.min + root.max + root.near + root.far
+    Button { text: "go"; onClicked: { root.min = root.max; root.near = root.far } }
+    Text { text: "{root.sum}" }
+}

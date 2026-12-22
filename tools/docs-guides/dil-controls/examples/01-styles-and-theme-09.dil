@@ -1,0 +1,5 @@
+Heading : Text {
+    color: Theme.onSurface
+    font.pixelSize: Theme.titleFontSize
+    font.weight: 500
+}

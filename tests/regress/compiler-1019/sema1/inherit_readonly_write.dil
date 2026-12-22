@@ -1,0 +1,15 @@
+// sema1 probe: a derived component's body writes a base's readonly property
+// and gives a string property an int. Expect: both refused with a clear
+// message (expected: "Invalid property assignment: 'fixed' is a read-only property").
+Base : Item {
+    readonly property int fixed: 2
+    property string label: "a"
+}
+Derived : Base {
+    fixed: 4
+    label: 5
+}
+Main : Item {
+    Derived { id: d }
+    Text { text: d.label + d.fixed }
+}

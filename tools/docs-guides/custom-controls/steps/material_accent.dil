@@ -1,0 +1,22 @@
+// Probe: Material.* on the root ApplicationWindow, a literal and a binding.
+
+global Brand {
+    property color seed: "#00796b"
+}
+
+AccentProbe : Item {
+    property bool alt: false
+    ApplicationWindow {
+        anchors.fill: parent
+        Material.accent: alt ? "#b3261e" : Brand.seed
+        Material.theme: Material.System
+        Column {
+            Button { text: "accent"; highlighted: true }
+            Pane {
+                Material.background: "#202020"
+                Material.foreground: "#ffffff"
+                Label { text: "pane" }
+            }
+        }
+    }
+}

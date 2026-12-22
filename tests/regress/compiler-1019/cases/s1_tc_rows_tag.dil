@@ -1,0 +1,15 @@
+// expect: ok
+// E1-9: a rows test parameter named tag.
+// emit1: a data-driven test whose parameter is named `tag` -- the generated
+// row struct already has `const char* tag;` (testcase_registration, ~6967).
+S1RowsTagTest : TestCase {
+    id: tc
+    property int seen: 0
+    rows test_tags {
+        row "one" { tag: 1; want: 2 }
+        row "two" { tag: 2; want: 4 }
+    }
+    function test_tags(tag: int, want: int) {
+        compare(tag * 2, want)
+    }
+}

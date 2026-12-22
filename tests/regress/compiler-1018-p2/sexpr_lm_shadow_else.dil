@@ -1,0 +1,17 @@
+// Pass-1 fix edge: the ListModel role scan skips a WHOLE handler body when any
+// nested block shadows the model's id. Here the shadow is in the if-branch and
+// the legitimate append is in the else-branch: is its role lost?
+SexprLmShadowElse : Item {
+    ListModel { id: lm }
+    TapHandler {
+        onTapped: {
+            if (false) {
+                let lm = 3
+                console.log("" + lm)
+            } else {
+                lm.append({ name: "a" })
+            }
+        }
+    }
+    Text { text: lm.count + "" }
+}

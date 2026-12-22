@@ -1,0 +1,11 @@
+// Two tr() bindings and two reads of the same platform fact: the per-slot
+// member loops could emit seen_language_ / seen_platformN_ twice.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property string a: dTr("one")
+    property string b: dTr("two")
+    property real w1: Screen.width
+    property real w2: Screen.width + 1
+    Text { text: "{root.a} {root.b} {root.w1} {root.w2}" }
+}

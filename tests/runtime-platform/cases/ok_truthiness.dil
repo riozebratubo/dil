@@ -1,0 +1,25 @@
+// expect: ok
+// Probe: JavaScript's truthiness where a condition is wanted, as
+// A window state saver's `if (isEnabled && s.width && s.height)`.
+S : Item {
+    property bool on: true
+    property int w: 3
+    property real h: 0.5
+    property string t: ""
+    property element target
+    property bool any: w && h
+    property bool none: !t
+    property string label: t ? t : "empty"
+
+    Component.onCompleted: {
+        if (on && w && h) {
+            w = 0
+        }
+        if (target) {
+            t = "has one"
+        }
+        while (w) {
+            w -= 1
+        }
+    }
+}

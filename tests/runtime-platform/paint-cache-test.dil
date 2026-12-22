@@ -1,0 +1,47 @@
+// DIL v11's runtime test screen for static subtrees, driven by
+// paint-cache-test.cpp. `card` is static all the way down -- literals only,
+// lengths that follow the scale, its own clip -- so dilc gives it a recording;
+// everything around it moves it, fades it, clips it or changes next to it.
+PaintCacheTest : Item {
+    id: root
+    property real off: 0
+    property real fade: 1
+    property int  taps: 0
+    property real cardWidth: 200
+
+    Rectangle {
+        id: viewport
+        x: 10
+        y: 20
+        width: 260
+        height: 150
+        clip: true
+        color: "#202028"
+
+        Item {
+            id: mover
+            y: root.off
+            width: 240
+            height: 400
+            opacity: root.fade
+
+            Rectangle {
+                id: card
+                width: root.cardWidth
+                height: 120
+                radius: 8
+                border: 2
+                borderColor: "#88aaff"
+                color: "#334455"
+                clip: true
+                Text { x: 8; y: 6; text: "a static heading"; color: "#ffffff" }
+                Text { x: 8; y: 30; width: 180; wrapMode: "WordWrap"; text: "and a paragraph long enough to wrap onto more than one line"; color: "#c0c8d0" }
+                Rectangle { x: 150; y: 90; width: 90; height: 60; radius: 30; color: "#ff8844" }
+            }
+        }
+    }
+
+    // Changes every tap, beside the card: nothing it does may disturb the
+    // card's recording.
+    Text { x: 10; y: 200; text: "taps {root.taps}"; color: "#ffffff" }
+}

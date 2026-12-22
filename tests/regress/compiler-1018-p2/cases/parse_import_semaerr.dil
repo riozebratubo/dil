@@ -1,0 +1,7 @@
+// expect: lib/parse_semaerr_imp.dil:2
+// A sema error inside an imported component: the diagnostic used to carry the
+// importing file's name with the imported file's line and column.
+import "lib/parse_semaerr_imp.dil"
+Case : Item {
+    Imp { }
+}

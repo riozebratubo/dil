@@ -1,0 +1,7 @@
+// expect: 'Card' has no signal 'shut'
+Card : Rectangle { signal closed() }
+Screen : VerticalLayout {
+    property Card last
+    function onClosed(sender: Card) { }
+    Text { text: "x"; onClicked: last.shut.connect(onClosed) }
+}

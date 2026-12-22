@@ -1,0 +1,6 @@
+// expect: a binding cannot create
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: Card.create(board).valid ? "y" : "n" }
+}

@@ -1,0 +1,7 @@
+// expect: DIL animates real and color properties
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        visible: true
+        Behavior on visible { SpringAnimation { spring: 2 } }
+    }
+}

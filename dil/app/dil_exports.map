@@ -1,0 +1,9 @@
+/* Only the NativeActivity entrypoint is visible outside the .so.
+   Everything else is local, which lets LTO internalise + --gc-sections
+   and --icf=all strip far more aggressively. */
+{
+    global:
+        ANativeActivity_onCreate;
+    local:
+        *;
+};

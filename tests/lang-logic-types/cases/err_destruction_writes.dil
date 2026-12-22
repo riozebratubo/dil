@@ -1,0 +1,6 @@
+// expect: so it cannot assign properties
+Screen : VerticalLayout {
+    property int taps: 0
+    Component.onDestruction: { taps = 0 }
+    Text { text: "{taps}" }
+}

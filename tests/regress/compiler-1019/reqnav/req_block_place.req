@@ -1,0 +1,6 @@
+// A block named `Place`: the generated .cpp says `using ::dil::net::req::Place;`
+// in an unnamed namespace, and the class req::Place sits next to it.
+Place {
+    url "https://example.com/place"
+    param get string "q": ""
+}

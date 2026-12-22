@@ -1,0 +1,8 @@
+// docs/TASKBAR_PROGRESS.md, "Mistakes": the bar following a property from its
+// change handler, instead of from a binding.
+Follow : ApplicationWindow {
+    id: win
+    property real done: 0
+    onDoneChanged: { Dil.taskbarProgress.set(win.done) }
+    Slider { from: 0; to: 100; value: win.done; onMoved: { win.done = value } }
+}

@@ -1,0 +1,26 @@
+// Nested component instances: dirty propagation across the boundary, both
+// ways, plus onChanged cascades (a changed handler writing another watched
+// property).
+Inner : Item {
+    id: inner
+    property int value: 0
+    property int doubled: inner.value * 2
+    width: 100; height: 40
+    Text { text: "{inner.doubled}" }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int total: a.doubled + b.doubled
+    property int log: 0
+    onTotalChanged: root.log = root.log + 1
+    onLogChanged: root.height = 300 + root.log
+    Inner { id: a; value: root.log }
+    Inner { id: b; value: 5 }
+    Button {
+        text: "bump"
+        onClicked: { a.value = a.value + 1; b.value = b.value + 2 }
+    }
+    Text { y: 60; text: "{root.total} {root.log}" }
+}

@@ -1,0 +1,33 @@
+// expect: ok
+// 2026-10-01 review: `<=>` between two properties of one component, and
+// written on the root of a component based on the one that declares the
+// property (where it used to become a one-way binding without a word); a
+// base's required property given by the derived component.
+Base : Item {
+    id: base
+    property int page: 0
+    required property string label
+    function bump() { base.page = base.page + 1 }
+    Text { text: "{base.page} {base.label}"; onClicked: bump() }
+}
+
+Derived : Base {
+    id: me
+    property int mine: 3
+    page <=> me.mine
+    label: "given"
+}
+
+Chain : Item {
+    id: root
+    property int a <=> b
+    property int b <=> root.c
+    property int c: 1
+    Text { text: "{a} {b} {c}"; onClicked: { a = 5 } }
+}
+
+Screen : Item {
+    Derived { id: d }
+    Chain { }
+    Text { text: "{d.page} {d.mine}"; onClicked: { d.page = 9 } }
+}

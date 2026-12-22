@@ -1,0 +1,160 @@
+// expect: ok
+// Probe: the statement forms and structures an app's screens are written with
+// -- an anchor given by a condition, an attached property written through an
+// id, a `property function` that starts as null and is given a function by
+// name, `parent.parent.fn()`, a property declared on a child watched there,
+// an Instantiator in a Menu, TextInput's echo modes, `anchors.centerIn:
+// Overlay.overlay`, a MenuItem holding a Switch, a Row child's baseline on a
+// sibling's, a WheelHandler's event and point, a PinchHandler's
+// onScaleChanged, and `width: SwipeView.view.width` on a page.
+
+Bar : Item {
+    property function backAction(): null
+    width: 100
+    height: 40
+    Rectangle {
+        visible: backAction != null
+        width: 20
+        height: 20
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                if (backAction != null) backAction()
+            }
+        }
+    }
+}
+
+Page1 : Item {
+    width: SwipeView.view.width
+    height: SwipeView.view.height
+    Text { text: "page" }
+}
+
+S : Item {
+    id: screen
+    width: 400
+    height: 300
+
+    property int backs: 0
+    property real zoom: 1
+
+    function goBack() {
+        backs = backs + 1
+    }
+
+    Bar {
+        id: bar
+        backAction: goBack
+    }
+
+    Rectangle {
+        id: send
+        visible: false
+        width: 20
+        height: 20
+        anchors.right: parent.right
+    }
+    Rectangle {
+        id: save
+        width: 20
+        height: 20
+        anchors.right: send.visible ? send.left : parent.right
+    }
+
+    SplitView {
+        anchors.fill: parent
+        Item {
+            id: pane
+            SplitView.preferredWidth: 100
+        }
+        Item { SplitView.fillWidth: true }
+    }
+
+    Item {
+        id: holder
+        property int steps: 3
+        property int seen: 0
+        onStepsChanged: seen = seen + 1
+        Row {
+            Rectangle {
+                id: button
+                width: 40
+                height: 40
+                Text { text: "+" }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: parent.parent.bump()
+                }
+            }
+            Text {
+                anchors.baseline: button.baseline
+                text: "Add custom marker"
+            }
+            function bump() {
+                holder.steps = holder.steps + 1
+            }
+        }
+    }
+
+    TextField {
+        property bool revealed: false
+        echoMode: revealed ? TextInput.Normal : TextInput.Password
+    }
+
+    Popup {
+        id: menu
+        anchors.centerIn: Overlay.overlay
+        Column {
+            MenuItem {
+                Switch {
+                    text: "Auto scroll"
+                    font.family: parent.font.family
+                    font.pointSize: parent.font.pointSize
+                }
+            }
+        }
+    }
+
+    Menu {
+        id: channels
+        Instantiator {
+            model: 2
+            delegate: MenuItem {
+                required property int index
+                text: "Channel " + (index + 1)
+            }
+            onObjectAdded: (index, object) => channels.insertItem(channels.count, object)
+            onObjectRemoved: (index, object) => channels.removeItem(object)
+        }
+    }
+
+    Flickable {
+        anchors.fill: parent
+        WheelHandler {
+            target: null
+            onWheel: function(event) {
+                var factor = event.angleDelta.y > 0 ? 1.15 : (1.0 / 1.15)
+                screen.zoom = screen.zoom * factor + point.position.x * 0
+            }
+        }
+    }
+
+    PinchHandler {
+        target: null
+        onScaleChanged: {
+            if (!active) return
+            screen.zoom = activeScale
+        }
+    }
+
+    Component.onCompleted: {
+        pane.SplitView.preferredWidth = 120
+    }
+
+    SwipeView {
+        width: 200
+        height: 100
+        Page1 { }
+    }
+}

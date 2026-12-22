@@ -1,0 +1,25 @@
+// expect: ok
+// SH-6
+// gl: lacks #define r
+// gl: has (c.x * uU[0].x)
+// gl: has (c.z * vUV.y)
+// hlsl: has c.r * (uU[0].x)
+// hlsl: has dil_TexCoord0.y
+// msl: has (c.x * U.u[0].x)
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            r: 0.5; t: 0.25
+            fragment {
+                uniform highp float r;
+                uniform highp float t;
+                void main()
+                {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    fColor = vec4(c.r * r, c.g * t, c.b * dil_TexCoord0.t, c.a);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "lsp": {
+    "dilc": {
+      "binary": { "path": "@DILC@", "arguments": ["--lsp"] }
+    }
+  },
+  "languages": {
+    "DIL": { "tab_size": 4, "hard_tabs": false, "format_on_save": "off", "formatter": "language_server", "language_servers": ["dilc"] },
+    "DIL Requests": { "tab_size": 4, "hard_tabs": false, "formatter": "language_server", "language_servers": ["dilc"] },
+    "DIL Queries": { "tab_size": 4, "hard_tabs": false, "formatter": "language_server", "language_servers": ["dilc"] },
+    "DIL Routes": { "tab_size": 4, "hard_tabs": false, "formatter": "language_server", "language_servers": ["dilc"] }
+  },
+  "file_scan_exclusions": ["**/.git", "**/build", "**/out", "**/node_modules", "**/.grammar-repo"]
+}

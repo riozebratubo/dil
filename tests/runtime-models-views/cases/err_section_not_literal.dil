@@ -1,0 +1,9 @@
+// expect: section.property names a field of the rows, written as a string
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    property string field: "team"
+    ListView { height: 100; model: people; section.property: field; delegate: Text { text: "x" } }
+}

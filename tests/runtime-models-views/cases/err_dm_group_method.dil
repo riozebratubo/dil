@@ -1,0 +1,8 @@
+// expect: not 'shuffle'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { id: g; name: "a" } ] }
+    Text { onClicked: g.shuffle(0) }
+}

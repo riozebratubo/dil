@@ -1,0 +1,11 @@
+// expect: namespace the generated C++ uses
+// A struct named `dil` would shadow the ::dil runtime namespace every emitted
+// line reaches for (dilc review pass 2, 2026-10-18).
+struct dil { x: int }
+
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property dil s: dil { x: 1 }
+    Text { text: "v={root.s.x}" }
+}

@@ -1,0 +1,10 @@
+// s1 fix probe: ComboBox textRole over a ListModel follows the model's changes.
+ComboLMA : Column {
+    id: root
+    ListModel {
+        id: fruits
+        ListElement { name: "Apple"; value: 10 }
+    }
+    ComboBox { id: cb; model: fruits; textRole: "name"; valueRole: "value" }
+    Button { text: "add"; onClicked: fruits.append({ name: "Fig", value: 30 }) }
+}

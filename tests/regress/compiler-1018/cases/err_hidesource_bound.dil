@@ -1,0 +1,19 @@
+// expect: written literally
+// hideSource bound to a value: it is wiring dilc reads, and a bound true was
+// silently dropped before.
+Case : Item {
+    id: root
+    property bool flag: true
+    Rectangle { id: card; width: 40; height: 40 }
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            pic: src
+            fragment {
+                uniform sampler2D pic;
+                void main() { fColor = texture(pic, dil_TexCoord0); }
+            }
+        }
+    }
+    ShaderEffectSource { id: src; sourceItem: card; hideSource: root.flag }
+}

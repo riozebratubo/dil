@@ -1,0 +1,24 @@
+// emit2 probe: an instance with a slot child (header:) that also holds a
+// repeated block. The constructor puts the header through child_add() ->
+// dil_slot_header_(&...), but dil_rebuild_<holder>_() adds every non-repeat
+// child to the default container (dil_content_item_().add(&...)): the header
+// would land in the content too. Expect: the generated dil_rebuild_n_dlg_()
+// / dil_rebuild_n_pg_() add the slot child to the content item.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 2
+    Dialog {
+        id: dlg
+        header: Text { text: "dialog head" }
+        Repeater { model: root.n; delegate: Text { text: "d" + index } }
+    }
+    Page {
+        id: pg
+        y: 100
+        width: 300; height: 200
+        header: Text { text: "page head" }
+        footer: Text { text: "page foot" }
+        Repeater { model: root.n; delegate: Text { text: "p" + index } }
+    }
+}

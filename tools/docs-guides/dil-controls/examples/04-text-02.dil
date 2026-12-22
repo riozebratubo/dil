@@ -1,0 +1,11 @@
+Note : VerticalLayout {
+    property string body: "A paragraph that is longer than the screen is wide, so it wraps onto as many lines as it needs, word by word."
+    property string path: "/storage/emulated/0/Android/data/com.example.notes/files/backups/2026-10-19.zip"
+    width: fill
+    spacing: 8
+
+    Label { width: fill; text: body; wrapMode: "WordWrap" }
+    Label { width: fill; text: path; elide: "ElideMiddle" }
+    Label { width: fill; text: body; wrapMode: "WordWrap"; maximumLineCount: 2; elide: "ElideRight" }
+    Label { text: "section"; font.capitalization: "AllUppercase"; font.weight: 600 }
+}

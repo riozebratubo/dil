@@ -1,0 +1,5 @@
+// Pass 8 API-gap probe: the Tumbler takes a number as its model
+// (Tumbler { model: 24 } -- the hours picker in the own docs).
+GapTumblerIntModel : Item {
+    Tumbler { model: 24 }
+}

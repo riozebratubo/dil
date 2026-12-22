@@ -1,0 +1,4 @@
+// expect: a Component is used by its id
+Screen : VerticalLayout {
+    Component { Text { } }
+}

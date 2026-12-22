@@ -1,0 +1,6 @@
+// expect: anchors follow the parent or a sibling
+// A root has no siblings: what it anchors to is what holds it.
+Screen : Item {
+    Item { id: other }
+    anchors.left: other.right
+}

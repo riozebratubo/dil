@@ -1,0 +1,17 @@
+// expect: ok -- an OCTAL integer literal (`010` is 8 in GLSL). The HLSL
+// rewrite passes number tokens through unchanged; HLSL has no octal literals.
+// fxc folds the whole shader to a constant, so its .asm shows what D3D sees.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    int x = 010;
+                    fColor = vec4(float(x) / 10.0, 0.0, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

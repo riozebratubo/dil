@@ -1,0 +1,9 @@
+// expect: Layer.None, Layer.Blur
+// An effect is a word dilc has to know at build time, not a string.
+Screen : VerticalLayout {
+    Rectangle {
+        height: 40
+        layer.enabled: true
+        layer.effect: "blur"
+    }
+}

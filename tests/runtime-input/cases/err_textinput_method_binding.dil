@@ -1,0 +1,5 @@
+// expect: a binding cannot call
+Screen : VerticalLayout {
+    TextInput { id: field }
+    Text { text: "{field.positionAt(3)}" }
+}

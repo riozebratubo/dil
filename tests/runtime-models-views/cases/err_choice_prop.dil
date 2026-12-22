@@ -1,0 +1,15 @@
+// expect: a DelegateChoice takes roleValue, index, row and column, and the element it makes; not 'value'
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+        role: "kind"
+            DelegateChoice { value: "a"; Text { } }
+        }
+    }
+}

@@ -1,0 +1,109 @@
+// qryapp -- the smallest app that declares queries.
+//
+// The queries in notes.qry run once, in android_main(), and say how they went in
+// the log:
+//
+//     adb logcat -s qryapp
+//
+// The `Query` elements below run live.qry's on the database worker, one after the
+// other from a Timer, and show what came back on the screen.
+
+Qryapp : Item {
+    id: app
+
+    property int    total:   -1
+    property string title:   ""
+    property int    stars:   0
+    property string state:   "starting"
+    property bool   freed:   false
+    property string bad:     ""
+
+    // The chain: add a note, count, read it back, load the rows into the model,
+    // fail a `require`, then start a slow statement, cancel it, and see the worker
+    // is free again.
+    Timer {
+        interval: 400
+        repeat: false
+        running: true
+        onTriggered: { add.run() }
+    }
+
+    Query {
+        id: add
+        query: "liveAdd"
+        title: "from a Query"
+        stars: 7
+        onFinished: { app.state = "added"; count.run() }
+        onFailed:   { app.state = "add failed: {message}" }
+    }
+    Query {
+        id: count
+        query: "liveCount"
+        onFinished: { app.total = result.value; byId.run() }
+    }
+    Query {
+        id: byId
+        query: "liveById"
+        noteId: 1
+        onFinished: { app.title = result.title; app.stars = result.stars; all.run() }
+    }
+    Query {
+        id: all
+        query: "liveAll"
+        onFinished: { app.state = "loaded"; needs.run() }
+    }
+    Query {
+        id: needs
+        query: "liveNeedsStars"
+        stars: -1
+        onFailed:   { app.bad = "{failure}"; slow.run(); stopper.start() }
+        onFinished: { app.bad = "unexpected" }
+    }
+    Query {
+        id: slow
+        query: "liveSlow"
+        n: 2000000000
+        onFinished: { app.state = "slow finished?!" }
+    }
+    Timer {
+        id: stopper
+        interval: 250
+        repeat: false
+        onTriggered: { slow.cancel(); count2.run() }
+    }
+    Query {
+        id: count2
+        query: "liveCount"
+        onFinished: { app.freed = true; app.state = "done"; console.log("qryapp: query element chain done, total {app.total}") }
+    }
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                text: dTr("qryapp")
+            }
+        }
+
+        Column {
+            width: fill
+            height: fill
+            spacing: 6
+
+            Label {
+                width: parent.width - 48
+                wrapMode: "Wrap"
+                text: dTr("The queries ran; see the log: adb logcat -s qryapp")
+            }
+            Label { text: "state: {app.state}" }
+            Label { text: "added: rowid {add.lastRowid}, {add.changes} change(s), {add.elapsed} ms" }
+            Label { text: "count: {app.total}" }
+            Label { text: "row 1: {app.title}, {app.stars} stars" }
+            Label { text: "into the model: {all.rowCount} row(s)" }
+            Label { text: "require: {app.bad} -- {needs.message}" }
+            Label { text: "slow: {slow.busy ? 'running' : 'stopped'}; worker free again: {app.freed}" }
+        }
+    }
+}

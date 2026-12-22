@@ -1,0 +1,9 @@
+// inherit: the derived root takes another id; the slot holder is the base root
+// (found through id_aliases), the art with an id is kept hidden, the given
+// element goes first.
+import "p17_base.dil"
+
+Case : P17Base {
+    id: me
+    content: Text { text: "x" }
+}

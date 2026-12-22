@@ -1,0 +1,6 @@
+// An enum default whose value the enum does not have: where is the error
+// reported -- the route's line, or an overlay line?
+routes Nav
+import "types.dil"
+route a(s: Sort = Sort.Nope) -> P path "a?s={s}"
+route b(x: int) -> P path "b/{x}"

@@ -1,0 +1,15 @@
+// expect: ok
+// A bound sequence (the reference allows it): a string property, a list built while
+// running, and a function's answer -- each read by the Shortcut as it changes.
+Screen : Rectangle {
+    id: root
+    property string keys: "Ctrl+S"
+    property string other: "F5"
+    property int    hits: 0
+    function keysOf(name: string) -> list<string> { return name == "copy" ? ["Ctrl+C", "Ctrl+Insert"] : [] }
+
+    Shortcut { sequence: root.keys; onActivated: { root.hits += 1 } }
+    Shortcut { sequences: [root.other, "Ctrl+R"]; onActivated: { root.hits += 1 } }
+    Shortcut { sequences: root.keysOf("copy"); onActivated: { root.keys = "Ctrl+D" } }
+    Text { text: "{root.hits}" }
+}

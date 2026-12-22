@@ -1,0 +1,5 @@
+// expect: a binding cannot call 'indexAt'
+Screen : VerticalLayout {
+    ListView { id: list; height: 100; model: 3; delegate: Text { text: "a" } }
+    Text { text: "{list.indexAt(0, 0)}" }
+}

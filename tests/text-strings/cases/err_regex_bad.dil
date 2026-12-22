@@ -1,0 +1,4 @@
+// expect: an unterminated group
+Screen : Item {
+    readonly property bool hit: /(ab/.test("ab")
+}

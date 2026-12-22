@@ -1,0 +1,8 @@
+// expect: a tree's node is a struct or a single value, not a list<int>
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    property tree<list<int>> files
+}

@@ -1,0 +1,22 @@
+// lexer raw_block(): braces inside strings, char literals, comments, raw
+// strings and digit separators must not end the block; the members after it
+// must still parse. Expected: compiles.
+native {
+    static int dil_p29(int a) {
+        int n = 1'000'000 + a;         // digit separators: the ' is no char literal
+        char c = '{'; char d = '}';     // char literals holding braces
+        const char* s = "}}{{";         // a string holding braces
+        const char* r = R"x(}){)x";     // a raw string holding braces
+        /* } a comment holding a brace */
+        // } and a line comment
+        (void)c; (void)d; (void)s; (void)r;
+        return n;
+    }
+}
+
+Case : Item {
+    property int a: 1
+    property int b: 2
+    function f() -> int native { return dil_p29(a_); }
+    Rectangle { width: a; height: b }
+}

@@ -1,0 +1,69 @@
+// expect: ok
+// v8 stage 4: AnchorAnimation, on everything the states anchor anew and on
+// `targets`; ParentAnimation with `via` and a `target`, holding the animations
+// that move x and y, in a reversible transition and in a StateGroup's.
+Moves : Item {
+    id: root
+    property bool swapped: false
+
+    Rectangle { id: stage; width: 400; height: 400 }
+    Rectangle { id: dock; x: 200; y: 200; width: 100; height: 100 }
+    Rectangle { id: home; x: 10; y: 200; width: 100; height: 100
+        Rectangle { id: chip; x: 10; y: 10; width: 20; height: 20 }
+    }
+    Rectangle { id: tag; y: 100; width: 30; height: 10; anchors.left: parent.left }
+    Rectangle { id: rider; y: 120; width: 10; height: 10; anchors.left: tag.right }
+    Rectangle { id: flag; y: 140; width: 30; height: 10; anchors.left: parent.left }
+    Rectangle { id: pin; x: 5; y: 5; width: 5; height: 5 }
+
+    states: [
+        State {
+            name: "moved"
+            AnchorChanges { target: tag; anchors.left: undefined; anchors.right: parent.right }
+            AnchorChanges { target: flag; anchors.left: undefined; anchors.horizontalCenter: parent.horizontalCenter }
+            ParentChange { target: chip; parent: dock; x: 5; y: 5 }
+        }
+    ]
+    transitions: [
+        Transition {
+            from: ""
+            to: "moved"
+            reversible: true
+            SequentialAnimation {
+                AnchorAnimation { duration: 300; easing.type: Easing.InOutQuad }
+                ParentAnimation {
+                    target: chip
+                    via: stage
+                    NumberAnimation { properties: "x,y"; duration: 300 }
+                }
+            }
+        }
+    ]
+
+    StateGroup {
+        id: side
+        states: [
+            State {
+                name: "right"
+                AnchorChanges { target: rider; anchors.left: undefined; anchors.right: parent.right }
+                ParentChange { target: pin; parent: home }
+            }
+        ]
+        transitions: [
+            Transition {
+                AnchorAnimation { targets: [rider]; duration: 200 }
+                ParentAnimation { NumberAnimation { properties: "x"; duration: 200 } }
+            }
+        ]
+    }
+
+    Rectangle {
+        y: 300
+        width: 40
+        height: 40
+        onClicked: {
+            if root.state == "moved" { root.state = "" } else { root.state = "moved" }
+            if side.state == "right" { side.state = "" } else { side.state = "right" }
+        }
+    }
+}

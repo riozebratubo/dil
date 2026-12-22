@@ -1,0 +1,5 @@
+// expect: paint-order 'stroke'
+// T-11: paint-order: stroke drew the stroke over the fill silently.
+ToolSvgPaintOrder : Item {
+    Image { source: "lib/tool_svg/paint_order.svg" }
+}

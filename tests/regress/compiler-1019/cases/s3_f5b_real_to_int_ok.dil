@@ -1,0 +1,10 @@
+// expect: ok
+// S4-5: real -> int truncation where a value is given, through trunc_i.
+S3RealIntOk : Item {
+    property real r: 2.5
+    property int a: 3.7
+    property int b: r
+    function take(i: int) -> int { return i }
+    property int c: take(r)
+    Text { text: "{a} {b} {c} {Math.floor(1e10)} {Math.round(-2.5)}" }
+}

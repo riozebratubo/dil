@@ -1,0 +1,1 @@
+# CMake suites built with the host compiler (not the Debian 11 sysroot): an app's files uses strlcpy (glibc 2.38) and links ALSA.

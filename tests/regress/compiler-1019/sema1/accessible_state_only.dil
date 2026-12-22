@@ -1,0 +1,13 @@
+// sema1 probe: a root whose ONLY Accessible.* write comes from a state's
+// PropertyChanges. The states lowering captures the rest value
+// (`dil_rest = n.accessible->name`) in the constructor; if nothing set
+// has_accessible on the element, no AccessibleAttached is allocated or wired
+// and that read dereferences a null pointer at app start.
+// Run with --accessibility. Expect: compiles AND the generated .cpp wires
+// `accessible = &...accessible_` before the rest capture.
+Main : Item {
+    id: s
+    width: 100; height: 100
+    property bool on: false
+    states: [ State { name: "lit"; when: s.on; PropertyChanges { target: s; Accessible.name: "lit" } } ]
+}

@@ -1,0 +1,31 @@
+// expect: ok
+// fix rep (2026-10-19 E2-2, E2-3): a container that holds a repeat AND a
+// popup child, and a Dialog/Page that holds a repeat AND header/footer slot
+// children: the popup is never added as a child (it remembers where it was
+// written), and the slot children go into their slots, once, in the
+// constructor -- the rebuild re-adds only the placed content.
+RepHolderOverlaySlot : Item {
+    id: root
+    width: 300; height: 400
+    property int n: 2
+    Column {
+        id: col
+        Repeater { model: root.n; delegate: Text { text: "row {index}" } }
+        Popup { id: pop; width: 100; height: 50 }
+        Button { text: "open"; onClicked: pop.open() }
+    }
+    Dialog {
+        id: dlg
+        header: Text { text: "head" }
+        Repeater { model: root.n; delegate: Text { text: "item {index}" } }
+    }
+    Page {
+        y: 200
+        width: 200; height: 150
+        header: Text { text: "page head" }
+        footer: Text { text: "page foot" }
+        Column {
+            Repeater { model: root.n; delegate: Text { text: "p {index}" } }
+        }
+    }
+}

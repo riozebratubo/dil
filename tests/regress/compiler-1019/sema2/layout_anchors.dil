@@ -1,0 +1,31 @@
+// layout_anchor_pass(): anchors written on children of layouts and
+// positioners that become Layout.* / alignment / sizes and offsets.
+LayoutAnchors : Column {
+    id: root
+    width: 300
+    VerticalLayout {
+        width: 300; height: 200
+        Rectangle { anchors.fill: parent; color: "#eeeeee" }
+        Text { text: "c"; anchors.centerIn: parent }
+        Text { text: "r"; anchors.right: parent.right }
+    }
+    Row {
+        height: 40
+        Text { id: lbl; text: "a"; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2 }
+        Text { text: "b"; anchors.verticalCenter: lbl.verticalCenter }
+        Rectangle { width: 10; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 2; anchors.bottomMargin: 2; color: "#000000" }
+        Text { text: "t"; anchors.top: parent.top; anchors.topMargin: 3 }
+    }
+    Column {
+        width: 100
+        Text { text: "x"; anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: -1 }
+        Rectangle { height: 10; anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 4; color: "#000000" }
+        Text { text: "rr"; anchors.right: parent.right; anchors.rightMargin: 6 }
+    }
+    GridLayout {
+        columns: 2
+        Text { text: "g"; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: "h"; anchors.left: parent.left }
+    }
+    StackLayout { height: 50; Rectangle { anchors.fill: parent; color: "#dddddd" } }
+}

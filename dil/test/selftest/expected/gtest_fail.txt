@@ -1,0 +1,24 @@
+********* Start testing of selftest_gtest_fail *********
+Config: Using DIL Test 1.0
+FAIL!  : GTestFail::expect_then_assert() Compared values are not the same
+   Actual   (answer): 41
+   Expected (42)    : 42
+   Loc: [selftest_gtest_fail.cpp(12)]
+INFO   : GTestFail::expect_then_assert() the answer was 41
+   Loc: [selftest_gtest_fail.cpp(12)]
+FAIL!  : GTestFail::expect_then_assert() 'answer > 100' returned FALSE. ()
+   Loc: [selftest_gtest_fail.cpp(13)]
+INFO   : GTestFail::expect_then_assert() carries on
+   Loc: [selftest_gtest_fail.cpp(13)]
+FAIL!  : GTestFail::expect_then_assert() Compared values are not the same
+   Actual   ("abc"): "abc"
+   Expected ("abd"): "abd"
+   Loc: [selftest_gtest_fail.cpp(14)]
+INFO   : GTestFail::expect_then_assert() stops here
+   Loc: [selftest_gtest_fail.cpp(14)]
+FAIL!  : GTestFail::add_failure_and_fail() added, and on we go
+   Loc: [selftest_gtest_fail.cpp(20)]
+FAIL!  : GTestFail::add_failure_and_fail() and stop
+   Loc: [selftest_gtest_fail.cpp(21)]
+Totals: 0 passed, 2 failed, 0 skipped, Nms
+********* Finished testing of selftest_gtest_fail *********

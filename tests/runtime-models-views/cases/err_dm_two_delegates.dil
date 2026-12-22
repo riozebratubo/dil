@@ -1,0 +1,13 @@
+// expect: a DelegateModel has one delegate
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        delegate: Text { }
+        delegate: Rectangle { }
+    }
+    ListView { height: 10; model: vm }
+}

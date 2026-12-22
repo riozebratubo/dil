@@ -1,0 +1,4 @@
+// expect: an animation needs a duration
+Screen : VerticalLayout {
+    Rectangle { height: 10; animate height { easing: ease-out } }
+}

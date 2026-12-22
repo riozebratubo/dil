@@ -1,0 +1,8 @@
+// expect: ok
+// S3-11: Layout.alignment along a RowLayout's line is carried (layout->along).
+S3AlignAlong : RowLayout {
+    width: 300; height: 100
+    Rectangle { width: 40; height: 40; Layout.fillWidth: true; Layout.maximumWidth: 60; Layout.alignment: Dil.AlignRight }
+    Rectangle { width: 40; height: 40; Layout.alignment: Dil.AlignTop }
+    Rectangle { width: 40; height: 40; Layout.fillWidth: true; Layout.maximumWidth: 50; Layout.alignment: Dil.AlignHCenter | Dil.AlignBottom }
+}

@@ -1,0 +1,6 @@
+Ping {
+    id: ping
+    base "https://example.com/"
+    url "x"
+    result json value path "" into var
+}

@@ -1,0 +1,21 @@
+Onboarding : VerticalLayout {
+    width: fill
+    height: fill
+
+    SwipeView {
+        id: pages
+        width: fill
+        stretch: 1
+        Page { Label { anchors.centerIn: parent; text: "Welcome" } }
+        Page { Label { anchors.centerIn: parent; text: "Your data stays on the phone" } }
+        Page { Label { anchors.centerIn: parent; text: "Let's start" } }
+    }
+    PageIndicator {
+        id: dots
+        alignment: "center"
+        count: pages.count
+        currentIndex: pages.currentIndex
+        interactive: true
+        onTapped: { pages.setCurrentIndex(index) }
+    }
+}

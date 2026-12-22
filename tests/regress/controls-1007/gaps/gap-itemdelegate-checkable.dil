@@ -1,0 +1,4 @@
+// Pass 6 API gap: ItemDelegate is an AbstractButton (checkable, checked).
+GapItemDelegateCheckable : Item {
+    ItemDelegate { text: "a"; checkable: true; checked: true }
+}

@@ -1,0 +1,5 @@
+// expect: a Window has x, y, width, height, visibility, visible and title; not 'opacity'
+S : Item {
+    property Window w
+    Component.onCompleted: { let o = w.opacity }
+}

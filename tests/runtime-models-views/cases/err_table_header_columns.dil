@@ -1,0 +1,15 @@
+// expect: a HorizontalHeaderView's columns are its model's
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        delegate: Text { text: display }
+    }
+    HorizontalHeaderView { height: 20; syncView: t; columns: ["x"] }
+}

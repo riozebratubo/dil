@@ -1,0 +1,7 @@
+// expect: a PathAttribute is written inside a PathView's Path
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    PathAttribute { name: "a"; value: 1 }
+}

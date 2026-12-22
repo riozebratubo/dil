@@ -1,0 +1,21 @@
+// emit1: `for x in f()[0]` -- the loop binds `const auto&` to dil::at(<temporary
+// vector>, 0, line), a reference into a temporary that dies at the end of the
+// range-init (for_range sets s.copy only when the root is a property).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int total: 0
+    function rows() -> list<list<int>> { return [[1, 2, 3], [4]] }
+    function sum() -> int {
+        let s = 0
+        for x in rows()[0] { s += x }
+        return s
+    }
+    function sum2() -> int {
+        let s = 0
+        for x in (root.total > 0 ? rows() : rows())[1] { s += x }
+        return s
+    }
+    Button { text: "go"; onClicked: root.total = root.sum() + root.sum2() }
+    Text { text: "{root.total}" }
+}

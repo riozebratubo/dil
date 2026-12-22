@@ -1,0 +1,81 @@
+// expect: ok
+struct Contact {
+    name: string
+    phone: string
+    favorite: bool
+}
+
+Models : VerticalLayout {
+    id: root
+    property model<Contact> contacts
+    property list<string> tags: ["a", "b"]
+    property int dots: 3
+    property string picked: ""
+
+    ListModel {
+        id: fruit
+        ListElement { name: "Apple"; cost: 2; tint: "#ff0000" }
+        ListElement { name: "Kiwi"; cost: 1.5; tint: "#00ff00" }
+    }
+
+    ListModel {
+        id: fixed
+        ListElement { label: "one" }
+        ListElement { label: "two" }
+    }
+
+    Text { text: "{contacts.count} contacts, {fruit.count} fruit, {reps.count} shown" }
+
+    for c[i] in contacts {
+        Text {
+            text: "{i}: {c.name} {c.phone}"
+            color: c.favorite ? "#ffcc00" : "#ffffff"
+            onClicked: root.picked = c.name
+        }
+    }
+
+    Repeater {
+        id: reps
+        model: fruit
+        delegate: Rectangle {
+            height: 20
+            color: model.tint
+            Text { text: "{index} {model.name} {model.cost}" }
+            onClicked: {
+                fruit.setProperty(index, "cost", model.cost + 1)
+            }
+        }
+    }
+
+    Repeater {
+        model: fixed
+        Text { text: model.label }
+    }
+
+    Row {
+        for t[k] in root.tags {
+            Text { text: "{k}={t}" }
+        }
+        Repeater { model: root.dots; Rectangle { width: 4; height: 4; color: index == 0 ? "#fff" : "#888" } }
+        Repeater { model: ["x", "y"]; Text { text: modelData } }
+    }
+
+    Text {
+        text: "first {fruit.get(0).name}"
+        onClicked: {
+            fruit.append({ name: "Fig", cost: 3 })
+            fruit.insert(0, { name: "Date" })
+            fruit.set(1, { cost: 9 })
+            fruit.move(0, 1, 1)
+            fruit.remove(0)
+            tags.append("c")
+            tags[0] = "z"
+            tags.removeAt(1)
+            if contacts.count > 0 {
+                picked = contacts.get(0).name
+            }
+            fruit.clear()
+            tags.clear()
+        }
+    }
+}

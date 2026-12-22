@@ -1,0 +1,16 @@
+// expect: the preprocessor line `#define STRENGTH 0.5` is outside the ShaderEffect subset
+// dilc review 2026-11-14d: the shader's tokenizer ended a line at LF only, so
+// in a file with CRLF endings (this one, as Windows checks it out) the line
+// quoted here kept its CR, and the message broke in two where it was printed.
+ShaderDefineLine : Item {
+    Rectangle {
+        width: 40; height: 40
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                #define STRENGTH 0.5
+                void main() { fColor = texture(source, dil_TexCoord0) * STRENGTH; }
+            }
+        }
+    }
+}

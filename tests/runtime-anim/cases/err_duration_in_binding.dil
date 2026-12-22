@@ -1,0 +1,4 @@
+// expect: only means something as an animation's duration
+Screen : VerticalLayout {
+    Rectangle { height: 200ms }
+}

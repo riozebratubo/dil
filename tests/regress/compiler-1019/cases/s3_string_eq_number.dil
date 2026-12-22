@@ -1,0 +1,9 @@
+// expect: ok
+// Decided: "abc" == 0 is false, as in JavaScript (str_to_number: NaN).
+S3StrEq : Item {
+    property string s: "abc"
+    property bool zero: s == 0
+    property bool blank: "" == 0
+    property bool num: "3" == 3
+    Text { text: "{zero} {blank} {num}" }
+}

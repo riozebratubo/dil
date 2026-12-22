@@ -1,0 +1,6 @@
+// expect: warning: moves nothing
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: r; opacity: 0 } } ]
+    transitions: [ Transition { NumberAnimation { properties: "rotation"; duration: 100 } } ]
+}

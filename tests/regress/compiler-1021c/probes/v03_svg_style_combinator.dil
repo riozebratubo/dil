@@ -1,0 +1,7 @@
+// expect: does not read in an icon
+// 1021c #3: <style> rules are read, but only simple selectors. A descendant
+// combinator (`g .st0`) is refused by name rather than drawn wrong.
+V03SvgStyleCombinator : Item {
+    width: 100; height: 100
+    Image { source: "svg/combinator.svg" }
+}

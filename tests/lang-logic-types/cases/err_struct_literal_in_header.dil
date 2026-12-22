@@ -1,0 +1,13 @@
+// expect: needs parentheses
+struct Pair { a: int }
+Cases : VerticalLayout {
+    property Pair p
+    Text {
+        text: "x"
+        onClicked: {
+            if p == Pair { a: 1 } {
+                p = Pair { a: 2 }
+            }
+        }
+    }
+}

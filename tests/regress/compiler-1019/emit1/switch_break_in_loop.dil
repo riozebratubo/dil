@@ -1,0 +1,23 @@
+// emit1: a `switch` inside a loop -- the parser lowers switch to an if-chain;
+// a case's `break` must then not leave the enclosing loop.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int n: 0
+    function go() {
+        for i in 0..4 {
+            switch (i) {
+            case 0:
+                root.n += 1
+                break
+            case 1:
+                root.n += 10
+                break
+            default:
+                root.n += 100
+            }
+        }
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.n}" }
+}

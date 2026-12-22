@@ -1,0 +1,23 @@
+// The model -- Application.screens (and
+// Dil.application.screens), Screen.name and its kin for the screen the reading
+// item's window is on, and the ApplicationWindow's `screen`, read and assigned.
+// Driven by h7s-screen.cpp, which reports two screens and plays the host.
+//
+//   tests\text-strings\screen-test.ps1 -Name h7s-screen
+H7sScreen : ApplicationWindow {
+    id: root
+    readonly property int tCount: Application.screens.length
+    readonly property string tSecond: Dil.application.screens.length > 1 ? Dil.application.screens[1].name : ""
+    readonly property string tName: Screen.name
+    readonly property string tMaker: Screen.manufacturer + "/" + Screen.model + "/" + Screen.serialNumber
+    readonly property real tVirtualX: Screen.virtualX
+    readonly property real tAvail: Screen.desktopAvailableWidth
+    readonly property string tWindowScreen: root.screen.name
+    readonly property real tRatio: Dil.application.screens.length > 1 ? Dil.application.screens[1].devicePixelRatio : 0
+    readonly property string tState: Dil.application.state
+
+    Text { id: label; text: Screen.name }
+    readonly property string tLabel: label.text
+
+    function toSecond() { root.screen = Application.screens[1] }
+}

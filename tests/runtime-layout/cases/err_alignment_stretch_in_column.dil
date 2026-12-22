@@ -1,0 +1,4 @@
+// expect: a positioner keeps each child at its own size
+Screen : Item {
+    Column { Rectangle { width: 10; height: 10; alignment: "stretch" } }
+}

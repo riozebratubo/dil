@@ -1,0 +1,4 @@
+// expect: 'IntValidator' has no property 'decimals'
+Screen : VerticalLayout {
+    TextInput { validator: IntValidator { decimals: 2 } }
+}

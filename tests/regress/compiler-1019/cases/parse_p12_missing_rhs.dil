@@ -1,0 +1,8 @@
+// expect: :6:24: error: expected a value
+// P-12 (medium): `n = }` -- an editor's state on every keystroke -- leaves the
+// `}` to the body, so nothing after it is re-parented (extra.ps1: one error).
+ParseP12 : Item {
+    property int n: 0
+    function f() { n = }
+    Rectangle { width: 10; height: 10 }
+}

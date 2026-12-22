@@ -1,0 +1,4 @@
+// expect: 'middle' is not an anchor line
+Screen : Item {
+    Rectangle { width: 10; height: 10; anchors.top: parent.middle }
+}

@@ -1,0 +1,32 @@
+// expect: ok
+// An unfiltered Image, a mipmapped one, and a layer with every
+// property it gives one.
+Screen : VerticalLayout {
+    id: root
+    property bool crisp: true
+
+    Image {
+        width: 120; height: 120
+        source: "pixel.png"
+        smooth: !root.crisp
+    }
+    Image {
+        width: 30; height: 30
+        source: "pixel.png"
+        mipmap: true
+    }
+    Rectangle {
+        width: 100; height: 60
+        color: "#7a5af0"
+        scale: 3
+        layer.enabled: true
+        layer.textureSize: Dil.size(300, 180)
+        layer.smooth: root.crisp
+        layer.mipmap: false
+        layer.sourceRect: Dil.rect(10, 10, 80, 40)
+        layer.samples: 4
+        layer.format: 0
+        layer.live: true
+        Text { text: "big"; color: "white" }
+    }
+}

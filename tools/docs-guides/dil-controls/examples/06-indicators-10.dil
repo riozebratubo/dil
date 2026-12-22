@@ -1,0 +1,11 @@
+Saver : Item {
+    Button {
+        text: "Save"
+        onClicked: { Toast.show("Saved") }
+    }
+    Button {
+        y: 60
+        text: "Sync"
+        onClicked: { Toast.show("Syncing in the background", Toast.Long) }
+    }
+}

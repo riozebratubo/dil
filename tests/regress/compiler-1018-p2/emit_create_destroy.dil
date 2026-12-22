@@ -1,0 +1,31 @@
+// Dynamic create / connect / destroy: destroy() called from the destroyed
+// object's own signal handler; a second connection on a function that then
+// reads the component.
+Note : Rectangle {
+    id: card
+    required property int serial
+    signal closed()
+    width: 100; height: 40
+    TapHandler { onTapped: card.closed() }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int made: 0
+    property int gone: 0
+    Item { id: board; width: 300; height: 260 }
+    Button {
+        y: 260
+        text: "add"
+        onClicked: {
+            root.made += 1
+            let note = Note.create(board, { serial: root.made })
+            note.closed.connect(noteClosed)
+        }
+    }
+    function noteClosed(sender: Note) {
+        root.gone += 1
+        sender.destroy()
+    }
+}

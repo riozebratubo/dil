@@ -1,0 +1,63 @@
+// Habits, step 1: one screen, its state in properties, the list drawn from it.
+
+struct Habit {
+    name: string
+    doneToday: bool
+    streak: int
+}
+
+Habits : Item {
+    id: app
+
+    property list<Habit> habits: [
+        { name: "Drink water", doneToday: true,  streak: 4 },
+        { name: "Read 20 pages", doneToday: false, streak: 0 },
+        { name: "Walk", doneToday: false, streak: 12 }
+    ]
+
+    // Derived: recomputed whenever `habits` changes, and only then.
+    readonly property int doneCount: app.countDone()
+
+    function countDone() -> int {
+        let n = 0
+        for h in app.habits {
+            if h.doneToday {
+                n += 1
+            }
+        }
+        return n
+    }
+
+    Component.onCompleted: { Theme.dark = Screen.darkMode }
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                leftPadding: 16
+                text: dTr("Habits")
+                fontSize: Theme.titleFontSize
+            }
+            Label {
+                rightPadding: 16
+                text: dTr("%1 / %2 today").arg(app.doneCount).arg(app.habits.length)
+                color: Theme.onSurfaceVariant
+            }
+        }
+
+        ListView {
+            width: fill
+            height: fill
+            model: app.habits
+            delegate: CheckDelegate {
+                width: ListView.view.width
+                text: modelData.streak > 0 ? dTr("%1  ·  %2 days").arg(modelData.name).arg(modelData.streak)
+                                           : modelData.name
+                checked: modelData.doneToday
+                onToggled: { app.habits[index].doneToday = checked }
+            }
+        }
+    }
+}

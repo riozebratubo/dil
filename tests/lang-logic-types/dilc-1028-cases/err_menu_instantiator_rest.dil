@@ -1,0 +1,16 @@
+// expect: unknown name 'nothingHere'
+// dilc review 2026-11-14d: what an Instantiator's handler in a Menu does
+// besides putting the object in the menu is compiled, so a mistake there is
+// said (see ok_menu_instantiator_rest.dil).
+MenuInstantiatorRestErr : Item {
+    id: root
+    property int made: 0
+    Menu {
+        id: channels
+        Instantiator {
+            model: 3
+            delegate: MenuItem { text: "Row" }
+            onObjectAdded: (index, object) => { channels.insertItem(channels.count, object); root.made = root.made + nothingHere }
+        }
+    }
+}

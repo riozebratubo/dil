@@ -1,0 +1,4 @@
+// expect: takes 1 to 8 argument(s), got 0
+S : Item {
+    MouseArea { anchors.fill: parent; onClicked: { Platform.requestPermission() } }
+}

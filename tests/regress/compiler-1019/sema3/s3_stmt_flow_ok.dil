@@ -1,0 +1,55 @@
+// sema3 probe: statement flow analysis and scoping that must be accepted:
+// a `while true` left by a nested break (what follows is reachable), a
+// function whose only exits are returns inside a `while true`, continue in
+// a nested if, a let shadowing a property and a parameter, the same let
+// name in two sibling blocks, a for over a map's keys, a nested for with
+// break of the inner loop only, and if/else both returning before the end.
+// Expected: compiles, clang clean.
+Probe : Item {
+    id: root
+    property int n: 0
+    property list<int> xs: [1, 2, 3]
+    property map<string, int> m
+    width: 100; height: 100
+    function find(k: int) -> int {
+        let i = 0
+        while true {
+            if i >= xs.length { return -1 }
+            if xs[i] == k { return i }
+            i += 1
+        }
+    }
+    function both(k: int) -> int {
+        if k > 0 { return 1 } else { return 2 }
+    }
+    function shadow(width: int) -> int {
+        let n = width + 1
+        if n > 2 { let t = 1; n += t } else { let t = 2; n += t }
+        return n
+    }
+    MouseArea {
+        onClicked: {
+            let i = 0
+            while true {
+                if i > 3 { break }
+                i += 1
+            }
+            n = i
+            for x in xs {
+                if x == 2 { continue }
+                n += x
+            }
+            for k in m { n += m[k] }
+            for a in 0..3 {
+                for b in 0..3 {
+                    if b == a { break }
+                    n += b
+                }
+            }
+            let width = 5
+            width += 1
+            n += width + find(2) + both(1) + shadow(3)
+        }
+    }
+    Text { text: "{n}" }
+}

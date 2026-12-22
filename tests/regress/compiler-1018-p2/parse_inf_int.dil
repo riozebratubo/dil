@@ -1,0 +1,6 @@
+// P2 probe: 1e999 overflows double to inf; the lexer marks it is_int
+// (floor(inf) == inf). What does dilc emit for `property int`?
+Main : Item {
+    property int n: 1e999
+    property real r: 1e999
+}

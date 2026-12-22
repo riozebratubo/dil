@@ -1,0 +1,14 @@
+// expect: ok
+// An alias of a Text's elide (or wrapMode, style, font.capitalization, any
+// enum with a family), declared and never used from outside: the getter
+// `const std::string& elide() const { return n_t_.elide; }` alone fails.
+S02Label : Item {
+    width: 100; height: 20
+    property alias elide: t.elide
+    Text { id: t; text: "abc"; width: 100 }
+}
+
+S02AliasTextElideDeclOnly : Item {
+    width: 100; height: 100
+    S02Label { }
+}

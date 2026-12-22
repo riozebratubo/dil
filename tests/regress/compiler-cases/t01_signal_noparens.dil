@@ -1,0 +1,6 @@
+// probe: the reference allows `signal name` with no parameter list
+S : Item {
+    signal clicked
+    signal moved(int x)
+    Component.onCompleted: { clicked() }
+}

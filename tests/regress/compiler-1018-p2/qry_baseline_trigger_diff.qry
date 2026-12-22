@@ -1,0 +1,10 @@
+// Baseline proof on a trigger whose body genuinely differs: must be refused.
+Database { id: d
+  Migration { version: 1
+    sql: "CREATE TABLE t(a INTEGER, n INTEGER DEFAULT 0);
+          CREATE TRIGGER bump AFTER INSERT ON t BEGIN UPDATE t SET n = n + 1; END" }
+  Baseline { version: 1
+    sql: "CREATE TABLE t(a INTEGER, n INTEGER DEFAULT 0);
+          CREATE TRIGGER bump AFTER INSERT ON t BEGIN UPDATE t SET n = n + 2; END" }
+}
+Q1 { database: d; query: "SELECT a FROM t"; returns: list int }

@@ -1,0 +1,6 @@
+// expect: takes an easing curve
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        NumberAnimation on opacity { to: 0; easing.type: Easing.Wobbly }
+    }
+}

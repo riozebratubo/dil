@@ -1,0 +1,24 @@
+// expect: ok
+// fix rep (2026-10-19 I7): `Connections { target: root }` inside a Repeater's
+// delegate: each copy hears the component's own signal (through the
+// component's fan of it) and its property's changes (a hidden property of the
+// copy's element, watched by the copy).
+RepConnRootCopy : Column {
+    id: root
+    signal poked(n: int)
+    property int count: 0
+    property int seen: 0
+    property int changes: 0
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 10; height: 10
+            Connections {
+                target: root
+                onPoked: (n) => { root.seen = root.seen + n + index }
+                onCountChanged: root.changes = root.changes + 1
+            }
+        }
+    }
+    function poke() { root.count = root.count + 1; root.poked(1) }
+}

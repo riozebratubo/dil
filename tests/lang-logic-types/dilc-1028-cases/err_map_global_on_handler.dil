@@ -1,0 +1,15 @@
+// expect: 'tap' is a TapHandler, which has no place on the screen
+// dilc review 2026-11-13b (every method name called on every kind of
+// element): `mapToGlobal` and `mapFromGlobal` were taken on a pointer
+// handler, a Timer and a Shortcut, which are no items -- C2039, 'frame' is
+// not a member of 'dil::TapHandler'. The item it is written in has the place.
+MapOnHandler : Item {
+    id: root
+    width: 100; height: 100
+    property real gx: 0
+    Rectangle {
+        id: box
+        width: 50; height: 50
+        TapHandler { id: tap; onTapped: { root.gx = tap.mapToGlobal(1, 2).x } }
+    }
+}

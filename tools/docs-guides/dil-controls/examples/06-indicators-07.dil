@@ -1,0 +1,8 @@
+Share : Item {
+    ToolButton {
+        icon.source: "icons/share.svg"
+        Accessible.name: "Share"
+        onPressAndHold: { tip.show() }
+        ToolTip { id: tip; text: "Share the page" }
+    }
+}

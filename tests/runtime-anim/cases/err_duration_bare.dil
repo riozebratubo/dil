@@ -1,0 +1,4 @@
+// expect: a duration needs a unit
+Screen : VerticalLayout {
+    Rectangle { height: 10; animate height { duration: 200 } }
+}

@@ -1,0 +1,6 @@
+// expect: 'twice' is computed from other values and cannot be assigned
+S : Item {
+    property real base: 10
+    readonly property real twice: base * 2
+    MouseArea { anchors.fill: parent; onClicked: { twice = 5 } }
+}

@@ -1,0 +1,31 @@
+// Probe: ListModel operations from handlers -- append/insert/set/setProperty/
+// remove/move/clear/get -- and count reads; the C++ must compile.
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a"; num: 1 }
+    }
+    property int shown: lm.count
+
+    function churn() {
+        lm.append({ name: "b", num: 2 })
+        lm.insert(0, { name: "c", num: 3 })
+        lm.set(1, { name: "d", num: 4 })
+        lm.setProperty(0, "num", 9)
+        lm.move(0, 1, 1)
+        lm.remove(0, 1)
+        if (lm.count > 2) {
+            lm.clear()
+        }
+    }
+
+    Button {
+        text: "go " + shown
+        onClicked: { churn() }
+    }
+    ListView {
+        y: 50; width: 100; height: 100
+        model: lm
+        delegate: Text { text: model.name + model.num }
+    }
+}

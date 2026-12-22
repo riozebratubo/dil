@@ -1,0 +1,14 @@
+// sema3 probe: diagnostics for a `property function` body given at the
+// instance: a bare `return` where an int is due, and a string returned.
+// ret() has no env.func for a FuncOverride, so it falls into the
+// handler branch whose messages name onBackPressed. Expected: messages that
+// name the function. Suspected: "onBackPressed must say whether it took the key".
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: 0
+    Text { text: "{v}" }
+}
+Probe : Item {
+    Calc { id: c2; f: (x) => { return } }
+    Calc { id: c3; f: (x) => { return "s" } }
+}

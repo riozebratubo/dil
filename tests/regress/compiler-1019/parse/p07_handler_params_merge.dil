@@ -1,0 +1,10 @@
+// inherit: Mid and the derived both handle Base's `picked`, each naming the
+// parameter its own way. inherit() appends the derived body to Mid's handler
+// but keeps only Mid's param_names (`w`), so `n` is an unknown name in the
+// merged body -- the program is valid DIL at each level on its own.
+import "p07_base.dil"
+
+Case : P07Mid {
+    property int last: -1
+    onPicked: (n) => { last = n }
+}

@@ -1,0 +1,10 @@
+// expect: it reads where the text was painted, so call it from a handler
+// linkAt reads the last paint, so a binding may not call it.
+S : Item {
+    Text {
+        id: body
+        text: "<a href=\"https://example.test\">x</a>"
+        textFormat: Text.RichText
+    }
+    Text { text: body.linkAt(1, 1) }
+}

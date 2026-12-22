@@ -1,0 +1,35 @@
+id = "dil"
+name = "DIL"
+version = "1.0.0"
+schema_version = 1
+description = "DIL, the declarative UI language of dil/: .dil, .req, .qry and .nav -- highlighting, outline and the dilc language server."
+repository = "https://example.invalid/dil"
+authors = ["DIL"]
+
+# The grammars are built from the local git repository zed/install-extension.ps1
+# keeps (zed/.grammar-repo), at the commit it stamps in below; do not edit the
+# generated extension.toml, edit this file and run the script.
+[grammars.dil]
+repository = "@GRAMMAR_REPO@"
+rev = "@GRAMMAR_REV@"
+path = "tree-sitter-dil"
+
+[grammars.dilblocks]
+repository = "@GRAMMAR_REPO@"
+rev = "@GRAMMAR_REV@"
+path = "tree-sitter-dilblocks"
+
+[grammars.dilnav]
+repository = "@GRAMMAR_REPO@"
+rev = "@GRAMMAR_REV@"
+path = "tree-sitter-dilnav"
+
+[language_servers.dilc]
+name = "dilc"
+languages = ["DIL", "DIL Requests", "DIL Queries", "DIL Routes"]
+
+[language_servers.dilc.language_ids]
+"DIL" = "dil"
+"DIL Requests" = "dil-req"
+"DIL Queries" = "dil-qry"
+"DIL Routes" = "dil-nav"

@@ -1,0 +1,9 @@
+// expect: changes 'xs', so a binding cannot call it
+Cases : VerticalLayout {
+    property list<int> xs: []
+    function grow() -> int {
+        xs.append(1)
+        return xs.length
+    }
+    Text { text: "{grow()}" }
+}

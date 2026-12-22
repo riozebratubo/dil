@@ -1,0 +1,5 @@
+Screen : VerticalLayout {
+    id: root
+    property string a: dTr(42)
+    Text { text: root.a }
+}

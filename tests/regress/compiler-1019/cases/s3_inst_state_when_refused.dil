@@ -1,0 +1,11 @@
+// expect: 'auto1' is active while its `when` holds, so it cannot be assigned
+// ...but not a state that has a `when`.
+Card : Rectangle {
+    id: card
+    property bool hot: false
+    states: [ State { name: "auto1"; when: card.hot } ]
+}
+S3InstStateWhen : Item {
+    Card { id: c }
+    MouseArea { onClicked: { c.state = "auto1" } }
+}

@@ -1,0 +1,8 @@
+// expect: component 'Foo' is declared in
+// One component name declared by two imported files: both reached the C++,
+// which then redefined the class.
+import "lib/parse_dup_a.dil"
+import "lib/parse_dup_b.dil"
+Case : Item {
+    Foo { }
+}

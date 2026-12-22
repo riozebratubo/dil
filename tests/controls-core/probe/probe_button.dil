@@ -1,0 +1,17 @@
+// Probe: does a tap reach a Button, a MouseArea, a Rectangle?
+ProbeButton : VerticalLayout {
+    id: root
+    property int a: 0
+    property int b: 0
+    property int c: 0
+    spacing: 20
+    padding: 20
+    Text { text: "button {root.a}  area {root.b}  rect {root.c}"; color: "#ffffff"; font.pixelSize: 20 }
+    Button { text: "Button"; onClicked: { root.a += 1 } }
+    Item {
+        height: 60
+        MouseArea { width: 200; height: 60; onClicked: { root.b += 1 }
+            Rectangle { anchors.fill: parent; color: "#446688" } }
+    }
+    Rectangle { height: 60; width: 200; color: "#884444"; onClicked: { root.c += 1 } }
+}

@@ -1,0 +1,5 @@
+// expect: writes its states both as
+Screen : Item {
+    states [ a : { } ]
+    states: [ State { name: "b" } ]
+}

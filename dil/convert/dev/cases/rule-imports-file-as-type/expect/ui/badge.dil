@@ -1,0 +1,11 @@
+// Badge: converted by qt2dil from qml/Badge.qml.
+
+
+// A badge.
+Badge : Rectangle {
+    property string label: ""
+    radius: 8
+    width: 60
+    height: 24
+    Text { text: label }
+}

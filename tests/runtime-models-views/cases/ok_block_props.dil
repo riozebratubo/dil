@@ -1,0 +1,37 @@
+// expect: ok
+struct P { name: string; age: int }
+Screen : VerticalLayout {
+    id: root
+    property model<P> people
+    property int picked: -1
+    Repeater {
+        model: people
+        delegate: Rectangle {
+            id: card
+            required property string name
+            required property int index
+            property bool open: false
+            property int taps: 0
+            property string label: "{index}: {name}"
+            height: open ? 60 : 30
+            Text { text: "{card.label} {taps}"; color: open ? "#fff" : "#888" }
+            onClicked: {
+                open = !open
+                taps += 1
+                card.taps = card.taps + 1
+                root.picked = index
+            }
+        }
+    }
+    for i in 0..3 {
+        Column {
+            property real level: 0.5
+            for k in 0..2 {
+                Text {
+                    text: "{level} {k}"
+                    onClicked: level = level + 1
+                }
+            }
+        }
+    }
+}

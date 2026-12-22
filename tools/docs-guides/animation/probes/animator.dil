@@ -1,0 +1,11 @@
+// Probe: Animator types (OpacityAnimator, ...) -- what does dilc say?
+// Unknown elements until 2026-10-20; now lowered to a NumberAnimation that
+// runs in fast frames (docs/ANIMATION.md 9.1).
+
+AnimatorProbe : Item {
+    Rectangle {
+        id: r
+        width: 40; height: 40
+        OpacityAnimator on opacity { from: 0; to: 1; duration: 300 }
+    }
+}

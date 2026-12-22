@@ -1,0 +1,6 @@
+// sema1 probe: variant C -- the markup string on one line with the handler
+// (what signals_all.dil line 54 writes); variant B's plain string parses.
+Main : Item {
+    property string s: ""
+    Text { text: "<a href='x'>l</a>"; textFormat: Text.RichText; onLinkActivated: { s = link } }
+}

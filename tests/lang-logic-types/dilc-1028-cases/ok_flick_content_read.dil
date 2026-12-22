@@ -1,0 +1,25 @@
+// expect: ok
+// dilc review 2026-11-12c: a Flickable's contentY is written through a small
+// object (a move to there), and what read that object back did not compile:
+// an alias of contentY, a Behavior on it (where it starts from) and a state
+// changing it (what it puts back). C2664 / C2440 from cl.
+FlickRead : Item {
+    id: root
+    width: 100; height: 100
+    property bool down: false
+    property real want: 0
+    property alias pos: one.contentY
+    property alias across: one.contentX
+    Flickable { id: one; width: 100; height: 30; contentHeight: 500 }
+    Flickable {
+        id: two; width: 100; height: 30; contentHeight: 500
+        contentY: root.want
+        Behavior on contentY { NumberAnimation { duration: 200 } }
+    }
+    Flickable { id: three; width: 100; height: 30; contentHeight: 500; contentWidth: 500 }
+    states: [
+        State { name: "d"; when: root.down; PropertyChanges { target: three; contentY: 120; contentX: 30 } }
+    ]
+    function go() { pos = 80; across = 2 }
+    Text { text: "{pos} {across}" }
+}

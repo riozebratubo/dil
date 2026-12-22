@@ -1,0 +1,31 @@
+// probe: a delegate's own properties named as the copy's members are (i_,
+// o_, row_, col_), and a ListView delegate asking a list about its index.
+C03 : VerticalLayout {
+    id: root
+    property list<int> picked: [1, 3]
+    property list<string> names: ["a", "b"]
+    property int o: 5
+
+    ListView {
+        height: 100
+        model: 5
+        delegate: Text {
+            text: "{index} {root.picked.includes(index)} {root.picked.indexOf(index + 1)}"
+        }
+    }
+    ListView {
+        height: 100
+        model: root.names
+        delegate: Text {
+            text: "{modelData} {root.names.indexOf(modelData)}"
+        }
+    }
+    for n in 0..3 {
+        Rectangle {
+            property int i: 10
+            property int o: 20
+            property int row: 30
+            Text { text: "{n} {i} {o} {row} {root.o}" }
+        }
+    }
+}

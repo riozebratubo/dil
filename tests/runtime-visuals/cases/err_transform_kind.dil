@@ -1,0 +1,8 @@
+// expect: 'transform' takes a Rotation, a Scale, a Translate or a Matrix4x4
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        transform: Rectangle { width: 4 }
+    }
+}

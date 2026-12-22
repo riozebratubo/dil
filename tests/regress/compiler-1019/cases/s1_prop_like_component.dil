@@ -1,0 +1,6 @@
+// expect: 'Button' cannot be the name of a property: it is the name of a type this file knows
+// E1-8: a property spelled like a component it uses.
+S1PropLikeComponent : Item {
+    property int Button: 0
+    Button { text: "x" }
+}

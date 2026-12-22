@@ -1,0 +1,4 @@
+// expect: no element with id 'nowhere'
+Screen : Rectangle {
+    Rectangle { KeyNavigation.left: nowhere }
+}

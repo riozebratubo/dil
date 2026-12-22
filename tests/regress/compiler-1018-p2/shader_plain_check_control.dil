@@ -1,0 +1,17 @@
+// expect: outside the ShaderEffect subset
+// pass 2 control probe: is the GLSL front end run at all when dilc is given
+// no --hlsl/--spirv/--msl flag (the Android build)? mat3 must be refused.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    mat3 m;
+                    fColor = vec4(1.0);
+                }
+            }
+        }
+    }
+}

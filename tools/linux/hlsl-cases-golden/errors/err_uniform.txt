@@ -1,0 +1,1 @@
+a ShaderEffect reads either u0..u7 or uniforms of its own, not both: this shader declares 'extra'

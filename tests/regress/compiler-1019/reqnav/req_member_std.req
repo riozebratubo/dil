@@ -1,0 +1,10 @@
+// Members named std and dil in a struct dilc writes.
+A {
+    url "https://example.com/a"
+    result json object {
+        type "T"
+        member string "std"
+        member int "dil"
+        member string "other"
+    }
+}

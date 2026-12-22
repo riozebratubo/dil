@@ -1,0 +1,10 @@
+// expect: function 'by' is already declared by Base; write 'override function by' to replace it
+// A function of the base's name without `override` is still an error: the
+// word is what says the base's own calls are meant to change.
+Base : Item {
+    function by() -> int { return 1 }
+}
+Other : Base {
+    function by() -> int { return 2 }
+}
+Page : Item { Other { } }

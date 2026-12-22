@@ -1,0 +1,24 @@
+// ListModel role inference from every write path: ListElements, append in a
+// function, insert/set/setProperty in another element's handler, int then
+// real (score), a string role also given null, a list role, a nested-rows
+// role, a bool, an enum, a colour, a negative number. Inspect the generated
+// struct in the header afterwards.
+enum Mood { Calm, Wild }
+
+LmPaths : Column {
+    id: root
+    ListModel {
+        id: m
+        ListElement { label: "a"; score: 1; tint: "#ff0000"; mood: Mood.Calm; tags: ["x"]; kids: [ ListElement { k: 1 } ] }
+    }
+    function add() { m.append({ label: "b", score: 2.5, note: "n", neg: -3, flag: true }) }
+    Button { text: "add"; onClicked: root.add() }
+    Column {
+        Button { text: "ins"; onClicked: { m.insert(0, { label: "c", note: "", tags: ["y", "z"] }) } }
+        Button { text: "set"; onClicked: { m.set(0, { score: 7 }); m.setProperty(0, "label", "zz"); m.setProperty(0, "extra", 1.5) } }
+    }
+    Repeater {
+        model: m
+        delegate: Text { text: "{model.label} {model.score} {model.note} {model.neg} {model.flag} {model.extra} {model.kids.count} {model.tags.length}" }
+    }
+}

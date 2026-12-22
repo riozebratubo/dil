@@ -1,0 +1,22 @@
+// expect: ok
+// fix rep (2026-10-19 sema3 improvement): on<Prop>Changed on a built-in
+// element inside a delegate, per copy -- a hidden property of the copy's
+// element, watched by the copy (it was a hard error).
+RepBuiltinWatch : Column {
+    id: root
+    property int widths: 0
+    property real wide: 50
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 200; height: 30
+            Rectangle {
+                id: bar
+                width: root.wide + index * 10
+                height: 20
+                onWidthChanged: root.widths = root.widths + 1
+            }
+        }
+    }
+    Button { text: "wider"; onClicked: root.wide = root.wide + 5 }
+}

@@ -1,0 +1,5 @@
+// expect: 'Material' cannot be an id: an id starts with a lowercase letter
+// S1-11 / E1-8: the id rule.
+S1IdUpper : Item {
+    Rectangle { id: Material; width: 10; height: 10 }
+}

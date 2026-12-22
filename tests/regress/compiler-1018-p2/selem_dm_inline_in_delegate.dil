@@ -1,0 +1,24 @@
+// Probe: an INLINE DelegateModel (with groups) as an inner view's model,
+// inside a delegate. A named DelegateModel there is refused ("one per copy"),
+// but the inline one is hoisted to the root -- its group membership state is
+// then SHARED by every copy of the outer delegate.
+Probe : Item {
+    ListModel { id: inner_rows; ListElement { name: "x" } }
+    ListView {
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            ListView {
+                width: 200; height: 100
+                model: DelegateModel {
+                    model: inner_rows
+                    groups: [ DelegateModelGroup { name: "sel"; includeByDefault: false } ]
+                    delegate: Text {
+                        text: model.name + (DelegateModel.inSel ? "*" : "")
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: :4:5: error: expected the signal's name after 'signal'
+// P-11 (medium): `signal` with nothing after it on its line.
+ParseP11d : Item {
+    signal
+    Rectangle { width: 10; height: 10 }
+}

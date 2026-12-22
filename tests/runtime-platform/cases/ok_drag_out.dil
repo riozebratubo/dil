@@ -1,0 +1,22 @@
+// expect: ok
+// An Automatic drag carrying MIME data and URLs out of the app.
+Out : Item {
+    property map<string, string> extra
+    property bool automatic: true
+    Rectangle {
+        id: chip
+        width: 40; height: 40
+        Drag.dragType: automatic ? Drag.Automatic : Drag.Internal
+        Drag.mimeData: { "text/plain": "hi", "text/html": "<b>hi</b>" }
+        Drag.urls: ["file:///tmp/a.txt", "https://example.com/"]
+        Drag.active: grab.active
+        DragHandler { id: grab; target: null }
+    }
+    Rectangle {
+        width: 40; height: 40
+        Drag.dragType: Drag.Automatic
+        Drag.mimeData: extra
+        Drag.active: grab2.active
+        DragHandler { id: grab2; target: null }
+    }
+}

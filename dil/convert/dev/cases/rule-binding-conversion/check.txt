@@ -1,0 +1,3 @@
+compiles ui/main.dil
+contains ui/main.dil property int size: parseInt("17")
+contains ui/main.dil property bool flag: ("true") === "true"

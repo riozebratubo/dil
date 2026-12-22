@@ -1,0 +1,4 @@
+CliOk : Item {
+    property int a: 1
+    Text { text: "{a}" }
+}

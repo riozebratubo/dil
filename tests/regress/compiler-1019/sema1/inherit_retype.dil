@@ -1,0 +1,19 @@
+// sema1 probe: a derived component redeclares a base property with another
+// type, and another one as readonly / with a different default-ness.
+// Expect: a diagnostic naming the clash (the reference refuses a redeclaration too:
+// "Cannot override FINAL property" / duplicate property name).
+Base : Item {
+    property int value: 1
+    readonly property int fixed: 2
+    property string label: "a"
+}
+Derived : Base {
+    property string value: "x"
+    property int fixed: 3
+    fixed: 4
+    label: 5
+}
+Main : Item {
+    Derived { id: d; value: "y" }
+    Text { text: d.value + d.fixed + d.label }
+}

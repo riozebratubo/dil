@@ -1,0 +1,6 @@
+// loader strip: the six known names and the handler are stripped with one warning
+Case : Item {
+    Rectangle { width: 10; height: 10
+                Accessible.role: "button"; Accessible.name: "a"; Accessible.description: "d"
+                Accessible.checkable: true; Accessible.checked: false; Accessible.ignored: false }
+}

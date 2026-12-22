@@ -1,0 +1,8 @@
+// emit1: a container whose id is the name of a component used in the same
+// tree -- the accessor `dil::Item& Button()` hides the class Button.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Rectangle { id: Button; width: 50; height: 50; Text { text: "x" } }
+    Button { text: "y" }
+}

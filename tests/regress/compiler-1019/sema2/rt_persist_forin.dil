@@ -1,0 +1,23 @@
+// for-in (no index) + a persisted delegate property + <=> write-back on the
+// row, nested in a Repeater that has `index`: the made index name must not
+// collide with persist's row-key machinery or the outer index.
+struct Todo { title: string, done: bool }
+
+PersistForIn : Column {
+    id: root
+    property list<Todo> todos: [{ title: "a", done: false }, { title: "b", done: true }]
+
+    Repeater {
+        model: 2
+        delegate: Column {
+            Text { text: "section {index}" }
+            for row in root.todos {
+                Item {
+                    persist property bool open: false
+                    width: 200; height: open ? 80 : 40
+                    CheckBox { text: row.title; checked <=> row.done; onClicked: open = !open }
+                }
+            }
+        }
+    }
+}

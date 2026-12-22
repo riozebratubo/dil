@@ -1,0 +1,5 @@
+// expect: a ListModel has append, insert, remove, move, set, setProperty, clear and get; not 'push'
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } }
+    Text { text: "x"; onClicked: m.push({ a: 2 }) }
+}

@@ -1,0 +1,26 @@
+// Probe: two different delegates in the SAME component, each with a persist
+// property of the SAME name. The emitted key is "<Component>.<prop>[<key>]"
+// with no block identity -- do the two blocks' stores collide?
+Probe : Item {
+    ListModel { id: lmA; ListElement { name: "a" } }
+    ListModel { id: lmB; ListElement { name: "b" } }
+
+    ListView {
+        width: 100; height: 50
+        model: lmA
+        delegate: Text {
+            persist property bool expanded: false
+            text: model.name
+            onClicked: { }
+        }
+    }
+    ListView {
+        y: 50
+        width: 100; height: 50
+        model: lmB
+        delegate: Text {
+            persist property bool expanded: false
+            text: model.name
+        }
+    }
+}

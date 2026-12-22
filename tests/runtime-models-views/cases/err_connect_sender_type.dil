@@ -1,0 +1,8 @@
+// expect: 'onClosed' is not something 'closed' can call
+Card : Rectangle { signal closed() }
+Note : Rectangle { }
+Screen : VerticalLayout {
+    property Card last
+    function onClosed(sender: Note) { }
+    Text { text: "x"; onClicked: last.closed.connect(onClosed) }
+}

@@ -1,0 +1,8 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    Text { text: "json: \{\"a\": 1}" }
+    Text { text: 'braces \{} here' }
+}

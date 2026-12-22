@@ -1,0 +1,7 @@
+// expect: 'k' is a const and cannot be assigned again
+// S3-15: a const is not assigned again.
+S3Const : Item {
+    property int n: 0
+    function f() { const k = 1; k = 2; n = k }
+    MouseArea { onClicked: { f() } }
+}

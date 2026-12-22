@@ -1,0 +1,8 @@
+// expect: expandKey names a string, int, bool or enum field; 'kids' is list<int>
+// C1: expandKey is checked (it was read before it was filled).
+struct S1Node { name: string, children: list<S1Node>, kids: list<int> }
+S1TreeKeyList : Column {
+    id: root
+    property list<S1Node> tree: [{ name: "root", children: [], kids: [] }]
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "kids"; delegate: Text { text: model.name } }
+}

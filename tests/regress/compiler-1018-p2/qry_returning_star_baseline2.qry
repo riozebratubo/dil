@@ -1,0 +1,24 @@
+// qry_returning_star_baseline without the hand-written control: does the
+// column-mode insert with `returning "*"` compile clean although `item` is
+// order-unsafe (old files return an extra column, in another order)?
+Database { id: d
+  versions: table "schema_version" column "version"
+  Migration { version: 1
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT, kind TEXT)" }
+  Migration { version: 2
+    sql: "UPDATE item SET kind = NULL" }
+  Baseline { version: 2
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT)"
+    allow extra column item.kind
+  }
+}
+Add {
+  database: d
+  table: "item"
+  kind: insert
+  property string name
+  returning "*"
+  returns: one
+}

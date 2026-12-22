@@ -1,0 +1,24 @@
+// sema3 probe: ternary state assignments that must be refused: an arm that
+// is a state with `when`, an arm that is not a name (a local, a call, a
+// number), the no-op idiom `state = c ? "x" : state`, and a ternary whose
+// condition is not a bool. Expected: one clear error per line, no cascade.
+Probe : Item {
+    id: root
+    property bool a: false
+    property bool b: false
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10; color: "red" }
+    function pick() -> string { return "open" }
+    states: [
+        State { name: "open"; PropertyChanges { target: band; width: 50 } },
+        State { name: "lit";  PropertyChanges { target: band; height: 50 } },
+        State { name: "autoOn"; when: root.b; PropertyChanges { target: band; width: 70 } }
+    ]
+    MouseArea { id: m1; onClicked: { state = a ? "open" : "autoOn" } }
+    MouseArea { id: m2; onClicked: { let s = "open"; state = a ? s : "lit" } }
+    MouseArea { id: m3; onClicked: { state = a ? pick() : "lit" } }
+    MouseArea { id: m4; onClicked: { state = a ? "open" : state } }
+    MouseArea { id: m5; onClicked: { state = a ? 1 : 2 } }
+    MouseArea { id: m6; onClicked: { state = 3 ? "open" : "lit" } }
+    MouseArea { id: m7; onClicked: { state = a ? "open" : "nope" } }
+}

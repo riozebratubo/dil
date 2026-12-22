@@ -1,0 +1,187 @@
+// v9 stage 5's windowless test screen, driven by stage5-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers reported
+//   1 sorted  Column: a Repeater over `byKey`, a SortFilterModel over the list
+//             property `people`, sorted by `key` and keeping ages >= `minAge`
+//   2 summary Text: bindings over byKey's count, first row and mapping
+//   3 buttons Row: 0 sort by name, 1 sort by age descending, 2 raise the bar,
+//             3 add a person, 4 age the first person, 5 read row 0's source
+//   4 chained Column: a Repeater over `named`, a SortFilterModel over byKey
+//             sorted by name
+//   5 picked  Column: a Repeater over `picker`, a DelegateModel over `people`
+//             with groups selected and shown; its delegate is picker's, which
+//             marks a selected row with * and toggles it when tapped
+//   6 groups  Text: the groups' counts and the first selected row
+//   7 buttons Row: 0 only selected / everything, 1 clear the selection, 2 select
+//             all, 3 hide the first row, 4 select row 2 of shown, 5 deselect
+//             by name
+//   8 inline  Column: a Repeater whose model is a DelegateModel written in place
+//   9 listed  ListView, 100 tall, whose model is a DelegateModel written in
+//             place, showing only the rows in its group `kept`
+//  10 kept    Text: what the ListView's DelegateModel holds
+
+// SortPerson, not Person: table-test.dil and views-test.dil have a Person of
+// their own, with a team, and the screens link into one exe (models-views-bundle.ps1)
+// -- two layouts under one name, which no linker reports.
+struct SortPerson { name: string, age: int }
+
+Stage5Test : VerticalLayout {
+    id: root
+    property list<SortPerson> people: [
+        SortPerson { name: "dan", age: 40 },
+        SortPerson { name: "amy", age: 15 },
+        SortPerson { name: "cat", age: 17 },
+        SortPerson { name: "bob", age: 33 }
+    ]
+    property string key: "age"
+    property bool   ascendingUp: true
+    property int    minAge: 16
+    property string status: ""
+    property bool   onlySelected: false
+    property string pickerGroup: "items"
+
+    function star(on: bool) -> string {
+        return on ? "*" : ""
+    }
+
+    function oldEnough(p: SortPerson) -> bool {
+        return p.age >= minAge
+    }
+
+    SortFilterModel {
+        id: byKey
+        model: root.people
+        sortBy: root.key
+        ascending: root.ascendingUp
+        filter: oldEnough
+    }
+
+    DelegateModel {
+        id: picker
+        model: root.people
+        groups: [
+            DelegateModelGroup { id: selectedGroup; name: "selected" },
+            DelegateModelGroup { id: shownGroup; name: "shown"; includeByDefault: true }
+        ]
+        filterOnGroup: root.pickerGroup
+        delegate: Text {
+            text: "{model.name}{star(DelegateModel.inSelected)}{DelegateModel.itemsIndex}"
+            onClicked: DelegateModel.inSelected = !DelegateModel.inSelected
+        }
+    }
+
+    SortFilterModel {
+        id: named
+        model: byKey
+        sortBy: "name"
+    }
+
+    spacing: 0
+
+    Text { text: status }
+
+    Column {
+        Repeater {
+            model: byKey
+            delegate: Text { text: "{model.name}{model.age}" }
+        }
+    }
+
+    Text { text: "{byKey.count} first {byKey.get(0).name} from {byKey.mapToSource(0)}" }
+
+    Row {
+        Text {
+            text: "name"
+            onClicked: { root.key = "name"; root.ascendingUp = true }
+        }
+        Text {
+            text: "age"
+            onClicked: { root.key = "age"; root.ascendingUp = false }
+        }
+        Text {
+            text: "bar"
+            onClicked: root.minAge = 30
+        }
+        Text {
+            text: "add"
+            onClicked: root.people.append(SortPerson { name: "eve", age: 35 })
+        }
+        Text {
+            text: "older"
+            onClicked: root.people[1].age = 70
+        }
+        Text {
+            text: "which"
+            onClicked: status = "row 0 is source {byKey.mapToSource(0)}, source 0 is row {byKey.mapFromSource(0)}"
+        }
+    }
+
+    Column {
+        Repeater {
+            model: named
+            delegate: Text { text: model.name }
+        }
+    }
+
+    Column {
+        Repeater { model: picker }
+    }
+
+    Text {
+        text: "{selectedGroup.count}/{shownGroup.count}/{picker.items.count} showing {picker.count} first {selectedGroup.get(0).model.name}"
+    }
+
+    Row {
+        Text {
+            text: "only"
+            onClicked: root.pickerGroup = root.pickerGroup == "items" ? "selected" : "items"
+        }
+        Text {
+            text: "clear"
+            onClicked: selectedGroup.remove(0, selectedGroup.count)
+        }
+        Text {
+            text: "all"
+            onClicked: picker.items.addGroups(0, picker.items.count, "selected")
+        }
+        Text {
+            text: "hide"
+            onClicked: picker.items.removeGroups(0, 1, ["shown"])
+        }
+        Text {
+            text: "pick"
+            onClicked: shownGroup.addGroups(2, "selected")
+        }
+        Text {
+            text: "set"
+            onClicked: selectedGroup.setGroups(0, 1, ["items", "shown"])
+        }
+    }
+
+    Column {
+        Repeater {
+            model: DelegateModel {
+                model: root.people
+                delegate: Text { text: model.name }
+            }
+        }
+    }
+
+    ListView {
+        height: 100
+        model: DelegateModel {
+            id: keeper
+            model: root.people
+            groups: DelegateModelGroup { id: keptGroup; name: "kept"; includeByDefault: true }
+            filterOnGroup: "kept"
+            delegate: Rectangle {
+                height: 20
+                Text { text: "{index}:{model.name}:{DelegateModel.keptIndex}:{DelegateModel.itemsIndex}" }
+                onClicked: DelegateModel.inKept = false
+            }
+        }
+    }
+
+    Text { text: "{keptGroup.count} kept of {keeper.items.count}; first {keptGroup.get(0).model.name}" }
+}

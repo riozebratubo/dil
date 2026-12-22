@@ -1,0 +1,8 @@
+// expect: setProperty names its role as a literal
+// sema2 improvement: an interpolated role name is no literal.
+S1LmSetPropInterp : Column {
+    id: root
+    property string r: "a"
+    ListModel { id: m; ListElement { a: 1 } }
+    Button { text: "x"; onClicked: m.setProperty(0, "{root.r}", 2) }
+}

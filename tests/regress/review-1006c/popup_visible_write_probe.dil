@@ -1,0 +1,23 @@
+// probe (review 2026-10-06c): it opens a popup with `dlg.visible = true`
+// and reads `dlg.visible` as whether it is up. dilc rewrites the READ to
+// `opened` (sema member()), but the WRITE goes through assign() as the
+// instance root item's own `visible` -- the popup never opens.
+//   build/dilc-host/dilc.exe popup_visible_write_probe.dil --out <dir>
+// then look for `opened` / `visible` in the handler body.
+
+PopupVisibleWriteProbe : Item {
+    width: 300; height: 300
+    Popup {
+        id: sheet
+        Text { text: "hello" }
+    }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            if (!sheet.visible)
+                sheet.visible = true
+            else
+                sheet.visible = false
+        }
+    }
+}

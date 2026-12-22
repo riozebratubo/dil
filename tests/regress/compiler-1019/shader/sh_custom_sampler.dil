@@ -1,0 +1,24 @@
+// expect: ok everywhere -- a shader's own `uniform sampler2D map;` beside
+// `source` and a float uniform: slot 1 -> GL uTex1, D3D t1 (dil_tex1),
+// Vulkan binding 3, Metal [[texture(3)]]. Read in a loop with a computed
+// coordinate.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            amount: 0.5
+            fragment {
+                uniform highp float amount;
+                uniform sampler2D map;
+                void main()
+                {
+                    lowp vec4 c = texture(source, dil_TexCoord0);
+                    lowp vec4 m = vec4(0.0);
+                    for (int i = 0; i < 3; ++i)
+                        m += texture(map, dil_TexCoord0 + vec2(float(i)) * 0.01);
+                    fColor = mix(c, m / 3.0, amount);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: 'onObjectAdded' is not a signal of a Repeater; it has onItemAdded and onItemRemoved
+Screen : VerticalLayout {
+    Repeater { model: 3; Text { } onObjectAdded: { } }
+}

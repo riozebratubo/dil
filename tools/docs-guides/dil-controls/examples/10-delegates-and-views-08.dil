@@ -1,0 +1,34 @@
+struct Swatch {
+    name: string
+    tint: color
+}
+
+Palette : Item {
+    id: root
+    property list<Swatch> swatches: [
+        Swatch { name: "Ocean", tint: "#1e88e5" },
+        Swatch { name: "Forest", tint: "#2e7d32" },
+        Swatch { name: "Sunset", tint: "#ef6c00" },
+        Swatch { name: "Berry", tint: "#8e24aa" }
+    ]
+    property int picked: 0
+
+    GridView {
+        anchors.fill: parent
+        cellWidth: 120
+        cellHeight: 100
+        model: root.swatches
+        delegate: ItemDelegate {
+            id: tile
+            width: 112
+            height: 92
+            highlighted: index == root.picked
+            onClicked: { root.picked = index }
+            contentItem: VerticalLayout {
+                spacing: 6
+                Rectangle { width: fill; height: 40; radius: 8; color: model.tint }
+                Label { text: model.name; alignment: "center" }
+            }
+        }
+    }
+}

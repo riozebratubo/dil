@@ -1,0 +1,13 @@
+// Two-way <=> between a property and a control's value, plus a chain of two.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property real level: 0.5
+    property real mirror <=> root.level
+    Slider {
+        id: s
+        width: 200
+        value <=> root.level
+    }
+    Text { y: 60; text: "{root.level} {root.mirror}" }
+}

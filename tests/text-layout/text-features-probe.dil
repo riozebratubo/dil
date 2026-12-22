@@ -1,0 +1,44 @@
+// Text features dilc used to refuse (2026-10-26): font.letterSpacing,
+// font.wordSpacing, Font.SmallCaps, Text.AlignJustify and fontSizeMode, on a
+// Text and on the editors. Driven by text_features_probe_dtest.cpp, which sets
+// Open Sans as the default face.
+
+TextFeaturesProbe : Item {
+    id: root
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    Text      { id: ls;  y: 0;   font.pixelSize: 40; font.letterSpacing: 5; text: "AVATAR"; color: "black" }
+    TextInput { id: lsi; y: 50;  width: 600; height: 50; font.pixelSize: 40; font.letterSpacing: 5; text: "AVATAR" }
+    Text      { id: ws;  y: 100; font.pixelSize: 40; font.wordSpacing: 10; text: "a b c"; color: "black" }
+    Text      { id: sc;  y: 150; font.pixelSize: 40; font.capitalization: Font.SmallCaps; text: "Ab"; color: "black" }
+    TextInput { id: sci; y: 200; width: 600; height: 50; font.pixelSize: 40; font.capitalization: Font.SmallCaps; text: "Ab" }
+
+    Text {
+        id: jt
+        y: 260; width: 200
+        font.pixelSize: 20
+        wrapMode: Text.WordWrap
+        horizontalAlignment: Text.AlignJustify
+        text: "one two three four five six seven eight"
+        color: "black"
+    }
+    TextEdit {
+        id: je
+        y: 360; width: 200; height: 120
+        font.pixelSize: 20
+        wrapMode: TextEdit.WordWrap
+        horizontalAlignment: TextEdit.AlignJustify
+        text: "one two three four five six seven eight"
+    }
+
+    Text {
+        id: fit
+        y: 500; width: 100; height: 30
+        font.pixelSize: 40
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 6
+        text: "Fit into the box"
+        color: "black"
+    }
+}

@@ -1,0 +1,1 @@
+ShaderEffect: `fColor` is part of the ShaderEffect's interface (dil_TexCoord0, fColor, source, dil_Opacity, u0..u7) and cannot be redeclared; pick another name

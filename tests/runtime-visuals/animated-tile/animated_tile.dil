@@ -1,0 +1,17 @@
+// An AnimatedImage over the whole screen, stretched or tiled.
+
+AnimatedTileProbe : Item {
+    id: root
+    width: 40
+    height: 40
+    property string src: ""
+    property bool tiled: false
+    property bool ready: anim.status == Image.Ready
+    AnimatedImage {
+        id: anim
+        anchors.fill: parent
+        source: root.src
+        fillMode: root.tiled ? Image.Tile : Image.Stretch
+        playing: false
+    }
+}

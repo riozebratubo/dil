@@ -1,0 +1,1 @@
+ShaderEffect: texture() may only sample `source` or a `uniform sampler2D` the shader declares, as texture(source, coordinate)

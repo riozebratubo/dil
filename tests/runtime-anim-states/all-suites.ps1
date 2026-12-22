@@ -1,0 +1,49 @@
+# Runs every DIL test suite against the dilc and runtime as they are now, and
+# prints each one's last lines: the case runners of v2.3 to v8, and the
+# runtime tests that build their own executables.
+#
+#   tests\runtime-anim-states\all-suites.ps1 [-Out build\all-suites.txt]
+#
+# Builds nothing but the test executables: dilc must already exist.
+[CmdletBinding()]
+param([string]$Out = '')
+
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+Set-Location $root
+
+$suites = @(
+    'tests\runtime-anim-states\cases.ps1',
+    'tests\runtime-anim-states\anim-elements-test.ps1',
+    'tests\runtime-anim-states\states-test.ps1',
+    'tests\runtime-anim-states\layout-anim-test.ps1',
+    'tests\runtime-anim-states\view-test.ps1',
+    'tests\runtime-anim\cases.ps1',
+    'tests\runtime-anim\anim-test.ps1',
+    'tests\runtime-visuals\cases.ps1',
+    'tests\runtime-input\cases.ps1',
+    'tests\runtime-layout\cases.ps1',
+    'tests\lang-logic-types\stage1-cases.ps1',
+    'tests\runtime-png\cases.ps1',
+    'tests\runtime-layout\layout-test.ps1',
+    'tests\runtime-input\input-test.ps1',
+    'tests\runtime-input\text-test.ps1',
+    'tests\runtime-visuals\async-test.ps1',
+    'tests\runtime-visuals\path-test.ps1'
+)
+
+$lines = @()
+foreach ($s in $suites) {
+    $lines += "=== $s"
+    try {
+        $got = & ".\$s" 2>&1 | ForEach-Object { "$_" }
+        $code = $LASTEXITCODE
+        $lines += ($got | Where-Object { $_ -match '^FAIL' })
+        $lines += ($got | Select-Object -Last 2)
+        $lines += "exit $code"
+    }
+    catch {
+        $lines += "THREW $_"
+    }
+}
+if ($Out) { $lines | Set-Content -Path $Out -Encoding UTF8 }
+$lines

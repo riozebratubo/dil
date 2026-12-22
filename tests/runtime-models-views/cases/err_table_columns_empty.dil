@@ -1,0 +1,14 @@
+// expect: a TableView needs at least one column
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        columns: []
+        delegate: Text { text: display }
+    }
+}

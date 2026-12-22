@@ -1,0 +1,8 @@
+Database Main {
+    versions: 1
+    Migration { version: 1 sql: "CREATE TABLE t(a INTEGER)" }
+}
+Query all {
+    use Main
+    query: "SELECT a FROM t"
+}

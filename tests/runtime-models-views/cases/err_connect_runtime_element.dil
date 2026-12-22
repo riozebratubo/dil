@@ -1,0 +1,7 @@
+// expect: 't' is a Text, whose signals are heard with onClicked: or a Connections, not connect()
+Screen : VerticalLayout {
+    property int n: 0
+    function hit() { n = n + 1 }
+    Text { id: t; text: "x" }
+    Text { text: "y"; onClicked: t.clicked.connect(hit) }
+}

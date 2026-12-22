@@ -1,0 +1,16 @@
+// Probe (compiler review 2026-10-18): a Package part that itself contains a
+// view reading dm.parts.<part> -- each copy split_packages() makes contains
+// another matching view, so copying never ends. Expected: a clean dilc
+// error (or at least termination), not a hang/OOM.
+Case : Item {
+    DelegateModel {
+        id: dm
+        delegate: Package {
+            ListView {
+                Package.name: "a"
+                model: dm.parts.a
+            }
+        }
+    }
+    ListView { model: dm.parts.a }
+}

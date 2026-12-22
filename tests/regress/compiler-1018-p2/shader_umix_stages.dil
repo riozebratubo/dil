@@ -1,0 +1,27 @@
+// expect: not both
+// pass 2 probe (edge of the pass-1 fix): the FRAGMENT declares a uniform of
+// its own while the VERTEX reads u0 -- they share the same 64 bytes, so this
+// must be refused like the single-stage mix.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            time: 0.25
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    gl_Position = dil_Matrix * (dil_Vertex + vec4(u0, 0.0, 0.0, 0.0));
+                }
+            }
+            fragment {
+                uniform highp float time;
+                void main() { fColor = vec4(dil_TexCoord0, time, 1.0); }
+            }
+        }
+    }
+}

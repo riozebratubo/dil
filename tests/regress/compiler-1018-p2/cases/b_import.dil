@@ -1,0 +1,3 @@
+BWidget : Rectangle {
+    property int w2: 0
+}

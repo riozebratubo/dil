@@ -1,0 +1,24 @@
+// emit1: string comparisons where one or both sides are C string literals to
+// C++ (c_string() decides when a string_view wrap is needed).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property bool on: true
+    property string s: "abc"
+    property bool c1: "a" == (root.on ? "b" : "c")
+    property bool c2: (root.on ? "a" : "b") < "c"
+    property bool c3: root.s.toUpperCase() == "ABC"
+    property bool c4: "a" + 1 == "a1"
+    property bool c5: (root.on ? "a" : root.s) == "a"
+    property bool c6: "" == ""
+    property bool c7: "x" != "y"
+    property bool c8: ("a" == "a") == ("b" == "b")
+    property string t: root.on ? "a" : "b"
+    property bool c9: root.t == (root.on ? "a" : "b")
+    property bool c10: (root.on ? "a" : "b") == (root.on ? "a" : "c")
+    property bool c11: "b" > "a" && "a" <= "a"
+    property bool c12: root.s.charAt(0) == (root.on ? "a" : "b")
+    property bool c13: root.s.at(0) == "a"
+    property bool c14: (root.on ? "a" : "b") == root.s.charAt(0)
+    Text { text: "{root.c1}{root.c2}{root.c3}{root.c4}{root.c5}{root.c6}{root.c7}{root.c8}{root.c9}{root.c10}{root.c11}{root.c12}{root.c13}{root.c14}" }
+}

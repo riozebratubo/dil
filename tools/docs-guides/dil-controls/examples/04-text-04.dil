@@ -1,0 +1,37 @@
+SignIn : VerticalLayout {
+    property string user: ""
+    property string password: ""
+    property bool   remember: true
+    readonly property bool ready: user.trim() != "" && password.length >= 8
+    property int    attempts: 0
+
+    function signIn() { attempts += 1 }
+
+    width: fill
+    padding: 16
+    spacing: 12
+
+    TextField {
+        id: userField
+        placeholderText: "Email"
+        inputMethodHints: Dil.ImhEmailCharactersOnly | Dil.ImhNoAutoUppercase
+        text: user
+        onTextEdited: { user = text }
+        onAccepted: { passwordField.forceActiveFocus() }
+    }
+    TextField {
+        id: passwordField
+        placeholderText: "Password (8 characters or more)"
+        echoMode: "Password"
+        text: password
+        onTextEdited: { password = text }
+        onAccepted: { if ready { signIn() } }
+    }
+    CheckBox { text: "Stay signed in"; checked: remember; onToggled: { remember = checked } }
+    Button {
+        text: "Sign in"
+        highlighted: true
+        enabled: ready
+        onClicked: { signIn() }
+    }
+}

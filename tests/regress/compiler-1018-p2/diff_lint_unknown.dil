@@ -1,0 +1,3 @@
+Case : Item {
+    Button { Accessible.name: "go" }   // dil-lint: disable a11y-no-nmae
+}

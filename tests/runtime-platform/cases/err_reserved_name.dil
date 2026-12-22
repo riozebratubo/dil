@@ -1,0 +1,7 @@
+// expect: cannot be the name of a property
+// dilc review 2026-09-25: a property named after a C++ keyword, or after a
+// member every generated class has, would not compile; dilc says so.
+S : Item {
+    property int class: 1
+    property bool dirty: false
+}

@@ -1,0 +1,9 @@
+// expect: 'w' is computed from other values and cannot be assigned
+// A property a state changes keeps its binding: the states own it.
+S : Item {
+    id: root
+    property real base: 10
+    property real w: base * 2
+    states: [ State { name: "big"; PropertyChanges { target: root; w: 99 } } ]
+    MouseArea { anchors.fill: parent; onClicked: { w = 5 } }
+}

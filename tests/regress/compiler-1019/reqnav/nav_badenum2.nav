@@ -1,0 +1,6 @@
+// Defaults whose form fits a Named type but not THIS Named type: `{}` on an
+// enum, `Enum.Value` on a struct. def() cannot tell a struct from an enum.
+routes Nav
+import "types.dil"
+route c(s: Sort = {})         -> P path "c?s={s}"
+route d(f: Filter = Filter.X) -> P path "d?f={f}"

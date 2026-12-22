@@ -1,0 +1,13 @@
+// expect: a TableView over rows of Person names the fields its columns show, as in columns: ["name"]
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        delegate: Text { text: display }
+    }
+}

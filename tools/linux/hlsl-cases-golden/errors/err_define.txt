@@ -1,0 +1,1 @@
+ShaderEffect: the preprocessor line `#define A 1` is outside the ShaderEffect subset: nothing preprocesses the shader; write the value out

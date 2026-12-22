@@ -1,0 +1,131 @@
+// expect: ok
+// v8 stage 3: the states and transitions -- PropertyChanges on an element, on
+// the component and on an instance, restoreEntryValues and explicit, extend,
+// when, AnchorChanges, ParentChange, StateChangeScript, a StateGroup, names as
+// strings, and transitions with from, to, reversible, PropertyAction and
+// ScriptAction.
+Card : Rectangle {
+    property real  level: 0
+    property color tone:  "#101010"
+    width: 40
+    height: 40
+}
+
+Screen : Item {
+    id: root
+    property real  glow:    0
+    property real  wide:    120
+    property bool  alarm:   false
+    property int   opened:  0
+    property int   noted:   0
+    property string label:  state == "open" ? "open" : "shut"
+    property bool  shining: state == "lit" || state == "open"
+
+    state: "lit"
+
+    states: [
+        State {
+            name: "lit"
+            PropertyChanges { target: band; color: "#7a5af0"; opacity: 0.8 }
+            PropertyChanges { target: root; glow: 1 }
+        },
+        State {
+            name: "open"
+            extend: "lit"
+            PropertyChanges { target: band; width: root.wide; restoreEntryValues: false }
+            PropertyChanges { band.height: 60; explicit: true }
+            PropertyChanges { target: card; level: 0.5; tone: "#20a060" }
+            PropertyChanges { target: tag; visible: false }
+            AnchorChanges { target: tag; anchors.right: parent.right; anchors.left: undefined }
+            ParentChange { target: chip; parent: dock }
+            StateChangeScript { name: "count"; script: { root.opened += 1 } }
+            StateChangeScript { script: { root.noted += 1 } }
+        },
+        State {
+            name: "ringing"
+            when: root.alarm
+            PropertyChanges { target: band; color: "#e05a5a" }
+            ParentChange { target: chip; parent: dock; x: 10; y: 4 }
+        }
+    ]
+
+    transitions: [
+        Transition {
+            from: "*"
+            to: "open"
+            reversible: true
+            SequentialAnimation {
+                NumberAnimation { properties: "width, height"; duration: 300; easing.type: Easing.OutCubic }
+                PropertyAction { target: tag; property: "visible" }
+                ColorAnimation { duration: 200 }
+                ScriptAction { scriptName: "count" }
+            }
+            NumberAnimation { target: root; property: "glow"; duration: 250 }
+            PropertyAnimation { target: card; properties: "level, tone"; duration: 250 }
+        },
+        Transition {
+            from: "lit, ringing"
+            to: ""
+            enabled: !root.alarm
+            SpringAnimation { properties: "opacity"; spring: 3; damping: 0.3 }
+            PropertyAction { targets: [band]; properties: "opacity" }
+        }
+    ]
+
+    StateGroup {
+        id: mood
+        state: "calm"
+        states: [
+            State { name: "calm" },
+            State { name: "busy"; when: root.opened > 3; PropertyChanges { target: tag; opacity: 0.5 } }
+        ]
+        transitions: Transition { NumberAnimation { properties: "opacity"; duration: 100 } }
+    }
+
+    Rectangle {
+        id: band
+        width: 60
+        height: 40
+        color: "#2a2a34"
+        visible: root.glow >= 0
+        onClicked: {
+            if root.state == "open" { root.state = "lit" } else { root.state = "open" }
+            if mood.state == "busy" { root.noted = 0 }
+            band.width = 80
+            card.level = 0.25
+        }
+    }
+
+    Card { id: card; x: 100; level: root.glow }
+
+    Rectangle {
+        id: tag
+        width: 30
+        height: 20
+        anchors.left: parent.left
+        anchors.top: parent.top
+        color: "#444444"
+    }
+
+    Rectangle {
+        id: dock
+        x: 200
+        y: 200
+        width: 100
+        height: 100
+    }
+
+    Rectangle {
+        id: chip
+        x: 20
+        y: 150
+        width: 20
+        height: 20
+        color: "#ffcc00"
+    }
+
+    Text {
+        text: "{root.label} {mood.state} {chip.x} {root.state}"
+        y: 300
+    }
+}

@@ -1,0 +1,59 @@
+// expect: ok
+// Probe: a Window as a value, as a window state saver holds one --
+// read, written, watched through Connections -- and an element value's geometry.
+Saver : Item {
+    property Window window
+    property string windowName: ""
+    property bool isEnabled: false
+    property int saves: 0
+    property element other
+    property real otherWidth: other ? other.width : 0
+
+    Settings {
+        id: s
+        category: windowName
+        property int x
+        property int width
+        property int visibility
+    }
+
+    Component.onCompleted: {
+        if (isEnabled && s.width) {
+            window.x = s.x
+            window.width = s.width
+            window.visibility = s.visibility
+            window.title = "restored"
+        }
+    }
+
+    Connections {
+        target: window
+        function onXChanged() { if (isEnabled) saves += 1 }
+        function onWidthChanged() { if (isEnabled) saves += 1 }
+        function onVisibilityChanged() { if (isEnabled) saves += 1 }
+    }
+
+    function save() {
+        switch (window.visibility) {
+            case ApplicationWindow.Windowed:
+                s.x = window.x
+                s.width = window.width
+                s.visibility = window.visibility
+                break
+            case ApplicationWindow.FullScreen:
+                s.visibility = window.visibility
+                break
+        }
+    }
+}
+
+Main : ApplicationWindow {
+    id: mainWindow
+    Rectangle { id: box; width: 40; height: 40 }
+    Saver {
+        window: mainWindow
+        windowName: "mainWindow"
+        other: box
+    }
+    Text { text: "{mainWindow.visibility == Window.Windowed}" }
+}

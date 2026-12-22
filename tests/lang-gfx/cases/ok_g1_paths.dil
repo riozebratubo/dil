@@ -1,0 +1,67 @@
+// expect: ok
+// dashes, every new path element, containsMode, a large miter
+// limit and a self-crossing fill.
+Screen : VerticalLayout {
+    id: root
+    property real phase: 0
+    property list<point> pts: [Dil.point(0, 0), Dil.point(20, 30), Dil.point(40, 0)]
+
+    Shape {
+        height: 200
+        containsMode: Shape.FillContains
+        TapHandler { onTapped: root.phase = root.phase + 1 }
+
+        // Dashed, with a bound offset.
+        ShapePath {
+            strokeColor: "#7a5af0"
+            strokeWidth: 3
+            fillColor: "transparent"
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [3, 1, 0, 1]
+            dashOffset: root.phase
+            capStyle: ShapePath.RoundCap
+            PathAngleArc { centerX: 50; centerY: 50; radiusX: 40; radiusY: 30; startAngle: 0; sweepAngle: 270 }
+        }
+
+        // A pentagram: one contour crossing itself five times.
+        ShapePath {
+            fillColor: "#f0c05a"
+            strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            startX: 150; startY: 10
+            PathLine { x: 175; y: 90 }
+            PathLine { x: 110; y: 40 }
+            PathLine { x: 190; y: 40 }
+            PathLine { x: 125; y: 90 }
+            PathLine { x: 150; y: 10 }
+        }
+
+        ShapePath {
+            strokeColor: "#f05a7a"
+            strokeWidth: 6
+            fillColor: "#3300ff00"
+            joinStyle: ShapePath.MiterJoin
+            miterLimit: 40
+            PathRectangle { x: 200; y: 10; width: 80; height: 50; radius: 8; topLeftRadius: 0 }
+            PathRectangle { x: 200; y: 70; width: 80; height: 50; radius: 12; bevel: true }
+            PathPolyline { path: root.pts }
+            PathMultiline { paths: [[Dil.point(300, 10), Dil.point(340, 50)], [Dil.point(300, 50), Dil.point(340, 10)]] }
+        }
+
+        ShapePath {
+            strokeColor: "white"
+            fillColor: "transparent"
+            startX: 10; startY: 150
+            PathCurve { x: 60; y: 120 }
+            PathCurve { x: 110; y: 170 }
+            PathCurve { x: 160; y: 130 }
+            PathPercent { value: 0.5 }
+        }
+
+        ShapePath {
+            fillColor: "#5af0c0"
+            strokeColor: "transparent"
+            PathText { x: 200; y: 130; text: "DIL"; font.pixelSize: 40; font.bold: true }
+        }
+    }
+}

@@ -1,0 +1,41 @@
+// expect: ok
+struct Group { title: string, size: int }
+struct P { name: string }
+Screen : VerticalLayout {
+    id: root
+    property model<Group> groups
+    property model<P> people
+    property list<string> tags: ["a", "b"]
+    property int picked: -1
+    Text { id: header; text: "groups" }
+    for g[gi] in groups {
+        VerticalLayout {
+            id: groupBox
+            Text { text: "{gi}: {g.title}"; onClicked: root.picked = gi }
+            for k in 0..g.size {
+                Row {
+                    Text { text: "{gi}.{k} of {g.title}"; color: header.color }
+                    for t[ti] in root.tags {
+                        Text {
+                            text: "{t}{ti}{k}{gi}"
+                            width: groupBox.width / 4
+                            onClicked: {
+                                root.picked = gi * 100 + k * 10 + ti
+                            }
+                        }
+                    }
+                }
+            }
+            Repeater {
+                model: people
+                delegate: Text {
+                    text: "{index} {model.name} in {g.title}"
+                    onClicked: native {
+                        self.set_picked(gi + index);
+                        groupBox.visible = true;
+                    }
+                }
+            }
+        }
+    }
+}

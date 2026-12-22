@@ -1,0 +1,4 @@
+// expect: is not something DIL does
+Screen : Rectangle {
+    Rectangle { id: chip; Drag.active: true; onClicked: { chip.Drag.throw() } }
+}

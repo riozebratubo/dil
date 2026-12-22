@@ -1,0 +1,6 @@
+// Without --accessibility the loader strips Accessible.* with a warning: a
+// warnings-only run, which must exit 0 and still write its outputs.
+CliWarn : Item {
+    property int a: 1
+    Text { text: "{a}"; Accessible.name: "count" }
+}

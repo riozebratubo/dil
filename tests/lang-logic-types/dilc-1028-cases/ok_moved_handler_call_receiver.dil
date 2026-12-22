@@ -1,0 +1,21 @@
+// expect: ok
+// emits: self.set_seen((std::string(dil::str_upper(self.n_c_.tag())) + "/" + self.n_c_.tag() + "/" + dil::to_fixed((double)((dil::implicit_of(self.n_c_.root(), c).
+// `onWidthChanged` on an instance moves to the root, and what it names
+// bare is the instance's. A call's receiver -- `tag.toUpperCase()`,
+// `height.toFixed(0)` -- was left bare, and read the root's `tag` and the
+// root's height while the plain `tag` beside it read the instance's (dilc
+// review 2026-11-04h).
+Card : Item {
+    property int foo: 0
+    property string tag: "card"
+}
+Screen : Item {
+    width: 300
+    property string tag: "screen"
+    property string seen: ""
+    Card {
+        id: c
+        width: 100
+        onWidthChanged: { seen = tag.toUpperCase() + "/" + tag + "/" + height.toFixed(0) }
+    }
+}

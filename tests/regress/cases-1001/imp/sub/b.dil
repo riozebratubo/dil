@@ -1,0 +1,2 @@
+import "../c.dil"
+B : Item { C { } }

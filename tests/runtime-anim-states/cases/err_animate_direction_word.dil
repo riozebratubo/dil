@@ -1,0 +1,6 @@
+// expect: 'direction' is normal, reverse, alternate or alternate-reverse
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; direction: backwards }
+    }
+}

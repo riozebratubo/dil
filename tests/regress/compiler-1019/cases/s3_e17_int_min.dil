@@ -1,0 +1,7 @@
+// expect: ok
+// E1-17: -2147483648 is an int.
+S3IntMin : Item {
+    property int h: -2147483648
+    property int m: Math.max(h, -2147483648)
+    Text { text: "{h} {m}" }
+}

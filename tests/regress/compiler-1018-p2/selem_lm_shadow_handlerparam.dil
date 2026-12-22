@@ -1,0 +1,22 @@
+// Probe: a HANDLER's own parameter named like a ListModel's id. Pass 1 taught
+// list_model_struct to skip bodies where a let/for variable or a function
+// parameter shadows the id -- but not a handler's parameter list. The append
+// below goes to the list<S> parameter, not the model, yet its struct literal
+// is merged into the model's roles: `name` as a number vs the model's string.
+struct S { name: int }
+
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+    }
+    callback poke(rows: list<S>)
+    onPoke: (lm) => {
+        lm.append(S { name: 5 })
+    }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Text { text: model.name }
+    }
+}

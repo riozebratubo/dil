@@ -1,0 +1,4 @@
+// expect: unknown name 'modelData'
+Screen : VerticalLayout {
+    Text { text: modelData }
+}

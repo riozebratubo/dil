@@ -1,0 +1,42 @@
+// expect: ok
+// The README's example under "Creating while running", as written there.
+Card : Rectangle {
+    required property int serial
+    property string title: "note"
+    property int    taps: 0
+    signal closed()
+    function bump(by: int) -> int { taps += by; return taps }
+    function label() -> string { return "{title} {serial}" }
+    width: 96; height: 40
+    Text { text: label() }
+}
+
+Board : VerticalLayout {
+    property Card       last
+    property list<Card> kept
+    property int        made: 0
+
+    function add() {
+        made += 1
+        last = Card.create(board, { serial: made, title: "new" })   // at the end
+        Card.create(board, { serial: 0 }, 0)                         // or at an index
+        last.closed.connect(onClosed)
+        kept.append(last)
+    }
+    function onClosed(sender: Card) { sender.destroy() }
+
+    Text { text: "{board.count} cards" }          // a binding may read these two
+    Flow { id: board }
+    Row { id: shelf }
+
+    Text {
+        text: "tidy"
+        onClicked: {
+            for c in board.children { c.title = c.label() }
+            if last.valid { last.parent = shelf }
+            let any: Item = board.children[0]
+            let card = any as Card
+            card.bump(1)
+        }
+    }
+}

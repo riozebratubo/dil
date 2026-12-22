@@ -1,0 +1,190 @@
+//-----------------------------------------------------------------------------
+// Pull to refresh
+//-----------------------------------------------------------------------------
+
+namespace pull {
+namespace {
+void (*g_source)(Look&) = nullptr;
+} // namespace
+bool set_look_source(void (*source)(Look&))
+{
+    g_source = source;
+    return true;
+}
+void look(Look& out)
+{
+    out = Look{};
+    if (g_source)
+        g_source(out);
+}
+} // namespace pull
+
+namespace {
+uint32_t faded(uint32_t col, float k)
+{
+    k = fminf(fmaxf(k, 0.0f), 1.0f);
+    const uint32_t a = (uint32_t)((float)(col >> 24) * k + 0.5f);
+    return (col & 0x00FFFFFFu) | (a << 24);
+}
+} // namespace
+
+float Flickable::pull_progress(const Ctx& c) const
+{
+    pull::Look l;
+    pull::look(l);
+    const float dp = c.scale > 0.0f ? c.scale : 1.0f;
+    return l.threshold > 0.0f ? pull_ / (l.threshold * dp) : 0.0f;
+}
+
+// A vertical drag's `delta` (finger px, down positive) at the top end, while
+// pulling to refresh: true when the pull took it all.
+bool Flickable::pull_drag(const Ctx& c, float delta, float max)
+{
+    pull::Look l;
+    pull::look(l);
+    const float dp = c.scale > 0.0f ? c.scale : 1.0f;
+    const float mx = l.max * dp;
+    Motion&     m  = v_;
+    if (l.mode == 1)
+    {
+        // iOS: the content itself comes down, stretched as any pull past the
+        // start is, even in a view that stops at its bounds.
+        const float d = -delta;
+        if (m.pos < 0.0f || (m.pos <= 0.0f && d < 0.0f))
+        {
+            m.pos = fminf(fmaxf(stretched(m.pos, d, 0.0f, max, kDragOverResistance), -mx), max);
+            pull_ = fmaxf(0.0f, -m.pos);
+            want_next_frame();
+            return true;
+        }
+        pull_ = 0.0f;
+        return false;
+    }
+    // Material: the content stays, and the indicator follows the finger at
+    // half its speed; going back up takes the pull in first.
+    if (delta > 0.0f && m.pos <= 0.0f)
+    {
+        pull_ = fminf(pull_ + delta * 0.5f, mx);
+        want_next_frame();
+        return true;
+    }
+    if (delta < 0.0f && pull_ > 0.0f)
+    {
+        const float need = pull_ * 2.0f;
+        if (-delta <= need)
+        {
+            pull_ += delta * 0.5f;
+            want_next_frame();
+            return true;
+        }
+        pull_ = 0.0f;
+        // What is left of the move scrolls the content.
+        const float rest = delta + need;
+        m.pos = inside(m.pos - rest, max);
+        return true;
+    }
+    return false;
+}
+
+// Settling: the indicator (or the iOS gap) goes back, or holds at the
+// threshold while refreshing. True when it moved the content itself.
+bool Flickable::pull_tick(const Ctx& c)
+{
+    if (!pull_refresh)
+    {
+        pull_         = 0.0f;
+        pull_pending_ = false;
+        return false;
+    }
+    pull::Look l;
+    pull::look(l);
+    const float dp = c.scale > 0.0f ? c.scale : 1.0f;
+    const float dt = c.dt > 0.0f ? fminf(c.dt, 0.1f) : 0.016f;
+    if (refreshing)
+        pull_pending_ = false;
+    else if (pull_pending_ && (pull_wait_ += dt) > 0.5f)
+        pull_pending_ = false;   // asked for, and the app never said it was refreshing
+    const bool  holding = refreshing || pull_pending_;
+    const float hold    = holding ? l.threshold * dp : 0.0f;
+    if (holding)
+    {
+        spin_ += dt * 1.1f;
+        spin_ -= floorf(spin_);
+        want_next_frame();
+    }
+    if (v_.dragging)
+        return false;
+    if (l.mode == 1)
+    {
+        // The content rests with the gap open while refreshing.
+        if (holding && v_.pos < 0.0f && !v_.flinging)
+        {
+            v_.vel = 0.0f;
+            v_.pos = -hold + (v_.pos + hold) * expf(-12.0f * dt);
+            if (fabsf(v_.pos + hold) < 0.5f)
+                v_.pos = -hold;
+            pull_ = -v_.pos;
+            want_next_frame();
+            return true;
+        }
+        pull_ = fmaxf(0.0f, -v_.pos);
+        return false;
+    }
+    if (pull_ != hold)
+    {
+        pull_ = hold + (pull_ - hold) * expf(-12.0f * dt);
+        if (fabsf(pull_ - hold) < 0.5f)
+            pull_ = hold;
+        want_next_frame();
+    }
+    return false;
+}
+
+void Flickable::pull_paint(const Ctx& c) const
+{
+    if (pull_ < 0.5f && !refreshing)
+        return;
+    pull::Look l;
+    pull::look(l);
+    const float dp    = c.scale > 0.0f ? c.scale : 1.0f;
+    const float thr   = fmaxf(1.0f, l.threshold * dp);
+    const float k     = fminf(pull_ / thr, 1.0f);
+    const float cx    = frame.x + frame.w * 0.5f;
+    const float r_arc = l.spinner * dp * 0.5f - l.stroke * dp * 0.5f;
+    const bool  spin  = refreshing || pull_pending_;
+    float       cy;
+    c.dl->push_clip(frame.tl(), frame.br());
+    if (l.mode == 1)
+    {
+        cy = frame.y + pull_ * 0.5f;
+    }
+    else
+    {
+        const float r = l.size * dp * 0.5f;
+        cy = frame.y - r + pull_;
+        c.dl->add_circle_filled(Vec2(cx, cy + 1.0f * dp), r + 0.5f * dp, faded(0x30000000u, k), 0);
+        c.dl->add_circle_filled(Vec2(cx, cy), r, faded(l.disc, fmaxf(k, spin ? 1.0f : 0.0f)), 0);
+    }
+    // The arc: grows with the pull up to most of a turn, then turns on its
+    // own while refreshing.
+    const float two_pi = 6.2831853f;
+    float a0, a1;
+    if (spin)
+    {
+        a0 = spin_ * two_pi - two_pi * 0.25f;
+        a1 = a0 + two_pi * 0.75f;
+    }
+    else
+    {
+        a0 = -two_pi * 0.25f + k * two_pi * 0.25f;
+        a1 = a0 + two_pi * 0.8f * k;
+    }
+    if (a1 - a0 > 0.01f)
+    {
+        c.dl->path_clear();
+        c.dl->path_arc_to(Vec2(cx, cy), r_arc, a0, a1, 0);
+        c.dl->path_stroke(faded(l.arc, spin ? 1.0f : 0.3f + 0.7f * k), false, l.stroke * dp);
+    }
+    c.dl->pop_clip();
+}
+

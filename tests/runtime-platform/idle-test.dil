@@ -1,0 +1,74 @@
+// A screen that should ask for no frames once it has
+// settled, driven by idle-test.cpp. Two pages in a StackLayout -- only one is
+// shown -- so what the hidden one holds (a list, a running animation) is what
+// the test is about: a page nobody can see must not keep the app awake.
+IdleTest : Item {
+    id: root
+    property int  page: 0
+    property int  ticks: 0
+    property real spin: 0
+    property bool beating: false
+
+    StackLayout {
+        id: pages
+        currentIndex: root.page
+        width: 300
+        height: 400
+
+        // Page 0: plain, and shown to start with.
+        VerticalLayout {
+            spacing: 4
+            Text { text: "a quiet page" }
+            Text { text: "ticks {root.ticks}" }
+        }
+
+        // Page 1: a list and an animation that never ends.
+        VerticalLayout {
+            spacing: 4
+            ListView {
+                id: list
+                width: 280
+                height: 150
+                clip: true
+                reuseItems: true
+                model: 200
+                delegate: Text { text: "row {index}" }
+            }
+            GridView {
+                id: grid
+                width: 280
+                height: 80
+                clip: true
+                cellWidth: 64
+                cellHeight: 40
+                model: 60
+                delegate: Rectangle { width: 60; height: 36; color: "#333344" }
+            }
+            Rectangle {
+                width: 20
+                height: 20
+                rotation: root.spin
+                color: "#8888ff"
+            }
+            // A control that animates while it is shown: on a page nobody can
+            // see, its own `visible` is false, so it stops.
+            BusyIndicator { running: true }
+        }
+    }
+
+    NumberAnimation on spin {
+        from: 0
+        to: 360
+        duration: 1000
+        loops: Animation.Infinite
+        running: root.page == 1
+    }
+
+    Timer {
+        id: beat
+        interval: 200
+        repeat: true
+        running: root.beating
+        onTriggered: root.ticks = root.ticks + 1
+    }
+}

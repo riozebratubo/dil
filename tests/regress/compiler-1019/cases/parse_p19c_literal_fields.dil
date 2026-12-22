@@ -1,0 +1,6 @@
+// expect: expected ',' or a new line between fields
+// P-19 (low): and a struct literal's fields.
+struct ParseQ { a: int, b: int }
+ParseP19c : Item {
+    property ParseQ q: ParseQ { a: 1 b: 2 }
+}

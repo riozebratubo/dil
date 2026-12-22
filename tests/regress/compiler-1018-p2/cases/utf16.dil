@@ -1,0 +1,4 @@
+// UTF-16 column probe: the emoji are 4 UTF-8 bytes / 2 UTF-16 units each.
+Utf16Probe : Item {
+    property string s: "🙂🙂" + nosuchthing
+}

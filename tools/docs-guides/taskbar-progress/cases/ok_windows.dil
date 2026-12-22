@@ -1,0 +1,46 @@
+// docs/TASKBAR_PROGRESS.md, "More than one window": an independent Window has
+// a taskbar button of its own on Windows, and the calls can name it.
+Studio : ApplicationWindow {
+    id: main
+    title: "Studio"
+
+    Window {
+        id: renderWin
+        title: "Render queue"
+        independent: true            // its own taskbar button
+        width: 360
+        height: 160
+
+        property real done: 0
+
+        Timer {
+            id: render
+            interval: 60
+            repeat: true
+            onTriggered: {
+                renderWin.done = Math.min(100, renderWin.done + 2)
+                Dil.taskbarProgress.set(renderWin.done, renderWin)
+                if (renderWin.done >= 100) {
+                    render.stop()
+                    Dil.taskbarProgress.end(renderWin)
+                }
+            }
+        }
+
+        Button {
+            anchors.centerIn: parent
+            text: "Render"
+            onClicked: {
+                renderWin.done = 0
+                Dil.taskbarProgress.start(renderWin)
+                render.start()
+            }
+        }
+    }
+
+    Button {
+        anchors.centerIn: parent
+        text: "Open the render queue"
+        onClicked: { renderWin.show() }
+    }
+}

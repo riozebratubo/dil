@@ -1,0 +1,17 @@
+// A property declared on a child element (lowered onto the component as
+// n<k>_pos by lower_element_props) with a Behavior on it, and a
+// NumberAnimation naming it by target/property. behavior_type() and
+// anim_ref() look the name up with find_spec() only.
+BehChildProp : Item {
+    id: root
+    width: 300; height: 100
+    Rectangle {
+        id: r
+        property real pos: 0
+        x: pos; width: 40; height: 40; color: "#ff0000"
+        Behavior on pos { NumberAnimation { duration: 100 } }
+        onClicked: pos = pos == 0 ? 200 : 0
+    }
+    NumberAnimation { id: slide; target: r; property: "pos"; to: 120; duration: 300 }
+    Button { text: "slide"; y: 60; onClicked: slide.start() }
+}

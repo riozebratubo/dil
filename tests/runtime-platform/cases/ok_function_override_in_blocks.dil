@@ -1,0 +1,30 @@
+// expect: ok
+// 2026-11-21 (an app's one-decimal text size): a function override that answers
+// something, written inside a Repeater's delegate or an `if` block. Those
+// handlers were all emitted `void`, so `return x` did not compile and the
+// handler's pointer did not fit the SpinBox's dil_over_textFromValue_.
+S : Item {
+    id: root
+    property bool tenths: true
+    property bool shown: true
+
+    Column {
+        Repeater {
+            model: [90, 165, 280]
+            SpinBox {
+                id: inRep
+                from: 0; to: 1000; value: modelData
+                textFromValue: function(value, locale) { return root.tenths ? "{value / 10}" : "{value}" }
+                valueFromText: function(text, locale) { return root.tenths ? 0 : inRep.dil_parse(text) }
+            }
+        }
+        if root.shown {
+            SpinBox {
+                id: inIf
+                from: 0; to: 99; value: 5
+                textFromValue: function(value, locale) { return "{value}%" }
+                valueFromText: function(text, locale) { return inIf.dil_parse(text) }
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+StackElement : Item {
+    StackView {
+        id: sv
+        anchors.fill: parent
+        initialItem: home
+        Page { id: home; StackView.onActivated: { console.log("a") } StackView.onDeactivating: { console.log("d") } Label { text: home.StackView.status + " " + home.StackView.index } }
+        Page { id: detail; property int n: 0 }
+    }
+    Button { onClicked: { sv.push(detail, { n: 3 }); sv.push(detail, {}, StackView.Immediate); sv.pop(StackView.Immediate); sv.replace(home, detail) } }
+    SwipeView { id: swv; Page { id: p1; Label { text: p1.SwipeView.isCurrentItem + " " } } Page { } }
+    TabBar { id: tb; TabButton { id: tbn; text: "a"; Label { text: tbn.TabBar.index + " " } } }
+    Page { id: pg; header: Label { text: "h" } footer: Label { text: "f" } Label { text: pg.header.height + " " } }
+}

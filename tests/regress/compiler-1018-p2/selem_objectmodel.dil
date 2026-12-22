@@ -1,0 +1,13 @@
+// Probe: ObjectModel as a view's model -- distinct items, each its own row.
+Probe : Item {
+    ObjectModel {
+        id: om
+        Rectangle { width: 80; height: 40; color: "#aa3333" }
+        Text { text: "two" }
+        Button { text: "three" }
+    }
+    ListView {
+        width: 100; height: 200
+        model: om
+    }
+}

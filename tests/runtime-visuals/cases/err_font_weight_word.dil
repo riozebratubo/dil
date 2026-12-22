@@ -1,0 +1,4 @@
+// expect: 'font.weight' takes Font.Thin
+Screen : VerticalLayout {
+    Text { text: "x"; font.weight: Font.Heavy }
+}

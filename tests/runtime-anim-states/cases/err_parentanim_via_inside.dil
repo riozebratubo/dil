@@ -1,0 +1,9 @@
+// expect: 'inner' is inside 'chip', which cannot hold itself
+Screen : Item {
+    Rectangle { id: dock; width: 50; height: 50 }
+    Rectangle { id: chip; width: 10; height: 10
+        Rectangle { id: inner; width: 5; height: 5 }
+    }
+    states: [ State { name: "a"; ParentChange { target: chip; parent: dock } } ]
+    transitions: [ Transition { ParentAnimation { via: inner } } ]
+}

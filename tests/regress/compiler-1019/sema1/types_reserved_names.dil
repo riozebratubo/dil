@@ -1,0 +1,22 @@
+// sema1 probe: declare_types()'s taken() (dil_sema.cpp ~6079) refuses a struct
+// or enum named int/real/bool/string/color/list or an existing type, but not
+// the other type words: a struct named `Item` wins over the handle type in
+// resolve() (enums_/structs_ are looked up before the "Item" branch), and
+// `map`, `var`, `model`, `Window` are not refused either.
+// Expect: a clear "already the name of a type" error for each.
+struct Item { a: int }
+struct Window { b: int }
+struct var { c: int }
+struct map { d: int }
+enum model { A, B }
+Main : Rectangle {
+    id: root
+    width: 100; height: 100
+    property Item h: null
+    property Window w: null
+    property var v: 3
+    property map<string, int> m: {}
+    property model mo: model.A
+    Rectangle { id: box; width: 10; height: 10 }
+    function f() { h = box; }
+}

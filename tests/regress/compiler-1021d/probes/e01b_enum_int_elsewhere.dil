@@ -1,0 +1,10 @@
+// expect: ok
+// Companion to e01: an int given to an enum with a family, outside states (a
+// handler's write). Records what the other paths do with the same value.
+E01bEnumIntElsewhere : Item {
+    id: r
+    width: 100; height: 20
+    property int k: 1
+    Text { id: t; text: "abcdef"; width: 30 }
+    MouseArea { anchors.fill: parent; onClicked: t.elide = r.k }
+}

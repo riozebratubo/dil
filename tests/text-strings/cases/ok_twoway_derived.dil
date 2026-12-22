@@ -1,0 +1,9 @@
+// expect: ok
+// Probe: written back through the link, a bound property's binding is replaced,
+// as a handler's assignment replaces it.
+Screen : Item {
+    id: root
+    property real k: 0.25
+    property real d: k * 2
+    Rectangle { id: r; opacity <=> root.d }
+}

@@ -1,0 +1,20 @@
+// What interpolation and `+` accept: colour, enum, date, regexp, bool, handle
+// field, real formatting. Struct/list/map/handle are refused by check_as_is;
+// the rest must have a writer in the generated C++.
+enum Mode { A, B }
+struct P { x: int }
+Interp : Item {
+    id: root
+    property color c: "red"
+    property Mode mo: Mode.B
+    property date d: Date.ymd(2026, 0, 1)
+    property regexp re: /a+/g
+    property bool b: true
+    property real r: 0.1 + 0.2
+    property P p: P { x: 1 }
+    property string s1: "{c} {mo} {d} {b} {r} {p.x}"
+    property string s2: "" + c + mo + b + r
+    property string s3: "{re}"
+    property string s4: "" + d
+    Text { text: s1 + s2 + s3 + s4 }
+}

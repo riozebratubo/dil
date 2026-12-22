@@ -1,0 +1,90 @@
+********* Start testing of selftest_fail *********
+Config: Using DIL Test 1.0
+FAIL!  : Fail::verify() '1 + 1 == 3' returned FALSE. ()
+   Loc: [selftest_fail.cpp(30)]
+FAIL!  : Fail::verify2() 'false' returned FALSE. (the message says why)
+   Loc: [selftest_fail.cpp(36)]
+FAIL!  : Fail::compare_ints() Compared values are not the same
+   Actual   (2 + 2): 4
+   Expected (5)    : 5
+   Loc: [selftest_fail.cpp(41)]
+FAIL!  : Fail::compare_strings() Compared values are not the same
+   Actual   (got)        : "line\none \"quoted\""
+   Expected ("line\ntwo"): "line\ntwo"
+   Loc: [selftest_fail.cpp(47)]
+FAIL!  : Fail::compare_doubles() Compared values are not the same
+   Actual   (0.1 + 0.2): 0.30000000000000004
+   Expected (0.30001)  : 0.30001
+   Loc: [selftest_fail.cpp(52)]
+FAIL!  : Fail::compare_vectors() Compared values are not the same
+   Actual   ((std::vector<int>{ 1, 2, 3 })): [1, 2, 3]
+   Expected ((std::vector<int>{ 1, 2 }))   : [1, 2]
+   Loc: [selftest_fail.cpp(57)]
+FAIL!  : Fail::compare_without_printer() Compared values are not the same
+   Actual   (Opaque{ 1 }): <no dil_show() for this type>
+   Expected (Opaque{ 2 }): <no dil_show() for this type>
+   Loc: [selftest_fail.cpp(62)]
+FAIL!  : Fail::compare_near() Compared values differ by more than 0.25
+   Actual   (1.0): 1
+   Expected (1.5): 1.5
+   Loc: [selftest_fail.cpp(67)]
+FAIL!  : Fail::compare_lt() The computed value is expected to be less than the baseline, but is not
+   Computed (2): 2
+   Baseline (1): 1
+   Loc: [selftest_fail.cpp(72)]
+FAIL!  : Fail::compare_ne() The computed value is expected to be different from the baseline, but is not
+   Computed (std::string("same")): "same"
+   Baseline ("same")             : "same"
+   Loc: [selftest_fail.cpp(77)]
+FAIL!  : Fail::expect_carries_on() 'false' returned FALSE. ()
+   Loc: [selftest_fail.cpp(82)]
+FAIL!  : Fail::expect_carries_on() Compared values are not the same
+   Actual   (1): 1
+   Expected (2): 2
+   Loc: [selftest_fail.cpp(83)]
+FAIL!  : Fail::expect_carries_on() The computed value is expected to be greater than or equal to the baseline, but is not
+   Computed (1): 1
+   Baseline (2): 2
+   Loc: [selftest_fail.cpp(84)]
+FAIL!  : Fail::expect_carries_on() Compared values differ by more than 0.5
+   Actual   (0.0): 0
+   Expected (1.0): 1
+   Loc: [selftest_fail.cpp(85)]
+FAIL!  : Fail::expect_carries_on() and then an explicit failure
+   Loc: [selftest_fail.cpp(87)]
+FAIL!  : Fail::helper_then_failed() Compared values are not the same
+   Actual   (1): 1
+   Expected (2): 2
+   Loc: [selftest_fail.cpp(24)]
+XPASS  : Fail::xpass() COMPARE(1, 1) returned TRUE unexpectedly. (expected to fail, but it passes)
+   Loc: [selftest_fail.cpp(101)]
+FAIL!  : Fail::try_compare_times_out() Compared values are not the same
+   Actual   (never): 0
+   Expected (1)    : 1
+   Loc: [selftest_fail.cpp(114)]
+FAIL!  : Fail::unexpected_exception() Caught unhandled exception: boom
+   Loc: [selftest_fail.cpp(117)]
+FAIL!  : Fail::expect_log_never_logged() Expected a warning matching "never said", and none was logged
+   Loc: [selftest_fail.cpp(124)]
+FAIL!  : FailRows::one_row_fails(bad) Compared values are not the same
+   Actual   (row.v): 2
+   Expected (1)    : 1
+   Loc: [selftest_fail.cpp(145)]
+FAIL!  : FailRows::looped_rows(row2) Compared values are not the same
+   Actual   (i < 2): false
+   Expected (true) : true
+   Loc: [selftest_fail.cpp(153)]
+FAIL!  : FailStrict::warning_fails() Received a warning that resulted in a failure:
+   app: a warning nobody expected
+   Loc: [selftest_fail.cpp(161)]
+FAIL!  : FailStrict::error_fails() Received an error that resulted in a failure:
+   app: an error nobody expected
+   Loc: [selftest_fail.cpp(166)]
+FAIL!  : InitFails::body_not_run() init() failed
+   Loc: [selftest_fail.cpp(177)]
+FAIL!  : FailSuiteInit::initTestCase() initTestCase failed
+   Loc: [selftest_fail.cpp(190)]
+FAIL!  : FailCleanup::passes_but_cleanup_fails() cleanup() failed
+   Loc: [selftest_fail.cpp(194)]
+Totals: 4 passed, 23 failed, 3 skipped, Nms
+********* Finished testing of selftest_fail *********

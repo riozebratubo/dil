@@ -1,0 +1,21 @@
+// expect: ok
+// E1-1: a Settings category with a quote and a backslash is escaped in the key.
+// emit1: a Settings category literal is pasted raw between quotes into the
+// generated C++ (dil_emit.cpp persist_key_expr, ~5393): a backslash or a quote
+// in it is not escaped (cxx_string is not used there).
+S1SettingsCategory : Item {
+    id: root
+    width: 200; height: 100
+    Settings {
+        id: s
+        category: "win\\pos"
+        property int n: 0
+    }
+    Settings {
+        id: t
+        category: "say \"hi\""
+        property int m: 0
+    }
+    Text { text: "{s.n} {t.m}" }
+    Button { text: "go"; onClicked: { s.n = s.n + 1; t.m = t.m + 1 } }
+}

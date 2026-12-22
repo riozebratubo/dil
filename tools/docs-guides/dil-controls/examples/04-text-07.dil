@@ -1,0 +1,14 @@
+Journal : VerticalLayout {
+    property string entry: ""
+    width: fill
+    padding: 16
+    spacing: 8
+
+    Label { text: "{entry.length} characters"; color: Theme.onSurfaceVariant }
+    TextArea {
+        height: 160
+        placeholderText: "What happened today?"
+        text: entry
+        onTextChanged: { entry = text }
+    }
+}

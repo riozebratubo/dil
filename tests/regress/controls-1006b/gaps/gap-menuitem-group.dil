@@ -1,0 +1,9 @@
+// Pass 5 API gap check: MenuItem is an AbstractButton -- it joins a
+// ButtonGroup (radio-style menu choices) and has autoExclusive.
+GapMenuItemGroup : Item {
+    ButtonGroup { id: sortGroup }
+    Menu {
+        MenuItem { text: "Name"; checkable: true; ButtonGroup.group: sortGroup }
+        MenuItem { text: "Date"; checkable: true; ButtonGroup.group: sortGroup }
+    }
+}

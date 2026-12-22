@@ -1,0 +1,8 @@
+// Main: converted by qt2dil from qml/Main.qml.
+import "style.dil"
+
+
+Main : ApplicationWindow {
+    visible: true
+    Text { text: "size " + Style.size; font.pixelSize: Style.size }
+}

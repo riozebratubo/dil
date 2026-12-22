@@ -1,0 +1,18 @@
+// expect: ok
+// The arrow refusal (2026-10-21) must not catch an arrow's own names: a `let`
+// inside it spelled like the handler's local, a component property, a call
+// of the component's own function.
+A03ArrowOwnNamesOk : Item {
+    width: 300; height: 300
+    property int got: 0
+    property int base: 2
+    function take(v: int) { got = v }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            let n = 3
+            got = n
+            Dil.callLater(() => { let n = 5; take(n + base) })
+        }
+    }
+}

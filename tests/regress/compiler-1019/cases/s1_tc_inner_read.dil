@@ -1,0 +1,25 @@
+// expect: ok
+// F3 / S4-1: TestCase reads inside an instance from a const test function:
+// an inner instance's enabled (dil_root_()), a container's and a leaf's visible
+// (const accessors), a path through a plain element (S4-9).
+S1Counter : Column {
+    id: top
+    property int n: 0
+    Button { id: inc; text: "+"; onClicked: top.n = top.n + 1 }
+    Text { id: label; text: "{top.n}" }
+    Rectangle { id: box; width: 10; height: 10; Text { id: inner; text: "x" } }
+    Item { id: panel; width: 10; height: 10; Button { id: deep; text: "d" } }
+}
+S1InnerReadTest : TestCase {
+    id: tc
+    S1Counter { id: c }
+    function test_a() {
+        compare(c.inc.text, "+")
+        verify(c.inc.enabled)
+        verify(c.box.visible)
+        verify(c.label.visible)
+        verify(c.box.inner.visible)
+        compare(c.panel.deep.text, "d")
+        verify(c.panel.deep.opacity > 0.5)
+    }
+}

@@ -1,0 +1,6 @@
+// expect: 'connect' takes a function of this component
+Card : Rectangle { signal closed() }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: "x"; onClicked: last.closed.connect(nothing) }
+}

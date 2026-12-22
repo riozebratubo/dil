@@ -1,0 +1,20 @@
+﻿// qry1 probe: CRLF line endings, written byte for byte by gen_probes.ps1.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Multi { property int x
+    query: "SELECT id
+            FROM t
+            WHERE n = {nope}
+              AND id = {x}" }
+
+Hole { property bool b: true
+    query: "SELECT id FROM t
+            WHERE {{ b ? 'n = 1'
+                     : nope }}" }
+
+Ok { property bool b: true
+    query: "SELECT id FROM t
+            WHERE {{ b ? 'n = 1' : 'n = 2' }}
+              AND name IS NOT NULL" }

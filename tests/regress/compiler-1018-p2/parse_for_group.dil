@@ -1,0 +1,5 @@
+// P2 probe: `for { ... }` (malformed repeat header) falls into the grouped
+// property branch and parses as properties "for.x" -- what does the user see?
+Main : Item {
+    for { x: 1 }
+}

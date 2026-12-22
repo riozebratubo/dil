@@ -1,0 +1,12 @@
+// expect: every row is in items; 'DelegateModel.inItems' cannot be assigned
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        delegate: Text { onClicked: DelegateModel.inItems = false }
+    }
+    ListView { height: 10; model: vm }
+}

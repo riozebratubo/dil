@@ -1,0 +1,13 @@
+// `returns: list int` (values) with {{ }} forms that return different column
+// counts. The emitted run() pins expect_columns(<first form's count>), so the
+// other form fails at run time; rows-mappings refuse disagreeing forms, does
+// the values path?
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER, b INTEGER)" }
+}
+V1 {
+  database: d
+  property bool wide
+  query: "SELECT {{ wide ? \"a, b\" : \"a\" }} FROM t"
+  returns: list int
+}

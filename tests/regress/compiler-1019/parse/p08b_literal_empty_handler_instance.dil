@@ -1,0 +1,4 @@
+// the same as p08, through sema's slot_values on an instance
+Case : Item {
+    Button { text: "x"; contentItem: Text { text: "y"; onTextChanged: {} } }
+}

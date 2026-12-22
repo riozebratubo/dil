@@ -1,0 +1,8 @@
+// expect: already has an animation
+Screen : VerticalLayout {
+    Rectangle {
+        height: 10
+        animate height { duration: 100ms }
+        animate color, height { duration: 200ms }
+    }
+}

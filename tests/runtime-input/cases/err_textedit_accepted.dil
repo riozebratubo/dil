@@ -1,0 +1,4 @@
+// expect: is not a signal of TextEdit
+Screen : VerticalLayout {
+    TextEdit { onAccepted: { } }
+}

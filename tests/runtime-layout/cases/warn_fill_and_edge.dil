@@ -1,0 +1,4 @@
+// expect: warning: 'anchors.left' is ignored: anchors.fill decides every edge
+Screen : Item {
+    Rectangle { anchors.fill: parent; anchors.left: parent.left }
+}

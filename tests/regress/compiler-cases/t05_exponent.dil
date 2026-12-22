@@ -1,0 +1,5 @@
+// probe: JavaScript exponent literals
+S : Item {
+    property real r: 1e3
+    property real s: 2.5e-2
+}

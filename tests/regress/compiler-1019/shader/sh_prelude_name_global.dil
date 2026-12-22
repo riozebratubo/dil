@@ -1,0 +1,27 @@
+// expect: ok in dilc, GL compile failure -- a GLOBAL named `uTex` (the GL
+// prelude's own sampler name) and a vertex-stage local named `vUV` that the
+// prelude's `#define dil_TexCoord0 vUV` then captures, so the varying is
+// never written on GL.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    vec2 vUV = dil_MultiTexCoord0;
+                    dil_TexCoord0 = vUV;
+                    gl_Position = dil_Matrix * dil_Vertex;
+                }
+            }
+            fragment {
+                float uTex = 0.5;
+                void main() { fColor = texture(source, dil_TexCoord0) * uTex; }
+            }
+        }
+    }
+}

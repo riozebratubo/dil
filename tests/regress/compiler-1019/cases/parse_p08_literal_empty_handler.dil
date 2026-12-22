@@ -1,0 +1,13 @@
+// expect: ok
+// P-8 (medium): `onX: {}` inside an element written as a slot's value is an
+// empty handler, on a derived root and on an instance. (On an instance an
+// on<Prop>Changed of a built-in written in a slot literal is still refused by
+// sema, which meets the literal after builtin_watches(): see fix-parse.md.)
+ParseP08 : Button {
+    text: "x"
+    contentItem: Text { text: "y"; onLinkActivated: {} }
+}
+
+ParseP08b : Item {
+    Button { text: "x"; contentItem: Text { text: "y"; onLinkActivated: {} } }
+}

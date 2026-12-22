@@ -1,0 +1,14 @@
+// Baseline proof on a trigger: the chain's and the Baseline's differ only in
+// case and whitespace -- normal_sql must call them equal.
+Database { id: d
+  Migration { version: 1
+    sql: "CREATE TABLE t(a INTEGER, n INTEGER DEFAULT 0);
+          create trigger   bump after insert on t begin update t set n = n + 1 where a = new.a; end" }
+  Baseline { version: 1
+    sql: "CREATE TABLE t(a INTEGER, n INTEGER DEFAULT 0);
+          CREATE TRIGGER bump AFTER INSERT ON t
+          BEGIN
+              UPDATE t SET n = n + 1 WHERE a = NEW.a;
+          END" }
+}
+Q1 { database: d; query: "SELECT a FROM t"; returns: list int }

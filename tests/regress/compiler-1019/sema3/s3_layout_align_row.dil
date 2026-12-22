@@ -1,0 +1,10 @@
+// sema3 probe: Layout.alignment in a RowLayout with only a HORIZONTAL flag.
+// literal_value() keeps "w|" for a HorizontalLayout, so Dil.AlignRight is
+// dropped with no diagnostic. Expected: a warning that it has no effect
+// here, or it is kept. Check the generated literal for the first child.
+Probe : RowLayout {
+    width: 300; height: 100
+    Rectangle { id: r1; width: 40; height: 40; color: "red";  Layout.alignment: Dil.AlignRight }
+    Rectangle { id: r2; width: 40; height: 40; color: "blue"; Layout.alignment: Dil.AlignTop }
+    Rectangle { id: r3; width: 40; height: 40; color: "gray"; Layout.alignment: Dil.AlignRight | Dil.AlignBottom }
+}

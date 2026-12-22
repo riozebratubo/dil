@@ -1,0 +1,25 @@
+struct Unit {
+    label: string
+    code: string
+}
+
+Units : VerticalLayout {
+    property list<Unit> units: [Unit { label: "Grams", code: "g" }, Unit { label: "Ounces", code: "oz" }]
+    property string unit: "g"
+
+    function unitIndex(code: string) -> int {
+        for i in 0..units.length {
+            if units[i].code == code { return i }
+        }
+        return -1
+    }
+
+    ComboBox {
+        id: unitBox
+        model: units
+        textRole: "label"
+        valueRole: "code"
+        currentIndex: unitIndex(unit)
+        onActivated: { unit = unitBox.currentValue }
+    }
+}

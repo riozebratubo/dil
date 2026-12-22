@@ -1,0 +1,7 @@
+// expect: 'fileName' is none of them
+S : Item {
+    Settings {
+        fileName: "x.ini"
+        property int n
+    }
+}

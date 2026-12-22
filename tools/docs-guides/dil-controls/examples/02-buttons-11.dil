@@ -1,0 +1,11 @@
+DangerButton : Button {
+    background: Theme.error
+    textColor: Theme.onError
+    font.weight: 600
+}
+
+Screen : HorizontalLayout {
+    spacing: 8
+    Button { text: "Cancel"; flat: true }
+    DangerButton { text: "Delete account" }
+}

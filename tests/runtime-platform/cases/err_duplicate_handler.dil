@@ -1,0 +1,9 @@
+// expect: is written twice
+// dilc review 2026-09-25: one signal handled twice on one element.
+S : Item {
+    property int n: 0
+    MouseArea {
+        onClicked: n = 1
+        onClicked: n = 2
+    }
+}

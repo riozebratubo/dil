@@ -1,0 +1,6 @@
+// expect: returns nothing, so there is no value to use here
+Cases : VerticalLayout {
+    property int taps: 0
+    function reset() { taps = 0 }
+    Text { text: "x"; onClicked: { let v = reset() } }
+}

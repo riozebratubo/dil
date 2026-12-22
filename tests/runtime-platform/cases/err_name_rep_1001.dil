@@ -1,0 +1,6 @@
+// expect: 'rep0' cannot be the name of a property
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    property int rep0: 2
+}

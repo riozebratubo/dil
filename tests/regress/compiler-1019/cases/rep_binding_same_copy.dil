@@ -1,0 +1,15 @@
+// expect: ok
+// fix rep (2026-10-19 S2-2): a Binding written INSIDE the copy whose element
+// it names works, one per copy (find_id is scoped to the Binding's copy).
+RepBindingSameCopy : Column {
+    id: root
+    property int hot: 1
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 40; height: 20
+            Rectangle { id: cell; width: 40; height: 20; color: "#00ff00" }
+            Binding { on: cell.color; value: "#ff0000"; when: index == root.hot }
+        }
+    }
+}

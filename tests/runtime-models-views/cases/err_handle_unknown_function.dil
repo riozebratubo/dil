@@ -1,0 +1,6 @@
+// expect: 'Card' has no function 'bumpp'
+Card : Rectangle { function bump() { } }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: "x"; onClicked: last.bumpp() }
+}

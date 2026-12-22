@@ -1,0 +1,5 @@
+// expect: warning: 'anchors.baseline' is ignored: a baseline anchor cannot be combined
+Screen : Item {
+    Text { id: a; text: "a" }
+    Text { text: "b"; anchors.top: parent.top; anchors.baseline: a.baseline }
+}

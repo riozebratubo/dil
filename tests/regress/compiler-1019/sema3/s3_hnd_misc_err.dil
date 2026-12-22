@@ -1,0 +1,26 @@
+// sema3 probe: handlers in the wrong place, one diagnostic each: Keys on a
+// Timer, onClicked on a Timer, onTriggered on a Rectangle, a signal handler
+// with more parameter names than the signal has, on<Prop>Changed for a
+// component property written on a child, Drag.onActiveChanged on a Timer,
+// an unknown Component.* handler, and a handler on a State.
+Inner : Item {
+    signal fired(n: int)
+    width: 10; height: 10
+}
+Probe : Item {
+    id: root
+    property int n: 0
+    width: 100; height: 100
+    Timer { id: t; interval: 10; Keys.onPressed: { n = 1 } }
+    Timer { id: t2; interval: 10; onClicked: { n = 1 } }
+    Rectangle { id: r; width: 5; height: 5; onTriggered: { n = 1 } }
+    Inner { id: i1; onFired: (a, b) => { n = a } }
+    Rectangle { id: r2; width: 5; height: 5; onNChanged: { n = 1 } }
+    Timer { id: t3; interval: 10; Drag.onActiveChanged: { n = 1 } }
+    Rectangle { id: r3; width: 5; height: 5; Component.onShown: { n = 1 } }
+    // (A handler inside a State is a PARSE error -- "expected a property, a
+    // handler, or a child element" at the `{` -- which hid every sema
+    // diagnostic below; see s3-report.md. Kept out of this probe.)
+    states: [ State { name: "s"; PropertyChanges { target: r; width: 9 } } ]
+    Text { text: "{n}" }
+}

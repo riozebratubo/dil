@@ -1,0 +1,14 @@
+// Defaults with characters the overlay has to re-escape, and number spellings.
+routes Nav
+route a(s: string = "{x}")          -> P path "a?s={s}"
+route b(t: string = "tab\there")    -> P path "b?t={t}"
+route c(u: string = "quote\"q")     -> P path "c?u={u}"
+route d(v: string = "back\\slash")  -> P path "d?v={v}"
+route e(w: string = "nl\nx")        -> P path "e?w={w}"
+route f(k: color = "#11223344")     -> P path "f?k={k}"
+route g(r: real = 0x10)             -> P path "g?r={r}"
+route h(r: real = -1.5e3)           -> P path "h?r={r}"
+route i(n: int = -0)                -> P path "i?n={n}"
+route j(n: int = 0x7fffffff)        -> P path "j?n={n}"
+route k(n: int = 1e3)               -> P path "k?n={n}"
+route l(p: string = "pct%20x")      -> P path "l?p={p}"

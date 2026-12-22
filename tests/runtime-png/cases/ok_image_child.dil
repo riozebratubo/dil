@@ -1,0 +1,8 @@
+// expect: ok
+// Image holds children.
+Screen : VerticalLayout {
+    Image {
+        source: "images/chevron.png"
+        Text { text: "inside" }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: 'ListView.onRemove' belongs on a ListView's delegate
+Screen : VerticalLayout {
+    Text { text: "x"; ListView.onRemove: { } }
+}

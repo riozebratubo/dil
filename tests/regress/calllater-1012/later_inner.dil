@@ -1,0 +1,24 @@
+// Dil.callLater() from a component held two levels below the screen's root
+// (calllater_dtest.cpp). Found 2026-10-12: an app' NoteText inside its
+// EditorPage inside the window never ran its queued function, because a
+// component passed the frame's later work only to children that called
+// Dil.callLater themselves.
+
+LaterInner : Item {
+    id: inner
+
+    property int runs: 0
+    property int asked: 0
+
+    function bump() {
+        inner.runs = inner.runs + 1
+    }
+
+    // From a handler, as an app does after an edit.
+    function ask() {
+        inner.asked = inner.asked + 1
+        Dil.callLater(bump)
+    }
+
+    Component.onCompleted: { inner.ask() }
+}

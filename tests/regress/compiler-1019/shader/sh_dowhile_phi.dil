@@ -1,0 +1,27 @@
+// expect: ok, spirv-val clean -- a loop condition with a NON-PURE right side
+// (`a < 4.0 && more(a)`: the callee writes a global). The SPIR-V emitter
+// branches around the call with an OpSelectionMerge + OpPhi; in a do-while the
+// condition lives in the loop's CONTINUE construct, so the selection is nested
+// inside it. Both loop shapes are here.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float side = 0.0;
+                bool more(float x) { side += x; return side < 3.0; }
+                void main()
+                {
+                    float a = u0;
+                    do { a += 0.5; } while (a < 4.0 && more(a));
+                    float b = 0.0;
+                    while (b < 4.0 && more(b)) b += 0.5;
+                    for (int i = 0; i < 4 && more(float(i)); ++i) b += 0.25;
+                    float c = (a > 1.0 && more(a)) ? 1.0 : 0.0;
+                    fColor = vec4(a, side, b, c);
+                }
+            }
+        }
+    }
+}

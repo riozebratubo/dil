@@ -1,0 +1,11 @@
+// A struct named `std` (only C++ keywords are refused for type names):
+// the generated `struct std` in namespace ui shadows ::std.
+struct std { x: int }
+
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property std s: std { x: 1 }
+    property string t: "v={root.s.x}"
+    Text { text: root.t }
+}

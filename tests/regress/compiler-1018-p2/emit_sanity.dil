@@ -1,0 +1,14 @@
+// pass-2 sanity: trivial app compiles and the C++ is clang-clean
+Case : Item {
+    id: root
+    width: 320
+    height: 240
+    property int count: 0
+    Text {
+        text: "hello " + root.count
+    }
+    Button {
+        text: "inc"
+        onClicked: { root.count = root.count + 1 }
+    }
+}

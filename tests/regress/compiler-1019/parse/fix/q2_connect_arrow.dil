@@ -1,0 +1,14 @@
+// parse fix probe: an arrow given to a handle signal's connect().
+Card : Rectangle {
+    signal closed()
+    width: 10; height: 10
+}
+
+Q2 : Item {
+    property Card last
+    function add() {
+        last = Card.create(board, { })
+        last.closed.connect((sender) => sender.destroy())
+    }
+    Flow { id: board }
+}

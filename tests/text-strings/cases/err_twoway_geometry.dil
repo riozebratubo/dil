@@ -1,0 +1,5 @@
+// expect: is decided by the layout
+Screen : Item {
+    property real w: 10
+    Rectangle { width <=> root.w }
+}

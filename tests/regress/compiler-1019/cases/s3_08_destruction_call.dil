@@ -1,0 +1,8 @@
+// expect: this one calls 'save', which assigns 'saved'
+// S3-8: onDestruction writing through a function call.
+S3DestructionCall : Item {
+    property int saved: 0
+    function save() { saved = saved + 1 }
+    Component.onDestruction: { save() }
+    Text { text: "{saved}" }
+}

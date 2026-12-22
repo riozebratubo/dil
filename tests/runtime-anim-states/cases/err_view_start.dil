@@ -1,0 +1,5 @@
+// expect: a positioner's transition runs when the positioner moves an item
+Screen : Row {
+    add: Transition { id: slide; NumberAnimation { duration: 100 } }
+    Rectangle { width: 10; height: 10; onClicked: { slide.start() } }
+}

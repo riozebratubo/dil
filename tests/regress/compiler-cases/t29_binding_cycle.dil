@@ -1,0 +1,7 @@
+// probe: a binding cycle between two properties, and one through a function
+S : Item {
+    property int a: b + 1
+    property int b: a + 1
+    property int c: f()
+    function f() -> int { return c + 1 }
+}

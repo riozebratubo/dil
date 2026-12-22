@@ -1,0 +1,15 @@
+Knob : VerticalLayout {
+    id: knob
+    property int turns: 0
+    property real angle: 0
+
+    Dial {
+        from: 0
+        to: 360
+        value: knob.angle
+        wrap: true
+        onMoved: { knob.angle = value }
+        onWrapped: { knob.turns += direction == Dial.Clockwise ? 1 : -1 }
+    }
+    Label { text: "{knob.turns} turns + {Math.round(knob.angle)} degrees" }
+}

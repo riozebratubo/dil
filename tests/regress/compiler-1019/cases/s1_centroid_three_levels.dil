@@ -1,0 +1,14 @@
+// expect: ok
+// S1-9: the handlers' three-level names (the event point) read through the id.
+S1CentroidThreeLevels : Item {
+    width: 300; height: 300
+    property real a: dh.centroid.x
+    property real b: dh.centroid.position.x
+    property real c: dh.centroid.velocity.y
+    property real d: ph.centroid.position.y
+    Rectangle {
+        width: 100; height: 100
+        DragHandler { id: dh }
+        PinchHandler { id: ph }
+    }
+}

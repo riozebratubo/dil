@@ -1,0 +1,25 @@
+// expect: evaluates both sides
+// pass 2 probe: `&&` whose right side has a side effect. GLSL, MSL and the
+// SPIR-V emitter (branch + OpPhi for impure operands) short-circuit; fxc's
+// SM4 && evaluates both sides. The count below differs when the left side is
+// false: GLSL leaves k untouched, fxc increments it.
+// FIXED 2026-10-19: the shared front end refuses an assigning/incrementing
+// right side of && / || (and ?: arm), on every path.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp float k = 0.0;
+                    if (u0 > 0.75 && (k += 1.0) > 0.5)
+                        t.rgb *= 0.5;
+                    fColor = vec4(t.rgb, t.a) * (1.0 - k * 0.25);
+                }
+            }
+        }
+    }
+}

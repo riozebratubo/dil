@@ -1,0 +1,4 @@
+// expect: '+' joins a string with a value that can be written out
+Screen : Item {
+    readonly property string s: "a" + [1, 2]
+}

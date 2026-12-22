@@ -1,0 +1,9 @@
+// sema slot children: one slot given as a clean struct literal and again in
+// the element form, on an instance.
+Case : Item {
+    Button {
+        text: "x"
+        background: Rectangle { color: "red" }
+        background: Rectangle { color: "blue"; Text { text: "b" } }
+    }
+}

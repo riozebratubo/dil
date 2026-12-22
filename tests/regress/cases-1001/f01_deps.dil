@@ -1,0 +1,52 @@
+// probe: what a binding depends on, through the less direct routes: a
+// function that calls a function, a block binding with locals and loops, a
+// ternary's untaken side, a list element, a struct field, a map, an alias, an
+// id's property, a global, a short-circuit, a property function, a watcher.
+struct Pt { x: int, y: int }
+global G { property int scale: 2 }
+
+Inner : Item {
+    id: inner
+    property int val: 1
+    property alias boxW: box.width
+    Rectangle { id: box; width: 3 }
+    function twice() -> int { return val * 2 }
+}
+
+F01 : Item {
+    id: root
+    property int a: 1
+    property int b: 2
+    property int c0: 3
+    property bool on: false
+    property list<int> xs: [1, 2]
+    property Pt pt
+    property map<string, int> m
+    property string key: "k"
+
+    function leaf() -> int { return b }
+    function mid(n: int) -> int { return n + leaf() }
+    function viaLocal() -> int { let t = c0; let u = t; return u }
+    function viaLoop() -> int { let t = 0; for x in xs { t += x } return t }
+    function viaBranch() -> int { if (on) { return a } return 0 }
+    property function hook(n: int) -> int { return n + a }
+
+    Inner { id: inner1 }
+
+    property int d1: mid(a)
+    property int d2: viaLocal()
+    property int d3: viaLoop()
+    property int d4: viaBranch()
+    property int d5: on ? a : b
+    property int d6: xs[a]
+    property int d7: pt.x
+    property int d8: m[key]
+    property int d9: inner1.boxW
+    property int d10: 0
+    property int d11: G.scale * a
+    property bool d12: on && a > 0
+    property int d13: hook(b)
+    property int d14: { let t = 0; if (on) { t = a } else { t = b } return t + c0 }
+    property int d15: inner1.val + root.height
+    Text { id: label; text: "{d1}{d2}{d3}{d4}{d5}{d6}{d7}{d8}{d9}{d10}{d11}{d12}{d13}{d14}{d15}" }
+}

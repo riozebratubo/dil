@@ -1,0 +1,7 @@
+// probe: a brace inside a nested string inside a hole, alone
+S : Item {
+    property bool ok: true
+    property string c: "{ok ? '}' : '{'}"
+    property string d: "{ok ? '{' : '}'}"
+    property string e: "{ok ? \"}\" : \"{\"}"
+}

@@ -1,0 +1,19 @@
+// expect: ok
+// `up` was refused as "a member every generated class already has" (the copy
+// pointer up_). 1021b renamed that member dil_up_, so `up` is a property name
+// like any other, including on an element inside a nested block.
+H10UpPropertyName : Item {
+    width: 300; height: 300
+    property bool up: true
+    Column {
+        for i in 0..2 {
+            Column {
+                property bool up: i == 0
+                for j in 0..2 {
+                    Text { text: (up ? "u " : "d ") + j }
+                }
+            }
+        }
+    }
+    Text { y: 200; text: up ? "up" : "down" }
+}

@@ -1,0 +1,19 @@
+// Connections: on an instance (ok), on a built-in element (refused), with an
+// unknown target, with a property that is not target, with no target.
+Picker : Rectangle {
+    signal picked(int which)
+    width: 10; height: 10
+    onClicked: { picked(1) }
+}
+
+ConnectionsErrors : Column {
+    id: root
+    property int last: 0
+    Picker { id: left }
+    Rectangle { id: plain; width: 5; height: 5 }
+    Connections { target: left; onPicked: { root.last = which } }
+    Connections { target: plain; onWidthChanged: { root.last = 0 } }
+    Connections { target: nowhere; onPicked: { root.last = 1 } }
+    Connections { target: left; enabled: false; onPicked: { root.last = 2 } }
+    Connections { onPicked: { root.last = 3 } }
+}

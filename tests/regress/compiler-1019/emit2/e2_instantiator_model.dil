@@ -1,0 +1,37 @@
+// emit2 probe: an Instantiator over a list property that handlers change
+// (append / removeAt / whole assignment), with `active`, onObjectAdded /
+// onObjectRemoved, and a Timer delegate whose handler reads index and the
+// row. Read: dil_rep<n>_apply_() (the ops path and the start-again path),
+// dil_set_index_ renumbering, dil_tick_detached_(), block_events_run().
+struct Alarm { ms: int, label: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool armed: true
+    property int added: 0
+    property int removed: 0
+    property string last: ""
+    property list<Alarm> alarms: [Alarm { ms: 500, label: "x" }, Alarm { ms: 900, label: "y" }]
+
+    Instantiator {
+        id: inst
+        model: root.alarms
+        active: root.armed
+        delegate: Timer {
+            interval: model.ms
+            running: true
+            repeat: true
+            onTriggered: root.last = model.label + "@" + index
+        }
+        onObjectAdded: root.added = root.added + 1
+        onObjectRemoved: root.removed = root.removed + 1
+    }
+    Column {
+        Button { text: "add"; onClicked: root.alarms.append(Alarm { ms: 700, label: "z" + root.alarms.count }) }
+        Button { text: "drop"; onClicked: if (root.alarms.count > 0) root.alarms.removeAt(0) }
+        Button { text: "reset"; onClicked: root.alarms = [Alarm { ms: 300, label: "fresh" }] }
+        Button { text: "arm"; onClicked: root.armed = !root.armed }
+        Text { text: "{root.added} {root.removed} {root.last}" }
+    }
+}

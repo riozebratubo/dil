@@ -1,0 +1,36 @@
+// expect: ok
+// A container takes a Rectangle's colour, radius and border, painted behind
+// whatever it holds.
+Screen : VerticalLayout {
+    id: root
+
+    property color tone: "#7a5af0"
+
+    spacing: 8
+    color: "#15151c"
+    padding: 10
+
+    HorizontalLayout {
+        color: root.tone
+        radius: 8
+        border.width: 1px
+        border.color: "#ffffff"
+        padding: 6
+        Text { text: "in a panel"; font.pixelSize: 12 }
+    }
+
+    GridLayout {
+        columns: 2
+        color: "#20202a"
+        radius: 6
+        Text { text: "a" }
+        Text { text: "b" }
+    }
+
+    ScrollView {
+        height: 40
+        color: "#20202a"
+        radius: 6
+        VerticalLayout { Text { text: "scrolled" } }
+    }
+}

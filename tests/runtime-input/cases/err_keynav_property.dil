@@ -1,0 +1,5 @@
+// expect: KeyNavigation has left, right, up, down, tab and backtab
+Screen : Rectangle {
+    Rectangle { id: a }
+    Rectangle { KeyNavigation.priority: a }
+}

@@ -1,0 +1,5 @@
+// expect: unary '+' needs a number, not bool
+ParseQPlusBad : Item {
+    property bool b: true
+    property int x: +b
+}

@@ -1,0 +1,10 @@
+// A shared block of post fields with no verb of its own: it is never sent,
+// but check() applies the verb/body rules to it as if it were.
+Common {
+    param post string "x": "1"
+}
+Send {
+    use request Common
+    url "https://example.com/s"
+    verb post
+}

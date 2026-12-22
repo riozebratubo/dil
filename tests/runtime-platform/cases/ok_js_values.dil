@@ -1,0 +1,42 @@
+// expect: ok
+// Probe: JavaScript's values as a viewer screen and
+// the Online screens use them -- template literals, String(), Number(),
+// parseFloat() of a number, Number.fromLocaleString(), a string compared with
+// or multiplied by a number, `i++` as a statement, a three-part for, a
+// list's push() and concat(), String.fromCharCode(), console.log(), and
+// strings given where a number or a colour is wanted.
+S : Item {
+    property string label: ""
+    property string factorText: "3"
+    property real width3: 100 * factorText
+    property real parsed: 0
+    property color tint: "red"
+    property string colourName: "blue"
+    property list<int> xs: [1, 2]
+    property int count: 0
+
+    Rectangle { color: colourName; width: 10; height: 10 }
+
+    function describe(t: real) -> string {
+        const minutes = String(Math.floor(t / 60))
+        const seconds = String(Math.floor(t) % 60).padStart(2, '0')
+        return `${minutes}:${seconds}`
+    }
+
+    Component.onCompleted: {
+        label = describe(125)
+        const rounded = (1.25).toFixed(1)
+        if (rounded > 0 && rounded == 1.3) count = 1
+        parsed = parseFloat(2.5) + Number("1.5") + Number.fromLocaleString("", "2")
+        for (var i = 0; i < 3; i++) {
+            count++
+        }
+        count--
+        xs.push(3)
+        xs = xs.concat([4, 5])
+        label = label + String.fromCharCode(0xf058)
+        console.log("count", count, "label", label)
+        width = factorText
+        tint = colourName
+    }
+}

@@ -1,0 +1,7 @@
+// expect: :6:16: error: unknown name 'nosuch'
+// in_string(): an error in a template's hole after a brace and a line break
+// points at the name itself.
+ParseICol : Item {
+    property string s: `a{b}
+line two {x} ${nosuch}`
+}

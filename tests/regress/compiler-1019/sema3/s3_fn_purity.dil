@@ -1,0 +1,19 @@
+// sema3 probe: wrote() propagation. A function that starts a Timer, one that
+// console.logs (6f0ae01), one that calls Math.random(), and a chain
+// viaA -> viaB -> kick, each called from a binding. Expected: a, b and d
+// refused with the chain named; c is the open question (an impure read).
+Probe : Item {
+    property int n: 0
+    width: 100; height: 100
+    Timer { id: t; interval: 100 }
+    function kick() -> int { t.start(); return 1 }
+    function logged(x: int) -> int { console.log("x"); return x }
+    function rnd() -> real { return Math.random() }
+    function viaA() -> int { return viaB() }
+    function viaB() -> int { return kick() }
+    property int  a: kick()
+    property int  b: logged(1)
+    property real c: rnd()
+    property int  d: viaA()
+    Text { text: "{n}{a}{b}{c}{d}" }
+}

@@ -1,0 +1,10 @@
+// Pass 5 API gap check: StackView clear(), currentItem and empty.
+GapStackViewApi : Item {
+    StackView {
+        id: stack
+        Item { id: first }
+    }
+    readonly property bool none: stack.empty
+    function reset() { stack.clear() }
+    function top() -> element { return stack.currentItem }
+}

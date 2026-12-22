@@ -1,0 +1,9 @@
+Total : Item {
+    property list<real> prices: [1.5, 2.25]
+    function sum() -> real {
+        var total = 0
+        for p in prices { total += p }
+        return total
+    }
+    Text { text: "{sum()}" }
+}

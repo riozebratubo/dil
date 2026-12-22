@@ -1,0 +1,4 @@
+// Pass 6 API gap: TabBar.position (Header/Footer).
+GapTabBarPosition : Item {
+    TabBar { position: TabBar.Footer; TabButton { text: "a" } }
+}

@@ -1,0 +1,4 @@
+// expect: has no effect inside VerticalLayout
+Screen : VerticalLayout {
+    Rectangle { x: 10; height: 20 }
+}

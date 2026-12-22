@@ -1,0 +1,4 @@
+Persisted : Item {
+    persist property int total: count * 2
+    property int count: 1
+}

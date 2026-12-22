@@ -1,0 +1,5 @@
+// expect: more than the 65535 an icon may hold
+// T-2: 65 536 shapes overflowed VectorIcon::n_paths (uint16_t).
+ToolSvgManyShapes : Item {
+    Image { source: "lib/tool_svg/many_shapes.svg" }
+}

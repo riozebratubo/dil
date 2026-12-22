@@ -1,0 +1,13 @@
+// expect: this switch case goes on into the next one
+S : Item {
+    property int n: 0
+    Component.onCompleted: {
+        switch (n) {
+            case 0:
+                n = 1
+            case 1:
+                n = 2
+                break
+        }
+    }
+}

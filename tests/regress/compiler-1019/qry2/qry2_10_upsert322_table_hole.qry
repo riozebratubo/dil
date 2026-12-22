@@ -1,0 +1,14 @@
+// qry2 probe 10 (--sqlite android): the apps' usual upsert shape -- a
+// hand-written ON CONFLICT with `{{table}}` for the table (an app store.qry:52,
+// an app, another app). {{table}} has exactly one text, known at
+// build time; is the 3.22 rewrite able to take it, or is any hole refused?
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)" }
+}
+Kv {
+    table: "kv"
+    Put { property string k  property string v
+          query: "INSERT INTO {{table}}(k, v) VALUES ({k}, {v}) ON CONFLICT(k) DO UPDATE SET v = excluded.v" }
+    PutPlain { property string k  property string v
+          query: "INSERT INTO kv(k, v) VALUES ({k}, {v}) ON CONFLICT(k) DO UPDATE SET v = excluded.v" }
+}

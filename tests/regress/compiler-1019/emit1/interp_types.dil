@@ -1,0 +1,22 @@
+// emit1: interpolation and `+` on every value kind: enum, bool, color, real,
+// int, struct field, date, handle validity, regex match group; plus arg().
+enum Mood { Happy, Sad }
+struct Pt { x: real, y: real }
+
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property Mood mood: Mood.Sad
+    property bool on: true
+    property color tint: "#ff0000"
+    property real r: 2.5
+    property int n: 7
+    property Pt p: { x: 1.5, y: 2 }
+    property date d: Date.now()
+    property string s1: "{root.mood} {root.on} {root.tint} {root.r} {root.n} {root.p.x} {root.d.getFullYear()}"
+    property string s2: "m=" + root.mood + " b=" + root.on + " c=" + root.tint + " r=" + root.r + " p=" + root.p.y
+    property string s3: "%1 and %2".arg(root.mood).arg(root.on)
+    property string s4: "{root.n > 3 ? root.mood : Mood.Happy}"
+    property string s5: root.on ? "yes" : "" + root.n
+    Text { text: root.s1 + root.s2 + root.s3 + root.s4 + root.s5 }
+}

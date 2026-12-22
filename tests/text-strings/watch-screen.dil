@@ -1,0 +1,46 @@
+// on<Property>Changed on any property of a built-in element: one a binding
+// decides, one a handler writes, one an animation moves, and the geometry the
+// layout decides. Driven by watch-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name watch-screen
+WatchScreen : Item {
+    id: root
+    property bool warm: false
+    property int boxWidth: 100
+    property int colorChanges: 0
+    property int widthChanges: 0
+    property int opacityChanges: 0
+    property int textChanges: 0
+    property int rootWidthChanges: 0
+    property real lastWidth: 0
+    property string lastText: ""
+
+    onWidthChanged: { rootWidthChanges += 1 }
+
+    Rectangle {
+        id: box
+        width: root.boxWidth
+        height: 40
+        color: root.warm ? "#ff0000" : "#0000ff"
+        onColorChanged: { colorChanges += 1 }
+        onWidthChanged: {
+            widthChanges += 1
+            lastWidth = box.width
+        }
+        onOpacityChanged: { opacityChanges += 1 }
+    }
+
+    Text {
+        id: label
+        text: "w=" + boxWidth
+        onTextChanged: {
+            textChanges += 1
+            lastText = label.text
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: { box.opacity = 0.5 }
+    }
+}

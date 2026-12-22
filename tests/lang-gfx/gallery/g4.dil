@@ -1,0 +1,51 @@
+            // ---- G4: rounded clips and blend modes ----------------------------
+            Text { text: "clipRadius, per corner; layer.blendMode over a gradient"; color: "#e8e4f0"; pixelSize: 16 }
+
+            Row {
+                spacing: 12
+                Rectangle {
+                    width: 110; height: 80
+                    color: "#2f2a3a"
+                    clipRadius: 16
+                    Image { x: -20; y: -20; width: 160; height: 160; source: "pixel.png"; smooth: false }
+                }
+                Item {
+                    width: 110; height: 80
+                    clipRadius: 6
+                    topLeftClipRadius: 40
+                    bottomRightClipRadius: 0
+                    Rectangle { anchors.fill: parent; color: "#7a5af0" }
+                    Text { x: 30; y: 30; text: "corners"; color: "white"; pixelSize: 14 }
+                }
+            }
+
+            Item {
+                width: 360
+                height: 90
+                LinearGradient {
+                    anchors.fill: parent
+                    start: Dil.point(0, 0)
+                    end: Dil.point(360, 0)
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "#203060" }
+                        GradientStop { position: 0.5; color: "#c0c0c0" }
+                        GradientStop { position: 1; color: "#f0c05a" }
+                    }
+                }
+                Row {
+                    x: 6; y: 10
+                    spacing: 6
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Normal
+                        Text { x: 4; y: 52; text: "norm"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Add
+                        Text { x: 4; y: 52; text: "add"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Multiply
+                        Text { x: 4; y: 52; text: "mult"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Screen
+                        Text { x: 4; y: 52; text: "screen"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Lighten
+                        Text { x: 4; y: 52; text: "light"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Darken
+                        Text { x: 4; y: 52; text: "dark"; color: "white"; pixelSize: 10 } }
+                }
+            }

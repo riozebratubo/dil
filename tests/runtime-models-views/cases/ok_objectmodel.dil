@@ -1,0 +1,32 @@
+// expect: ok
+// v9 stage 5: ObjectModels shown by each kind of view, written apart and in place.
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    property int taps
+    ObjectModel {
+        id: pages
+        Rectangle {
+            height: 40
+            onClicked: root.taps = root.taps + 1
+            Text { text: "one {ObjectModel.index} {root.taps}" }
+        }
+        Text { text: "two {ObjectModel.index}" }
+        Column { Text { text: "three" } }
+    }
+    ListView { height: 100; model: pages; snapMode: ListView.SnapOneItem; orientation: ListView.Horizontal }
+    GridView {
+        height: 100
+        model: ObjectModel {
+            Rectangle { width: 10; height: 10 }
+            Rectangle { width: 10; height: 10 }
+        }
+    }
+    PathView {
+        height: 100
+        model: ObjectModel { Text { text: "a" } Text { text: "b" } }
+        path: Path { startX: 0; startY: 0; PathLine { x: 100; y: 0 } }
+    }
+}

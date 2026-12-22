@@ -1,0 +1,5 @@
+// expect: has the same name as
+// `enabled` belongs to every element since v6, so a component cannot declare it.
+Card : Rectangle {
+    property bool enabled: true
+}

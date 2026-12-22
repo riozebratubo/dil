@@ -1,0 +1,37 @@
+// Positioners leave out a child with no width or no height
+// (qquickpositioners.cpp: !width() || !height() is not positioned): no room, no
+// cell, no spacing. DIL review 2026-10-24; zero_size_probe_dtest.cpp holds
+// each to what lays out.
+
+ZeroSizeProbe : Item {
+    id: root
+    width: 600; height: 400
+    property bool open: true
+
+    Column { id: col; spacing: 10
+        Rectangle { id: c1; width: 30; height: 20 }
+        Rectangle { id: c2; width: 30; height: 0 }
+        Rectangle { id: c3; width: 30; height: 20 }
+    }
+    Row { id: row; y: 100; spacing: 10
+        Rectangle { id: r1; width: 0; height: 10 }
+        Rectangle { id: r2; width: 10; height: 10 }
+    }
+    Grid { id: grid; y: 200; columns: 2; spacing: 10
+        Rectangle { id: g1; width: 0; height: 10 }
+        Rectangle { id: g2; width: 10; height: 10 }
+        Rectangle { id: g3; width: 10; height: 10 }
+    }
+    Flow { id: flow; y: 300; width: 100; spacing: 10
+        Rectangle { id: f1; width: 0; height: 10 }
+        Rectangle { id: f2; width: 10; height: 10 }
+    }
+
+    // A section that collapses to height: 0 while the app runs.
+    Column { id: fold; x: 300; spacing: 10
+        Rectangle { id: z1; width: 30; height: 20 }
+        Rectangle { id: z2; width: 30; height: root.open ? 20 : 0 }
+        Rectangle { id: z3; width: 30; height: 20 }
+    }
+    function close() { root.open = false }
+}

@@ -1,0 +1,8 @@
+// expect: an element of a list<point> expects point, got int
+// A PathPolyline's path is a list of points.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath { PathPolyline { path: [1, 2, 3] } }
+    }
+}

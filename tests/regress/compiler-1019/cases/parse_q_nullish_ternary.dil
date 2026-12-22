@@ -1,0 +1,19 @@
+// expect: ok
+// `??` binds tighter than `?:`, as in JavaScript: `c ? s ?? "a" : "b"` is
+// `c ? (s ?? "a") : "b"`, for a value never null and for a handle.
+Card : Rectangle { width: 1 }
+ParseQNullTern : Item {
+    property int n: 1
+    property string s: "x"
+    property string t: n > 0 ? s ?? "a" : "b"
+    property Card h
+    property Card k
+    property string r: ""
+    function f() {
+        let u = "q"
+        r = n > 0 ? u ?? "a" : "b"
+        let c = n > 0 ? h ?? k : k
+        r = n > 0 ? "" : s ?? "z"
+    }
+    Text { text: n > 0 ? s ?? "a" : "b" }
+}

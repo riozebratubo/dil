@@ -1,0 +1,11 @@
+// A struct named like a control, used as a literal value: since 6f0ae01 the
+// loader looks every capitalised struct-literal name up as a control kind.
+struct Label { text: string, n: int }
+
+Window {
+    width: 200
+    height: 200
+    property Label l: Label { text: "a", n: 1 }
+    property string s: l.text
+    Text { text: s }
+}

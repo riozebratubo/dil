@@ -1,0 +1,48 @@
+// Pass 2 formatter probe: alignment runs, trailing comments on multi-line
+// expressions, template strings, native blocks, states, ternaries.
+native {
+#include <math.h>
+// braces in a comment { [ (
+const char* kOdd = "quote \" and brace } in a string";
+int tab	=	3;
+}
+
+TrickyProbe : Item {
+    id: root
+    property int    one: 1        // aligned comment one
+    property real   two: 2.5      // aligned comment two
+    property string big: `a template
+with {root.one} holes
+   and ragged   spacing kept`
+    property int sum: root.one +      // comment after an operator
+                      root.two        // and another
+
+    readonly property real pick: root.one > 0 ?  root.two
+                                 : -root.two
+
+    property list<string> names: [ "a", "b",
+                                   "c" ]
+
+    function go(a: int, b: int) -> int {
+        let x = a - -b
+        switch (a) {
+        case 1:
+            return x
+        default:
+            break
+        }
+        if (a > 0)
+            return a
+        return b
+    }
+
+    states [
+        open : { one: 2 },
+        shut when root.one > 0 : { one: 0 }
+    ]
+
+    Text {
+        text: "{root.one}"       // hole
+        color: root.one > 3 ? "red" : "blue"
+    }
+}

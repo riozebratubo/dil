@@ -1,0 +1,4 @@
+// A block named `std`: `class std` in namespace req, beside std::string.
+std {
+    url "https://example.com/x"
+}

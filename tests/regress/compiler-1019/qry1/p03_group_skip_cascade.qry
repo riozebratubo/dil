@@ -1,0 +1,12 @@
+// qry1 probe: an item error in a group BEFORE its first nested block. skip_item()
+// stops at `}`, `;` or an item keyword -- never at `{` -- so it runs into the
+// nested block's body and the nested block's `}` closes the group.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+G {
+    entity: "app::X"
+    A { query: "SELECT id FROM t" }
+    B { query: "SELECT name FROM t" }
+}

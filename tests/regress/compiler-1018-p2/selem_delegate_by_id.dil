@@ -1,0 +1,16 @@
+// Probe: delegate given as a Component's id, on a ListView and a Repeater.
+Probe : Item {
+    Component {
+        id: card
+        Text { text: "card " + index }
+    }
+    ListView {
+        width: 100; height: 100
+        model: 3
+        delegate: card
+    }
+    Repeater {
+        model: 2
+        delegate: card
+    }
+}

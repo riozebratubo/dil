@@ -1,0 +1,8 @@
+// expect: cannot be persisted
+// A persisted struct that reaches itself: persistable()/persist_types() used
+// to recurse until the stack ran out.
+struct L { name: string, kids: list<L> }
+
+Case : Item {
+    persist property L stash
+}

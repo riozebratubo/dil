@@ -1,0 +1,7 @@
+// expect: is not a number
+// A non-numeric string literal where a number is wanted was quietly 0 at run
+// time; dilc can see it never reads as one (dilc review pass 2, 2026-10-18).
+Case : Item {
+    property int n: "hello"
+    Text { text: n + "" }
+}

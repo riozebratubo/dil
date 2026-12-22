@@ -1,0 +1,25 @@
+// emit1: iterating a row's list field (`for t in model.tags`) binds a reference
+// into the model's row storage (dil_row<n>_(i_) is a const Row&); appending
+// to the same model inside the body reallocates under the iterator. Sema's
+// `changes()` guard looks only at a local or a property root.
+Case : Item {
+    id: root
+    width: 200; height: 200
+    ListModel {
+        id: lm
+        ListElement { name: "a"; tags: [1, 2] }
+    }
+    ListView {
+        anchors.fill: parent
+        model: lm
+        delegate: Item {
+            height: 20; width: 100
+            Text { text: model.name }
+            TapHandler {
+                onTapped: {
+                    for t in model.tags { lm.append({ name: "copy" + t, tags: [t] }) }
+                }
+            }
+        }
+    }
+}

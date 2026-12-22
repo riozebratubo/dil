@@ -1,0 +1,17 @@
+Card : Rectangle {
+    property string title: ""
+    color: Theme.surfaceContainer
+    radius: Theme.radius
+    border.color: Theme.outlineVariant
+    border.width: 1
+    implicitWidth: 240
+    implicitHeight: 72
+
+    Text {
+        x: Theme.padding
+        y: Theme.padding
+        text: title
+        color: Theme.onSurface
+        font.pixelSize: Theme.titleFontSize
+    }
+}

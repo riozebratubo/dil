@@ -1,0 +1,5 @@
+// expect: enum 'Mood' has no value 'Clam'; did you mean 'Calm'?
+enum Mood { Calm, Angry }
+S : Item {
+    property Mood m: Mood.Clam
+}

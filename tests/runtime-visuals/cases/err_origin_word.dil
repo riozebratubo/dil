@@ -1,0 +1,8 @@
+// expect: 'transformOrigin' takes Item.TopLeft
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        transformOrigin: Item.Middle
+    }
+}

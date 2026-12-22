@@ -1,0 +1,4 @@
+// expect: 'stretch' has no effect inside StackLayout
+Screen : Item {
+    StackLayout { Rectangle { stretch: 1 } }
+}

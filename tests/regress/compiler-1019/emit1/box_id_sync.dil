@@ -1,0 +1,7 @@
+// emit1: a container with id `sync` -- `dil::Item& sync()` beside the private
+// `void sync()`; the `taken` list at component_decl covers props/funcs only.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Rectangle { id: sync; width: 50; height: 50; Text { text: "x" } }
+}

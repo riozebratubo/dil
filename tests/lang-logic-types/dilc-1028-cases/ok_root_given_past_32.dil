@@ -1,0 +1,51 @@
+// expect: ok
+// emits: uint32_t dil_given_[2] = {};
+// emits: kGivenW_z = 1u
+// emits: .dil_given_[Tag::kGivenW_z] |= Tag::kGiven_z;
+// A component whose root binds more than 32 of its own properties. The
+// bits that let an instance's own value win were one uint32_t, and past 32
+// the rest were dropped: the instance's `z: 9` here was overwritten by the
+// component's binding on its next run (dilc review 2026-11-04h).
+Tag : Text {
+    property real n: 1
+    text: "t" + n
+    color: n > 1 ? "red" : "blue"
+    opacity: n / 2
+    x: n
+    y: n
+    width: n * 10
+    height: n * 10
+    scale: n
+    rotation: n
+    clip: n > 1
+    enabled: n > 0
+    visible: n > -1
+    font.pixelSize: n + 10
+    font.bold: n > 1
+    font.italic: n > 2
+    font.underline: n > 3
+    font.strikeout: n > 4
+    font.letterSpacing: n
+    font.wordSpacing: n
+    lineHeight: n
+    leftPadding: n
+    rightPadding: n
+    topPadding: n
+    bottomPadding: n
+    padding: n
+    maximumLineCount: n + 1
+    clipRadius: n
+    topLeftClipRadius: n
+    topRightClipRadius: n
+    bottomLeftClipRadius: n
+    bottomRightClipRadius: n
+    linkColor: n > 1 ? "green" : "black"
+    styleColor: n > 1 ? "green" : "black"
+    minimumPixelSize: n
+    implicitWidth: n
+    z: n
+}
+
+Screen : Item {
+    Tag { z: 9 }
+}

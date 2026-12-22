@@ -1,0 +1,4 @@
+// expect: 'ListView.onPooled' belongs on a ListView's delegate
+Screen : VerticalLayout {
+    Text { ListView.onPooled: { } }
+}

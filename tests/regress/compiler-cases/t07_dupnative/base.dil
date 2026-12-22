@@ -1,0 +1,5 @@
+native {
+static int base_helper() { return 1; }
+}
+BaseA : Item { property int a: 1 }
+BaseB : Item { property int b: 2 }

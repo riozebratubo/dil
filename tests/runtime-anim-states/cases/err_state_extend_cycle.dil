@@ -1,0 +1,4 @@
+// expect: extends round in a circle
+Screen : Item {
+    states: [ State { name: "a"; extend: "b" }, State { name: "b"; extend: "a" } ]
+}

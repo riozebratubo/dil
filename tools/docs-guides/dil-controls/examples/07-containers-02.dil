@@ -1,0 +1,19 @@
+Reader : ApplicationWindow {
+    id: app
+    property bool reading: false
+
+    visibility: reading ? Window.FullScreen : Window.Windowed
+    color: reading ? "#000000" : Theme.pageColor
+
+    header: ToolBar {
+        visible: !reading
+        Label { text: "Book"; stretch: 1 }
+        ToolButton { text: "Read"; onClicked: { app.reading = true } }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: reading
+        onClicked: { app.reading = false }
+    }
+}

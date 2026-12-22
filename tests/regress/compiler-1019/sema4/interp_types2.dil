@@ -1,0 +1,15 @@
+// interp_types.dil minus the refused date/regexp: colour, enum, bool, real and
+// a struct field through { } and through `+` -- does every one have a writer?
+enum Mode { A, B }
+struct P { x: int }
+Interp2 : Item {
+    id: root
+    property color c: "red"
+    property Mode mo: Mode.B
+    property bool b: true
+    property real r: 0.1 + 0.2
+    property P p: P { x: 1 }
+    property string s1: "{c} {mo} {b} {r} {p.x}"
+    property string s2: "" + c + mo + b + r
+    Text { text: s1 + s2 }
+}

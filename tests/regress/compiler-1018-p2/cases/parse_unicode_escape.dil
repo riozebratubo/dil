@@ -1,0 +1,8 @@
+// expect: ok
+// \u{1F600} in an ordinary (interpolating) string: the hole splitter used to
+// copy the `\u` pair and then read the `{` as an interpolation hole.
+Case : Item {
+    property string a: "\u{1F600}"
+    property string b: "a \u{48}{a}\u{1F600} b"
+    property string c: '\u{1F600} and {a}'
+}

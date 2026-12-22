@@ -1,0 +1,6 @@
+// expect: no function or callback named 'compare'
+NotATest : Item {
+    function foo() {
+        compare(1, 1)
+    }
+}

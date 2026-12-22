@@ -1,0 +1,10 @@
+// expect: a list has no method 'map'
+// has: DIL passes no functions around
+// absent: dil_arrow
+// absent: takes 0 argument
+// dilc review 2026-10-28: one message, where the arguments went on to be
+// checked against no parameters and an arrow's made-up name was "unknown".
+ListHigherOrder : Item {
+    property list<int> xs: [1, 2]
+    property int n: xs.map(x => x * 2).length
+}

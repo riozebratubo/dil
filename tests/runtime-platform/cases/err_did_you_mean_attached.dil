@@ -1,0 +1,4 @@
+// expect: there is no 'anchors.centreIn'; did you mean 'anchors.centerIn'?
+S : Item {
+    Rectangle { anchors.centreIn: parent }
+}

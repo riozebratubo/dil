@@ -1,0 +1,12 @@
+// Probe: Instantiator over a ListModel with a delegate.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    Instantiator {
+        model: lm
+        delegate: Timer {
+            interval: 1000
+            running: true
+            onTriggered: { }
+        }
+    }
+}

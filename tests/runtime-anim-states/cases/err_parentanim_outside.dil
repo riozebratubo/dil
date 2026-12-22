@@ -1,0 +1,4 @@
+// expect: a ParentAnimation belongs in a state's Transition
+Screen : Item {
+    ParentAnimation { id: p }
+}

@@ -1,0 +1,21 @@
+// sema1 probe: canonical_kinds() (dil_sema.cpp ~5006) gives EVERY child of a
+// RowLayout that says nothing about its alignment a `Layout.alignment:
+// Dil.AlignVCenter`, skipping only Repeater and Instantiator. A Component, a
+// Timer, a Shortcut, a FontLoader, a standalone animation, a Connections and a
+// repeated block are children too, and none of them is laid out.
+// Expect: compiles clean (the reference accepts all of these inside a RowLayout).
+Main : Item {
+    id: root
+    width: 300; height: 300
+    property int ticks: 0
+    RowLayout {
+        anchors.fill: parent
+        Component { id: card; Rectangle { width: 10; height: 10 } }
+        Timer { interval: 100; running: true; repeat: true; onTriggered: ticks += 1 }
+        Shortcut { sequence: "Ctrl+K"; onActivated: ticks = 0 }
+        FontLoader { id: fl; source: "fonts/x.ttf" }
+        NumberAnimation { id: na; target: r; property: "opacity"; to: 0; duration: 100 }
+        for i in 0..3 { Rectangle { width: 10; height: 10 } }
+        Rectangle { id: r; width: 10; height: 10 }
+    }
+}

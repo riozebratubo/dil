@@ -1,0 +1,9 @@
+// expect: ok
+// S4-2: `parent.children.length`.
+S3ParentChildren : Item {
+    width: 100; height: 100
+    Item { id: box
+        Item { id: kid; property int n: parent.children.length }
+    }
+    Text { text: "{kid.n}" }
+}

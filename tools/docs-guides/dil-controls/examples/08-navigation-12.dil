@@ -1,0 +1,36 @@
+ContactPage : Page {
+    property int contactId: 0
+    property int opened: 0
+
+    // Called every time the route is served: the place to fetch, or to scroll to the top.
+    function routed() { opened += 1 }
+
+    header: ToolBar {
+        ToolButton { text: "<"; onClicked: { Nav.back() } }
+        Label { text: "Contact {contactId}"; stretch: 1 }
+    }
+    Button { anchors.centerIn: parent; text: "Settings"; onClicked: { Nav.settings() } }
+}
+
+SettingsPage : Page {
+    Label { anchors.centerIn: parent; text: "Settings" }
+}
+
+Contacts : ApplicationWindow {
+    StackView {
+        id: stack
+        initialItem: home
+        Page {
+            id: home
+            VerticalLayout {
+                width: fill
+                for n in [1, 2, 3] {
+                    ItemDelegate { text: "Contact {n}"; onClicked: { Nav.contact(n) } }
+                }
+            }
+        }
+        SettingsPage { id: settings }       // held: one instance, reused
+        // ContactPage is written nowhere: made each time it is opened
+    }
+    Navigator { routes: Nav; stack: stack }
+}

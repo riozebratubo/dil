@@ -1,0 +1,35 @@
+// expect: ok
+// The JavaScript forms the 1019 round taught DIL, together: `??` and `?.`, do-while
+// with continue, `for (const x of xs)`, a nested template literal, a ternary
+// whose arms convert to the text it is given, `state = c ? "x" : state`,
+// `property var f: (x) => x * 2`, unary + over a number, const.
+J01JsCompat : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 3
+    property list<int> xs: [1, 2, 3]
+    property int sum: 0
+    property string label: n > 0 ? n : "none"
+    property string nested: `a ${`b ${n}`} c`
+    property var twice: (x) => x * 2
+    property real plusn: +n
+    Loader { id: ld; sourceComponent: Component { Rectangle { width: 20; height: 20 } } }
+    states: [ State { name: "x" }, State { name: "y" } ]
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            const step = 2
+            let i = 0
+            do {
+                i += 1
+                if (i % step == 0)
+                    continue
+                sum += i
+            } while (i < 10)
+            for (const x of xs) {
+                sum += twice(x)
+            }
+            root.state = sum > 20 ? "x" : root.state
+        }
+    }
+}

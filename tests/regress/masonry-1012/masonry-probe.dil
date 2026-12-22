@@ -1,0 +1,62 @@
+// MasonryView, driven by masonry_probe_dtest.cpp.
+//
+// Thirty cards to start with, five heights in turn, under a 40 px header;
+// near the end, onEndReached adds thirty more until there are `cap`.
+
+MasonryProbe : Item {
+    id: root
+
+    property int cols: 2
+    property int count: 30
+    property int loads: 0
+    property int cap: 90
+    property int movementEnds: 0
+    property int clicks: 0
+    property int holds: 0
+    property int lastClicked: -1
+
+    MasonryView {
+        id: mv
+        anchors.fill: parent
+        model: root.count
+        columns: root.cols
+        columnSpacing: 10
+        rowSpacing: 10
+        endReachedThreshold: 100
+        reuseItems: true
+
+        onEndReached: {
+            root.loads = root.loads + 1
+            if (root.count < root.cap)
+                root.count = root.count + 30
+        }
+        onMovementEnded: { root.movementEnds = root.movementEnds + 1 }
+
+        header: Rectangle {
+            width: mv.width
+            height: 40
+            color: "#202020"
+        }
+
+        delegate: Rectangle {
+            height: 40 + (index % 5) * 30
+            color: "#3060a0"
+            Accessible.name: "card" + index
+
+            // A card's tap and long press, as an app' NoteCard has them.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Dil.LeftButton | Dil.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button == Dil.RightButton) {
+                        root.holds = root.holds + 1
+                        return
+                    }
+                    root.clicks = root.clicks + 1
+                    root.lastClicked = index
+                }
+                onPressAndHold: (mouse) => { root.holds = root.holds + 1 }
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// expect: 'DelegateModel.inSelected' is a DelegateModel delegate's
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    Text { onClicked: DelegateModel.inSelected = true }
+}

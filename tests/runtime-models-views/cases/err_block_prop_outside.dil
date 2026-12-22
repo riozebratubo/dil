@@ -1,0 +1,7 @@
+// expect: 'row' is inside a repeated block, and there is one of it per copy; it can only be read from inside that block
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Text { id: row; property int n: 1; text: "{n}" }
+    }
+    Text { text: "{row.n}" }
+}

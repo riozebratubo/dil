@@ -1,0 +1,8 @@
+// Ternary with a null branch: `flag ? rect : null`.
+SexprTernaryNull : Item {
+    id: root
+    property bool flag: true
+    Rectangle { id: rect; width: 10; height: 10 }
+    property Item pick: flag ? rect : null
+    Text { text: root.pick == null ? "none" : "one" }
+}

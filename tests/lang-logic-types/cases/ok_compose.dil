@@ -1,0 +1,68 @@
+// expect: ok
+import "card.dil"
+
+// A second component in this file, instantiated below: a component can hold any
+// component declared before it, or imported.
+Pair : HorizontalLayout {
+    property string left:  "a"
+    property string right: "b"
+
+    spacing: 6
+
+    Text { text: left; font.pixelSize: 12 }
+    Text { text: right; font.pixelSize: 12 }
+}
+
+Screen : VerticalLayout {
+    id: root
+
+    property string title: "Screen"
+    property int    taps:  0
+    property Tone   tone:  Tone.Plain
+
+    spacing: 8
+    padding: 12
+
+    // An instance, its properties set from this component's state. `pad` can
+    // change the card's size, so dilc counts it as geometry; `title` cannot.
+    Card {
+        id: first
+        title: root.title
+        count: root.taps
+        pad:   8 + root.taps
+        badge: Badge { text: "hot", tone: root.tone }
+    }
+
+    // `ink` is computed inside Card from the global, so nothing here sets it.
+    Card {
+        id: second
+        title: "second"
+        pad:   4
+    }
+
+    Pair {
+        id: legend
+        left:  first.title
+        right: second.title
+    }
+
+    // Reading an instance: its declared properties, and the geometry the parent
+    // gave it. Both are ordinary reads, so they get levels like any other.
+    Text {
+        text: "{first.title} {first.count} {second.pad} {legend.left}"
+        color: Palette.ink
+        font.pixelSize: 12
+    }
+
+    Rectangle {
+        width: first.width / 2
+        height: 3
+        color: "#7a5af0"
+    }
+
+    Text {
+        text: "card is {Math.round(first.height)} dp tall"
+        font.pixelSize: 11
+        onClicked: root.taps += 1
+    }
+}

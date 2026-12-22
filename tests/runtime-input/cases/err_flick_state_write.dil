@@ -1,0 +1,5 @@
+// expect: is what Flickable reports
+Screen : VerticalLayout {
+    Flickable { id: f; height: 100 }
+    Rectangle { height: 20; onClicked: { f.atYEnd = true } }
+}

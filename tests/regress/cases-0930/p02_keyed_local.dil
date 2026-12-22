@@ -1,0 +1,24 @@
+// probe: keyed reads whose key is a block binding's local, and a function's
+// parameter when the function is called from a binding.
+
+native {
+inline float probe_pv(int id) { return (float)id; }
+}
+
+global Synth {
+    signal paramChanged(id: int)
+
+    function paramValue(id: int) -> real reads(key id) notify paramChanged native {
+        return probe_pv(id);
+    }
+}
+
+P02 : Item {
+    id: root
+    property int base: 2
+
+    function valueOf(k: int) -> real { return Synth.paramValue(k) }
+
+    Text { id: a; text: { let k = root.base + 1; return "" + Synth.paramValue(k) } }
+    Text { id: b; text: "{root.valueOf(5)}" }
+}

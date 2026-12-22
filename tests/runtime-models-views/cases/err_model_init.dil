@@ -1,0 +1,5 @@
+// expect: a model<T> property starts empty
+struct P { name: string }
+Screen : VerticalLayout {
+    property model<P> people: 3
+}

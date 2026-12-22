@@ -1,0 +1,15 @@
+// A plain element written inside a view beside its delegate: views() should
+// refuse it ("a ListView's rows come from its model and its delegate; a Text
+// cannot be written inside it"). In view_errors.dil nothing was said. Where
+// does it go in the generated code?
+ViewStrayChild : Column {
+    id: root
+    ListModel { id: lm; ListElement { name: "a" } }
+    ListView {
+        id: list
+        height: 40; model: lm
+        delegate: Text { text: model.name }
+        Text { id: stray; text: "stray" }
+        Rectangle { id: strayRect; width: 5; height: 5; color: "#ff0000" }
+    }
+}

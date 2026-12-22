@@ -1,0 +1,8 @@
+// expect: ok
+// M10: Math.PI (a real) as a ListModel role value; -2 an int.
+S1LmMathPi : Column {
+    id: root
+    ListModel { id: m; ListElement { ratio: 1.5; step: 1 } }
+    Button { text: "add"; onClicked: m.append({ ratio: Math.PI, step: -2 }) }
+    Repeater { model: m; delegate: Text { text: "{model.ratio} {model.step}" } }
+}

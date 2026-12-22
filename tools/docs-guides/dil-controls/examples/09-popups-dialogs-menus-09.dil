@@ -1,0 +1,10 @@
+Import : Item {
+    property string from: ""
+
+    FolderDialog {
+        id: pick
+        title: "Import a folder"
+        onAccepted: { from = pick.selectedFolder }
+    }
+    Button { text: "Import..."; onClicked: { pick.open() } }
+}

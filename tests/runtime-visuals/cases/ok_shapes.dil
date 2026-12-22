@@ -1,0 +1,53 @@
+// expect: ok
+// v7 stage 5: a Shape holding paths, every element a path can be written with,
+// both fill rules, the three caps and the three joins.
+Screen : VerticalLayout {
+    id: root
+    property real pct: 35
+
+    Shape {
+        height: 120
+
+        // Stroked and not filled: a progress ring swept by a property.
+        ShapePath {
+            strokeColor: "#7a5af0"
+            strokeWidth: 10
+            fillColor: "#00000000"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            miterLimit: 6
+            startX: 48; startY: 8
+            PathArc {
+                x: 48 + 40 * Math.sin(root.pct * 0.062831853)
+                y: 48 - 40 * Math.cos(root.pct * 0.062831853)
+                radiusX: 40
+                radiusY: 40
+                xAxisRotation: 0
+                useLargeArc: root.pct > 50
+                clockwise: true
+            }
+        }
+
+        // Every other element, and the winding rule.
+        ShapePath {
+            fillColor: "#f0c05a"
+            strokeColor: "#f05a7a"
+            strokeWidth: 2
+            capStyle: ShapePath.SquareCap
+            joinStyle: ShapePath.BevelJoin
+            fillRule: ShapePath.WindingFill
+            startX: 120; startY: 20
+            PathLine  { x: 200; y: 20 }
+            PathQuad  { controlX: 240; controlY: 50; x: 200; y: 80 }
+            PathCubic { control1X: 170; control1Y: 100; control2X: 140; control2Y: 100; x: 120; y: 80 }
+            PathMove  { x: 260; y: 20 }
+            PathSvg   { path: "l 40 0 l 0 40 l -40 0 z" }
+        }
+
+        // The defaults: white, hairline, flat, miter, odd-even.
+        ShapePath {
+            startX: 320; startY: 20
+            PathLine { x: 360; y: 90 }
+        }
+    }
+}

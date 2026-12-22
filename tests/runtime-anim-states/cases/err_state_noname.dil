@@ -1,0 +1,4 @@
+// expect: a State needs a name
+Screen : Item {
+    states: [ State { } ]
+}

@@ -1,0 +1,4 @@
+// expect: 'TextInput' cannot contain child elements
+Screen : VerticalLayout {
+    TextInput { Rectangle { } }
+}

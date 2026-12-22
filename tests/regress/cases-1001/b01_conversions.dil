@@ -1,0 +1,37 @@
+// probe: the conversions, mixed ternaries and arithmetic on mixed types.
+enum Mood { Calm, Busy = 4 }
+
+B01 : Item {
+    id: root
+    property bool on: true
+    property int i: 3
+    property real r: 2.5
+    property string s: "12"
+    property color col: "red"
+    property Mood mood: Mood.Busy
+
+    property real t1: on ? 1 : 2.5
+    property color t3: on ? col : "#fff"
+    property list<int> t4: on ? [] : [1]
+    property int t5: on ? r : i
+    property bool t6: s
+    property bool t7: i
+    property bool t8: r
+    property int t9: s
+    property real t10: s * 2
+    property string t11: s + 1
+    property string t12: 1 + s
+    property string t13: i + r + s
+    property bool t14: s == 12
+    property bool t15: s < 13
+    property bool t21: !i
+    property bool t22: !s
+    property real t23: r % 2
+    property int t24: i % 2.5
+    property int t25: 7 / 2
+    property real t26: 7 / 2
+    property int t27: i / 2 * 2
+    property string t28: "" + on + r + i
+    property bool t31: col == "red"
+    Text { text: "{t1}{t3}{t4.length}{t5}{t6}{t7}{t8}{t9}{t10}{t11}{t12}{t13}{t14}{t15}{t21}{t22}{t23}{t24}{t25}{t26}{t27}{t28}{t31}" }
+}

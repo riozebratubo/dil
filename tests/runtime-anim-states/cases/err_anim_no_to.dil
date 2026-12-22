@@ -1,0 +1,5 @@
+// expect: needs a `to`
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    NumberAnimation { target: sq; property: "opacity"; from: 0 }
+}

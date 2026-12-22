@@ -1,0 +1,30 @@
+            Item {
+                width: 360
+                height: 90
+                LinearGradient {
+                    anchors.fill: parent
+                    start: Dil.point(0, 0)
+                    end: Dil.point(360, 0)
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "#203060" }
+                        GradientStop { position: 0.5; color: "#c0c0c0" }
+                        GradientStop { position: 1; color: "#f0c05a" }
+                    }
+                }
+                Row {
+                    x: 6; y: 10
+                    spacing: 6
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Overlay
+                        Text { x: 4; y: 52; text: "over"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.SoftLight
+                        Text { x: 4; y: 52; text: "soft"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.ColorDodge
+                        Text { x: 4; y: 52; text: "dodge"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Difference
+                        Text { x: 4; y: 52; text: "diff"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Hue
+                        Text { x: 4; y: 52; text: "hue"; color: "white"; pixelSize: 10 } }
+                    Rectangle { width: 48; height: 70; radius: 8; color: "#e05a7a"; layer.blendMode: Layer.Luminosity
+                        Text { x: 4; y: 52; text: "lum"; color: "white"; pixelSize: 10 } }
+                }
+            }

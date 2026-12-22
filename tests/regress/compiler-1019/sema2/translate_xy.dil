@@ -1,0 +1,10 @@
+// The latest commit: x/y on a Translate (transform step) are no longer refused
+// as "places a child" when the Text is inside a positioner. Expect: compiles.
+TranslateXY : Column {
+    id: root
+    property real shift: 10
+    Text { text: "a"; transform: Translate { x: root.shift; y: 2 } }
+    Row {
+        Text { text: "b"; transform: [ Translate { x: 4 }, Rotation { angle: 10; origin.x: 5; origin.y: 5 } ] }
+    }
+}

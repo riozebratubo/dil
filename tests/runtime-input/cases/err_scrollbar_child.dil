@@ -1,0 +1,4 @@
+// expect: is attached to what it scrolls
+Screen : VerticalLayout {
+    Flickable { height: 100; ScrollBar { } }
+}

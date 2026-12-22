@@ -1,0 +1,16 @@
+// expect: binding cycle
+// 1021b #1: when a block makes copies, dil_flush_() sets kGeomReadMask dirty
+// and calls itself again. If the block's own count reads the size it changes
+// (a binding loop in the reference terms: the reference warns and stops), each re-run grows it
+// again. Compiles; the question is the generated recursion (read the C++:
+// nothing bounds the self-call). Runtime check: compiler-1021c-nested.
+G01GrowFeedbackLoop : Item {
+    width: 300; height: 300
+    property int k: Math.floor(col.height / 10) + 1
+    Column {
+        id: col
+        for i in 0..k {
+            Rectangle { width: 10; height: 10 }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: an element id cannot be named 'c'
+Cases : VerticalLayout {
+    Text { id: c; text: "x"; onClicked: native { } }
+}

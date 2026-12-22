@@ -1,0 +1,6 @@
+// expect: holds animations, not a Rectangle
+Screen : VerticalLayout {
+    SequentialAnimation {
+        Rectangle { height: 4 }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: 'c' expects Card, got Item; cast it, as in h as Card
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    property Item any
+    Text { text: "x"; onClicked: { let c: Card = any } }
+}

@@ -1,0 +1,6 @@
+// expect: 'Card' has no property 'titel'
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: "add"; onClicked: Card.create(board, { titel: "y" }) }
+}

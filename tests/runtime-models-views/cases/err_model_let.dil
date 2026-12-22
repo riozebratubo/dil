@@ -1,0 +1,6 @@
+// expect: a let cannot hold a model
+struct P { name: string }
+Screen : VerticalLayout {
+    property model<P> people
+    Text { text: "x"; onClicked: { let m = people } }
+}

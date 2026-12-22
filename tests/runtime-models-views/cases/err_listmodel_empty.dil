@@ -1,0 +1,4 @@
+// expect: a ListModel with no ListElement takes what its rows hold from what it is given
+Screen : VerticalLayout {
+    ListModel { id: m }
+}

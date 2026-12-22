@@ -1,0 +1,6 @@
+// expect: `iteration-count` and `direction`, not 'loops'
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; loops: 2 }
+    }
+}

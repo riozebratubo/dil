@@ -1,0 +1,36 @@
+// expect: ok
+// Probe: a binding written as a block, as a viewer screen's
+// anchors.topMargin and a text editor screen's text are.
+S : Item {
+    id: screen
+    property bool narrow: false
+    property string useCase: "edit_profile"
+
+    Rectangle {
+        id: button
+        width: 40
+        height: 30
+        visible: screen.narrow
+    }
+    Rectangle {
+        anchors.top: parent.top
+        anchors.topMargin: {
+            if (!button.visible) return 8
+            var rightEdge = button.x + button.width
+            const zoomLeft = (screen.width - 100) / 2
+            return rightEdge > zoomLeft ? button.height + 8 : 8
+        }
+        width: 10
+        height: 10
+    }
+    Text {
+        text: {
+            if (useCase == "edit_profile" || useCase == "duplicate_profile") {
+                return "Curved Profile"
+            }
+            else {
+                return "Line Profile"
+            }
+        }
+    }
+}

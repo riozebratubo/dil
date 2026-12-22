@@ -1,0 +1,6 @@
+// Pass 7 API gap: the Menu.popup() with no arguments (opens at the cursor,
+// or centred in the window on a touch screen).
+GapMenuPopupNoArgs : Item {
+    Menu { id: m; MenuItem { text: "Copy" } }
+    Button { text: "More"; onClicked: { m.popup() } }
+}

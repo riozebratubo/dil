@@ -1,0 +1,36 @@
+// Formatter adjacency probe: constructs whose PARSE depends on tokens being
+// written tight together (the lexer gives the same tokens either way, so the
+// formatter's token round-trip guard cannot see a change): `>>` / `>>>` /
+// `>>=` from separate `>` tokens, `list<list<int>>`, hyphenated easing words,
+// a sign after an operator.
+FmtAdj1 : Item {
+    id: root
+    property list<list<int>> grid: [[1, 2], [3]]
+    property int sh: 8 >> 1
+    property int sh2: 1 << 2
+    property int sh3: 64 >>> 2
+    property int a: 5
+    property int xx: a - -1
+    property int yy: a- -1
+    property int zz: -a
+    property real w: a * -1
+    property int cmp: grid[0][1]>>1
+    property int tight: a>>1
+    property int ge: a>=1 ? 1 : 0
+    property bool open: false
+    function f() -> int {
+        let q = a
+        q >>= 1
+        q <<= 1
+        q >>>= 1
+        return q - - 1
+    }
+    Rectangle {
+        id: box
+        width: 10; height: 10
+    }
+    Text { text: "a {a} b"; font.pixelSize: 14sp }
+    states [
+        wide when root.open : { box.width: 20; in { animate box.width { duration: 100ms; easing: ease-in-out } } }
+    ]
+}

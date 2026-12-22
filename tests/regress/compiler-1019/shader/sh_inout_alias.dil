@@ -1,0 +1,22 @@
+// expect: ok, and 2.0 everywhere -- an `inout` argument that is a GLOBAL the
+// callee also writes directly. GLSL's copy-in / copy-out: a = 1 -> 2 in the
+// callee, g += 10 makes g 11, then the copy-out stores 2. SPIR-V and MSL go
+// through temporaries, HLSL's inout is copy-in/copy-out too; fxc's .asm
+// shows the folded constant.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                float g = 0.0;
+                void f(inout float a) { a += 1.0; g += 10.0; }
+                void main()
+                {
+                    g = 1.0;
+                    f(g);
+                    fColor = vec4(g * 0.25, 0.0, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

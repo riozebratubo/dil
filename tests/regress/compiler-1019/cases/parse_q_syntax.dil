@@ -1,0 +1,54 @@
+// expect: ok
+// syntax (dilc review 2026-10-19): `??`, `?.`, arrow and function
+// values in properties and as Dil.callLater's argument, do-while, for-of,
+// `signal x` without parentheses, a regex after an operator and after an if
+// header's ')', 1.e5, and `;` after a handler's braces and a child element.
+Card : Rectangle {
+    property string title: "c"
+    width: 10; height: 10
+}
+
+ParseQSyntax : Item {
+    id: root
+    property int n: 0
+    property string s: "a1"
+    property bool hit: false
+    property Card last
+    property string lastTitle: ""
+    property int at: 1 + /\d/.exec(s).index
+    property real big: 1.e5
+    property var twice: (x) => x * 2
+    property var greet: function(who: string) { return "hi " + who }
+    signal changed
+
+    function bump() { n = n + 1 }
+
+    function loop() {
+        do {
+            n = n + 1
+            if (n == 2) continue
+        } while (n < 5)
+        for (const v of [1, 2, 3]) {
+            n = n + v
+        }
+        if (s.length > 0) /a/.test(s)
+        if (s.length > 0) hit = /a/.test(s)
+        let c = last ?? last
+        lastTitle = last?.title ?? "none"
+        lastTitle = c?.title
+        n = n ?? 3
+        n = twice(n)
+        s = greet("x")
+        Dil.callLater(() => bump())
+        changed()
+    }
+
+    Flow { id: board }
+    Text { text: "{n}"; onTextChanged: { root.n = 1 }; }
+    Rectangle { width: 1 }; Text { text: "b" };
+}
+
+ParseQSyntaxUse : Item {
+    ParseQSyntax { onChanged: { hit = true } }
+    property bool hit: false
+}

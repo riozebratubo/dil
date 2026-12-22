@@ -1,0 +1,16 @@
+Accent : Item {
+    property color accent: "#1e88e5"
+
+    Rectangle { width: 48; height: 48; radius: 24; color: accent }
+    Button {
+        x: 64
+        text: "Change colour"
+        onClicked: { pick.selectedColor = accent; pick.open() }
+    }
+    ColorDialog {
+        id: pick
+        title: "Accent"
+        options: ColorDialog.ShowAlphaChannel
+        onAccepted: { accent = pick.selectedColor }
+    }
+}

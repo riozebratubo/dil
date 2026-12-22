@@ -1,0 +1,20 @@
+// expect: an ObjectModel inside a repeated block would be one per copy
+// An INLINE ObjectModel inside a delegate: its items are live elements, so it
+// is refused like the named form rather than silently shared (pass 2 fix 5).
+Case : Item {
+    width: 200; height: 300
+    ListView {
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            ListView {
+                width: 200; height: 100
+                model: ObjectModel {
+                    Text { text: "one" }
+                    Text { text: "two" }
+                }
+            }
+        }
+    }
+}

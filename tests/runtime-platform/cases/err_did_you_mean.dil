@@ -1,0 +1,5 @@
+// expect: 'Rectangle' has no property 'colr'; did you mean 'color'?
+// A misspelled property is told the nearest one the element has.
+S : Item {
+    Rectangle { colr: "#fff" }
+}

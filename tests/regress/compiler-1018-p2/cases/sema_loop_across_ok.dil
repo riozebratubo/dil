@@ -1,0 +1,18 @@
+// expect: ok
+// The same wiring without the loop: reading one instance property while
+// feeding another is not a cycle (dilc review pass 2, 2026-10-18).
+Inner2 : Item {
+    id: inner
+    property int value: 0
+    property int doubled: inner.value * 2
+    width: 100; height: 40
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int xv: 3
+    property int shown: a.doubled + 1
+    Inner2 { id: a; value: root.xv }
+    Text { text: "{root.shown}" }
+}

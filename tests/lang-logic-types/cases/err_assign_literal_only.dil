@@ -1,0 +1,4 @@
+// expect: 'alignment' only takes a literal
+Cases : VerticalLayout {
+    Text { text: "x"; onClicked: alignment = "center" }
+}

@@ -1,0 +1,5 @@
+// expect: ok
+// Probe: a root's own x, which the use site may replace.
+Screen : Item {
+    x: 10
+}

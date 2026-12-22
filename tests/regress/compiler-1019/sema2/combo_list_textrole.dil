@@ -1,0 +1,12 @@
+// Control: ComboBox textRole/valueRole over a list<struct> property (the
+// documented form) and over a list<string>.
+struct Fruit { name: string, id: int }
+
+ComboList : Column {
+    id: root
+    property list<Fruit> fruits: [{ name: "Apple", id: 10 }, { name: "Pear", id: 20 }]
+    property list<string> words: ["a", "b"]
+    ComboBox { id: cb; model: root.fruits; textRole: "name"; valueRole: "id" }
+    ComboBox { id: cw; model: root.words; textRole: "x" }
+    Text { text: "{cb.currentText} {cb.currentValue} {cw.currentText}" }
+}

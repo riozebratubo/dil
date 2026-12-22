@@ -1,0 +1,13 @@
+// expect: ok
+// v10: a bound property that is not readonly takes a value where it is used,
+// which replaces its binding (the rule). Until v10 this was an error.
+Card : VerticalLayout {
+    property string title: "x"
+    property string caption: "{title}!"
+
+    Text { text: caption }
+}
+
+Screen : VerticalLayout {
+    Card { title: "a"; caption: "b" }
+}

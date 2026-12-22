@@ -1,0 +1,21 @@
+# Converted from a Qt .ts by qt2dil.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: ../qml/Main.qml:7
+msgid "%n file(s)"
+msgid_plural "%n file(s)"
+msgstr[0] "%n arquivo"
+msgstr[1] "%n arquivos"
+
+#: ../qml/Main.qml:6
+msgid "Hello"
+msgstr "Olá & bem-vindo"
+
+#, fuzzy
+msgid "Unfinished text"
+msgstr ""
+

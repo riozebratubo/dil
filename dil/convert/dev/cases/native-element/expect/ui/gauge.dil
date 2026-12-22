@@ -1,0 +1,9 @@
+// Gauge: Gauge (src/gauge.h:5), a QQuickPaintedItem.
+// dilc writes GaugeBase : dil::PaintedItem from this declaration; the class derives from it (see CONVERSION.md).
+native element Gauge : PaintedItem class "Gauge" header "src/gauge.h"
+{
+    property real value: 0
+    property bool showTicks: false
+    signal valueChanged()
+    function reset()
+}

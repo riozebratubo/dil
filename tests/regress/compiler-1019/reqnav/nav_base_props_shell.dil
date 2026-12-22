@@ -1,0 +1,10 @@
+import "pages.dil"
+BaseBook : Page { property int bookId: 0; function routed() { } }
+DerivedBook : BaseBook { }
+BaseNeeds : Page { required property string slug }
+DerivedNeeds : BaseNeeds { }
+Shell : Item {
+    StackView { id: stack; Page { } }
+    Navigator { routes: Nav; stack: stack }
+    function f() { Nav.book(1); Nav.need("x") }
+}

@@ -1,0 +1,8 @@
+Quantity : HorizontalLayout {
+    property int count: 1
+    spacing: 8
+
+    Button { text: "-"; autoRepeat: true; enabled: count > 1; onClicked: { count -= 1 } }
+    Label { text: "{count}"; width: 40; horizontalAlignment: "center" }
+    Button { text: "+"; autoRepeat: true; onClicked: { count += 1 } }
+}

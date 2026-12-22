@@ -1,0 +1,18 @@
+// expect: only takes a literal
+// GAP (not a bug): a clear refusal today, kept as the record of a gap; see README.
+// 1021b refuses assigning an enum with no family ("only takes a literal").
+// Before it, writable() let these through. the reference code assigns them a literal in a
+// handler all the time: was this working before 416d1d72 (a regression), or
+// was it already wrong C++? Expect ok as the reference would.
+E05NofamilyLiteralWrite : Item {
+    width: 300; height: 300
+    Rectangle { id: r; width: 50; height: 50 }
+    Text { id: t; text: "a" }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            r.transformOrigin = Item.TopLeft
+            t.textFormat = Text.PlainText
+        }
+    }
+}

@@ -1,0 +1,24 @@
+// The three `bind` forms the reference's "ground for a declarative layer"
+// section shows, compiled so that the section is not the only place they are
+// claimed to work. Run:
+//
+//   build\arm64-v8a-demo\dilc-host\bin\dilc.exe tests\net-core\bind_forms_check.dil ^
+//       -o build\doc-examples --controls dil\controls --style material
+//
+// and then syntax-check build\doc-examples\bind_forms_check.dil.cpp the way
+// doc-examples.ps1 does.
+
+native {
+#include "dil/net/dil_net.h"
+}
+
+BindForms : Item {
+    id: page
+
+    property int  inFlight: 0     bind "dil::net::in_flight()"
+    property int  cookies:  0     bind "(int)dil::net::cookies::count()"
+    property bool online:   true  bind "dil::net::status().online"
+
+    Text { text: "{page.inFlight} in flight, {page.cookies} cookies" }
+    Text { text: page.online ? "online" : "offline" }
+}

@@ -1,0 +1,27 @@
+// Probe: Accessible.* with --accessibility ON -- bound name, role literal,
+// on a delegate copy, and on a control instance.
+Probe : Item {
+    property string who: "world"
+
+    Text {
+        text: "hello"
+        Accessible.role: Accessible.StaticText
+        Accessible.name: "hello " + who
+        Accessible.ignored: who == ""
+    }
+
+    Button {
+        text: "go"
+        Accessible.name: "go button"
+    }
+
+    ListView {
+        width: 100; height: 100
+        model: 3
+        delegate: Text {
+            text: "row " + index
+            Accessible.role: Accessible.ListItem
+            Accessible.name: "row " + index
+        }
+    }
+}

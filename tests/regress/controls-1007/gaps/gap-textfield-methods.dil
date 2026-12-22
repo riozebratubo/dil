@@ -1,0 +1,5 @@
+// Pass 6 API gap: TextField methods (TextInput has them all).
+GapTextFieldMethods : Item {
+    TextField { id: tf }
+    function edit() { tf.paste(); tf.undo(); tf.select(0, 2); tf.copy(); tf.deselect() }
+}

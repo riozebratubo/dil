@@ -1,0 +1,4 @@
+// expect: is an element's transform
+Screen : VerticalLayout {
+    Rotation { angle: 10 }
+}

@@ -1,0 +1,5 @@
+// P2 probe: two-component base cycle inside one file: A : B, B : A.
+A : B {
+}
+B : A {
+}

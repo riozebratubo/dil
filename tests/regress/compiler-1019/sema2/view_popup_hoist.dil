@@ -1,0 +1,24 @@
+// A Menu / Dialog written inside a view (beside the delegate) is hoisted to
+// the root (views(), overlay_written_in); one written inside the delegate is
+// per copy.
+ViewPopupHoist : Column {
+    id: root
+    ListModel { id: lm; ListElement { name: "a" } ListElement { name: "b" } }
+    ListView {
+        id: list
+        height: 100
+        model: lm
+        delegate: Text { text: model.name; onClicked: ctx.open() }
+        Menu { id: ctx; MenuItem { text: "Delete" } }
+        Dialog { id: dlg; title: "Sure?" }
+    }
+    ListView {
+        height: 100
+        model: lm
+        delegate: Item {
+            height: 30
+            Text { text: model.name; onClicked: own.open() }
+            Menu { id: own; MenuItem { text: "Edit {model.name}" } }
+        }
+    }
+}

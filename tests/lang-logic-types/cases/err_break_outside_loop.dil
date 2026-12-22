@@ -1,0 +1,5 @@
+// expect: 'break' is only allowed inside a for or while loop
+Cases : VerticalLayout {
+    property int taps: 0
+    Text { text: "x"; onClicked: { taps = 1; break } }
+}

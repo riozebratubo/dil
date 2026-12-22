@@ -1,0 +1,7 @@
+// Probe: a user struct named `vertex` used as a literal. The lexer's raw-block
+// rule (native/fragment/vertex + {) eats it as GLSL regardless of context.
+struct vertex { x: int, y: int }
+VertexIdent : Item {
+    property vertex v: vertex { x: 1, y: 2 }
+    Text { text: String(v.x) }
+}

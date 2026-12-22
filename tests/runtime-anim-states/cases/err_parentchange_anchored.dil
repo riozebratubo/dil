@@ -1,0 +1,6 @@
+// expect: is anchored, so a ParentChange cannot move it
+Screen : Item {
+    Rectangle { id: dock; x: 100; width: 50; height: 50 }
+    Rectangle { id: r; width: 10; height: 10; anchors.left: parent.left }
+    states: [ State { name: "a"; ParentChange { target: r; parent: dock } } ]
+}

@@ -1,0 +1,445 @@
+// What a ShaderEffect computes, on OpenGL and on Direct3D 11
+// (shader_values_probe_dtest.cpp): one 16 dp square per case, its colour the
+// low three bytes of the number the case works out. From the review of
+// 2026-11-12e, where random shaders were drawn by both backends and compared:
+//
+// * fxc compiles a do-while so that a `break` in its first pass (a `return`
+//   too, inside a function it inlines) only skips the rest of the body, and
+//   the loop goes on. dilc now writes such a do-while as a `for` in the HLSL.
+// * fxc folds integer constants in floating point and saturates the result:
+//   `2000000000 + 2000000000`, `100000 * 100000`, `6u - 2770459353u`,
+//   `-3000000000u` all came out as 0x80000000, and a uint product past 2^53
+//   lost its low bits. dilc hands one operand through a function, so that the
+//   folding is left to fxc's optimiser, which wraps as GLSL does.
+// * fxc folds round() of a constant with halves away from zero, where
+//   Direct3D's own round at run time (what roundEven was written as) takes
+//   them to even: roundEven(2.5) was 3 as a constant. dilc writes a function
+//   that gives the even neighbour whichever way round() goes.
+//
+// * fxc loses a product of step()s made in a loop it unrolls: `float v = 0.75;
+//   for (...) v *= step(one, 0.5);` came out as the constant 0.75. dilc
+//   writes step() as a comparison turned into a number, which compiles right.
+// * fxc's optimiser divides an unsigned number past 2^31 with its sign
+//   extended wherever it knows the number or its range: `(3272462994u -
+//   uint(k)) % 85147u`, k from 0 to 50, was 48151 and not 8343. dilc writes
+//   unsigned `/` and `%` as functions that divide half the number.
+//
+// `one` is 1: a uniform, so that no compiler knows the answer beforehand.
+ShaderValues : Item {
+    id: root
+    width: 480; height: 16
+
+    // 0: a break in the first pass of a do-while leaves it
+    Item {
+        x: 0; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; do { w++; if (one > 0.5) { break; } } while (w < 3); uint n = uint(w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 1: ...written without braces, with an else
+    Item {
+        x: 16; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; do { w++; if (one > 0.5) break; else w += 0; } while (w < 3); uint n = uint(w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 2: a break in the second pass
+    Item {
+        x: 32; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; do { w++; if (w == 2) { break; } } while (w < 5); uint n = uint(w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 3: continue goes to the condition
+    Item {
+        x: 48; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; int s = 0; do { w++; if (w == 2) { continue; } s += w; } while (w < 4); uint n = uint(s * 16 + w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 4: a break of a loop inside is that loop's
+    Item {
+        x: 64; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; int s = 0; do { w++; for (int i = 0; i < 4; i++) { if (i == 2) { break; } s++; } if (one > 0.5) { break; } } while (w < 3); uint n = uint(s * 16 + w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 5: a do-while in a do-while
+    Item {
+        x: 80; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; int s = 0; do { w++; int v = 0; do { v++; s++; if (v == 2) break; } while (v < 9); if (w == 2) break; } while (w < 9); uint n = uint(s * 16 + w);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 6: the condition is not asked after a break
+    Item {
+        x: 96; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; int i = 0; do { w++; if (one > 0.5) { break; } } while (i++ < 3); uint n = uint(w * 16 + i);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 7: the condition is asked once per pass
+    Item {
+        x: 112; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int w = 0; int i = 0; do { w++; if (w == 9) { break; } } while (i++ < 3); uint n = uint(w * 16 + i);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 8: a return in the first pass, in a function
+    Item {
+        x: 128; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                int f(int lim) { int w = 0; do { w++; if (one > 0.5) { return w + 10; } } while (w < lim); return w; }
+                void main() {
+                    uint n = uint(f(3));
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 9: a return from a loop inside the do-while
+    Item {
+        x: 144; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                int g(int lim) { int w = 0; do { w++; for (int i = 0; i < 3; i++) { if (i == 1 && one > 0.5) { return w + 20; } } } while (w < lim); return w; }
+                void main() {
+                    uint n = uint(g(3));
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 10: uint constants wrap below zero
+    Item {
+        x: 160; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = 6u - 2770459353u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 11: ...through a const
+    Item {
+        x: 176; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    const uint a = 6u; uint n = a - 2770459353u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 12: int constants wrap past INT_MAX
+    Item {
+        x: 192; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int k = 2000000000 + 2000000000; uint n = uint(k);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 13: an int product wraps
+    Item {
+        x: 208; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int k = 100000 * 100000; uint n = uint(k);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 14: int constants wrap below INT_MIN
+    Item {
+        x: 224; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int k = -2147483647 - 2; uint n = uint(k);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 15: a uint product keeps its low bits
+    Item {
+        x: 240; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = 2737999060u * 821939122u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 16: minus a large uint
+    Item {
+        x: 256; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = -3000000000u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 17: a shift past the top
+    Item {
+        x: 272; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int k = 1073741824 << 2; uint n = uint(k + 7);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 18: vectors of constants
+    Item {
+        x: 288; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    ivec2 q = ivec2(2000000000, 5) + ivec2(2000000000, 6); uint n = uint(q.x) + uint(q.y);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 19: ...in a partly used constructor argument
+    Item {
+        x: 304; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = uint(ivec3(ivec2(2000000000, 1) * ivec2(3, 1), 4).x);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 20: const variables
+    Item {
+        x: 320; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    const int A = 2000000000; int k = A + A + A; uint n = uint(k);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 21: small constants are left as they are
+    Item {
+        x: 336; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    int k = -3; int j = 4 * 2 + (1 << 4); uint n = uint(k + j);
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 22: roundEven of constants: 2.5 -> 2, 0.5 -> 0, -1.5 -> -2
+    Item {
+        x: 352; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = uint(roundEven(2.5)) + uint(roundEven(0.5) + 4.0) * 16u + uint(roundEven(-1.5) + 8.0) * 256u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 23: ...and of numbers only known when it runs, a vector of them
+    Item {
+        x: 368; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    vec3 r = roundEven(vec3(2.5, 0.5, -1.5) * one) + vec3(0.0, 4.0, 8.0);
+                    uint n = uint(r.x) + uint(r.y) * 16u + uint(r.z) * 256u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 24: a product of step()s made in a loop
+    Item {
+        x: 384; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    float v = 0.75;
+                    for (int i = 0; i < 2; i++) { v *= step(one, 0.5); }
+                    vec3 w = vec3(0.75, 0.5, 0.25);
+                    for (int i = 0; i < 3; i++) { w *= step(vec3(one * 0.6), w); }
+                    uint n = uint(v * 4.0) + 1u + uint(w.x * 4.0) * 16u + uint(w.y * 4.0 + w.z * 4.0) * 256u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 25: an unsigned remainder of a number past 2^31 that is known within a range
+    Item {
+        x: 400; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = (3272462994u - uint(abs(int(clamp(one, -50.0, 50.0))))) % 85147u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 26: ...and the quotient
+    Item {
+        x: 416; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = (3272462994u - uint(abs(int(clamp(one, -50.0, 50.0))))) / 85147u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 27: %= and /=
+    Item {
+        x: 432; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint n = 3272462994u - uint(abs(int(clamp(one, -50.0, 50.0)))); n %= 85147u; n /= 7u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+    // 28: a quotient of a choice between two numbers past 2^31, and of vectors
+    Item {
+        x: 448; width: 16; height: 16
+        ShaderEffect {
+            one: 1.0
+            fragment {
+                uniform float one;
+                void main() {
+                    uint k = (one > 0.5) ? 3656134423u : 3656134560u; uvec2 q = uvec2(k, 100u) / uvec2(314u, uint(one) + 6u); uint n = (q.x % 65536u) + q.y * 65536u;
+                    fColor = vec4(float(n % 256u), float((n >> 8) % 256u), float((n >> 16) % 256u), 255.0) / 255.0;
+                }
+            }
+        }
+    }
+}

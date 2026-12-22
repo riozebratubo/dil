@@ -1,0 +1,8 @@
+// probe: aliases that point at each other, and one at itself.
+A03 : Item {
+    id: root
+    property alias a: root.b
+    property alias b: root.a
+    property alias me: root.me
+    Text { text: "{root.a}" }
+}

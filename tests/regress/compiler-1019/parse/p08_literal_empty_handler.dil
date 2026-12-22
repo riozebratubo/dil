@@ -1,0 +1,8 @@
+// literal_handler(): `onX: {}` inside an element written as a value. The parser
+// reads `{}` as an anonymous struct literal (not Stmts), so literal_handler()
+// declines it and it becomes a property named onTextChanged -- while the same
+// text in an element body is an empty handler.
+Case : Button {
+    text: "x"
+    contentItem: Text { text: "y"; onTextChanged: {} }
+}

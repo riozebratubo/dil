@@ -1,0 +1,11 @@
+PrimaryButton : Button {
+    highlighted: true
+    font.weight: 600
+    horizontalPadding: 32
+}
+
+Screen : HorizontalLayout {
+    spacing: 8
+    Button { text: "Later"; flat: true }
+    PrimaryButton { text: "Continue" }
+}

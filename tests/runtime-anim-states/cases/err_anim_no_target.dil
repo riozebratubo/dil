@@ -1,0 +1,4 @@
+// expect: needs to know what it moves
+Screen : VerticalLayout {
+    NumberAnimation { to: 1; duration: 200 }
+}

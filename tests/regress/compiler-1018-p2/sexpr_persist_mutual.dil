@@ -1,0 +1,7 @@
+// Pass-1 persist fix edge: MUTUAL recursion through lists, A -> list<B> -> A.
+struct A { name: string, bs: list<B> }
+struct B { tag: string, as: list<A> }
+SexprPersistMutual : Item {
+    persist property list<A> roots: []
+    Text { text: roots.length + "" }
+}

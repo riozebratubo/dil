@@ -1,0 +1,54 @@
+// The docs/ANIMATION.md snippets that are not part of samples/animationguide,
+// checked by dilc: section 3.2 (element-form states) and section 4.6 (handlers
+// with a target, a Behavior on what they move).
+
+StateCardElements : Item {
+    id: root
+    states: [
+        State {
+            name: "open"
+            PropertyChanges { target: card; height: 246; color: "#3b2f6a" }
+            PropertyChanges { target: details; opacity: 1 }
+        }
+    ]
+    transitions: [
+        Transition {
+            from: ""; to: "open"; reversible: true
+            ParallelAnimation {
+                NumberAnimation { properties: "height,opacity"; duration: 350; easing.type: Easing.OutCubic }
+                ColorAnimation  { duration: 350 }
+            }
+        }
+    ]
+    Rectangle {
+        id: card
+        width: 300; height: 96
+        color: "#2b2540"
+        onClicked: { if root.state == "open" { root.state = "" } else { root.state = "open" } }
+        Column { id: details; y: 96; opacity: 0; Text { text: "details" } }
+    }
+}
+
+Handlers : Item {
+    Rectangle {
+        width: 80; height: 40
+        DragHandler { xAxis.minimum: 0; xAxis.maximum: 200 }
+        Behavior on x { SpringAnimation { spring: 5; damping: 0.4 } }
+    }
+    Rectangle {
+        y: 60
+        width: 80; height: 80
+        PinchHandler { minimumScale: 0.6; maximumScale: 2.5 }
+    }
+}
+
+Indicators : Item {
+    property real sweep: 0
+    property bool spinning: true
+    Rectangle {
+        id: art
+        width: 40; height: 40
+        rotation: sweep
+    }
+    NumberAnimation on sweep { from: 0; to: 360; duration: 2s; loops: Animation.Infinite; running: spinning && art.visible }
+}

@@ -1,0 +1,12 @@
+// expect: ok
+// L2: "#101" rows are strings, still usable as a colour.
+S1LmHashString : Column {
+    id: root
+    ListModel {
+        id: tickets
+        ListElement { code: "#101"; tint: "#ff0000" }
+        ListElement { code: "#202"; tint: "#00ff00" }
+    }
+    property string first: tickets.get(0).code
+    Repeater { model: tickets; delegate: Text { text: "{model.code}"; color: model.tint } }
+}

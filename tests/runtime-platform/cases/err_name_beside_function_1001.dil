@@ -1,0 +1,8 @@
+// expect: it is the name dilc gives a member it makes for the function 'go'
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    property int fn_go: 1
+    function go() -> int { return 2 }
+    Text { text: "{go()}" }
+}

@@ -1,0 +1,6 @@
+// rooted_build_dtest.cpp's second file: a UI of globals alone, no component.
+// `dilc --registry` over it wrote `kComponents[] = {}`, a zero-length array,
+// which MSVC refuses (dilc review 2026-11-04h); its registry is empty now.
+global RegistryPrefs {
+    property int n: 1
+}

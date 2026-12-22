@@ -1,0 +1,6 @@
+// expect: 'valid' says whether a handle names an instance, and cannot be assigned
+Card : Rectangle { }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: "x"; onClicked: last.valid = false }
+}

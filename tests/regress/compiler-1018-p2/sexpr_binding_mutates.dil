@@ -1,0 +1,10 @@
+// A block binding that mutates a list and assigns a property: both must be
+// refused (a binding is pure), or the UI re-runs the side effect every frame.
+SexprBindingMutates : Item {
+    id: root
+    property list<int> xs: [1]
+    property int bump: 0
+    property int n: { xs.append(2); return xs.length }
+    property int m: { bump = bump + 1; return bump }
+    Text { text: n + m + "" }
+}

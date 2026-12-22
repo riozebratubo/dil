@@ -1,0 +1,19 @@
+// probe: a string-keyed map indexed, tested and trimmed with a string literal.
+N02 : Item {
+    id: root
+    property map<string, int> counts
+    property map<int, string> names
+    property int apples: counts["apples"]
+    property bool has: counts.contains("apples")
+    property string one: names[1]
+    function eat() {
+        counts["apples"] = 3
+        counts["apples"] += 1
+        counts.remove("apples")
+        names[2] = "two"
+        var m: map<string, int> = counts
+        m["pears"] = 1
+        counts = m
+    }
+    Text { text: "{apples} {has} {one}"; onClicked: eat() }
+}

@@ -1,0 +1,14 @@
+Mixer : HorizontalLayout {
+    property list<real> levels: [0.8, 0.5, 0.65]
+    spacing: 24
+    height: 180
+
+    for level[i] in levels {
+        Slider {
+            vertical: true
+            height: 160
+            value: level
+            onMoved: { levels[i] = value }
+        }
+    }
+}

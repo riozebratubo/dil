@@ -1,0 +1,10 @@
+Fade : Item {
+    StackView {
+        id: stack
+        initialItem: a
+        pushEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } }
+        popExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 200 } }
+        Page { id: a; Button { text: "Next"; onClicked: { stack.push(b) } } }
+        Page { id: b; Button { text: "Back"; onClicked: { stack.pop() } } }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: would be a second one
+Screen : Item {
+    property real k: 0.5
+    property real p <=> r.opacity
+    Rectangle { id: r; opacity: k * 2 }
+}

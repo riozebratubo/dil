@@ -1,0 +1,28 @@
+// Controls review 2026-11-24d (pass 42): where each control puts its text's
+// baseline, read from the glyphs' ink (base_probe_dtest.cpp).
+Base1124d : Item {
+    id: root
+    width: 400
+    height: 1100
+    property string t: "HEH"
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Label         { id: b0;  x: 20; y: 10;  width: 140; text: root.t }
+    Button        { id: b1;  x: 20; y: 70;  width: 140; text: root.t }
+    Button        { id: b2;  x: 20; y: 130; width: 140; text: root.t; flat: true }
+    ToolButton    { id: b3;  x: 20; y: 190; width: 140; text: root.t }
+    CheckBox      { id: b4;  x: 20; y: 250; width: 140; text: root.t }
+    RadioButton   { id: b5;  x: 20; y: 310; width: 140; text: root.t }
+    Switch        { id: b6;  x: 20; y: 370; width: 140; text: root.t }
+    DelayButton   { id: b7;  x: 20; y: 430; width: 140; text: root.t }
+    TextField     { id: b8;  x: 20; y: 490; width: 140; text: root.t }
+    ComboBox      { id: b9;  x: 20; y: 550; width: 140; model: ["a"]; displayText: root.t }
+    ItemDelegate  { id: b10; x: 20; y: 610; width: 140; text: root.t }
+    CheckDelegate { id: b11; x: 20; y: 670; width: 140; text: root.t }
+    SwipeDelegate { id: b12; x: 20; y: 730; width: 140; text: root.t }
+    TabBar        { id: b13; x: 20; y: 790; width: 140; TabButton { text: root.t } }
+    RoundButton   { id: b14; x: 20; y: 850; text: root.t }
+    TextArea      { id: b15; x: 20; y: 930; width: 140; text: root.t }
+    MenuBar       { id: b16; x: 20; y: 1010; width: 140; Menu { title: root.t } }
+}

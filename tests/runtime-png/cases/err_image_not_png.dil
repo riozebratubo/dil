@@ -1,0 +1,4 @@
+// expect: cannot be read
+Screen : VerticalLayout {
+    Image { source: "images/not_a.png" }
+}

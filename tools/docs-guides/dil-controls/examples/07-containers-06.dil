@@ -1,0 +1,11 @@
+Network : GroupBox {
+    property bool wifi: true
+    property bool bluetooth: false
+    title: "Network"
+
+    VerticalLayout {
+        width: fill
+        Switch { text: "Wi-Fi"; checked: wifi; onToggled: { wifi = checked } }
+        Switch { text: "Bluetooth"; checked: bluetooth; onToggled: { bluetooth = checked } }
+    }
+}

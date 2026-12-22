@@ -1,0 +1,31 @@
+// emit2 probe: the S_rev_ enumerator collision with an id-less element. An
+// element without an id gets var n<index>_ (dil_sema.cpp:8997); a
+// SortFilterModel written first under the root is element 1 -> n1_ ->
+// S_rev_n1_. A `model<P>` property called n1 has a revision slot of its own,
+// S_rev_n1, which slot_id() now suffixes to S_rev_n1_ (it is not the
+// property's own S_n1 slot). Sema's generated-member check refused n_src
+// (e2_rev_collision.dil); does it know n1?
+// Compile with --namespace ui (the native bind names ui::P).
+struct P { name: string, n: int }
+
+native {
+namespace app { dil::Model<ui::P>* rows(); }
+}
+
+Case : Item {
+    SortFilterModel {
+        model: root.own
+        sortBy: "name"
+    }
+    id: root
+    width: 300; height: 300
+    property model<P> n1 bind "app::rows()"
+    property list<P> own: [P { name: "b", n: 2 }, P { name: "a", n: 1 }]
+    Column {
+        Repeater {
+            model: root.n1
+            delegate: Text { text: "{model.name}" }
+        }
+        Text { text: "{root.n1.count}" }
+    }
+}

@@ -1,0 +1,8 @@
+// loader overlay: the import is written in lower case; the --overlay names the
+// same file in UPPER case (Windows: one file). The overlay copy declares the
+// component the main file uses; the file on disk does not.
+import "p35sub/part.dil"
+
+Case : Item {
+    P35Overlay { }
+}

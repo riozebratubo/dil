@@ -1,0 +1,16 @@
+Hint : Item {
+    property string hint: "Long-press a row to rename it"
+
+    ToolButton {
+        id: help
+        text: "?"
+        onClicked: { bubble.open() }
+        Popup {
+            id: bubble
+            x: 0
+            y: help.height
+            padding: 12
+            Label { text: hint }
+        }
+    }
+}

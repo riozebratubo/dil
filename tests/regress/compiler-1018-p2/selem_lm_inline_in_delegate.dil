@@ -1,0 +1,23 @@
+// Probe: an INLINE ListModel written as an inner view's model, inside a
+// delegate. A named ListModel there is refused ("one per copy"), but the
+// inline one is hoisted to the root -- silently SHARED by every copy, where
+// it gives each copy its own.
+Probe : Item {
+    ListView {
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            ListView {
+                width: 200; height: 80
+                model: ListModel { id: lm; ListElement { tag: "x" } }
+                delegate: Text { text: model.tag }
+            }
+            Button {
+                y: 80
+                text: "add"
+                onClicked: { lm.append({ tag: "y" }) }
+            }
+        }
+    }
+}

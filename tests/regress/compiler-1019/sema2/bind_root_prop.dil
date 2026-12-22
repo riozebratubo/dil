@@ -1,0 +1,10 @@
+// Binding on the component's own property through the root id (the reference:
+// Binding { target: root; property: "title"; value: ...; when: ... }).
+BindRootProp : Column {
+    id: root
+    property string title: "home"
+    property bool   alarm: false
+    Text { text: root.title }
+    Binding { on: root.title; value: "ALARM"; when: root.alarm }
+    Button { text: "toggle"; onClicked: root.alarm = !root.alarm }
+}

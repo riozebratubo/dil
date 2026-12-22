@@ -1,0 +1,20 @@
+// Parameter names that collide with what the global itself has, with DIL's
+// own names, and with the lowering's positional a0/a1.
+routes Nav
+route r1(current: int)              -> P path "r1/{current}"
+route r2(depth: int)                -> P path "r2/{depth}"
+route r3(open: int)                 -> P path "r3/{open}"
+route r4(back: int)                 -> P path "r4/{back}"
+route r5(none: int)                 -> P path "r5/{none}"
+route r6(Route: int)                -> P path "r6/{Route}"
+route r7(index: int)                -> P path "r7/{index}"
+route r8(model: int)                -> P path "r8/{model}"
+route r9(modelData: int)            -> P path "r9/{modelData}"
+route r10(parent: int)              -> P path "r10/{parent}"
+route r11(canGoBack: bool)          -> P path "r11/{canGoBack}"
+route r12(Nav: int)                 -> P path "r12/{Nav}"
+route r13(NavRoute: int)            -> P path "r13/{NavRoute}"
+route r14(a0: int, a1: int)         -> P path "r14/{a0}/{a1}"
+route r15(a1: int, a0: string)      -> P path "r15/{a1}/{a0}"
+route r16(replay: int)              -> P path "r16/{replay}"
+route r17(in: int)                  -> P path "r17/{in}"

@@ -1,0 +1,10 @@
+// qry2 probe 07a: Baseline proof blind spot -- a column COLLATE. The chain
+// declares name TEXT COLLATE NOCASE, the Baseline name TEXT. PRAGMA table_info
+// does not show collations, so does the proof pass? (Then an old file and a
+// fresh one compare `name` differently: WHERE name = 'x', UNIQUE, ORDER BY.)
+Database { id: d
+    versions: table "schema_version" column "version"
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT COLLATE NOCASE)" }
+    Baseline  { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT)" }
+}
+Q { query: "SELECT id, name FROM t WHERE name = {n}"  property string n  returns: list }

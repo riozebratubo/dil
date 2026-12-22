@@ -1,0 +1,7 @@
+// probe: quotes and braces inside an interpolation hole
+S : Item {
+    property bool ok: true
+    property string a: "{ok ? 'yes' : 'no'}"
+    property string b: "{ok ? \"yes\" : \"no\"}"
+    property string c: "{ok ? '}' : '{'}"
+}

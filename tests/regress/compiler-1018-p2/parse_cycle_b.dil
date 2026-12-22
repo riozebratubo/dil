@@ -1,0 +1,3 @@
+import "parse_cycle_c.dil"
+B : C {
+}

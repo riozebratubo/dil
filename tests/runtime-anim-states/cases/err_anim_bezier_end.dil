@@ -1,0 +1,6 @@
+// expect: ends at 1, 1
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        NumberAnimation on opacity { to: 0; easing.type: Easing.Bezier; easing.bezierCurve: [0.2, 0, 0.8, 1, 1, 0.5] }
+    }
+}

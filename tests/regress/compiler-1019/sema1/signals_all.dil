@@ -1,0 +1,70 @@
+// sema1 probe: one handler per built-in signal in dil_sema.cpp's signal
+// tables (kTapSignals .. kTextEditSignals, ~1888-2061), each reading its
+// parameters, so the generated C++ names every runtime listener field
+// (SignalSpec::field / ctx) and the clang check tells a table entry the
+// runtime does not have. Expect: dilc exit 0, clang clean.
+Main : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 0
+    property string s: ""
+    Rectangle {
+        width: 100; height: 100
+        TapHandler {
+            onTapped: n += 1
+            onDoubleTapped: n += 1
+            onLongPressed: n += 1
+            onPressedChanged: n += 1
+        }
+        DragHandler { onActiveChanged: n += 1; onTranslationChanged: n += 1 }
+        PinchHandler { onActiveChanged: n += 1; onUpdated: n += 1 }
+        WheelHandler { onWheel: n += deltaX + deltaY + x + y }
+        HoverHandler { onHoveredChanged: n += 1 }
+    }
+    MouseArea {
+        width: 100; height: 100
+        onPressed: n += x + y + button
+        onReleased: n += x + y + button
+        onClicked: n += x + y + button
+        onDoubleClicked: n += x + y + button
+        onPressAndHold: n += x + y + button
+        onPositionChanged: n += x + y + button
+        onEntered: n += 1
+        onExited: n += 1
+        onCanceled: n += 1
+        onWheel: n += deltaX + deltaY + x + y
+    }
+    MultiPointTouchArea {
+        width: 100; height: 100
+        onPressed: n += points.length
+        onTouchUpdated: n += points.length
+        onReleased: n += points.length
+        onCanceled: n += points.length
+    }
+    DropArea {
+        width: 100; height: 100
+        onEntered: n += x + y
+        onExited: n += 1
+        onPositionChanged: n += x + y
+        onDropped: n += x + y
+        onDroppedFiles: n += paths.length
+        onDroppedText: s = text
+    }
+    Loader { onLoaded: n += 1 }
+    MasonryView {
+        width: 10; height: 10; model: 3
+        delegate: Text { text: "r" }
+        onEndReached: n += 1
+    }
+    Canvas { width: 10; height: 10; onPaint: n += 1; onPainted: n += 1; onImageLoaded: n += 1 }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: n += 1; onActivatedAmbiguously: n += 1 }
+    TextInput { width: 100; onAccepted: n += 1; onEditingFinished: n += 1; onTextEdited: n += 1 }
+    Text { text: "<a href='x'>l</a>"; textFormat: Text.RichText; onLinkActivated: { s = link } }
+    TextEdit { width: 100; onEditingFinished: n += 1; onLinkActivated: { s = link } }
+    Rectangle { id: anr; width: 10; height: 10 }
+    NumberAnimation { target: anr; property: "x"; to: 10; duration: 10; onStarted: n += 1; onStopped: n += 1; onFinished: n += 1 }
+    SequentialAnimation {
+        onFinished: n += 1
+        PauseAnimation { duration: 10; onStarted: n += 1 }
+    }
+}

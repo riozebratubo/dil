@@ -1,0 +1,10 @@
+Tabs : VerticalLayout {
+    width: fill
+    TabBar {
+        id: bar
+        TabButton { text: "Recent" }
+        TabButton { text: "Starred" }
+        TabButton { text: "Shared" }
+    }
+    Label { padding: 16; text: ["Recent files", "Starred files", "Shared with you"][bar.currentIndex] }
+}

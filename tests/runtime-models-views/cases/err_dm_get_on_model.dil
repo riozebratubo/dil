@@ -1,0 +1,8 @@
+// expect: a DelegateModel's rows are read through its groups, as in vm.items.get(i)
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people }
+    Text { text: vm.get(0).name }
+}

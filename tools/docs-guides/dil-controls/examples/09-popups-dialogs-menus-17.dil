@@ -1,0 +1,12 @@
+City : VerticalLayout {
+    property list<string> cities: ["Lisbon", "Porto", "Coimbra"]
+    property string city: ""
+
+    ComboBox {
+        id: cityBox
+        model: cities
+        editable: true
+        onAccepted: { city = cityBox.editText }
+        onActivated: { city = cityBox.currentText }
+    }
+}

@@ -1,0 +1,6 @@
+// AppRow: converted by qt2dil from qml/Row.qml.
+
+
+AppRow : Item {
+    property int n: 1
+}

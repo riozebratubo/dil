@@ -1,0 +1,5 @@
+// expect: which cannot hold itself
+Screen : Item {
+    Rectangle { id: r; width: 50; height: 50; Rectangle { id: inner; width: 10; height: 10 } }
+    states: [ State { name: "a"; ParentChange { target: r; parent: inner } } ]
+}

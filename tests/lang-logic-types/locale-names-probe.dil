@@ -1,0 +1,28 @@
+// Dil.locale(name) in DIL code, driven by locale_names_dtest.cpp: every form
+// the reference code writes compiles and reaches the runtime. No locale tables are linked
+// here, so the answers are DIL's own rules without one (the decimal comma,
+// the built-in German names); locale_dtest.cpp checks the tables against the records.
+
+LocaleNamesProbe : Item {
+    width: 10
+    height: 10
+
+    readonly property string deName: Dil.locale("de").name
+    readonly property string unknownName: Dil.locale("xx_YY").name
+    readonly property string fixedDe: Number(1234.5).toLocaleString(Dil.locale("de"), "f", 1)
+    readonly property string defaultDe: Number(1234.5).toLocaleString(Dil.locale("de"))
+    readonly property string sciEn: Number(0.000123).toLocaleString(Dil.locale("en_US"), "e", 3)
+    readonly property string shortG: Number(1500).toLocaleString(Dil.locale("en_US"), "g", 2)
+    readonly property string decimalDe: Dil.locale("de_DE").decimalPoint
+    readonly property string monthDe: Dil.locale("de").monthName(0, Locale.LongFormat)
+    readonly property string dayEn: Dil.locale("en").dayName(3, Locale.ShortFormat)
+    readonly property int firstDayDe: Dil.locale("de").firstDayOfWeek
+    readonly property int directionAr: Dil.locale("ar").textDirection
+    readonly property real parsedDe: Number.fromLocaleString(Dil.locale("de"), "1.234,5")
+    readonly property string viaLocal: dil_group("de")
+
+    function dil_group(name: string) -> string {
+        let l: string = Dil.locale(name)
+        return l.groupSeparator + "|" + l.name
+    }
+}

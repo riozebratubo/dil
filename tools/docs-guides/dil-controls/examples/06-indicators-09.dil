@@ -1,0 +1,8 @@
+Tools : ApplicationWindow {
+    ToolButton {
+        id: cut
+        icon.source: "icons/delete.svg"
+        ToolTip.visible: cut.hovered
+        ToolTip.text: "Cut"
+    }
+}

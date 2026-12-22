@@ -1,0 +1,26 @@
+Sizes : HorizontalLayout {
+    property string size: "M"
+    spacing: 4
+
+    for s in ["S", "M", "L", "XL"] {
+        AbstractButton {
+            id: chip
+            width: 48
+            height: 36
+            checkable: true
+            autoExclusive: true
+            checked: s == size
+            onToggled: { if chip.checked { size = s } }
+            background: Rectangle {
+                radius: 8
+                color: chip.checked ? Theme.primary : Theme.surfaceContainerHigh
+            }
+            contentItem: Text {
+                text: s
+                color: chip.checked ? Theme.onPrimary : Theme.onSurface
+                horizontalAlignment: "center"
+                verticalAlignment: "center"
+            }
+        }
+    }
+}

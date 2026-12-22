@@ -1,0 +1,5 @@
+// expect: DIL has no delete
+ParseP14j : Item {
+    property list<int> xs: [1]
+    function f() { delete xs[0] }
+}

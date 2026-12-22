@@ -1,0 +1,7 @@
+CommentRun : Item {
+    property int a: 1                // first
+    property int bcdefgh: 222        // second
+    property int c: 3                // third
+
+    property int lone: 4             // lone, wide gap
+}

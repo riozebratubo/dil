@@ -1,0 +1,194 @@
+// What running random trees of MouseAreas and TapHandlers through and
+// DIL found in the pointer (review 2026-11-11e: the same presses, moves and
+// hovering through both, what every handler said and every area's pressed and
+// containsMouse compared after each). pointer_1111_probe_dtest.cpp drives it.
+
+// #1: propagateComposedEvents. The compiler read it and nothing looked at it:
+// a click the area on top did not keep never reached the area beneath. As the reference:
+// a click with no onClicked there, or one whose handler says
+// `accepted = false`, goes on down until an area keeps it.
+Pointer1111Propagate : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    function clear() { root.log = "" }
+    MouseArea {
+        id: bottom
+        width: 200; height: 100
+        onClicked: (mouse) => { root.log = root.log + "bottom " }
+        onDoubleClicked: (mouse) => { root.log = root.log + "bottom2 " }
+        onPressAndHold: (mouse) => { root.log = root.log + "bottomHold " }
+    }
+    MouseArea {
+        id: middle
+        width: 200; height: 100
+        propagateComposedEvents: true
+        onClicked: (mouse) => { root.log = root.log + "middle "; mouse.accepted = x > 100 }
+    }
+    // No onClicked of its own: the click goes straight on.
+    MouseArea {
+        id: top
+        width: 50; height: 100
+        propagateComposedEvents: true
+        onPressed: (mouse) => { root.log = root.log + "press " }
+    }
+    // Not asked for: nothing goes on, whatever the handler says.
+    MouseArea {
+        id: keeps
+        x: 150; width: 50; height: 100
+        onClicked: (mouse) => { root.log = root.log + "keeps "; mouse.accepted = false }
+    }
+}
+
+// #2: what is hovered. An area that follows hovering keeps the hover from what
+// it covers (`under`, a sibling beneath it), not from what holds it (`card`);
+// one that does not follow it (`glass`) hides nothing.
+Pointer1111Hover : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    function clear() { root.log = "" }
+    MouseArea {
+        id: under
+        width: 200; height: 100
+        hoverEnabled: true
+        onEntered: { root.log = root.log + "+under " }
+        onExited: { root.log = root.log + "-under " }
+    }
+    MouseArea {
+        id: card
+        x: 50; width: 200; height: 100
+        hoverEnabled: true
+        onEntered: { root.log = root.log + "+card " }
+        onExited: { root.log = root.log + "-card " }
+        MouseArea {
+            id: button
+            x: 10; y: 10; width: 60; height: 30
+            hoverEnabled: true
+            onEntered: { root.log = root.log + "+button " }
+            onExited: { root.log = root.log + "-button " }
+        }
+    }
+    MouseArea {
+        id: glass
+        y: 100; width: 300; height: 100
+    }
+    MouseArea {
+        id: low
+        y: 100; width: 100; height: 100
+        z: -1
+        hoverEnabled: true
+        onEntered: { root.log = root.log + "+low " }
+        onExited: { root.log = root.log + "-low " }
+    }
+    readonly property bool underHovered: under.containsMouse
+    readonly property bool cardHovered: card.containsMouse
+    readonly property bool buttonHovered: button.containsMouse
+    readonly property bool lowHovered: low.containsMouse
+    readonly property bool cardPressed: card.pressed
+}
+
+// #3: a mouse with a button down. Rows of a list that light up under the
+// pointer, and a plain strip beside them that takes no press.
+Pointer1111Held : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    property int hovered: -1
+    function clear() { root.log = "" }
+    MouseArea {
+        id: a
+        width: 100; height: 50
+        hoverEnabled: true
+        onEntered: { root.hovered = 0; root.log = root.log + "+a " }
+        onExited: { root.hovered = -1; root.log = root.log + "-a " }
+    }
+    MouseArea {
+        id: b
+        y: 50; width: 100; height: 50
+        hoverEnabled: true
+        onEntered: { root.hovered = 1; root.log = root.log + "+b " }
+        onExited: { root.hovered = -1; root.log = root.log + "-b " }
+    }
+    readonly property bool aHovered: a.containsMouse
+    readonly property bool bHovered: b.containsMouse
+    readonly property bool aPressed: a.pressed
+}
+
+// #4: a TapHandler written inside a MouseArea. The area's own grab of the
+// press cancelled the tap, so it never tapped; as the reference with a finger, both hear
+// it. A list around it that takes the drag over still cancels it.
+Pointer1111Tap : Item {
+    id: root
+    width: 300; height: 200
+    property int taps: 0
+    property int clicks: 0
+    MouseArea {
+        id: area
+        width: 200; height: 100
+        onClicked: (mouse) => { root.clicks = root.clicks + 1 }
+        Item {
+            id: chip
+            x: 20; y: 20; width: 60; height: 40
+            TapHandler { onTapped: { root.taps = root.taps + 1 } }
+        }
+    }
+}
+
+// #5: a popup's own surface. A press on a bare part of an open popup that is
+// not modal -- its padding, the room beside what it holds -- went through to
+// the page under it and clicked what was there; a mouse over it hovered the
+// page, and a wheel scrolled it. As expected: a popup takes what lands on it. And a
+// popup under the one pressed is not "pressed outside of".
+Pointer1111Popup : Item {
+    id: root
+    width: 300; height: 200
+    property int under: 0
+    property int inside: 0
+    MouseArea {
+        id: page
+        width: 300; height: 200
+        hoverEnabled: true
+        onClicked: (mouse) => { root.under = root.under + 1 }
+    }
+    Popup {
+        id: lower
+        x: 20; y: 150; width: 60; height: 40
+        padding: 0; margin: 0
+    }
+    Popup {
+        id: sheet
+        x: 50; y: 40; width: 200; height: 100
+        padding: 0; margin: 0
+        MouseArea {
+            width: 60; height: 40
+            onClicked: (mouse) => { root.inside = root.inside + 1 }
+        }
+    }
+    readonly property bool up: sheet.opened
+    readonly property bool lowerUp: lower.opened
+    readonly property bool pageHovered: page.containsMouse
+    function show() { sheet.open() }
+    function both() { lower.open(); sheet.open() }
+}
+
+// #6: a TapHandler inside something that has one of its own with a policy
+// that takes the press (WithinBounds, ReleaseWithinBounds). The outer one's
+// grab cancelled the inner one's tap; as the reference, both tap.
+Pointer1111Nested : Item {
+    id: root
+    width: 300; height: 200
+    property int outer: 0
+    property int inner: 0
+    Item {
+        width: 200; height: 120
+        TapHandler {
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: { root.outer = root.outer + 1 }
+        }
+        Item {
+            x: 20; y: 20; width: 80; height: 50
+            TapHandler { onTapped: { root.inner = root.inner + 1 } }
+        }
+    }
+}

@@ -1,0 +1,5 @@
+// expect: a PropertyAction in a positioner's transition names what it sets
+Screen : Row {
+    add: Transition { PropertyAction { value: 1 } }
+    Rectangle { width: 10; height: 10 }
+}

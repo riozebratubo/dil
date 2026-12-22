@@ -1,0 +1,94 @@
+// live.qry -- what qryapp runs off the frame thread.
+//
+// Its own Database, and the layer's: `connection: per_thread` means the app calls
+// qry::live::open(path) once, and every thread that runs one of these -- the
+// frame thread, the database worker -- has a connection of its own. The `Query`
+// elements in qryapp.dil run them; main.cpp runs some from C++ and logs.
+
+native {
+#include <stdint.h>
+#include <string>
+
+#include "dil/runtime/dil_model.h"
+
+namespace app {
+struct LiveNote
+{
+    int64_t     id = 0;
+    std::string title;
+    int64_t     stars = 0;
+};
+// The model `All` merges its rows into, on the frame thread.
+dil::VecModel<LiveNote>& live_rows();
+} // namespace app
+}
+
+Database {
+    id: live
+    connection: per_thread
+    Migration {
+        version: 1
+        sql: "CREATE TABLE live(
+                  id    INTEGER PRIMARY KEY,
+                  title TEXT NOT NULL,
+                  stars INTEGER NOT NULL DEFAULT 0
+              )"
+    }
+}
+
+Live {
+    database: live
+    table:    "live"
+
+    Add {
+        id: liveAdd
+        kind: insert
+        property string title
+        property int    stars: 1
+    }
+
+    Count {
+        id: liveCount
+        query: "SELECT count(*) FROM live"
+        returns: scalar int
+    }
+
+    All {
+        id: liveAll
+        kind: select
+        order: "id"
+        entity: native "app::LiveNote"
+        into model "app::live_rows()" key "id"
+    }
+
+    ById {
+        id: liveById
+        kind: select
+        property int noteId
+        where "id = {noteId}"
+        returns: one
+    }
+
+    NeedsStars {
+        id: liveNeedsStars
+        query: "SELECT count(*) FROM live WHERE stars >= {stars}"
+        property int stars
+        require stars >= 0 "stars cannot be negative"
+        returns: scalar int
+    }
+
+    // As long as it is told to: what cancel() interrupts.
+    Slow {
+        id: liveSlow
+        query: "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < {n})
+                SELECT count(*) FROM c"
+        property int n
+        returns: scalar int
+    }
+
+    Wipe {
+        id: liveWipe
+        kind: delete
+        where all
+    }
+}

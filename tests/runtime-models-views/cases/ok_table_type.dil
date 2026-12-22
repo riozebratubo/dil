@@ -1,0 +1,23 @@
+// expect: ok
+// v9 stage 5: table<T> properties, of structs and of values, given by C++.
+struct Cell { value: real, note: string }
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property table<Cell> sheet
+    property table<string> words
+    TableView {
+        id: cells
+        height: 100
+        model: root.sheet
+        delegate: Text { text: "{model.value} {model.note} {modelData.note} {row} {column}" }
+    }
+    HorizontalHeaderView { height: 20; syncView: cells }
+    TableView {
+        height: 100
+        model: root.words
+        delegate: Text { text: "{display} {modelData} {row},{column}" }
+    }
+}

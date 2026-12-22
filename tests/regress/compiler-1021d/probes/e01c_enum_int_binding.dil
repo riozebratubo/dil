@@ -1,0 +1,8 @@
+// expect: ok
+// Companion to e01: an int bound to an enum with a family on the element.
+E01cEnumIntBinding : Item {
+    id: r
+    width: 100; height: 20
+    property int k: 1
+    Text { id: t; text: "abcdef"; width: 30; elide: r.k }
+}

@@ -1,0 +1,98 @@
+// What the dilc review of 2026-10-28 fixed, as the generated code runs it.
+// dilc_1028_probe_dtest.cpp reads each property after run().
+
+global Dilc1028Store {
+    property map<string, int> m: {}
+}
+
+Dilc1028Probe : Item {
+    id: root
+    width: 200; height: 100
+
+    // A real is a double: an int divided keeps every digit (it was a float,
+    // and 1999999999 / 1000 came out 2000000).
+    property int ms: 1999999999
+    readonly property int secs: ms / 1000
+    readonly property int secsFloor: Math.floor(ms / 1000)
+    property real wide: 16777217
+    readonly property string sumText: "" + (0.1 + 0.2)
+
+    // An int's + - * wrap at 32 bits, rather than being C++'s undefined
+    // overflow; -INT_MIN and Math.abs(INT_MIN) stay INT_MIN.
+    property int seven: 7
+    readonly property int wrapped: seven * 1000000000
+    property int minInt: -2147483647 - 1
+    readonly property int negMin: -minInt
+    readonly property int absMin: Math.abs(minInt)
+
+    // A key written with the value a new key starts with is still a new key.
+    property map<string, int> counts: {}
+    readonly property int countKeys: counts.keys().length
+    readonly property bool storeHasG: Dilc1028Store.m.contains("g")
+
+    // A compound assignment evaluates its index once.
+    property list<int> xs: [10, 20, 30, 40]
+    property int calls: 0
+    function nx() -> int { calls = calls + 1; return calls }
+
+    // JavaScript's operators DIL had not.
+    property int n: 7
+    property real r: 2
+    property bool b1: true
+    property bool b2: false
+    readonly property real pow: 2 ** 3 ** 2
+
+    // A component's own signal, handled on its own root.
+    property int fired: 0
+    signal ping(v: int)
+    onPing: (v) => { fired = v }
+
+    function run() {
+        counts["z"] = 0
+        Dilc1028Store.m["g"] = 0
+        xs[nx()] += 1
+        xs[nx()]++
+        n %= 4
+        r **= 3
+        b1 &&= false
+        b2 ||= true
+        ping(5)
+    }
+
+    // A case that ends in an if whose branches both return does not go on
+    // into the next (it was refused as falling through).
+    function classify(v: int) -> int {
+        switch (v) {
+        case 1:
+            if (v > 0) { return 10 } else { return 20 }
+        default:
+            return 0
+        }
+    }
+}
+
+// StackView's initialItem given a Component: the stack starts on a page made
+// from it, as the does (the C++ named a member the Component never has).
+Dilc1028Stack : Item {
+    id: stackRoot
+    property bool ran: false
+    width: 200; height: 100
+
+    Component { id: firstPage; Text { text: "first" } }
+
+    StackView { id: sv; anchors.fill: parent; initialItem: firstPage }
+    // No id, and a Component.onCompleted of its own that must still run.
+    StackView { width: 10; height: 10; initialItem: firstPage; Component.onCompleted: stackRoot.ran = true }
+
+    readonly property int depth: sv.depth
+}
+
+// A root whose kind has a built-in signal keeps it for a handler written on
+// the root, even beside a declared signal of the same name (code review
+// 2026-10-28): the press still counts.
+Dilc1028Press : MouseArea {
+    width: 200; height: 100
+    property int presses: 0
+    signal pressed()
+    onPressed: presses = presses + 1
+}

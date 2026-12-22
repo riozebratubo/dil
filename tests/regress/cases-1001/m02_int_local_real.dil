@@ -1,0 +1,33 @@
+// probe: JavaScript's `var total = 0` that then takes reals: the local is an
+// int from its first value, and each real given to it is truncated. Also a
+// list literal whose first element is an int, and Math functions on ints.
+M02 : Item {
+    id: root
+    property list<real> prices: [0.5, 0.25, 0.75]
+    property int count: 3
+    function total() -> real {
+        var t = 0
+        for p in prices { t += p }
+        return t
+    }
+    function average() -> real {
+        let sum = 0
+        for p in prices { sum = sum + p }
+        return sum / count
+    }
+    function half() -> real {
+        let h = count
+        h = h / 2
+        return h
+    }
+    function mixedList() -> real {
+        let xs = [1, 2.5, 3.75]
+        return xs[1]
+    }
+    function clamp01(x: real) -> real {
+        let lo = 0
+        let r = Math.max(lo, Math.min(1, x))
+        return r
+    }
+    Text { text: "{total()} {average()} {half()} {mixedList()} {clamp01(0.5)}" }
+}

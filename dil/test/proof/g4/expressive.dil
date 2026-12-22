@@ -1,0 +1,28 @@
+// A proof: Material 3 Expressive's wavy progress and the loading
+// indicator, in the Material You style.
+Expressive : Item {
+    id: root
+    width: 400
+    height: 800
+    property real level: 0.6
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Column {
+        x: 24
+        y: 24
+        width: 352
+        spacing: 24
+
+        ProgressBar { id: wavyBar; width: 352; value: root.level; wavy: true }
+        ProgressBar { id: wavyRun; width: 352; indeterminate: true; wavy: true }
+        ProgressBar { id: flatBar; width: 352; value: root.level }
+        Row {
+            spacing: 24
+            BusyIndicator { id: wavyBusy; wavy: true }
+            BusyIndicator { id: flatBusy }
+            LoadingIndicator { id: loading }
+            LoadingIndicator { id: contained; contained: true }
+        }
+    }
+}

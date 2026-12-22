@@ -1,0 +1,24 @@
+Source : Item {
+    property list<CodeLine> code: [
+        CodeLine { text: "int main() {'{'}", spans: [CodeSpan { start: 0, length: 3, color: "#1e88e5" }] },
+        CodeLine { text: "    return 0;", spans: [CodeSpan { start: 4, length: 6, color: "#8e24aa" }] },
+        CodeLine { text: "{'}'}", spans: [] }
+    ]
+    property list<int> breakpoints: []
+    property int stoppedAt: 2
+
+    function toggle(line: int) {
+        var b: list<int> = breakpoints
+        let at = b.indexOf(line)
+        if at >= 0 { b.removeAt(at) } else { b.append(line) }
+        breakpoints = b
+    }
+
+    CodeView {
+        anchors.fill: parent
+        lines: code
+        markers: breakpoints
+        currentLine: stoppedAt
+        onGutterClicked: { toggle(line) }
+    }
+}

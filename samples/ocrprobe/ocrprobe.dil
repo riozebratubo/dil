@@ -1,0 +1,20 @@
+// The bundled picture of one line of text, and below it what Tesseract read of it
+// ("Tesseract reads this line 2026", and its confidence).
+
+native {
+#include "ocrprobe.h"
+}
+
+OcrProbe : ApplicationWindow {
+    id: w
+    width: 720
+    height: 360
+    property string read bind "(probe::read_picture())"
+    Column {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 16
+        Image { source: "pictures/line.png"; width: parent.width; fillMode: Image.PreserveAspectFit }
+        Label { width: parent.width; wrapMode: Text.Wrap; text: w.read }
+    }
+}

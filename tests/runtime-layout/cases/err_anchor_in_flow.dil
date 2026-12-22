@@ -1,0 +1,4 @@
+// expect: 'anchors.left' has no effect inside Flow
+Screen : Item {
+    Flow { Rectangle { width: 10; height: 10; anchors.left: parent.left } }
+}

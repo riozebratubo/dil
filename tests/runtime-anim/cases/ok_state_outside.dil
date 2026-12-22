@@ -1,0 +1,12 @@
+// expect: ok
+// `state` read from outside, through the instance, like any enum property.
+Card : VerticalLayout {
+    property bool on: false
+    states [ lit when on : { mark.color: "#7a5af0" } ]
+    Rectangle { id: mark; height: 8; color: "#2a2a34" }
+}
+
+Screen : VerticalLayout {
+    Card { id: card; on: true }
+    Text { text: "{card.state == CardState.lit}"; font.pixelSize: 11 }
+}

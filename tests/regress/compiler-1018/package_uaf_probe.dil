@@ -1,0 +1,20 @@
+// Probe (compiler review 2026-10-18): a DelegateModel nested inside another
+// DelegateModel's Package delegate. split_packages() collects both up front,
+// then erasing the outer's Package child frees the inner one while it is
+// still queued -- expected: a clean dilc error, not a crash/UB.
+Case : Item {
+    DelegateModel {
+        id: outer
+        delegate: Package {
+            Item {
+                Package.name: "a"
+                DelegateModel {
+                    id: inner
+                    delegate: Package {
+                        Item { Package.name: "b" }
+                    }
+                }
+            }
+        }
+    }
+}

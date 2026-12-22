@@ -1,0 +1,8 @@
+// expect: 'popEnter' needs a NumberAnimation
+// sema2 L5: `popEnter: Transition { }` with an empty body is the StackView's
+// transition, not a struct literal.
+ParseIPop : Item {
+    StackView {
+        popEnter: Transition { }
+    }
+}

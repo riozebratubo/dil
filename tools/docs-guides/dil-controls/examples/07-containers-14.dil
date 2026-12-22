@@ -1,0 +1,27 @@
+Main : ApplicationWindow {
+    id: app
+    property bool exporting: false
+
+    Button { text: "Export..."; onClicked: { exportWindow.show() } }
+
+    Window {
+        id: exportWindow
+        title: "Export"
+        width: 420
+        height: 240
+        modality: Dil.ApplicationModal
+        onClosing: (close) => { if exporting { close.accepted = false } }
+
+        VerticalLayout {
+            width: fill
+            padding: 16
+            spacing: 12
+            Label { text: exporting ? "Exporting, please wait" : "Ready to export" }
+            HorizontalLayout {
+                spacing: 8
+                Button { text: "Start"; highlighted: true; enabled: !exporting; onClicked: { app.exporting = true } }
+                Button { text: "Close"; onClicked: { exportWindow.close() } }
+            }
+        }
+    }
+}

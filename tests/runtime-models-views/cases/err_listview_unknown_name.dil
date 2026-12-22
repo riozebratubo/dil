@@ -1,0 +1,10 @@
+// expect: ListView has no 'Middle'
+Screen : VerticalLayout {
+    ListView {
+        id: list
+        height: 100
+        model: 3
+        delegate: Text { text: "a" }
+    }
+    Text { text: "x"; onClicked: list.positionViewAtIndex(1, ListView.Middle) }
+}

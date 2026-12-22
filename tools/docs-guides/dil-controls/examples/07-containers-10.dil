@@ -1,0 +1,6 @@
+BrandBar : ToolBar {
+    Material.background: "#1565c0"
+    Material.foreground: "#ffffff"
+    ToolButton { icon.source: "icons/menu.svg"; Accessible.name: "Menu" }
+    Label { text: "Roaster"; stretch: 1; fontSize: Theme.titleFontSize }
+}

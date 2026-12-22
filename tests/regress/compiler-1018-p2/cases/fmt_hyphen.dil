@@ -1,0 +1,6 @@
+HyphenProbe : Item {
+    property string e: "x"
+    animate x { easing: ease-in-out }
+    property int s: - -3 - -4
+    property int t: 5 - +2
+}

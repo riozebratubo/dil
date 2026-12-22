@@ -1,0 +1,13 @@
+// The routed screens of rs_app.nav, which also declare its parameter types.
+enum Sort { ByTitle, ByDate }
+struct Filter { text: string, max: int }
+SortPage : Page {
+    property Sort s: Sort.ByTitle
+    function g() -> bool { return Nav.back() }
+}
+FilterPage : Page {
+    property Filter f
+    function h() { Nav.sorted(Sort.ByDate) }
+}
+BookBase : Page { property int id: 0; function routed() { } }
+MyBookPage : BookBase { }

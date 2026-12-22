@@ -1,0 +1,8 @@
+// parse: `width:` with no value yet, in an element body: the '}' closing the
+// Rectangle is eaten as the missing value and the siblings become its children.
+Case : Item {
+    property int n: 0
+    Rectangle { width: }
+    Text { id: t1; text: "after" }
+    Text { id: t1; text: "twice" }
+}

@@ -1,0 +1,8 @@
+// expect: '??' reads its left side twice
+// `??` over a handle a function returns would call it twice.
+Card : Rectangle { width: 1 }
+ParseQNullCall : Item {
+    property Card keep
+    function pick() -> Card { return keep }
+    function f() { keep = pick() ?? keep }
+}

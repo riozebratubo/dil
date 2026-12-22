@@ -1,0 +1,6 @@
+// expect: ok
+// LayoutMirroring.enabled reads the effective value.
+Screen : Item {
+    Rectangle { id: r; LayoutMirroring.enabled: true }
+    Text { y: 20; text: "{r.LayoutMirroring.enabled}" }
+}

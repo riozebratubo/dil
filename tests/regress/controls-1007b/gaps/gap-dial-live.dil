@@ -1,0 +1,4 @@
+// Pass 7 API gap: the Dial.live.
+GapDialLive : Item {
+    Dial { live: false }
+}

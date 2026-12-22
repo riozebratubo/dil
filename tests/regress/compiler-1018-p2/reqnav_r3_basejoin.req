@@ -1,0 +1,16 @@
+A {
+    base "https://api.example.com/v1"
+    url "posts"
+}
+B {
+    base "https://api.example.com/v1"
+    url "/posts"
+}
+C {
+    base "https://api.example.com/v1/"
+    url "posts"
+}
+D {
+    base "https://api.example.com/v1/"
+    url "../admin/x"
+}

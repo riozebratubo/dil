@@ -1,0 +1,6 @@
+metric todos = 0
+compiles ui/main.dil
+compiles ui/globals.dil
+contains ui/globals.dil global Backend
+contains ui/globals.dil readonly property string greeting
+contains ui/main.dil import "globals.dil"

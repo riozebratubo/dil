@@ -1,0 +1,12 @@
+// SQLite quirk: in a rowid table, a non-INTEGER PRIMARY KEY column may hold
+// NULL (the constraint is not enforced as NOT NULL for legacy reasons).
+// origin_type says `nullable = !notnull && !pk`, so a TEXT pk column is
+// inferred non-optional -- a NULL in an old database reads as "" silently.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(name TEXT PRIMARY KEY, v INTEGER)" }
+}
+Q1 {
+  database: d
+  query: "SELECT name, v FROM t"
+  returns: list
+}

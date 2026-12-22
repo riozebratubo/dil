@@ -1,0 +1,76 @@
+// expect: ok
+// the drop actions: what a drag allows and proposes, a DropArea's handlers
+// written `(drag) =>` / `(drop) =>` accepting another action or refusing, and
+// Drag.onDragFinished hearing how it ended (Files stage 9, 2026-11-16).
+Screen : Rectangle {
+    id: root
+    property int    lastAction: -1
+    property string said: ""
+    height: 300
+
+    Rectangle {
+        id: chip
+        x: 10 + chipDrag.translation.x
+        y: 10 + chipDrag.translation.y
+        width: 60
+        height: 60
+        color: "#3a7bd5"
+
+        Drag.active: chipDrag.active
+        Drag.supportedActions: Dil.CopyAction | Dil.MoveAction | Dil.LinkAction
+        Drag.proposedAction: Dil.MoveAction
+        Drag.onDragFinished: (dropAction) => {
+            root.lastAction = dropAction
+        }
+
+        DragHandler {
+            id: chipDrag
+            target: null
+            onActiveChanged: {
+                if !chipDrag.active {
+                    chip.Drag.drop()
+                }
+            }
+        }
+    }
+
+    DropArea {
+        id: basket
+        x: 140
+        y: 140
+        width: 120
+        height: 120
+
+        onEntered: (drag) => {
+            root.said = "entered at {Math.round(drag.x)} proposing {drag.proposedAction} of {drag.supportedActions}"
+            if drag.proposedAction == Dil.LinkAction {
+                drag.accepted = false
+            }
+        }
+        onPositionChanged: (drag) => {
+            if drag.x > 100 {
+                drag.accept(Dil.CopyAction)
+            } else {
+                drag.acceptProposedAction()
+            }
+        }
+        onDropped: (drop) => {
+            if drop.action == Dil.MoveAction && drop.y < 10 {
+                drop.accept()
+            }
+            root.said = "dropped as {drop.action}, accepted {drop.accepted}"
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: basket.containsDrag ? "#2a8a5a" : "#2a2a34"
+        }
+    }
+
+    Text {
+        x: 10
+        y: 270
+        text: "{root.said} / finished {root.lastAction} / area {basket.dropAction}"
+        pixelSize: 12
+    }
+}

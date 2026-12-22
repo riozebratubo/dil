@@ -1,0 +1,6 @@
+// Shell (a global): converted by qt2dil from qml/Shell.qml.
+
+
+global Shell {
+        readonly property bool portrait: true ? Screen.width < Screen.height : false
+}

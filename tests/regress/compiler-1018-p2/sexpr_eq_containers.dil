@@ -1,0 +1,11 @@
+// Equality on lists and structs: does sema allow it, and does the C++ compile?
+struct P { x: int, y: int }
+SexprEqContainers : Item {
+    property list<int> xs: [1, 2]
+    property list<int> ys: [1]
+    property bool le: xs == ys
+    property P a: { x: 1, y: 2 }
+    property P b: { x: 1, y: 2 }
+    property bool se: a == b
+    Text { text: le + " " + se }
+}

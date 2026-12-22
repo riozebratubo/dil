@@ -1,0 +1,10 @@
+// Pass 6 API gap: ToolTip.show(text, timeout), instance and attached.
+GapToolTipShow : Item {
+    Button {
+        id: b
+        text: "Copy"
+        onClicked: { ToolTip.show("Copied", 1500) }
+        ToolTip { id: tip }
+    }
+    function say() { tip.show("Saved", 2000); tip.open() }
+}

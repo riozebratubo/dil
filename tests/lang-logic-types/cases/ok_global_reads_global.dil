@@ -1,0 +1,8 @@
+// expect: ok
+// v10: a global's property may be bound to another global's. Until v10 this
+// was an error.
+global Theme { property real radius: 10 }
+global Other { property real twice: Theme.radius }
+Cases : VerticalLayout {
+    Rectangle { height: 10; radius: Other.twice }
+}

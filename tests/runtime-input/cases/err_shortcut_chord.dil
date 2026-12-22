@@ -1,0 +1,4 @@
+// expect: has 5 key presses; a Shortcut takes at most four
+Screen : Rectangle {
+    Shortcut { sequence: "Ctrl+K, Ctrl+C, Ctrl+D, Ctrl+E, Ctrl+F" }
+}

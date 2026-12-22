@@ -1,0 +1,5 @@
+// expect: ok
+// Probe: a root anchored to whatever holds it, as usual.
+Screen : Item {
+    anchors.fill: parent
+}

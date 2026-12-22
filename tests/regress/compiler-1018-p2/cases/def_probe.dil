@@ -1,0 +1,6 @@
+import "b_import.dil"
+DefProbe : Item {
+    property real sp: Theme.spacing
+    Button { text: "ok" }
+    BWidget {}
+}

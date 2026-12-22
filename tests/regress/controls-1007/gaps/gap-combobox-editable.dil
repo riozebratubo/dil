@@ -1,0 +1,5 @@
+// Pass 6 API gap: ComboBox editable / editText / accepted.
+GapComboBoxEditable : Item {
+    ComboBox { id: c; editable: true; model: ["a"]; onAccepted: { } }
+    readonly property string t: c.editText
+}

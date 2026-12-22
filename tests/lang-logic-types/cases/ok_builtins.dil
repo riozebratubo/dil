@@ -1,0 +1,133 @@
+// expect: ok
+enum Mood { Calm, Busy }
+
+struct Box {
+    at: point
+    span: size
+    area: rect
+    face: font
+    icon: image
+}
+
+global Theme {
+    property color  accent: "#7a5af0"
+    property real   radius: 10
+    property int    steps:  3
+    property string label:  "theme"
+    property bool   dark:   true
+    property Mood   mood:   Mood.Calm
+}
+
+global Metrics {
+    property real gap: 8
+}
+
+Cases : VerticalLayout {
+    id: root
+    property int    taps:  0
+    property real   load:  0.5
+    property string name:  "  Declarative Interface  "
+    property Mood   mood:  Mood.Busy
+    property Box    box:   Box { at: Dil.point(1, 2), span: Dil.size(3, 4), area: Dil.rect(0, 0, 5, 6) }
+    property list<int> xs: [3, 1, 4]
+
+    // Math, in a pure function a binding may call.
+    function maths() -> string {
+        let lo    = Math.min(taps, 3)
+        let hi    = Math.max(taps, 3)
+        let both  = Math.min(load, 2.5) + Math.max(load, 0.25)
+        let steps = Math.abs(0 - taps)
+        let soft  = Math.abs(0.0 - load)
+        let root2 = Math.sqrt(2)
+        let p     = Math.pow(2, taps)
+        let wave  = Math.sin(Math.PI / 2) + Math.cos(0)
+        let angle = Math.atan2(1, 1)
+        let f     = Math.floor(load) + Math.ceil(load) + Math.round(load) + Math.trunc(load)
+        return "{lo} {hi} {both} {steps} {soft} {root2} {p} {wave} {angle} {f}"
+    }
+
+    // The string functions, and a number's toFixed.
+    function strings() -> string {
+        let trimmed = name.trim()
+        let shout   = trimmed.toUpperCase()
+        let quiet   = trimmed.toLowerCase()
+        let head    = trimmed.slice(0, 5)
+        let tail    = trimmed.slice(-9)
+        let n       = trimmed.length
+        let starts  = trimmed.startsWith("Dec")
+        let ends    = trimmed.endsWith("face")
+        let has     = trimmed.includes("Interface")
+        let filled  = "%1 of %2".arg(taps).arg(n)
+        let fixed   = load.toFixed(2)
+        let whole   = taps.toFixed(0)
+        return "{shout} {quiet} {head} {tail} {n} {starts} {ends} {has} {filled} {fixed} {whole}"
+    }
+
+    // the colour and value functions.
+    function colours() -> color {
+        let base = Dil.rgba(0.5, 0.25, 0.75, 1)
+        let warm = Dil.hsla(0.1, 0.8, 0.5, 1)
+        let dark = Dil.darker(base)
+        let more = Dil.darker(base, 3)
+        let pale = Dil.lighter(warm, 1.2)
+        let over = Dil.tint(dark, Dil.alpha(pale, 0.5))
+        return Dil.tint(over, Theme.accent)
+    }
+
+    function shapes() -> real {
+        let p = Dil.point(1, 2)
+        let s = Dil.size(3, 4)
+        let r = Dil.rect(5, 6, 7, 8)
+        return p.x + s.width + r.height + box.at.y + box.span.height + box.area.width
+    }
+
+    // dTr is the identity until v11 gives it a catalog.
+    // A string literal cannot sit inside an interpolation hole, so the calls
+    // happen first and the holes name the results.
+    function translated() -> string {
+        let greeting = dTr("Hello")
+        let named    = dTr(Theme.label)
+        return "{greeting} {named}"
+    }
+
+    function settle() {
+        load = Math.round(load * 10) / 10
+        xs.append(taps)
+    }
+
+    Rectangle {
+        id: band
+        height: 40
+        color: root.colours()
+        radius: Theme.radius
+        border.width: 1px
+        border.color: Dil.darker(Theme.accent, 1.6)
+        Layout.minimumWidth: 40
+        Layout.maximumWidth: 320
+        Layout.alignment: "center"
+        onClicked: {
+            taps += 1
+            Dil.callLater(settle)
+        }
+    }
+
+    // The block form of the same group, and a read of one through its element.
+    Rectangle {
+        height: 20
+        border { width: 2px; color: band.border.color }
+        color: Theme.dark ? Dil.darker(Theme.accent, 2) : Theme.accent
+    }
+
+    GridLayout {
+        columns: 3
+        spacing: Metrics.gap
+        Rectangle { height: 10; color: "#222"; Layout.columnSpan: 2; Layout.rowSpan: 1 }
+        Rectangle { height: 10; color: "#333"; Layout.minimumHeight: 8; Layout.maximumHeight: 40 }
+    }
+
+    Text {
+        text: "{root.maths()} | {root.strings()} | {root.shapes()} | {root.translated()} | {Theme.steps} {Theme.mood}"
+        font.pixelSize: 12
+        color: Dil.alpha(Theme.accent, 0.8)
+    }
+}

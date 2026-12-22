@@ -1,0 +1,8 @@
+// expect: unreachable
+Cases : VerticalLayout {
+    function f() -> int {
+        return 1
+        return 2
+    }
+    Text { text: "{f()}" }
+}

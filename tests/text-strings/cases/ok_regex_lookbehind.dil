@@ -1,0 +1,7 @@
+// expect: ok
+// lookbehind, named groups and \p{...} in a literal.
+Screen : Item {
+    readonly property bool hit: /(?<=a)b/.test("ab")
+    readonly property string year: /(?<y>\d{4})/.exec("in 2026").groups.y
+    readonly property bool upper: /\p{Lu}/u.test("A")
+}

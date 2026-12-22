@@ -1,0 +1,9 @@
+// inherit: `br.from_base = dr.id.empty()` -- a derived root WITHOUT an id is
+// marked from_base, and the user's own root-level props move onto it. Checks
+// that skip from_base elements (sema's name pass, the linter's element walks)
+// then skip what the user wrote. Compare --lint here with p48b (same thing on
+// an instance) and p48c (derived root WITH an id).
+Case : Button {
+    Accessible.name: ""
+    width: 10
+}

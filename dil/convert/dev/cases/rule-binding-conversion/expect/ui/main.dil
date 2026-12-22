@@ -1,0 +1,9 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    property int size: parseInt("17")
+    property bool flag: ("true") === "true"
+    Text { text: size }
+}

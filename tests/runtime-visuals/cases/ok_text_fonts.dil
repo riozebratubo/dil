@@ -1,0 +1,63 @@
+// expect: ok
+// v7 stage 3: the face a Text draws with, how a line breaks, how many there
+// may be, and what happens to what does not fit -- plus the two elements that
+// measure a face without drawing anything, and the one that loads one.
+Screen : VerticalLayout {
+    id: root
+    property string body: "a paragraph with enough words in it to wrap"
+
+    FontLoader {
+        id: display
+        source: "fonts/display.ttf"
+        family: "Display"
+        weight: 700
+    }
+
+    FontMetrics {
+        id: fm
+        font.family: "serif"
+        font.pixelSize: 14
+    }
+
+    TextMetrics {
+        id: tm
+        font.family: display.name
+        font.pixelSize: 15
+        text: root.body
+        elide: Text.ElideMiddle
+        elideWidth: 120
+    }
+
+    Text {
+        text: root.body
+        font.family: "serif"
+        font.weight: Font.Bold
+        font.italic: true
+        pixelSize: 15
+        wrapMode: Text.WordWrap
+        maximumLineCount: 3
+        elide: Text.ElideRight
+        lineHeight: 1.4
+        lineHeightMode: Text.ProportionalHeight
+    }
+
+    Text {
+        text: "{fm.ascent.toFixed(1)} {fm.descent} {fm.fontHeight} {fm.lineSpacing} {fm.averageCharacterWidth}"
+        pixelSize: 12
+    }
+
+    Text {
+        text: "{tm.advanceWidth} {tm.textHeight} {tm.lineCount} {tm.truncated} {display.name} {display.status}"
+        wrapMode: Text.Wrap
+        pixelSize: 12
+    }
+
+    Text {
+        text: root.body
+        font.bold: true
+        wrapMode: Text.WrapAnywhere
+        lineHeight: 18
+        lineHeightMode: Text.FixedHeight
+        pixelSize: 12
+    }
+}

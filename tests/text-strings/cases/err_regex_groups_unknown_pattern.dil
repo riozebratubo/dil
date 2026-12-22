@@ -1,0 +1,5 @@
+// expect: m.groups.<name> is read where the pattern is written out
+Screen : Item {
+    property regexp re: /(?<year>\d{4})/
+    readonly property string y: re.exec("2026").groups.year
+}

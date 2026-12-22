@@ -1,0 +1,12 @@
+// expect: ok
+// S1-12 / S3-20: a `;` after a handler's braces or a child element in an
+// element body, in a repeat and an if block, and at the top level.
+ParseISemi : Item {
+    id: root
+    property int n: 0
+    property bool on: true
+    MouseArea { width: 1; onClicked: { root.n = 1 }; height: 1 }
+    Rectangle { width: 1 }; Rectangle { width: 2 };
+    for i in 0..2 { Rectangle { width: i }; }
+    if on { Text { text: "x" }; }
+};

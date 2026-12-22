@@ -1,0 +1,6 @@
+// expect: it is compiled with the screen, so it cannot be computed
+// sema1 improvement: regex_assignment's message for a name says nothing of braces.
+S1RegexName : Item {
+    property string pat: "a+"
+    TextInput { validator: RegularExpressionValidator { regularExpression: pat } }
+}

@@ -1,0 +1,27 @@
+// sema3 probe: testcase_inner_read's refusals -- an inner read in a
+// binding, a property it cannot read (width of a plain inner element), an
+// inner element inside a repeated block, a local shadowing the instance id,
+// and a spy argument index out of range. Expected: one clear error each.
+Counter : Item {
+    id: cnt
+    property int count: 0
+    property list<int> xs: [1, 2]
+    signal bumped(n: int)
+    width: 100; height: 40
+    Button { id: inc; text: "inc"; onClicked: { cnt.count = cnt.count + 1; cnt.bumped(cnt.count) } }
+    Rectangle { id: box; width: 10; height: 10 }
+    for x in xs { Rectangle { id: cell; width: 5; height: 5 } }
+}
+Case : TestCase {
+    id: tc
+    Counter { id: c }
+    SignalSpy { id: spy; target: c; signalName: "bumped" }
+    property bool bad: c.inc.enabled
+    function test_err() {
+        compare(c.box.width, 10)
+        verify(c.cell.visible)
+        let c = 3
+        compare(c.inc.text, "inc")
+        compare(spy.signalArguments[0][1], 1)
+    }
+}

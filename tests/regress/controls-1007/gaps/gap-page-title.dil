@@ -1,0 +1,5 @@
+// Pass 6 API gap: Page.title, read by a header from the StackView top.
+GapPageTitle : Item {
+    Page { id: pg; title: "Inbox" }
+    readonly property string t: pg.title
+}

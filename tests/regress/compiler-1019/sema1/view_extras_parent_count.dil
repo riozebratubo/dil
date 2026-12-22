@@ -1,0 +1,18 @@
+// sema1 probe: after view_extras() the extra child's `parent` is the Item box,
+// not the ListView, so `parent.count` (the view's) no longer resolves.
+// Also: `implicitHeight: contentHeight` is NOT in the list of moved
+// properties, so the box has no implicit size of its own.
+Main : Item {
+    width: 300; height: 400
+    property list<string> names: []
+    Column {
+        anchors.fill: parent
+        ListView {
+            width: parent.width
+            implicitHeight: contentHeight
+            model: names
+            delegate: Text { text: modelData }
+            Text { visible: parent.count === 0; text: "nothing here" }
+        }
+    }
+}

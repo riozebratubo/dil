@@ -1,0 +1,11 @@
+// expect: ok
+// A global whose properties follow the platform: recomputed when it moves.
+global Look {
+    property real bodySize: 14sp
+    property bool night: Screen.darkMode
+    property real gutter: Screen.width > 600 ? 24 : 16
+}
+S : Item {
+    property real plain: 3sp
+    Text { text: "hi"; font.pixelSize: Look.bodySize; color: Look.night ? "#fff" : "#000"; x: Look.gutter }
+}

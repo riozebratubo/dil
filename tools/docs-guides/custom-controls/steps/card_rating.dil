@@ -1,0 +1,70 @@
+// The guide's Card (a slot and a default property of a component's own) and
+// Rating (keyboard and accessibility on something that is not a button).
+
+Card : Rectangle {
+    id: card
+    radius: 12
+    color: Theme.surfaceContainer
+    height: content
+
+    // A slot: an element given as `header:` takes the place of what the
+    // StackLayout holds by default.
+    slot header: top
+    // What is written inside a Card goes into `body`.
+    default property alias content: body.children
+
+    Column {
+        width: card.width
+        StackLayout {
+            id: top
+            width: parent.width
+            height: 40
+            Text { text: "Untitled"; color: Theme.onSurfaceVariant }
+        }
+        Column { id: body; width: parent.width; spacing: 8 }
+    }
+}
+
+Rating : Row {
+    id: rating
+    property int value: 0
+    property int stars: 5
+    signal rated(value: int)
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: dTr("Rating")
+    Accessible.description: "{rating.value} of {rating.stars}"
+
+    Keys.onPressed: {
+        if key == Dil.Key_Right && rating.value < rating.stars {
+            rating.rated(rating.value + 1)
+            accepted = true
+        } else if key == Dil.Key_Left && rating.value > 0 {
+            rating.rated(rating.value - 1)
+            accepted = true
+        }
+    }
+
+    for s in 0..rating.stars {
+        Text {
+            text: s < rating.value ? "★" : "☆"
+            color: rating.activeFocus ? Theme.primary : Theme.onSurface
+            font.pixelSize: 28
+            onClicked: { rating.forceActiveFocus(); rating.rated(s + 1) }
+        }
+    }
+}
+
+CardRatingProbe : Column {
+    id: root
+    property int stars: 3
+    width: 300
+    Card {
+        width: parent.width
+        header: Label { text: "Today"; fontSize: Theme.titleFontSize }
+        Label { text: "Three tasks" }
+        Button { text: "Open" }
+    }
+    Rating { value: root.stars; onRated: { root.stars = value } }
+}

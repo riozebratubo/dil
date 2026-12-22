@@ -1,0 +1,4 @@
+// expect: is attached as ScrollBar.vertical or ScrollBar.horizontal
+Screen : VerticalLayout {
+    Flickable { height: 100; ScrollBar.sideways: ScrollBar { } }
+}

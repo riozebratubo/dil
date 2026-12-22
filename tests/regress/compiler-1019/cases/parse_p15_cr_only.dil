@@ -1,0 +1,1 @@
+// expect: ok// P-15 (low): a file whose lines end in a lone CR reads line by line.ParseP15 : Item {    property int n: 1 // a comment that must end at its line    Rectangle { width: n; height: 1 }}

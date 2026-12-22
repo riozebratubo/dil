@@ -1,0 +1,19 @@
+Search : VerticalLayout {
+    property string query: ""
+
+    TextField {
+        id: search
+        placeholderText: "Search"
+        rightPadding: 44
+        text: query
+        onTextEdited: { query = text }
+        ToolButton {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: query != ""
+            text: "x"
+            Accessible.name: "Clear"
+            onClicked: { query = ""; search.forceActiveFocus() }
+        }
+    }
+}

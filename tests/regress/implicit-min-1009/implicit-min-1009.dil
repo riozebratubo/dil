@@ -1,0 +1,37 @@
+// Implicit-min probe (2026-10-09): `Rectangle { height: myField.height }`
+// came out about 60% of the field. A TextField nothing sizes is read back as
+// its implicit size, and its written implicitHeight (text + paddings) beat
+// the minHeight clamp (textFieldMinHeight). Item::implicit_bounded() now
+// clamps after the written value.
+//
+//   .\tests\regress\dtest-run.ps1 -Dir implicit-min-1009 -Dil implicit-min-1009.dil -Cpp implicit_min_1009_dtest.cpp
+
+ImplicitMin1009 : Item {
+    id: root
+    width: 600
+    height: 700
+
+    property real tfRead: tf.height
+    property real tfPlus: tf.height + 10
+    property real sbRead: sb.height
+    property real cbRead: cb.height
+    property real colRead: tfCol.height
+
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+
+    TextField { id: tf; x: 20; y: 40; width: 300; placeholderText: "Name" }
+    Rectangle { id: rTf; x: 340; y: 40; width: 40; height: tf.height; color: "#ff00ff" }
+    Rectangle { id: rTfPlus; x: 400; y: 40; width: 40; height: tf.height + 10; color: "#ff00ff" }
+
+    SpinBox { id: sb; x: 20; y: 160 }
+    Rectangle { id: rSb; x: 340; y: 160; width: 40; height: sb.height; color: "#ff00ff" }
+
+    ComboBox { id: cb; x: 20; y: 280; width: 300; model: ["One", "Two"] }
+    Rectangle { id: rCb; x: 340; y: 280; width: 40; height: cb.height; color: "#ff00ff" }
+
+    Column {
+        x: 20; y: 400; width: 300
+        TextField { id: tfCol; placeholderText: "In a column" }
+    }
+    Rectangle { id: rCol; x: 340; y: 400; width: 40; height: tfCol.height; color: "#ff00ff" }
+}

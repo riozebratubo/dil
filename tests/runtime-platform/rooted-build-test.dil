@@ -1,0 +1,22 @@
+// rooted_build_dtest.cpp's screen. Component::build() is not virtual
+// (2026-11-03): a root a host drives through Component& -- the preview's
+// `dilc --registry` table, Application::run<S>() -- reaches its own build()
+// through the pointer dil::rooted() sets. RootedTest is such a root; it holds
+// a RootedChild, which is driven through dil_sync_() and never built.
+RootedChild : Rectangle {
+    property int n: 0
+    width: 50 + n * 10
+    height: 20
+}
+
+RootedTest : Item {
+    id: root
+    property int bumps: 0
+    property int childN: kid.n
+    property real childWidth: kid.width
+
+    RootedChild {
+        id: kid
+        n: root.bumps
+    }
+}

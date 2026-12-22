@@ -1,0 +1,36 @@
+// sema3 probe: what a PropertyChanges may not change, one diagnostic each:
+// an anchor line (AnchorChanges' job), x of a Column child, a readonly
+// instance property, an alias, the `state` property itself, a property of
+// a repeated copy, and the reference form without target (band.width: 3) beside
+// a plain unknown name.
+Card : Rectangle {
+    readonly property int hits: 0
+    property alias fill: inner.color
+    width: 10; height: 10
+    Rectangle { id: inner; width: 5; height: 5 }
+}
+Probe : Item {
+    id: root
+    property real glow: 0
+    property alias bandColor: band.color
+    property list<int> xs: [1]
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10; color: "red" }
+    Column { Rectangle { id: inCol; width: 10; height: 10 } }
+    Card { id: card }
+    for x in xs { Rectangle { id: cell; width: 5; height: 5 } }
+    states: [
+        State { name: "s"
+            PropertyChanges { target: band; anchors.left: parent.left }
+            PropertyChanges { target: inCol; x: 10 }
+            PropertyChanges { target: card; hits: 3 }
+            PropertyChanges { target: card; fill: "blue" }
+            PropertyChanges { target: root; bandColor: "blue" }
+            PropertyChanges { target: root; state: "t" }
+            PropertyChanges { target: cell; width: 9 }
+            PropertyChanges { band.width: 3; nothing: 1 }
+        },
+        State { name: "t"; PropertyChanges { target: band; anchors.leftMargin: 4; font.pixelSize: 3 } }
+    ]
+    MouseArea { onClicked: { state = "s" } }
+}

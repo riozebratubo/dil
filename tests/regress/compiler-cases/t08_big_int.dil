@@ -1,0 +1,6 @@
+// probe: a whole-number literal past int range
+S : Item {
+    property int n: 3000000000
+    property int m: 99999999999999999999
+    property real r: 99999999999999999999
+}

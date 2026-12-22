@@ -1,0 +1,24 @@
+// expect: ok
+// pass 2 probe: a module-scope variable initialised from a uniform. The HLSL
+// rewrite makes it `static float g = (uU[0].x) * 2.0;` -- fxc requires a
+// literal there. SPIR-V/MSL run the initialiser inside the entry point and
+// accept it. GLSL ES 3.00 (the Android compile) requires a constant
+// expression for global initialisers, so the GL backend fails at app start.
+// FIXED 2026-10-19: the re-emitted GL text (glsl_to_gles) declares g at
+// module scope and assigns it at the top of main().
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                highp float g = u0 * 2.0;
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    fColor = vec4(t.rgb * g, t.a);
+                }
+            }
+        }
+    }
+}

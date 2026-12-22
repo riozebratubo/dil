@@ -1,0 +1,34 @@
+Chip : AbstractButton {
+    id: chip
+    checkable: true
+    horizontalPadding: 16
+    verticalPadding: 6
+
+    background: ButtonBackground {
+        fill: chip.checked ? Theme.secondaryContainer : "#00000000"
+        ink: chip.checked ? Theme.onSecondaryContainer : Theme.onSurfaceVariant
+        cornerRadius: Theme.smallRadius
+        outline: chip.checked ? "#00000000" : Theme.outline
+        outlineWidth: 1
+        checked: chip.checked
+        pressed: chip.down
+        hovered: chip.hovered
+        focused: chip.visualFocus
+        active: chip.enabled
+        pressX: chip.pressX
+        pressY: chip.pressY
+    }
+    contentItem: Label {
+        text: chip.text
+        color: chip.checked ? Theme.onSecondaryContainer : Theme.onSurfaceVariant
+        fontSize: Theme.labelFontSize
+    }
+}
+
+Filters : Flow {
+    property bool roasted: true
+    property bool green: false
+    spacing: 8
+    Chip { text: "Roasted"; checked: roasted; onToggled: { roasted = checked } }
+    Chip { text: "Green"; checked: green; onToggled: { green = checked } }
+}

@@ -1,0 +1,20 @@
+// expect: ok
+// emits: self.n_lv_.position_view_at_end();
+// emits: dil::append(dil_s0_, (self.n_lv_.rows)); return dil_s0_; }()) + "/" +
+// Something written inside a ListView is moved into a box beside it, and its
+// `parent` is the view: `parent.count` was, but `parent.positionViewAtEnd()`
+// was refused ("'parent' is a Item, which has no methods") and
+// `parent.count.toString()` read the box (dilc review 2026-11-04h).
+Screen : Item {
+    property string label: ""
+    ListView {
+        id: lv
+        anchors.fill: parent
+        model: 5
+        delegate: Text { text: "row" }
+        MouseArea {
+            width: 10; height: 10
+            onClicked: { label = parent.count.toString() + "/" + parent.count; parent.positionViewAtEnd() }
+        }
+    }
+}

@@ -1,0 +1,58 @@
+// emit2 probe: a Loader whose source Components hold a Connections on an
+// instance's signal and a delegate-level property, switched by a binding and
+// by `active`. Read: the Loader's blocks (one per Component), dil_status_,
+// the Connections hookup inside the copy (set_on_ / dil_multi), and what
+// happens to the copy's handlers when the choice flips.
+Bell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool wide: false
+    property bool shown: true
+    property int loads: 0
+    property int heard: 0
+    Bell { id: bell }
+
+    Component {
+        id: big
+        Rectangle {
+            id: bigRoot
+            property int got: 0
+            width: 80; height: 80; color: "#7a5af0"
+            Connections {
+                target: bell
+                onRang: (n) => { bigRoot.got = bigRoot.got + n; root.heard = root.heard + 1 }
+            }
+            Text { text: "big {bigRoot.got}" }
+        }
+    }
+    Component {
+        id: small
+        Rectangle {
+            width: 20; height: 20; color: "#39394a"
+            Connections {
+                target: bell
+                onRang: (n) => { root.heard = root.heard + n }
+            }
+        }
+    }
+    Loader {
+        id: panel
+        active: root.shown
+        sourceComponent: root.wide ? big : small
+        onLoaded: root.loads = root.loads + 1
+    }
+    Column {
+        y: 120
+        Button { text: "ping"; onClicked: bell.ring(2) }
+        Button { text: "flip"; onClicked: root.wide = !root.wide }
+        Button { text: "show"; onClicked: root.shown = !root.shown }
+        Text { text: "{root.loads} {root.heard} {panel.status == Loader.Ready ? 1 : 0} h={panel.height}" }
+    }
+}

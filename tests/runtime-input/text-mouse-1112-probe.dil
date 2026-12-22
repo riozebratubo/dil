@@ -1,0 +1,45 @@
+// A mouse on a TextInput and a TextEdit, as a desktop's text fields and the reference
+// Quick's have it (text_mouse_1112_probe_dtest.cpp), from the review of
+// 2026-11-12d: Shift+click, a drag of a few pixels, a third click, a drag after
+// a double click, and the buttons that are not the left one.
+
+TextMouse1112 : Item {
+    id: root
+    width: 400; height: 200
+
+    property int rights: 0
+
+    // Under the field: what a right click reaches when the field leaves it.
+    MouseArea {
+        x: 0; y: 0; width: 400; height: 50
+        acceptedButtons: Dil.RightButton
+        onClicked: { root.rights += 1 }
+    }
+
+    TextInput {
+        id: line
+        x: 10; y: 10; width: 380; height: 30
+        text: "alpha beta gamma delta"
+        font.pixelSize: 20
+    }
+
+    TextEdit {
+        id: page
+        x: 10; y: 60; width: 380; height: 130
+        text: "one two three\nfour five six\nseven"
+        font.pixelSize: 20
+    }
+
+    readonly property int    lineCursor: line.cursorPosition
+    readonly property int    lineFrom:   line.selectionStart
+    readonly property int    lineTo:     line.selectionEnd
+    readonly property string lineSel:    line.selectedText
+    readonly property string pageSel:    page.selectedText
+    readonly property bool   lineFocus:  line.activeFocus
+
+    // Where position `i` is on the screen.
+    function lineX(i: int) -> real { return line.x + line.positionToRectangle(i).x }
+    function pageX(i: int) -> real { return page.x + page.positionToRectangle(i).x }
+    function pageY(i: int) -> real { return page.y + page.positionToRectangle(i).y + 10 }
+    function pick(a: int, b: int) { line.select(a, b) }
+}

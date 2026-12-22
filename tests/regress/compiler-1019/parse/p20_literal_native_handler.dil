@@ -1,0 +1,4 @@
+// struct-literal probe: a native handler inside a slot value
+Case : Item {
+    Button { text: "x"; contentItem: Text { text: "y"; onTextChanged: native { (void)0; } } }
+}

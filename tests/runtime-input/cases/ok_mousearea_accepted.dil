@@ -1,0 +1,20 @@
+// expect: ok
+// `mouse.accepted` has no event object in DIL: it is a property, true again
+// before each press, and set to false to let the press through.
+Screen : Rectangle {
+    id: root
+    property bool grab: true
+    property int  under: 0
+    height: 120
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#2a2a34"
+        onClicked: { root.under += 1 }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onPressed: { accepted = root.grab }
+    }
+}

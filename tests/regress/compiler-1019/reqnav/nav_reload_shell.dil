@@ -1,0 +1,18 @@
+// Two managed stacks, reload: true, persist: true, routed() on BookPage.
+import "pages.dil"
+Shell : Item {
+    property bool wide: false
+    StackView { id: a; Page { } SettingsPage { id: settingsPage } BookPage { id: bookPage } }
+    StackView { id: b; Page { } ChapterPage { id: chapterPage } }
+    Navigator {
+        routes: Nav
+        stack: a
+        reload: true
+        persist: true
+        function placeOf(route: Nav.Route) -> element {
+            if route == Nav.Route.chapter { return b }
+            return a
+        }
+    }
+    function f() { Nav.book(1); Nav.chapter(2); Nav.settings(); Nav.confirm(3) }
+}

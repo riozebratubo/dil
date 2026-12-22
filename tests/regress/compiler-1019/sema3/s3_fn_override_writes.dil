@@ -1,0 +1,16 @@
+// sema3 probe: purity of a `property function` body given at the instance.
+// Inside Calc the function is pure (fn.writes false), so a binding may call
+// it; the body the holder gives it assigns the holder's property. The
+// override is checked with env.fn < 0, so wrote() records nothing.
+// Expected: refused (a binding would write state). Suspected: exit 0, and
+// Calc's binding `v: f(1)` writes `counter` on every recompute.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: f(1)
+    Text { text: "{v}" }
+}
+Probe : Item {
+    property int counter: 0
+    Calc { id: c; f: (x) => { counter = counter + 1; return x } }
+    Text { text: "{counter}" }
+}

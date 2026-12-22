@@ -1,0 +1,22 @@
+// Dil.* constants written as plain values (member(), the `Dil` block
+// ~dil_sema.cpp:28185): keys, flags, buttons, check states, Imh flags,
+// window flags -- and the alignment and cursor names the reference writes just as often.
+DilConsts : Item {
+    id: root
+    property int k1: Dil.Key_Return
+    property int k2: Dil.ControlModifier | Dil.ShiftModifier
+    property int k3: Dil.NoModifier
+    property int b1: Dil.LeftButton | Dil.RightButton
+    property int c1: Dil.Checked
+    property int w1: Dil.FramelessWindowHint | Dil.WindowStaysOnTopHint
+    property int o1: Dil.Horizontal
+    property int d1: Dil.RightToLeft
+    property int a1: Dil.AlignRight | Dil.AlignVCenter
+    property int a2: Dil.AlignHCenter
+    property int cu: Dil.PointingHandCursor
+    property int el: Dil.ElideRight
+    property int ca: Dil.CaseInsensitive
+    property int tf: Dil.TextWordWrap
+    property int sb: Dil.ScrollBarAlwaysOff
+    Text { text: "{k1} {k2} {k3} {b1} {c1} {w1} {o1} {d1} {a1} {a2} {cu} {el} {ca} {tf} {sb}" }
+}

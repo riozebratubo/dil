@@ -1,0 +1,20 @@
+query Order.ByPosition  id=byPosition  database=ent  checked {
+    returns: list
+    entity: native "ents::Recorder"
+    map is_done -> isDone
+    map natural
+    map title -> title
+    rows: list of ents::Recorder, columns by position
+    column 1: id int
+    column 2: title string
+    column 3: user_id int?
+    column 4: is_done int
+    column 5: note string
+    rule column 1 -> id  (natural)  set 1  [set_id() | setId() | .id]
+    rule column 3 -> user_id  (natural)  set 2  [set_user_id() | setUserId() | .user_id]
+    rule column 5 -> note  (natural)  set 3  [set_note() | setNote() | .note]
+    rule column 4 -> isDone  set 4  [set_isDone() | setIsDone() | .isDone]
+    rule column 2 -> title  set 5  [set_title() | setTitle() | .title]
+    sql: SELECT id, title, user_id, is_done, note FROM people ORDER BY id
+    variant 1: SELECT id, title, user_id, is_done, note FROM people ORDER BY id
+}

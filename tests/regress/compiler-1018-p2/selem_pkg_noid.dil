@@ -1,0 +1,15 @@
+// Probe: inline DelegateModel (no id) whose delegate is a Package.
+// split_packages only serves DelegateModels WITH an id, so the Package
+// survives into sema. What does sema say?
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    ListView {
+        width: 100; height: 100
+        model: DelegateModel {
+            model: lm
+            delegate: Package {
+                Text { Package.name: "list"; text: model.name }
+            }
+        }
+    }
+}

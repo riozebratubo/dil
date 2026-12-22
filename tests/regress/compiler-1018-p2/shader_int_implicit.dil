@@ -1,0 +1,26 @@
+// expect: ok
+// pass 2 probe: implicit int -> float conversions. The front end adopts
+// desktop GLSL 3.30's rules (dil_glsl_subset.h) and writes Convert nodes for
+// SPIR-V/MSL; HLSL converts implicitly too. The Android GL backend compiles
+// the ORIGINAL text as `#version 300 es`, and GLSL ES 3.00 has NO implicit
+// conversions: every line below is an error there, found at app start.
+// FIXED 2026-10-19: the GL backend registers GLSL re-emitted from the
+// checked tree (glsl_to_gles); every conversion is written out.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp float f = 1;
+                    highp vec3 m = mix(t.rgb, vec3(u0), 0);
+                    highp vec2 s = dil_TexCoord0 * 2;
+                    fColor = vec4(m * f, t.a) + vec4(s, 0.0, 0.0) * 0.0;
+                }
+            }
+        }
+    }
+}

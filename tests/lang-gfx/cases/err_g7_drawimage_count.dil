@@ -1,0 +1,10 @@
+// expect: 'drawImage' takes 3, 5 or 9 arguments, not 4
+Screen : VerticalLayout {
+    Canvas {
+        width: 10; height: 10
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.drawImage("pixel.png", 1, 2, 3)
+        }
+    }
+}

@@ -1,0 +1,108 @@
+// The dilc review of 2026-10-29, as the generated code runs it.
+// dilc_1029_probe_dtest.cpp calls the functions and reads the properties.
+
+enum Mode { First = 1, Second = 2 }
+struct Pt { x: int; y: int }
+
+Dilc1029Probe : Item {
+    id: root
+    width: 200; height: 100
+
+    // #2: an int sum whose right side is a sum of calls keeps left to right.
+    property string log: ""
+    function f(tag: string, v: int) -> int { log = log + tag; return v }
+    function wrapRight() -> string {
+        log = ""
+        let a = f("a", 1) + (f("b", 2) + f("c", 3))
+        let b = (f("d", 1) + f("e", 2)) - f("f", 3)
+        return log
+    }
+
+    // #3: an index that calls a function is taken before the value.
+    property list<int> xs: [0, 0, 0, 0]
+    property int k: 0
+    property int n: 0
+    function nx() -> int { k = k + 1; n = n + 10; return k }
+    function indexFirst() -> string {
+        k = 0
+        n = 0
+        xs = [0, 0, 0, 0]
+        xs[nx()] = n
+        return "" + xs[1]
+    }
+
+    // #10: what is indexed before the index.
+    function a() -> list<int> { log = log + "a"; return xs }
+    function b() -> int { log = log + "b"; return 0 }
+    function indexOrder() -> string { log = ""; let v = a()[b()]; return log }
+
+    // #4 and #5: a three-part for whose step is a block, with continue; and
+    // bodies ending in continue, break and return.
+    function stepContinue() -> int {
+        k = 0
+        xs = [0, 0, 0, 0]
+        let count = 0
+        for (let i = 0; k < 3; xs[nx()]++) {
+            count = count + 1
+            if (count > 10) { return -1 }
+            if (count < 100) { continue }
+        }
+        return count
+    }
+    function trailingLeave() -> string {
+        let c = 0
+        for (let i = 0; i < 3; i++) { c = c + 1; continue }
+        let d = 0
+        for (let i = 0; i < 3; i++) { d = d + 1; break }
+        return "" + c + d + firstOf()
+    }
+    function firstOf() -> int {
+        for (let i = 0; i < xs.length; i++) { return i + 7 }
+        return -1
+    }
+
+    // #11: a local enum with no value starts at its first.
+    function enumDefault() -> string { var m: Mode; return "" + m }
+}
+
+// #1: an argument naming stored state is copied for a callee that writes.
+Dilc1029Alias : Item {
+    width: 100; height: 100
+    property string log: ""
+    property list<string> names: ["first"]
+    property list<int> nums: [1, 2, 3]
+    property Pt pt: Pt { x: 1, y: 2 }
+
+    function keepStr(s: string) -> string { log = "changed"; return s }
+    function aliasStr() -> string { log = "orig"; return keepStr(log) }
+
+    function keepList(ys: list<int>) -> int { nums = []; return ys.length }
+    function aliasList() -> int { nums = [1, 2, 3]; return keepList(nums) }
+
+    function grow(s: string) -> string {
+        for (let i = 0; i < 200; i++) { names.append("padding padding padding padding " + i) }
+        return s
+    }
+    function aliasElem() -> string { names = ["first element, long enough to live on the heap"]; return grow(names[0]) }
+
+    function keepX(p: Pt) -> int { pt = Pt { x: 9, y: 9 }; return p.x }
+    function aliasField() -> int { pt = Pt { x: 1, y: 2 }; return keepX(pt) }
+
+    // A signal's handler that changes what it was handed.
+    signal said(text: string)
+    property string heard: ""
+    onSaid: { log = "cleared"; heard = text }
+    function aliasSignal() -> string { log = "spoken"; said(log); return heard }
+}
+
+// #6: writing part of a property runs its on<Prop>Changed.
+Dilc1029Changed : Item {
+    width: 100; height: 100
+    property list<int> ys: []
+    property Pt pt: Pt { x: 0, y: 0 }
+    property int heardYs: 0
+    property int heardPt: 0
+    onYsChanged: heardYs = heardYs + 1
+    onPtChanged: heardPt = heardPt + 1
+    function poke() { ys.append(1); pt.x = 5; ys[0] = 2 }
+}

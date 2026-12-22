@@ -1,0 +1,7 @@
+// expect: elsewhere PathView names positions
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    Text { text: "{PathView.Middle}" }
+}

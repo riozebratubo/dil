@@ -1,0 +1,27 @@
+// expect: 'lm' is a parameter and cannot be changed
+// A handler parameter named like the model: the append goes to the list
+// parameter, not the model, so its row must NOT be merged into the model's
+// roles -- the one error left is that a parameter cannot be changed, not
+// "'name' is written as a number here" (dilc review pass 2, 2026-10-18).
+struct S2 { name: int }
+
+Kid2 : Item {
+    callback poke(rows: list<S2>)
+}
+
+Case : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+    }
+    Kid2 {
+        onPoke: (lm) => {
+            lm.append(S2 { name: 5 })
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Text { text: model.name }
+    }
+}

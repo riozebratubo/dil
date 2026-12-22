@@ -1,0 +1,20 @@
+// expect: cannot read
+// The other half of #5: an arrow written ON the root, where the root has
+// `count` and the MouseArea it is written on (env.elem) has nothing of that
+// name, but the MouseArea's parent Rectangle declares `property int count`.
+// In the handler `count` is the Rectangle's; inside the arrow it would be the
+// root's. elem_owner() walks from env.elem upward, so it should find the
+// Rectangle. Variation on a10 with the root also declaring the name.
+A22ArrowInnerRootShadow : Item {
+    width: 300; height: 300
+    property int count: 100
+    property int got: 0
+    Rectangle {
+        property int count: 3
+        width: 100; height: 100
+        MouseArea {
+            anchors.fill: parent
+            onClicked: Dil.callLater(() => { got = count })
+        }
+    }
+}

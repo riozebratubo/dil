@@ -1,0 +1,4 @@
+// expect: the group name 'a' is given twice
+Screen : Item {
+    readonly property bool hit: /(?<a>x)(?<a>y)/.test("xy")
+}

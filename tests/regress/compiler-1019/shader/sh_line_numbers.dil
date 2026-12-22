@@ -1,0 +1,29 @@
+// expect: refused -- where does "line N" point? The fragment's undeclared
+// `bogus` is on FILE line 21 (the 5th line after `fragment {`). The report
+// records the N dilc prints and the .dil location it attaches it to.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    gl_Position = dil_Matrix * dil_Vertex;
+                }
+            }
+            fragment {
+                // a comment on the first line of the block
+                void main()
+                {
+                    float x = bogus;
+                    fColor = vec4(x);
+                }
+            }
+        }
+    }
+}

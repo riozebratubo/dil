@@ -1,0 +1,47 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+
+    property bool   on:   true
+    property int    n:    0
+    property string dot:  root.on ? "on" : "off"
+
+    spacing: 8
+    padding: 12
+
+    // A literal source: dilc reads the file, decodes it, and the binary carries
+    // either its pixels or the PNG, whichever is the better trade.
+    Image { source: "images/logo.png" }
+
+    // Small enough that its pixels go straight in.
+    Image { id: mark; source: "images/chevron.png" }
+
+    // Its natural size is its pixel size read as dp.
+    Text { text: "{Math.round(mark.implicitWidth)} dp"; font.pixelSize: 12 }
+
+    // Forced the other way round, to prove `decode` is obeyed.
+    Image { source: "images/chevron.png"; decode: "load"; width: 16; height: 16 }
+
+    // Not a literal: read from the app's assets while running.
+    Image {
+        source: root.on ? "images/dot_on.png" : "images/dot_off.png"
+        width: 12
+        height: 12
+    }
+
+    Image { source: "images/dot_{root.dot}.png" }
+
+    // Written and read back from a handler: both go through the element, which
+    // keeps its source behind a setter because being given one reads a file.
+    Image { id: badge; source: "images/dot_off.png"; width: 12; height: 12 }
+
+    Text {
+        text: "tap {badge.source}"
+        font.pixelSize: 12
+        onClicked: {
+            root.on = !root.on
+            root.n = root.n + 1
+            badge.source = root.on ? "images/dot_on.png" : "images/dot_off.png"
+        }
+    }
+}

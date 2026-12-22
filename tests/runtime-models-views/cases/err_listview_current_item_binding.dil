@@ -1,0 +1,5 @@
+// expect: a ListView's currentItem is a handle, which a binding cannot follow
+Screen : VerticalLayout {
+    ListView { id: list; height: 100; model: 3; delegate: Text { text: "a" } }
+    Text { text: "{list.currentItem.valid}" }
+}

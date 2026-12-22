@@ -1,0 +1,6 @@
+// P2 probe: a stray '}' where a state is expected inside `states [ ... ]`.
+// states_block()'s outer loop is guarded by ']', but recover() returns without
+// consuming when it sits on a '}' at depth 0 -> suspected infinite loop.
+Main : Item {
+    states [ }
+}

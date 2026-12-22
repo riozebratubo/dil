@@ -1,0 +1,26 @@
+// TableView with HorizontalHeaderView/VerticalHeaderView syncing to it:
+// the header's model derived from the table's columns (header_model()),
+// and a header with its own model of titles; providers; editDelegate.
+struct Person { name: string, age: int }
+
+HeaderView : Column {
+    id: root
+    property list<Person> people: [{ name: "Ada", age: 36 }, { name: "Alan", age: 41 }]
+    function widthOf(column: int) -> real { return column == 0 ? 120 : 60 }
+    HorizontalHeaderView { id: hh; syncView: table; height: 24 }
+    VerticalHeaderView   { id: vh; syncView: table; width: 24 }
+    HorizontalHeaderView { id: titled; syncView: table; height: 24; model: ["Name", "Age"] }
+    TableView {
+        id: table
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        columnWidthProvider: widthOf
+        delegate: Rectangle {
+            implicitHeight: 24
+            color: selected ? "#ffeeaa" : (alternate ? "#f4f4f4" : "#ffffff")
+            Text { text: display }
+            TableView.editDelegate: TextField { text: display }
+        }
+    }
+}

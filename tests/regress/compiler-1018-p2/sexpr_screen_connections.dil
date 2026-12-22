@@ -1,0 +1,13 @@
+// Screen.* read from a Connections handler: item_backed() does not list
+// Connections, so where does $ITEM point?
+SexprScreenConnections : Item {
+    id: root
+    property int taps: 0
+    property string log: ""
+    TapHandler { onTapped: root.taps = root.taps + 1 }
+    Connections {
+        target: root
+        onTapsChanged: { root.log = Screen.name }
+    }
+    Text { text: root.log }
+}

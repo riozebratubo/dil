@@ -1,0 +1,17 @@
+query Boxed.ListBoxed  id=listBoxed  database=ent  table=people  checked {
+    returns: list
+    entity: native "ents::CamelStyle" boxed
+    rows: list of ents::CamelStyle (boxed), columns by position
+    column 1: id int
+    column 2: title string
+    column 3: user_id int?
+    column 4: is_done int
+    column 5: note string
+    rule column 1 -> id  (natural)  set 1  [set_id() | setId() | .id]
+    rule column 2 -> title  (natural)  set 2  [set_title() | setTitle() | .title]
+    rule column 3 -> user_id  (natural)  set 3  [set_user_id() | setUserId() | .user_id]
+    rule column 4 -> is_done  (natural)  set 4  [set_is_done() | setIsDone() | .is_done]
+    rule column 5 -> note  (natural)  set 5  [set_note() | setNote() | .note]
+    sql: SELECT id, title, user_id, is_done, note FROM people ORDER BY id
+    variant 1: SELECT id, title, user_id, is_done, note FROM people ORDER BY id
+}

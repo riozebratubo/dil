@@ -1,0 +1,22 @@
+// Repeater onItemAdded/onItemRemoved and count; Instantiator onObjectAdded.
+RepHandlers : Column {
+    id: root
+    property int n: 3
+    property int made: 0
+    property int objs: 0
+    Repeater {
+        id: rep
+        model: root.n
+        delegate: Text { text: "row {index}" }
+        onItemAdded: root.made += 1
+        onItemRemoved: root.made -= 1
+    }
+    Instantiator {
+        model: root.n
+        delegate: Timer { interval: 1000; running: true }
+        onObjectAdded: root.objs += 1
+        onObjectRemoved: root.objs -= 1
+    }
+    Text { text: "{rep.count} rows, {root.made} made, {root.objs} timers" }
+    Button { text: "more"; onClicked: root.n += 1 }
+}

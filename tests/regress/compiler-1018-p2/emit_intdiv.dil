@@ -1,0 +1,16 @@
+// the reference semantics: `/` on two ints is real division; `%` follows JS fmod-ish
+// rules on reals. Check what the generated C++ does.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int a: 7
+    property int b: 2
+    property real r1: root.a / root.b           // expected: 3.5
+    property int  i1: root.a / root.b           // expected: truncates on assign
+    property real r2: 7 / 2                     // literal fold
+    property real r3: root.a % root.b
+    property real r4: -7 % 2                    // JS: -1
+    property real r5: 7.5 % 2                   // JS: 1.5
+    property int  i2: root.a / 0 == 0 ? 1 : 2   // divide by zero: it gives Infinity
+    Text { text: `${root.r1} ${root.i1} ${root.r2} ${root.r3} ${root.r4} ${root.r5} ${root.i2}` }
+}

@@ -1,0 +1,3 @@
+// expect: DIL has no class
+class Point { constructor() { } }
+ParseP14h : Item { }

@@ -1,0 +1,18 @@
+// expect: ok
+// A component that animates, held by one that does not: the holder still has
+// to advance it every frame.
+Pill : Rectangle {
+    id: pill
+    property bool on: false
+    width: on ? 80 : 40
+    height: 16
+    radius: 8
+    color: on ? "#7a5af0" : "#2a2a34"
+    animate width, color { duration: 200ms }
+    onClicked: { on = !on }
+}
+
+Screen : VerticalLayout {
+    Pill { }
+    Pill { on: true }
+}

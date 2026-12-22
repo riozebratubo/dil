@@ -1,0 +1,17 @@
+// probe: a component that holds itself, directly and through another.
+Inner : Item {
+    Outer { }
+}
+
+Outer : Item {
+    Inner { }
+}
+
+Selfie : Item {
+    Selfie { }
+}
+
+A05 : Item {
+    Outer { }
+    Selfie { }
+}

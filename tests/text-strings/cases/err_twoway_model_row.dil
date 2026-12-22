@@ -1,0 +1,10 @@
+// expect: cannot be linked with <=>
+struct Row {
+    done: bool
+}
+Screen : Column {
+    property model<Row> rows
+    for r[i] in rows {
+        CheckBox { checked <=> r.done }
+    }
+}

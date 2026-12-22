@@ -1,0 +1,39 @@
+// Probe: the reference states + transitions + Behavior on + anchors in one file.
+Probe : Item {
+    id: root
+    width: 300; height: 300
+
+    Rectangle {
+        id: box
+        width: 100; height: 100
+        color: "#3366aa"
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        Behavior on width {
+            NumberAnimation { duration: 120 }
+        }
+    }
+
+    states: [
+        State {
+            name: "big"
+            PropertyChanges { target: box; width: 200; height: 160 }
+        }
+    ]
+    transitions: [
+        Transition {
+            to: "big"
+            NumberAnimation { properties: "width,height"; duration: 200 }
+        }
+    ]
+
+    TapHandler {
+        onTapped: {
+            if (root.state == "big") {
+                root.state = ""
+            } else {
+                root.state = "big"
+            }
+        }
+    }
+}

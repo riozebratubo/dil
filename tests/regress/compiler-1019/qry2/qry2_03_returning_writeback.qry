@@ -1,0 +1,19 @@
+// qry2 probe 03: an insert with `instance:` AND `returning`: the docs promise
+// the new rowid goes back into the instance when the key was left out, and say
+// nothing about `returning` turning that off. Does the emitted run() still do
+// the write-back on the returning path?
+native {
+#include "qry2_entities.h"
+}
+
+Database { id: d3
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT, stars INTEGER NOT NULL DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP)" }
+}
+
+Notes {
+    table: "notes"
+    entity: native "probe::Note"
+    AddBack { kind: insert; instance: note; returning "id, created"; returns: one }
+    AddStar { kind: insert; instance: note; returning "*"; returns: one }
+    Add     { kind: insert; instance: note }
+}

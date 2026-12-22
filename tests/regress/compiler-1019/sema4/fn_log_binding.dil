@@ -1,0 +1,13 @@
+// 6f0ae01 made console.log inside a function a write (wrote()), so a binding
+// may no longer call a helper that logs. Before the commit the same file
+// compiled. (the reference lets console.log run anywhere.)
+Log : Item {
+    id: root
+    property int n: 3
+    function twice() -> int {
+        console.log("twice", n)
+        return n * 2
+    }
+    property int t: twice()
+    Text { text: "{t}" }
+}

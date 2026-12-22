@@ -1,0 +1,30 @@
+// sema3 probe: assignment targets that must be refused, each with a
+// diagnostic that names the reason: a repeated copy's property from
+// outside, layout-computed geometry, a list's length, a platform fact, a
+// loop variable, a parameter, a readonly instance property, and a `var`
+// read before its first assignment.
+Card : Rectangle {
+    readonly property int hits: 0
+    width: 10; height: 10
+}
+Probe : Item {
+    id: root
+    property list<string> names: ["a"]
+    width: 100; height: 100
+    for nm in names { Rectangle { id: cell; width: 10; height: 10; color: "red" } }
+    Text { id: lab; text: "x" }
+    Card { id: card }
+    function f(k: int) { k = 2 }
+    MouseArea {
+        onClicked: {
+            cell.width = 5
+            lab.implicitWidth = 3
+            names.length = 0
+            Screen.width = 3
+            for i in 0..3 { i = 1 }
+            card.hits = 4
+            var late;
+            late.x = 1
+        }
+    }
+}

@@ -1,0 +1,24 @@
+// expect: ok
+// pass 2 probe: `bool q = (a != b)` on vec2. GLSL: one bool (any component
+// differs). HLSL text keeps `a != b` -> bool2; assigning bool2 to bool is an
+// implicit truncation in fxc (warning only): q becomes a.x != b.x. Silent
+// wrong answer when only .y differs.
+// FIXED 2026-10-19: the HLSL rewrite wraps any(a != b).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp vec2 a = vec2(0.5, u0);
+                    highp vec2 b = vec2(0.5, 0.75);
+                    bool q = a != b;
+                    fColor = q ? t : vec4(0.0, 0.0, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

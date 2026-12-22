@@ -1,0 +1,10 @@
+// A hole alternative smuggling a second statement must be refused.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT, b INTEGER)" }
+}
+H2 {
+  database: d
+  property bool evil
+  query: "SELECT {{ evil ? \"1; DROP TABLE t\" : \"1\" }} FROM t"
+  returns: list int
+}

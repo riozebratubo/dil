@@ -1,0 +1,25 @@
+App : ApplicationWindow {
+    id: app
+    property string folder: "Inbox"
+
+    header: ToolBar {
+        ToolButton { icon.source: "icons/menu.svg"; Accessible.name: "Folders"; onClicked: { side.open() } }
+        Label { text: folder; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    Label { anchors.centerIn: parent; text: "Messages in {folder}" }
+
+    Drawer {
+        id: side
+        VerticalLayout {
+            width: fill
+            for name in ["Inbox", "Sent", "Drafts", "Trash"] {
+                ItemDelegate {
+                    text: name
+                    highlighted: name == folder
+                    onClicked: { app.folder = name; side.close() }
+                }
+            }
+        }
+    }
+}

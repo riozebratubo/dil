@@ -1,0 +1,20 @@
+// expect: ok
+// A native block's braces are counted as C++ counts them: a brace inside a
+// string, a character, a raw string or a comment does not open or close it
+// (found in the 2026-09-23 review: `"}"` used to end the block early).
+Screen : VerticalLayout {
+    property int hits: 0
+    Text {
+        text: "braces"
+        onClicked: native {
+            const char* close = "}";      // }
+            const char  open  = '{';      /* { */
+            const char* raw   = R"x(}})x";
+            const int   big   = 1'000;
+            if (close[0] == '}' && open == '{' && raw[0] == '}')
+            {
+                self.set_hits(self.hits() + big);
+            }
+        }
+    }
+}

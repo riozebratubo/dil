@@ -1,0 +1,110 @@
+// Review 2026-11-16: the page of controls of framework-1115.dil, played on
+// one screen alone and again beside a second screen that is busy with
+// touches and keys of its own (framework_1116_dtest.cpp). What a control IS
+// -- checked, its value, who has the keyboard, what it said -- must not
+// follow what another window of the program is doing.
+R1116Two : Item {
+    id: root
+    width: 400; height: 900
+    property string log: ""
+
+    Column {
+        id: col
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: b0; text: "b0"; onClicked: { root.log = root.log + "b0 " } }
+            Button { id: b1; text: "b1"; checkable: true; onToggled: { root.log = root.log + "b1 " } }
+            ToolButton { id: b2; text: "b2"; onClicked: { root.log = root.log + "b2 " } }
+        }
+        Row {
+            spacing: 4
+            CheckBox { id: c0; text: "c0"; onToggled: { root.log = root.log + "c0 " } }
+            CheckBox { id: c1; text: "c1"; tristate: true; onToggled: { root.log = root.log + "c1 " } }
+            Switch { id: sw; text: "sw"; onToggled: { root.log = root.log + "sw " } }
+        }
+        Row {
+            spacing: 4
+            RadioButton { id: r0; text: "r0"; checked: true; onToggled: { root.log = root.log + "r0 " } }
+            RadioButton { id: r1; text: "r1"; onToggled: { root.log = root.log + "r1 " } }
+            RadioButton { id: r2; text: "r2"; onToggled: { root.log = root.log + "r2 " } }
+        }
+        Slider { id: sl; width: 300; from: 0; to: 100; stepSize: 10; snapMode: Slider.SnapAlways
+            onMoved: { root.log = root.log + "sl " } }
+        RangeSlider { id: rs; width: 300; from: 0; to: 100; stepSize: 10; snapMode: RangeSlider.SnapAlways
+            first.value: 20; second.value: 80 }
+        Row {
+            spacing: 4
+            SpinBox { id: sp; from: 0; to: 20; value: 5; onValueModified: { root.log = root.log + "sp " } }
+            ComboBox { id: cb; width: 160; model: ["alpha", "beta", "gamma", "delta"]
+                onActivated: { root.log = root.log + "cb " } }
+        }
+        TextField { id: tf; width: 300; placeholderText: "tf"
+            onAccepted: { root.log = root.log + "tf " } }
+        TabBar {
+            id: tb
+            width: 300
+            TabButton { text: "t0" }
+            TabButton { text: "t1" }
+            TabButton { text: "t2" }
+        }
+        Row {
+            spacing: 4
+            Dial { id: dl; width: 80; height: 80; from: 0; to: 10; stepSize: 1; snapMode: Dial.SnapAlways }
+            Tumbler { id: tm; width: 60; height: 120; model: ["a", "b", "c", "d", "e", "f"]; visibleItemCount: 3 }
+            DelayButton { id: db; text: "db"; delay: 300; onActivated: { root.log = root.log + "db " } }
+        }
+        ItemDelegate { id: d0; width: 300; text: "d0"; onClicked: { root.log = root.log + "d0 " } }
+        CheckDelegate { id: d1; width: 300; text: "d1"; onToggled: { root.log = root.log + "d1 " } }
+        Row {
+            spacing: 4
+            Button { id: mo; text: "menu"; onClicked: { mn.open() } }
+            Button { id: go; text: "dialog"; onClicked: { dg.open() } }
+        }
+    }
+    Menu {
+        id: mn
+        x: 20; y: 300
+        MenuItem { text: "m0"; onTriggered: { root.log = root.log + "m0 " } }
+        MenuItem { id: m1; text: "m1"; checkable: true; onTriggered: { root.log = root.log + "m1 " } }
+        MenuItem { text: "m2"; onTriggered: { root.log = root.log + "m2 " } }
+    }
+    Dialog {
+        id: dg
+        title: "dg"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: { root.log = root.log + "OK " }
+        onRejected: { root.log = root.log + "NO " }
+        Label { text: "sure?" }
+    }
+
+    function focus() -> string {
+        if b0.activeFocus { return "b0" }
+        if b1.activeFocus { return "b1" }
+        if b2.activeFocus { return "b2" }
+        if c0.activeFocus { return "c0" }
+        if c1.activeFocus { return "c1" }
+        if sw.activeFocus { return "sw" }
+        if r0.activeFocus { return "r0" }
+        if r1.activeFocus { return "r1" }
+        if r2.activeFocus { return "r2" }
+        if sl.activeFocus { return "sl" }
+        if rs.activeFocus { return "rs" }
+        if sp.activeFocus { return "sp" }
+        if cb.activeFocus { return "cb" }
+        if tf.activeFocus { return "tf" }
+        if tb.activeFocus { return "tb" }
+        if dl.activeFocus { return "dl" }
+        if tm.activeFocus { return "tm" }
+        if db.activeFocus { return "db" }
+        if d0.activeFocus { return "d0" }
+        if d1.activeFocus { return "d1" }
+        if mo.activeFocus { return "mo" }
+        if go.activeFocus { return "go" }
+        return "-"
+    }
+    function state() -> string {
+        return "f={root.focus()} b1={b1.checked} c0={c0.checked} c1={c1.checkState} sw={sw.checked} r={r0.checked}{r1.checked}{r2.checked} sl={sl.value} rs={rs.first.value},{rs.second.value} sp={sp.value} cb={cb.currentIndex} tf={tf.text} tb={tb.currentIndex} dl={dl.value} tm={tm.currentIndex} d1={d1.checked} m1={m1.checked} mn={mn.opened} dg={dg.opened} cbo={cb.opened} log={root.log}"
+    }
+    function clear() { root.log = "" }
+}

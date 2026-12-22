@@ -1,0 +1,18 @@
+// expect: a StackView's 'popExit' plays property, from, to, duration and easing.type; 'too' is not one of them
+// has: a StackView's 'pushEnter' takes its easing by name, as in easing.type: Easing.OutCubic
+// has: a StackView's 'pushExit' plays property, from, to, duration and easing.type; 'loops' is not one of them
+// has: 'onFinished' has nothing to hear
+// absent: 'duration' is not one of them
+// dilc review 2026-11-14d: a StackView's transition is read into five numbers
+// and the animation dropped, with whatever else it was given: a property
+// misspelt (`too: 0`, so the page never moved), one that is not played, a
+// handler, an easing that is not a name -- none of it said.
+StackTransitionUnknown : Item {
+    StackView {
+        id: stack
+        pushEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: stack.depth } }
+        pushExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; loops: 2 } }
+        popEnter: Transition { NumberAnimation { property: "x"; from: -40; to: 0; duration: 0.2s; easing.type: Easing.OutCubic; onFinished: { stack.clear() } } }
+        popExit: Transition { NumberAnimation { property: "opacity"; from: 1; too: 0; duration: 300 } }
+    }
+}

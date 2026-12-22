@@ -1,0 +1,10 @@
+// expect: 'requestAnimationFrame' takes the name of a function of this component
+Screen : VerticalLayout {
+    id: root
+    function twice(a: real, b: real) { }
+    Canvas {
+        id: c
+        width: 10; height: 10
+        MouseArea { anchors.fill: parent; onClicked: { c.requestAnimationFrame(twice) } }
+    }
+}

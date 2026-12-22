@@ -1,0 +1,9 @@
+// expect: is inside a repeated block in S1RepCounter, one per copy, so a TestCase cannot read it by its id
+// S3-17: an inner element inside a repeat, said plainly.
+S1RepCounter : Column {
+    for i in 0..3 { Text { id: cell; text: "{i}" } }
+}
+S1InnerRepeatTest : TestCase {
+    S1RepCounter { id: c }
+    function test_a() { verify(c.cell.visible) }
+}

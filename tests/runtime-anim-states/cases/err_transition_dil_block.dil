@@ -1,0 +1,6 @@
+// expect: goes with `states: [ State { } ]`
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states [ a : { r.opacity: 0 } ]
+    transitions: [ Transition { NumberAnimation { properties: "opacity" } } ]
+}

@@ -1,0 +1,105 @@
+// expect: ok
+// v7 stage 6: a layer, every built-in effect, and a shader of the screen's own.
+Screen : VerticalLayout {
+    id: root
+    property real  soften: 8
+    property bool  lit:    true
+    property color glow:   "#f0c05acc"
+
+    // A plain layer: what it is for is the group opacity below it.
+    Item {
+        height: 60
+        opacity: 0.5
+        layer.enabled: true
+        Rectangle { x: 0;  y: 0; width: 40; height: 40; color: "#f0c05a" }
+        Rectangle { x: 20; y: 0; width: 40; height: 40; color: "#2bd6c0" }
+    }
+
+    // Every parameter a binding, to show none of them is layout.
+    Rectangle {
+        height: 60
+        color: "#7a5af0"
+        layer.enabled: root.lit
+        layer.effect: Layer.Blur
+        layer.radius: root.soften
+    }
+
+    Rectangle {
+        height: 60
+        color: "#2f7fd6"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 6
+        layer.offsetX: 4
+        layer.offsetY: 5
+        layer.color: root.glow
+    }
+
+    Rectangle {
+        height: 40
+        color: "#808080"
+        layer.enabled: true
+        layer.effect: Layer.Colorize
+        layer.color: "#2bd6c0"
+        layer.amount: 1
+    }
+
+    Rectangle {
+        height: 40
+        color: "#808080"
+        layer.enabled: true
+        layer.effect: Layer.Brightness
+        layer.amount: 0.4
+    }
+
+    Rectangle {
+        height: 40
+        color: "#808080"
+        layer.enabled: true
+        layer.effect: Layer.Contrast
+        layer.amount: 0.5
+    }
+
+    // Layer.None is a layer with nothing done to it, which is the group
+    // opacity case written out.
+    Item {
+        height: 20
+        layer.enabled: true
+        layer.effect: Layer.None
+    }
+
+    // Over a whole layout rather than one rectangle: the shader runs over
+    // everything inside it, which is what a layer makes possible.
+    HorizontalLayout {
+        height: 30
+        Rectangle { color: "#f0c05a" }
+        Rectangle { color: "#2bd6c0" }
+        ShaderEffect {
+            fragment
+            {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    fColor = vec4(t.b, t.g, t.r, t.a);
+                }
+            }
+        }
+    }
+
+    // A shader of the screen's own, which turns the layer on by being there.
+    Rectangle {
+        height: 60
+        color: "#f0c05a"
+        ShaderEffect {
+            u0: root.soften / 16
+            u7: 1
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    fColor = vec4(t.r * (1.0 - u0), t.g, t.b * u0, t.a * u7);
+                }
+            }
+        }
+    }
+}

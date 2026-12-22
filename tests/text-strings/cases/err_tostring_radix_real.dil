@@ -1,0 +1,4 @@
+// expect: toString(radix) writes an int
+Screen : Item {
+    readonly property string s: (1.5).toString(2)
+}

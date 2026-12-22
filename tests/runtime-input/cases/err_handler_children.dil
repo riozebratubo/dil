@@ -1,0 +1,6 @@
+// expect: it holds nothing itself
+Screen : Rectangle {
+    TapHandler {
+        Rectangle { height: 10 }
+    }
+}

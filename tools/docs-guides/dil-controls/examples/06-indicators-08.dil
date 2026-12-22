@@ -1,0 +1,8 @@
+Toolbar : HorizontalLayout {
+    ToolButton {
+        id: copy
+        icon.source: "icons/share.svg"
+        onHoveredChanged: { if copy.hovered { copyTip.showDelayed() } else { copyTip.hide() } }
+        ToolTip { id: copyTip; text: "Copy" }
+    }
+}

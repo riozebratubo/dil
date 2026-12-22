@@ -1,0 +1,19 @@
+// The bundled clip (quarters.mp4: red and green over blue and white) above the turned one
+// (quarters-turned.mp4, shown upright), each filling half the window.
+
+native {
+#include "videoprobe.h"
+}
+
+VideoProbe : ApplicationWindow {
+    id: w
+    width: 480
+    height: 360
+    property string upright bind "(probe::clip(\"media/quarters.mp4\"))"
+    property string turned bind "(probe::clip(\"media/quarters-turned.mp4\"))"
+    Column {
+        anchors.fill: parent
+        Video { width: parent.width; height: parent.height / 2; source: w.upright; playing: true; loops: true }
+        Video { width: parent.width; height: parent.height / 2; source: w.turned; playing: true; loops: true }
+    }
+}

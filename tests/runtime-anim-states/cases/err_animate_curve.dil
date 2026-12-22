@@ -1,0 +1,6 @@
+// expect: is not an easing curve
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; easing: Easing.Wobble }
+    }
+}

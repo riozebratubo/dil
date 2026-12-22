@@ -1,0 +1,7 @@
+// expect: 'DelegateModel.inItems' is read in the delegate of a view whose model is a DelegateModel
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    ListView { height: 10; model: root.people; delegate: Text { text: "{DelegateModel.inItems}" } }
+}

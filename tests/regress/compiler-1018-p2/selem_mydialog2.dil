@@ -1,0 +1,6 @@
+// A user component based on a user component based on Dialog -- step 2.
+import "selem_mydialog.dil"
+
+MyDialog2 : MyDialog {
+    property int extra: 0
+}

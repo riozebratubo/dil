@@ -1,0 +1,15 @@
+Inbox : Item {
+    property int drafts: 0
+
+    Label { text: "{drafts} drafts"; anchors.centerIn: parent }
+
+    RoundButton {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 16
+        icon.source: "icons/add.svg"
+        highlighted: true
+        Accessible.name: "New draft"
+        onClicked: { drafts += 1 }
+    }
+}

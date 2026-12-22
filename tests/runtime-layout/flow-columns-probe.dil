@@ -1,0 +1,53 @@
+// Review 2026-11-21d: a TopToBottom Flow's implicit width is as many columns
+// as it draws at its height. flow_columns_probe_dtest.cpp.
+FlowColumnsProbe : Item {
+    id: root
+    property real flowHeight: 60
+
+    Row {
+        id: row
+        x: 0; y: 0
+        Flow {
+            id: cols
+            flow: Flow.TopToBottom
+            height: root.flowHeight
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+            Rectangle { width: 20; height: 20; color: "#ff0000" }
+        }
+        Rectangle { id: after; width: 10; height: 10; color: "#00ff00" }
+    }
+
+    // What reads the implicit size: a layout, and a binding.
+    property real colsImplicit: cols.implicitWidth
+    RowLayout {
+        x: 0; y: 60
+        spacing: 0
+        Flow {
+            id: laid
+            flow: Flow.TopToBottom
+            Layout.preferredHeight: 40
+            Rectangle { width: 20; height: 20; color: "#ff00ff" }
+            Rectangle { width: 20; height: 20; color: "#ff00ff" }
+            Rectangle { width: 20; height: 20; color: "#ff00ff" }
+            Rectangle { width: 20; height: 20; color: "#ff00ff" }
+        }
+        Rectangle { id: laidAfter; Layout.preferredWidth: 10; Layout.preferredHeight: 10; color: "#00ffff" }
+    }
+
+    // Left to right, unchanged: the height follows the width it wraps at.
+    Column {
+        x: 0; y: 100
+        Flow {
+            id: lines
+            width: 50
+            Rectangle { width: 20; height: 20; color: "#0000ff" }
+            Rectangle { width: 20; height: 20; color: "#0000ff" }
+            Rectangle { width: 20; height: 20; color: "#0000ff" }
+        }
+        Rectangle { id: below; width: 10; height: 10; color: "#ffff00" }
+    }
+}

@@ -1,0 +1,4 @@
+LogInHandler : Item {
+    property int n: 0
+    Text { text: "x"; onClicked: { n += 1; console.log("tap", n) } }
+}

@@ -1,0 +1,24 @@
+Rename : Item {
+    property string name: "Morning roast"
+    property string draft: ""
+
+    Button {
+        text: "Rename"
+        onClicked: { draft = name; dlg.open() }
+
+        Dialog {
+            id: dlg
+            title: "Rename"
+            standardButtons: Dialog.Save | Dialog.Cancel
+            disabledButtons: draft.trim() == "" ? Dialog.Save : Dialog.NoButton
+            onAccepted: { name = draft.trim() }
+
+            TextField {
+                text: draft
+                placeholderText: "Name"
+                onTextEdited: { draft = text }
+                onAccepted: { if draft.trim() != "" { dlg.accept() } }
+            }
+        }
+    }
+}

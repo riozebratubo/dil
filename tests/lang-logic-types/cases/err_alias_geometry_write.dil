@@ -1,0 +1,10 @@
+// expect: is readonly
+Card : VerticalLayout {
+    id: card
+    property alias cardWidth: card.width
+    Text { text: "x" }
+}
+
+Screen : VerticalLayout {
+    Card { id: first; cardWidth: 100 }
+}

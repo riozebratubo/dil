@@ -1,0 +1,26 @@
+// expect: ok
+// dil::heard() is called by the component that polls the instance's
+// property. Here the middle component only ALIASES the spinner's angle and
+// the outer one binds to the alias: the outer calls dil::heard(middle,
+// "angle"), a no-op (the middle has no fast property), so the spinner is never
+// told and its fast writer never asks for the full frame the outer's Text
+// runs in. Check the generated C++: something must make the spinner's
+// dil_heard_angle_ true.
+F10Spinner : Item {
+    width: 40; height: 40
+    property real angle: 0
+    Rectangle { width: 40; height: 4; color: "red"; rotation: angle }
+    NumberAnimation on angle { from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
+}
+
+F10Middle : Item {
+    width: 40; height: 40
+    property alias angle: s.angle
+    F10Spinner { id: s }
+}
+
+F10FastPropThroughAlias : Item {
+    width: 300; height: 300
+    F10Middle { id: m }
+    Text { y: 50; text: "angle " + m.angle.toFixed(0) }
+}

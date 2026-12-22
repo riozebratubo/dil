@@ -1,0 +1,4 @@
+// expect: 'width' is already a property of
+Screen : VerticalLayout {
+    Text { property real width: 3 }
+}

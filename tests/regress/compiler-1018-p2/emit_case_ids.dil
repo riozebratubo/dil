@@ -1,0 +1,9 @@
+// Two ids differing only by case, and a property sharing an id's name.
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property int foo: 1
+    Text { id: foo; text: "a" }
+    Text { id: Foo; text: "b" }
+    Text { text: "{root.foo} {foo.text} {Foo.text}" }
+}

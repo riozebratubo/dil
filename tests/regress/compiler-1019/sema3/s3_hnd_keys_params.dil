@@ -1,0 +1,17 @@
+// sema3 probe: a Keys handler's bare parameter names shadow the element's own
+// properties. `text` inside Keys.onPressed is the key's text (a parameter),
+// so `text = "typed"` on a Text is "a parameter and cannot be assigned",
+// where the reference (event.text) would set the Text's text. Also `(event) =>`
+// form, which renames the first parameter (`key`) to `event`.
+Probe : Item {
+    width: 100; height: 100
+    Text { id: t; text: "x"; focus: true
+        Keys.onPressed: { t.text = text }
+    }
+    Text { id: u; text: "y"; focus: true
+        Keys.onPressed: { text = "typed" }
+    }
+    Text { id: w; text: "z"; focus: true
+        Keys.onPressed: (event) => { event.accepted = true }
+    }
+}

@@ -1,0 +1,5 @@
+// loader --module gating: MediaPlayer lives in controls/audio/, which is only
+// searched with --module audio. Without it: the message must name the module.
+Case : Item {
+    MediaPlayer { id: mp }
+}

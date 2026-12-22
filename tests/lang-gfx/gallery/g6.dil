@@ -1,0 +1,43 @@
+            // ---- G6: effects -------------------------------------------------
+            Text { text: "Effects: colour matrix kinds, mask, inner shadow, wide blur"; color: "#e8e4f0"; pixelSize: 16 }
+            Rectangle {
+                id: g6dot
+                width: 60; height: 60; radius: 30
+                visible: false
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "white" }
+                    GradientStop { position: 1; color: "#ffffff00" }
+                }
+            }
+            Row {
+                spacing: 6
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.Saturation; layer.amount: -1 }
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.Saturation; layer.amount: 1 }
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.Desaturate; layer.amount: 0.7 }
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.ColorOverlay; layer.color: "#20a0f0a0" }
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.Gamma; layer.amount: 2.2 }
+                Image { width: 56; height: 56; source: "pixel.png"; smooth: false; layer.enabled: true; layer.effect: Layer.Colorize; layer.color: "#f0a020"; layer.amount: 0.8 }
+            }
+            Row {
+                spacing: 10
+                Image {
+                    width: 60; height: 60; source: "stripes.png"
+                    layer.enabled: true; layer.effect: Layer.OpacityMask; layer.maskSource: g6dot
+                }
+                Rectangle {
+                    width: 90; height: 60; radius: 12; color: "#e8e4f0"
+                    layer.enabled: true; layer.effect: Layer.InnerShadow
+                    layer.radius: 8; layer.offsetX: 4; layer.offsetY: 4; layer.color: "#000000a0"
+                    Text { anchors.centerIn: parent; text: "inset"; color: "#404040"; pixelSize: 16 }
+                }
+                Rectangle {
+                    width: 90; height: 60; color: "#7a5af0"
+                    layer.enabled: true; layer.effect: Layer.Blur; layer.radius: 60
+                    Text { anchors.centerIn: parent; text: "r 60"; color: "white"; pixelSize: 20 }
+                }
+                Rectangle {
+                    width: 90; height: 60; color: "#7a5af0"
+                    layer.enabled: true; layer.effect: Layer.Blur; layer.radius: 200
+                    Text { anchors.centerIn: parent; text: "r 200"; color: "white"; pixelSize: 20 }
+                }
+            }

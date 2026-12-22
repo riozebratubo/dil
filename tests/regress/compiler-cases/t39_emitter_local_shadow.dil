@@ -1,0 +1,25 @@
+// probe: properties named like the locals the emitter declares in a path write
+// (row, v, wrote, i, r, f): `xs[row] = v` used to come out as
+// `const int row_ = row_;`.
+struct Cell { a: int, b: string }
+S : Item {
+    property int row: 0
+    property int v: 5
+    property bool wrote: false
+    property int i: 1
+    property int r: 2
+    property int f: 3
+    property list<int> xs: [1, 2, 3]
+    property list<Cell> cells: [Cell { a: 1, b: "x" }]
+    for x[k] in xs { Rectangle { width: 10; height: 10 } }
+    ListModel { id: lm; ListElement { name: "n"; count: 1 } }
+    Component.onCompleted: {
+        xs[row] = v
+        xs.append(i + r + f)
+        cells[row].a = v
+        cells.removeAt(row)
+        lm.setProperty(row, "count", v)
+        lm.set(row, { count: i })
+        wrote = true
+    }
+}

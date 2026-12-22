@@ -1,0 +1,86 @@
+// expect: ok
+// v9 stage 5: tables over every kind of model, with headers, providers and the methods.
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property model<Person> book
+    property real wide: 90
+    property string said
+    function widthOf(column: int) -> real { return column == 0 ? root.wide : -1 }
+    function heightOf(row: int) -> int { return row % 2 == 0 ? 24 : -1 }
+    SortFilterModel { id: sorted; model: root.book; sortBy: "age" }
+    HorizontalHeaderView {
+        id: top
+        height: 30
+        syncView: grid
+        syncDirection: Dil.Horizontal
+        delegate: Rectangle {
+            implicitWidth: 50
+            implicitHeight: 30
+            Text { text: "{display} {column} {index}" }
+            onClicked: root.said = display
+        }
+    }
+    VerticalHeaderView { width: 40; height: 200; syncView: grid }
+    TableView {
+        id: grid
+        height: 200
+        model: sorted
+        columns: ["name", "age", "mood"]
+        columnSpacing: 1
+        rowSpacing: 2
+        reuseItems: false
+        columnWidthProvider: widthOf
+        rowHeightProvider: heightOf
+        syncDirection: Dil.Horizontal | Dil.Vertical
+        delegate: Rectangle {
+            implicitWidth: 60
+            implicitHeight: 20
+            property bool odd: row % 2 == 1
+            color: odd ? "#222222" : "#333333"
+            Text { text: "{display} {model.display} {model.name} {row} {column} {index} {TableView.view.rows}" }
+            TableView.onPooled: { root.said = "pooled" }
+            TableView.onReused: { root.said = "reused {row}" }
+            onClicked: {
+                root.said = "{grid.columnWidth(column)} {grid.rowHeight(row)} {grid.isColumnLoaded(1)} {grid.isRowLoaded(0)}"
+                grid.positionViewAtCell(column, row, TableView.AlignHCenter | TableView.AlignVCenter)
+                grid.positionViewAtRow(0, TableView.Contain)
+                grid.positionViewAtColumn(2, TableView.Visible)
+                grid.setColumnWidth(1, 100)
+                grid.setRowHeight(0, 30)
+                grid.clearColumnWidths()
+                grid.clearRowHeights()
+                grid.forceLayout()
+                let p = grid.cellAtPosition(10, 10)
+                let e = grid.explicitColumnWidth(0) + grid.implicitColumnWidth(0) + grid.explicitRowHeight(0) + grid.implicitRowHeight(0)
+                let h = grid.itemAtCell(0, 0)
+                root.said = "{p.x} {e}"
+            }
+        }
+    }
+    Text { text: "{grid.rows} {grid.columns} {grid.contentWidth} {top.columns}" }
+    TableView {
+        height: 100
+        model: 30
+        delegate: Text { text: "{display}/{row}/{column}" }
+    }
+    TableView {
+        height: 100
+        for s in ["x", "y"] {
+            Text { text: "{s}" }
+        }
+    }
+    TableView {
+        height: 100
+        model: ListModel { ListElement { name: "a"; age: 1 } }
+        columns: ["age"]
+        delegate: Text { text: display }
+    }
+    HorizontalHeaderView {
+        height: 20
+        model: ["One", "Two"]
+        delegate: Text { text: modelData }
+    }
+}

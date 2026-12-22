@@ -1,0 +1,11 @@
+Screen : VerticalLayout {
+    id: root
+    property string a: dTranslate("MainScreen", "Open")
+    property string b: dTranslate("MainScreen", "Close", "menu item")
+    property string c: dTranslate("MainScreen", "%n file(s)", "", fileCount)
+    property int fileCount: 5
+
+    Text { text: root.a }
+    Text { text: root.b }
+    Text { text: root.c }
+}

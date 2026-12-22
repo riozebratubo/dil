@@ -1,0 +1,9 @@
+AlignMove : Item {
+            property int one:   1
+            property int two:   22
+            property int three: 333
+    Text {
+            text:  "a"
+            color: "red"
+    }
+}

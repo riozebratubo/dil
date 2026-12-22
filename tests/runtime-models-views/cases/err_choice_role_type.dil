@@ -1,0 +1,15 @@
+// expect: cannot compare string with point
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+        role: "kind"
+            DelegateChoice { roleValue: Dil.point(1, 2); Text { } }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+// qry1 probe (third part of p10e): in a group with an `entity:` default, a
+// SCALAR query that `use`s a sibling fragment (the entity arrives as "own"
+// through the use). And, apart: an instance named `name_` beside
+// `property int name`, whose generated member is also `name_`.
+native {
+namespace app {
+struct Note { int64_t id = 0; std::string owner; int64_t stars = 0; };
+struct P { int64_t id = 0; std::string name; int64_t n = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, stars INTEGER); CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Notes { table: "notes"  entity: native "app::Note"
+    Owner { property string owner }
+    CountAll  { query: "SELECT count(*) FROM notes"  returns: scalar int }
+    CountMine { use Owner  query: "SELECT count(*) FROM notes WHERE owner = {owner}"  returns: scalar int }
+}
+
+Shadow { table: "t"  kind: insert  entity: native "app::P"  instance: name_
+    property int name
+    map n -> name }

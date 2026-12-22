@@ -1,0 +1,9 @@
+{
+  "name": "reqapp",
+  "id": "org.dil.reqapp",
+  "bundle_id": "org.dil.reqapp",
+  "description": "reqapp",
+  "category": "public.app-category.utilities",
+  "copyright": "© reqapp",
+  "devices": "both"
+}

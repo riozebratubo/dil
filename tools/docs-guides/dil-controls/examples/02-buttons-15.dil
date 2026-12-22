@@ -1,0 +1,19 @@
+Erase : VerticalLayout {
+    property bool busy: false
+    spacing: 8
+
+    function eraseAll() { busy = true }
+
+    DelayButton {
+        id: erase
+        text: erase.checked ? "Erased" : "Hold to erase everything"
+        delay: 2000
+        enabled: !busy
+        onActivated: { eraseAll() }
+    }
+    Button {
+        text: "Again"
+        visible: erase.checked
+        onClicked: { busy = false; erase.checked = false }
+    }
+}

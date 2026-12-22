@@ -1,0 +1,9 @@
+CallWrap : Item {
+    property int a: Math.max(1,
+                             2,
+                             3)
+    function f() {
+        console.log("a",
+                    "b")
+    }
+}

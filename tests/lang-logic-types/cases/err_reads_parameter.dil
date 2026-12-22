@@ -1,0 +1,5 @@
+// expect: is a parameter, which a native function always reads
+Cases : VerticalLayout {
+    function twice(n: int) -> int reads(n) native { return n * 2; }
+    Text { text: "{twice(2)}" }
+}

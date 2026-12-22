@@ -1,0 +1,280 @@
+// EditableToolBar (2026-11-21): the written order as
+// the default, the user's order, ⋯ for what has no room, the divider rule,
+// groups, pinned end items, edit mode and what save() hands back. Driven by
+// editable_toolbar_1121_probe_dtest.cpp.
+native {
+#include "dil/runtime/dil_toolbar.h"
+
+#include <sstream>
+
+inline std::string probe_join(const std::vector<std::string>& v)
+{
+    std::string out;
+    for (size_t i = 0; i < v.size(); ++i)
+        out += (i ? "," : "") + v[i];
+    return out;
+}
+
+inline std::vector<std::string> probe_split(const std::string& s)
+{
+    std::vector<std::string> out;
+    std::stringstream        in(s);
+    std::string              part;
+    while (std::getline(in, part, ','))
+        out.push_back(part);
+    return out;
+}
+}
+
+EditableToolbar1121 : Item {
+    id: root
+    width: 400
+    height: 320
+    property list<string> savedOrder: []
+    property list<string> savedKnown: []
+    property int    saves: 0
+    property string lastAction: ""
+    property bool   showB: true
+    property real   barW: 400
+
+    EditableToolBar {
+        id: bar
+        x: 0
+        y: 0
+        width: root.barW
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        order: root.savedOrder
+        known: root.savedKnown
+        onSaved: (o, k) => {
+            root.savedOrder = o
+            root.savedKnown = k
+            root.saves = root.saves + 1
+        }
+        onTriggered: (a) => { root.lastAction = a }
+
+        Rectangle { id: pa; EditableToolBar.key: "a"; EditableToolBar.text: "Ay"; width: 40; height: 30 }
+        Rectangle { id: pb; visible: root.showB; EditableToolBar.key: "b"; width: 40; height: 30 }
+        EditableToolBarDivider {}
+        Rectangle { id: pc; EditableToolBar.key: "c"; EditableToolBar.deletable: false; width: 40; height: 30 }
+        Rectangle { id: pd1; EditableToolBar.key: "d"; EditableToolBar.action: "d1"; width: 40; height: 30; color: "#ff0000" }
+        Rectangle { id: pd2; EditableToolBar.key: "d"; EditableToolBar.action: "d2"; width: 40; height: 30 }
+        Rectangle { id: pe; EditableToolBar.pinned: true; width: 40; height: 30 }
+    }
+
+    // An app Repeater among the pieces: its refill must keep the bar's own
+    // items and the order (the content refill, dil_clear_content_).
+    property int reps: 2
+    property list<string> order2: []
+    EditableToolBar {
+        id: bar2
+        x: 0
+        y: 40
+        width: 300
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        order: root.order2
+        Rectangle { id: qx; EditableToolBar.key: "x"; width: 30; height: 30 }
+        Repeater {
+            model: root.reps
+            delegate: Rectangle { EditableToolBar.key: "r" + index; width: 20; height: 30 }
+        }
+        Rectangle { id: qy; EditableToolBar.key: "y"; width: 30; height: 30 }
+    }
+
+    // The model variant: rows, a group, a default divider.
+    property string clicked3: ""
+    property bool   copyOff: false
+    EditableToolBarModel {
+        id: bar3
+        x: 0
+        y: 80
+        width: 400
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        onTriggered: (a) => { root.clicked3 = a }
+        model: [
+            { key: "back", text: "Back" },
+            { key: "div" },
+            { key: "copy", text: "Copy", disabled: root.copyOff },
+            { key: "zoomIn", text: "In", group: "zoom", groupText: "Zoom" },
+            { key: "zoomOut", text: "Out", group: "zoom", fixed: true },
+        ]
+    }
+
+    // The model variant with a delegate of the screen's own.
+    EditableToolBarModel {
+        id: bar4
+        x: 0
+        y: 120
+        width: 400
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        onTriggered: (a) => { root.clicked3 = a }
+        model: [
+            { key: "one", text: "One" },
+            { key: "two", text: "Two" },
+        ]
+        delegate: Button { text: "x" + index; flat: true }
+    }
+    function defaults4() -> string native { return probe_join(self.n_bar4_.defaultOrder()); }
+
+    function edit() { bar.startEdit() }
+    function save() { bar.save() }
+    function discard() { bar.discard() }
+    function reset() { bar.reset() }
+    function move(from: int, to: int) { bar.dil_editKeys = bar.dil_moved(bar.dil_editKeys, from, to) }
+    function remove(at: int) { bar.dil_editKeys = bar.dil_removed(bar.dil_editKeys, at) }
+    function insert(at: int, key: string) { bar.dil_editKeys = bar.dil_inserted(bar.dil_editKeys, at, key) }
+    function setOrder(o: string, k: string) native {
+        self.set_savedOrder(probe_split(o));
+        self.set_savedKnown(probe_split(k));
+    }
+    function editing() -> bool { return bar.editing }
+
+    function keysText() -> string native { return probe_join(self.n_bar_.keys()); }
+    function defaultsText() -> string native { return probe_join(self.n_bar_.defaultOrder()); }
+    function cutText() -> string native { return probe_join(self.n_bar_.overflowActions()); }
+    function deletedText() -> string native { return probe_join(self.n_bar_.deletedKeys()); }
+    function savedText() -> string native { return probe_join(self.savedOrder()) + "|" + probe_join(self.savedKnown()); }
+    function textA() -> string { return bar.pieceText("a") }
+
+    // Where a piece is (-1: not shown), by its id's letter.
+    function at(which: string) -> real native {
+        dil::Item* it_ = which == "a" ? (dil::Item*)&self.n_pa_ : which == "b" ? (dil::Item*)&self.n_pb_
+                       : which == "c" ? (dil::Item*)&self.n_pc_ : which == "d1" ? (dil::Item*)&self.n_pd1_
+                       : which == "d2" ? (dil::Item*)&self.n_pd2_ : (dil::Item*)&self.n_pe_;
+        dil::BoxLayout* row_ = dil::toolbar_for(&self.n_bar_).row();
+        if (!row_ || !it_->laid_out() || !row_->shows(it_))
+            return -1.0;
+        return it_->frame.x;
+    }
+    // How many of the bar's dividers are shown.
+    function divs() -> int native { return dil::toolbar_for(&self.n_bar_).dividers_shown(); }
+    function keys2() -> string native { return probe_join(self.n_bar2_.keys()); }
+    function x2(which: string) -> real native {
+        dil::Item* it_ = which == "x" ? (dil::Item*)&self.n_qx_ : (dil::Item*)&self.n_qy_;
+        return it_->frame.x - self.n_bar2_.root().frame.x;
+    }
+    function kids2() -> int native { return (int)dil::toolbar_for(&self.n_bar2_).row()->children.size(); }
+    function defaults3() -> string native { return probe_join(self.n_bar3_.defaultOrder()); }
+    function fixed3() -> string native { return probe_join(dil::toolbar_for(&self.n_bar3_).fixed()); }
+    function text3(k: string) -> string { return bar3.pieceText(k) }
+    function enabled3(a: string) -> bool native { return dil::toolbar_for(&self.n_bar3_).enabled_of(a); }
+    function editRight() -> real { return bar.dil_editRight }
+    function dbg() -> string native {
+        dil::ToolBarState& s_ = dil::toolbar_for(&self.n_bar_);
+        std::string o_ = "row=" + std::to_string(s_.row() != nullptr);
+        if (s_.row()) {
+            o_ += " kids=" + std::to_string(s_.row()->children.size()) + " [";
+            for (dil::Item* k_ : s_.row()->children) {
+                const dil::ToolPieceAttached* p_ = dil::toolbar_piece(k_);
+                o_ += p_ ? (p_->key + "/" + std::to_string(p_->role) + " ") : std::string("? ");
+            }
+            o_ += "]";
+        }
+        o_ += " defaults=" + probe_join(s_.defaults()) + " ver=" + std::to_string(self.n_bar_.dil_version());
+        return o_;
+    }
+    function moreShown() -> bool native {
+        dil::BoxLayout* row_ = dil::toolbar_for(&self.n_bar_).row();
+        for (dil::Item* k_ : row_->children) {
+            const dil::ToolPieceAttached* p_ = dil::toolbar_piece(k_);
+            if (p_ && p_->role == 4)
+                return k_->laid_out() && row_->shows(k_);
+        }
+        return false;
+    }
+
+    // ---- review 2026-11-21c ------------------------------------------------------
+    // A piece that stretches counts at its least when choosing what goes into
+    // ⋯; a group whose items give no action is one ⋯ row, named by its items.
+    property real bar5W: 200
+    EditableToolBar {
+        id: bar5
+        x: 0
+        y: 160
+        width: root.bar5W
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        Rectangle { EditableToolBar.key: "a"; width: 40; height: 30 }
+        Rectangle { id: ps5; EditableToolBar.key: "s"; Layout.fillWidth: true; Layout.minimumWidth: 40; Layout.preferredWidth: 200; height: 30 }
+        Rectangle { EditableToolBar.key: "g"; EditableToolBar.text: "G one"; width: 40; height: 30 }
+        Rectangle { EditableToolBar.key: "g"; EditableToolBar.text: "G two"; width: 40; height: 30 }
+    }
+    function cut5() -> string native { return probe_join(self.n_bar5_.overflowActions()); }
+    function text5(k: string) -> string { return bar5.pieceText(k) }
+    function w5() -> real native { return self.n_ps5_.frame.w; }
+    function text3g() -> string { return bar3.pieceText("zoom") }
+
+    // Spacing 10, two pinned end items: the slot a menu inserts at, and with
+    // overflow off in a short bar, the end items pinned at the end, the row
+    // clipped and a press between them nobody's.
+    property real bar6W: 400
+    property bool over6: true
+    property int  hits6: 0
+    EditableToolBar {
+        id: bar6
+        x: 0
+        y: 200
+        width: root.bar6W
+        overflow: root.over6
+        padding: 0
+        spacing: 10
+        barHeight: 40
+        Rectangle { EditableToolBar.key: "p1"; width: 40; height: 30; MouseArea { anchors.fill: parent; onClicked: { root.hits6 = root.hits6 + 1 } } }
+        Rectangle { EditableToolBar.key: "p2"; width: 40; height: 30; MouseArea { anchors.fill: parent; onClicked: { root.hits6 = root.hits6 + 1 } } }
+        Rectangle { EditableToolBar.key: "p3"; width: 40; height: 30; MouseArea { anchors.fill: parent; onClicked: { root.hits6 = root.hits6 + 1 } } }
+        Rectangle { id: e61; EditableToolBar.pinned: true; width: 40; height: 30 }
+        Rectangle { id: e62; EditableToolBar.pinned: true; width: 40; height: 30 }
+    }
+    function edit6() { bar6.startEdit() }
+    function discard6() { bar6.discard() }
+    function slot6(x: real) -> int native {
+        return dil::toolbar_for(&self.n_bar6_).slot_at(self.n_bar6_.root().frame.x + (float)x * c.scale);
+    }
+    function clip6() -> bool native { return dil::toolbar_for(&self.n_bar6_).row()->clip; }
+    function x6(which: string) -> real native {
+        dil::Item* it_ = which == "e61" ? (dil::Item*)&self.n_e61_ : (dil::Item*)&self.n_e62_;
+        return it_->frame.x - self.n_bar6_.root().frame.x;
+    }
+
+    // Right to left: the end item at the left-hand end, the pieces from the
+    // right; arranged and short, the pieces' part of the bar is right of it.
+    property real bar7W: 400
+    EditableToolBar {
+        id: bar7
+        x: 0
+        y: 240
+        width: root.bar7W
+        padding: 0
+        spacing: 0
+        barHeight: 40
+        LayoutMirroring.enabled: true
+        LayoutMirroring.childrenInherit: true
+        Rectangle { id: r7a; EditableToolBar.key: "a"; width: 40; height: 30 }
+        Rectangle { id: r7b; EditableToolBar.key: "b"; width: 40; height: 30 }
+        Rectangle { id: r7c; EditableToolBar.key: "c"; width: 40; height: 30 }
+        Rectangle { id: r7e; EditableToolBar.pinned: true; width: 40; height: 30 }
+    }
+    function edit7() { bar7.startEdit() }
+    function editRight7() -> real { return bar7.dil_editRight }
+    function rtl7() -> bool { return bar7.dil_editRtl }
+    function x7(which: string) -> real native {
+        dil::Item* it_ = which == "a" ? (dil::Item*)&self.n_r7a_ : which == "b" ? (dil::Item*)&self.n_r7b_
+                       : which == "c" ? (dil::Item*)&self.n_r7c_ : (dil::Item*)&self.n_r7e_;
+        return it_->frame.x - self.n_bar7_.root().frame.x;
+    }
+
+    // The main bar's pieces' opacity (the drag's faint look).
+    function opacityOf(which: string) -> real native {
+        dil::Item* it_ = which == "a" ? (dil::Item*)&self.n_pa_ : which == "b" ? (dil::Item*)&self.n_pb_
+                       : (dil::Item*)&self.n_pc_;
+        return it_->opacity;
+    }
+}

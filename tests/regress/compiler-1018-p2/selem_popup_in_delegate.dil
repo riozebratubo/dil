@@ -1,0 +1,25 @@
+// Probe: a Dialog inside a delegate (one per copy), opened from the row and
+// reading the row's data; `visible` rewrite on a per-copy popup.
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+        ListElement { name: "b" }
+    }
+    ListView {
+        width: 200; height: 200
+        model: lm
+        delegate: Item {
+            width: 200; height: 40
+            Text { text: model.name }
+            TapHandler {
+                onTapped: { rowDlg.visible = true }
+            }
+            Dialog {
+                id: rowDlg
+                title: "row " + model.name
+                Text { text: "details of " + model.name }
+            }
+        }
+    }
+}

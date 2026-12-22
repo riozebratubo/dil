@@ -1,0 +1,9 @@
+// Control for qry_ensure_check_not: the very ALTER the ensure would run, as
+// plain migration sql, on a table that HAS a row. If this compiles, SQLite
+// accepts the ADD COLUMN with the CHECK on a non-empty table, and the
+// textual NOT-scan's refusal of the ensure form is a false positive.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER); INSERT INTO t VALUES (1)" }
+  Migration { version: 2; sql: "ALTER TABLE t ADD COLUMN c TEXT CHECK(c NOT LIKE 'x%')" }
+}
+Q1 { database: d; query: "SELECT c FROM t"; returns: list string }

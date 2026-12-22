@@ -1,0 +1,21 @@
+// qry1 probe: an OPTIONAL enum property written by a {{ }} hole. The hole's
+// alternatives are the enum's values, each checked; the unset case is not one
+// of them. The emitted line is a.text(name_of(val(dir_))): val() of an empty
+// optional is Order() == 0, so an unset `dir` writes the name of the value
+// numbered 0 (here ASC) -- or "" when no value is 0.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+enum Order { ASC, DESC }
+enum Shifted { ASC = 1, DESC = 2 }
+
+Q { property Order dir: null
+    query: "SELECT id FROM t ORDER BY id {{ dir }}" }
+
+R { property Shifted s: null
+    query: "SELECT id FROM t ORDER BY id {{ s }}" }
+
+// Control: a bind of the same optional enum binds NULL when unset.
+B { property Order dir: null
+    query: "SELECT id FROM t WHERE n = {dir:int}" }

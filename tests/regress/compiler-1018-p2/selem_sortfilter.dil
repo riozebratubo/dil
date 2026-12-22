@@ -1,0 +1,29 @@
+// Probe: SortFilterModel over a ListModel, sorted and filtered, under a
+// ListView; mapToSource from a handler.
+Probe : Item {
+    property string needle: ""
+    ListModel {
+        id: lm
+        ListElement { name: "b"; num: 2 }
+        ListElement { name: "a"; num: 1 }
+    }
+    SortFilterModel {
+        id: sf
+        model: lm
+        filter: model.name.indexOf(needle) >= 0
+        sort: model.num
+    }
+    ListView {
+        width: 100; height: 100
+        model: sf
+        delegate: Text {
+            text: model.name
+            TapHandler {
+                onTapped: {
+                    let src = sf.mapToSource(index)
+                    lm.setProperty(src, "num", 9)
+                }
+            }
+        }
+    }
+}

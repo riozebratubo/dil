@@ -1,0 +1,12 @@
+// expect: ok
+// S3-4: a `property function` only a handler calls is a callback: what it is
+// given may act (an app's ToolbarPlain.backButtonAction).
+Bar : Item {
+    property function action() { }
+    MouseArea { anchors.fill: parent; onClicked: { action() } }
+}
+S3OverrideCallback : Item {
+    property int counter: 0
+    Bar { width: 50; height: 50; action: () => { counter = counter + 1 } }
+    Text { text: "{counter}" }
+}

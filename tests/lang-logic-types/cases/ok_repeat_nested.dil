@@ -1,0 +1,17 @@
+// expect: ok
+// A block inside a block: an error until v9 stage 2.
+Screen : VerticalLayout {
+    property int rows: 2
+    property int cols: 3
+
+    VerticalLayout {
+        for i in 0..rows {
+            HorizontalLayout {
+                height: 20
+                for k in 0..cols {
+                    Rectangle { width: 4; color: "#fff" }
+                }
+            }
+        }
+    }
+}

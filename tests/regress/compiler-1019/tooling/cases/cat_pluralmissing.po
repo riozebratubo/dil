@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%n file(s)"
+msgid_plural "%n file(s)"
+msgstr[0] "%n fichier"
+
+msgid "Only plural form 1"
+msgid_plural "Only plural form 1"
+msgstr[1] "pluriel"

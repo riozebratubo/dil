@@ -1,0 +1,4 @@
+// expect: 'echoMode' takes TextInput.Normal
+Screen : VerticalLayout {
+    TextInput { echoMode: "password" }
+}

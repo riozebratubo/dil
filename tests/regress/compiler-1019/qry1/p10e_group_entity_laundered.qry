@@ -1,0 +1,31 @@
+// qry1 probe: a group's `entity:` default reaches a sibling fragment P as a
+// default (entity_group_default = true). A block that `use`s P then takes
+// P's entity as "from use" (resolve(): entity_from_use = src.entity.set), so
+// the group default becomes the block's OWN entity -- and the rules for an
+// own entity apply: a scalar/changes query is refused ("entity: says what
+// rows go into"), and an update with an instance beside `where` is refused
+// ("returns rows, and its statement returns no columns").
+native {
+namespace app {
+struct Note { int64_t id = 0; std::string owner; int64_t stars = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, stars INTEGER)" }
+}
+
+Notes { table: "notes"  entity: native "app::Note"
+    ByOwner { property string owner  where "owner = {owner}" }
+    Owner   { property string owner }
+
+    // Controls: no `use`, the group default is ignored as it should be.
+    CountAll  { query: "SELECT count(*) FROM notes"  returns: scalar int }
+    StarAll   { kind: update  set "stars = stars + 1"  where all }
+
+    // With `use`: the same shapes. (The instance forms are in p10f: these
+    // three fail in sema, before the map pass that refuses those.)
+    CountMine { use Owner  query: "SELECT count(*) FROM notes WHERE owner = {owner}"  returns: scalar int }
+    StarMine  { use ByOwner  kind: update  set "stars = stars + 1" }
+    DropMine  { use ByOwner  kind: delete }
+}

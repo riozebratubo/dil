@@ -1,0 +1,36 @@
+// expect: ok
+// 6f0ae01: `state = c ? a : b` lowers to if/else. Nested arms, an arm that is
+// the current state, a StateGroup's state, and the lowering inside a function.
+Window {
+    width: 200
+    height: 200
+    property bool big: false
+    property bool wide: false
+
+    Rectangle {
+        id: box
+        width: 50
+        height: 50
+        color: "red"
+        states: [
+            State { name: "large"; PropertyChanges { target: box; width: 100 } },
+            State { name: "huge";  PropertyChanges { target: box; width: 150 } }
+        ]
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                box.state = big ? "large" : ""
+                box.state = big ? (wide ? "huge" : "large") : "base"
+                box.state = wide ? "huge" : (big ? "large" : "")
+            }
+        }
+    }
+
+    function flip() {
+        box.state = box.state == "large" ? "huge" : "large"
+    }
+    Button {
+        text: "flip"
+        onClicked: flip()
+    }
+}

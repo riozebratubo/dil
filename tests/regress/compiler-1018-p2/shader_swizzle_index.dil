@@ -1,0 +1,21 @@
+// expect: ok
+// pass 2 probe: indexing a swizzle, `(v.yx)[i]`. GLSL allows it; the MSL
+// emitter prints `v.yx[i]` -- MSL swizzle proxies have no operator[] -- and
+// the HLSL text keeps `(v.yx)[i]`.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp int i = int(u0);
+                    highp float f = (t.yx)[i];
+                    fColor = vec4(t.rgb * f, t.a);
+                }
+            }
+        }
+    }
+}

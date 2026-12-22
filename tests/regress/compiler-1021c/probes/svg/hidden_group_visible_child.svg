@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- SVG: visibility is inherited, and a child may say visible inside a hidden group. -->
+  <g visibility="hidden">
+    <rect x="0" y="0" width="24" height="24" fill="red" visibility="visible"/>
+  </g>
+</svg>

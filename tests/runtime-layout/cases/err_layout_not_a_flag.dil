@@ -1,0 +1,4 @@
+// expect: this is not one of the Align flags
+Screen : RowLayout {
+    Rectangle { width: 10; Layout.alignment: Dil.AlignTop | Dil.RightToLeft }
+}

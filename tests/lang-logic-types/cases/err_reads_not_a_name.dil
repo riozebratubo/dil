@@ -1,0 +1,6 @@
+// expect: reads(...) lists names
+Cases : VerticalLayout {
+    property int taps: 0
+    function f() -> int reads(taps, 3) native { return self.taps(); }
+    Text { text: "{f()}" }
+}

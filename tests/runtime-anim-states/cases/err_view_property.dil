@@ -1,0 +1,5 @@
+// expect: moves an item's x, y, opacity, scale and rotation, not 'width'
+Screen : Row {
+    add: Transition { NumberAnimation { properties: "x, width"; duration: 100 } }
+    Rectangle { width: 10; height: 10 }
+}

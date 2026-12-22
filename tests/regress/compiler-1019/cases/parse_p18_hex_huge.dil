@@ -1,0 +1,5 @@
+// expect: is too large: a hex number has at most 16 digits
+// P-18 (low): a hex literal past 16 digits is refused as written.
+ParseP18 : Item {
+    property real a: 0xFFFFFFFFFFFFFFFFFFFF
+}

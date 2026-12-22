@@ -1,0 +1,42 @@
+// expect: ok
+// A Flickable over content taller than it: its position read and set, what it
+// reports bound, its content size taken from a child, and a bar attached in
+// the object form.
+Screen : VerticalLayout {
+    id: root
+    property int jumps: 0
+
+    Text { text: "at {Math.round(list.contentY)} of {Math.round(list.contentHeight)} {list.atYEnd} {list.moving}" }
+
+    Flickable {
+        id: list
+        height: 200
+        clip: true
+        boundsBehavior: Flickable.DragAndOvershootBounds
+        flickableDirection: Flickable.VerticalFlick
+        flickDeceleration: 2000
+        maximumFlickVelocity: 3000
+        contentHeight: column.height + 20
+
+        ScrollBar.vertical: ScrollBar {
+            id: bar
+            policy: ScrollBar.AlwaysOn
+            width: 6
+            color: bar.pressed ? "#ffffff" : "#888888"
+        }
+
+        Column {
+            id: column
+            spacing: 4
+            for i in 0..30 {
+                Rectangle { width: 300; height: 40; color: "#2a2a34" }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 30
+        color: list.atYBeginning ? "#333333" : "#7a5af0"
+        onClicked: { list.contentY = 0; root.jumps += 1 }
+    }
+}

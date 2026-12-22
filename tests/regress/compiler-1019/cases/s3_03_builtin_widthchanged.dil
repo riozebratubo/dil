@@ -1,0 +1,10 @@
+// expect: ok
+// S3-3: on<Geometry>Changed on built-ins that have a signal table.
+S3WidthChanged : Item {
+    id: root
+    property int n: 0
+    width: 100; height: 100
+    MouseArea { width: parent.width / 2; height: 10; onWidthChanged: { n = n + 1 } }
+    TextInput { width: parent.width / 3; onHeightChanged: { n = n + 2 } }
+    Text { text: "{n}" }
+}

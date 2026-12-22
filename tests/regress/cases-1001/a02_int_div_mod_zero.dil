@@ -1,0 +1,16 @@
+// probe: integer division and modulo by a constant zero, and by a zero that
+// is only known while running; INT_MIN / -1.
+A02 : Item {
+    property int zero: 0
+    property int a: 7 % 0
+    property int b: 7 / 0
+    property int d: 7 % zero
+    property real e: 7 / zero
+    property int f: -2147483647 - 1
+    property int g: f / -1
+    property int h: f % -1
+    property int k: 2147483647 + 1
+    property int m: 65536 * 65536
+    property int big: 0x7fffffff
+
+}

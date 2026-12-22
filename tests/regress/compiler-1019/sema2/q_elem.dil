@@ -1,0 +1,41 @@
+// Query elements: result.* of a one-row select (nullable column, found),
+// scalar (value), exists, an enum property bound to a string property, a
+// Query INSIDE a Repeater delegate with a param bound to the row, polled
+// reads in bindings, and run()/cancel() from handlers.
+//   run-probe.ps1 q_elem.dil -Extra @('--queries', 'q_elem.qry')
+QElem : Column {
+    id: root
+    property string msg: ""
+    property int    key: 1
+    property string kindName: "Small"
+    property int    bumped: 0
+
+    Query {
+        id: one
+        query: "one"
+        key: root.key
+        onFinished: { root.msg = "{result.name} n={result.n} score={result.score} found={result.found}" }
+        onFailed:   { root.msg = "{one.failure}: {one.message}" }
+    }
+    Query { id: cnt;  query: "count";  n: 3;             onFinished: { root.msg = "{result.value}" } }
+    Query { id: any;  query: "any";    key: root.key;    onFinished: { root.msg = result.exists ? "yes" : "no" } }
+    Query { id: kind; query: "byKind"; k: root.kindName; onFinished: { root.msg = "{result.value} of {root.kindName}" } }
+    Query { id: bump; query: "bump";   key: root.key;    onFinished: { root.bumped = bump.changes } }
+    Query { id: many; query: "many";                     onFinished: { root.msg = "{many.rowCount} rows" } }
+
+    Button { text: "run"; enabled: !one.busy; onClicked: { one.run(); cnt.run(); any.run(); kind.run(); bump.run(); many.run() } }
+    Button { text: "cancel"; onClicked: one.cancel() }
+    Text { text: one.busy ? "busy" : root.msg }
+    Text { text: one.failure == QryFailure.NotOpen ? "closed" : "{one.elapsed}" }
+
+    ListModel { id: ids; ListElement { key: 1 } ListElement { key: 2 } }
+    Repeater {
+        model: ids
+        delegate: Item {
+            height: 30
+            Query { id: q; query: "nameOf"; key: model.key; onFinished: { label.text = result.value } }
+            Text { id: label; text: "? {q.rowCount}" }
+            onClicked: q.run()
+        }
+    }
+}

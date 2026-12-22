@@ -1,0 +1,6 @@
+// expect: :4:36: error: 'root' (Item) has no property 'tapz'; did you mean 'taps'?
+// The error points inside the interpolated string -- at the member's dot, as it would outside one -- not at the opening quote (col 28).
+S : Item {
+    id: root; Text { text: "x {root.tapz}" }
+    property int taps: 0
+}

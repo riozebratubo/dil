@@ -1,0 +1,17 @@
+// expect: refused, but see the message -- an unterminated block comment
+// swallows the rest of the shader; tokenize() makes one Comment of it and the
+// parser then says only "the shader has no `void main()`".
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                /* premultiplied in, premultiplied out
+                void main()
+                {
+                    fColor = texture(source, dil_TexCoord0);
+                }
+            }
+        }
+    }
+}

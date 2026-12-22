@@ -1,0 +1,17 @@
+// testcase_inner_read (dil_sema.cpp ~27540, new in 6f0ae01): a TestCase
+// reading `c.lbl.visible` where lbl is a PLAIN Text (no instance, not a
+// container). emit gives `<id>()` accessors only to instances (and
+// `dil::Item& <id>()` to containers), so `.lbl().visible` names nothing.
+Panel : Item {
+    id: panel
+    width: 100; height: 40
+    Text { id: lbl; text: "hi" }
+}
+
+InnerTextCase : TestCase {
+    id: tc
+    Panel { id: c }
+    function test_reads() {
+        verify(c.lbl.visible)
+    }
+}

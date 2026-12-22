@@ -1,0 +1,15 @@
+// expect: ok
+// e03 without Image (which the pre-1021b dilc did not know as a value), so the
+// old and new binaries can be compared: an alias of a Text's elide, bound with
+// a word from outside and read back.
+E03bLabel : Item {
+    width: 100; height: 20
+    property alias elide: t.elide
+    Text { id: t; text: "abc"; width: 100 }
+}
+
+E03bEnumAliasElideOnly : Item {
+    width: 300; height: 300
+    E03bLabel { id: l; elide: Text.ElideMiddle }
+    Text { y: 40; text: l.elide }
+}

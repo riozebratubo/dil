@@ -1,0 +1,15 @@
+// expect: cannot be a view of
+// A Package part that is itself a view of its own DelegateModel's parts:
+// each copy would hold another (it used to replicate until the stack ran out).
+Case : Item {
+    DelegateModel {
+        id: dm
+        delegate: Package {
+            ListView {
+                Package.name: "a"
+                model: dm.parts.a
+            }
+        }
+    }
+    ListView { model: dm.parts.a }
+}

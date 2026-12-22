@@ -1,0 +1,24 @@
+// sema3 probe: anchors across repeated blocks and if branches: a copy
+// anchoring to its parent and to a sibling in the same copy (allowed); an
+// element outside anchoring to one inside a for and to one inside an if
+// branch (refused: one per copy / may not exist); an if-branch element
+// anchoring to a sibling outside its branch (allowed? the sibling always
+// exists); LayoutMirroring.enabled beside anchors (mirrored at run time).
+Probe : Item {
+    id: root
+    property list<int> xs: [1, 2]
+    property bool on: true
+    width: 300; height: 300
+    LayoutMirroring.enabled: true
+    Rectangle { id: fixed; x: 0; y: 0; width: 20; height: 20; color: "gray" }
+    for x in xs {
+        Rectangle { id: cellA; width: 20; height: 20; color: "red"; anchors.left: parent.left
+            Rectangle { id: dot; width: 4; height: 4; anchors.right: parent.right }
+        }
+    }
+    if root.on {
+        Rectangle { id: maybe; width: 20; height: 20; color: "blue"; anchors.left: fixed.right; anchors.top: parent.top }
+    }
+    Rectangle { id: outA; width: 20; height: 20; anchors.left: cellA.right }
+    Rectangle { id: outB; width: 20; height: 20; anchors.top: maybe.bottom }
+}

@@ -1,0 +1,20 @@
+// Queries for the sema2 Query-element probes (q_*.dil).
+enum Kind { Small, Big }
+
+Database { id: db
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT NOT NULL, n INTEGER, kind TEXT, score REAL)" }
+}
+
+G {
+    database: db
+    table:    "t"
+
+    One    { kind: select  property int key  where "id = {key}"  returns: one }
+    Count  { query: "SELECT count(*) FROM t WHERE n >= {n}"  property int n: 0  returns: scalar int }
+    Any    { query: "SELECT 1 FROM t WHERE id = {key}"  property int key  returns: exists }
+    NameOf { query: "SELECT name FROM t WHERE id = {key}"  property int key  returns: scalar string }
+    ByKind { query: "SELECT count(*) FROM t WHERE kind = {k}"  property Kind k: Kind.Small  returns: scalar int }
+    Many   { kind: select }
+    Names  { query: "SELECT name FROM t"  returns: list string }
+    Bump   { kind: update  set "n = n + 1"  where "id = {key}"  property int key }
+}

@@ -1,0 +1,5 @@
+// expect: a signal cannot carry a model
+struct P { name: string }
+Screen : VerticalLayout {
+    signal got(model<P> m)
+}

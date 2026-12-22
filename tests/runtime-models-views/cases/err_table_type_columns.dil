@@ -1,0 +1,15 @@
+// expect: a table<T>'s columns are its own
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property table<Person> sheet
+    TableView {
+        id: t
+        height: 100
+        model: root.sheet
+        columns: ["name", "age"]
+        delegate: Text { text: display }
+    }
+}

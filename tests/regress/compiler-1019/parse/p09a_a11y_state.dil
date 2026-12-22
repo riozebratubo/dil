@@ -1,0 +1,11 @@
+// loader strip: without --accessibility every Accessible.* is stripped from
+// props and handlers, but a state change naming one (StateDecl::changes) is
+// not looked at.
+Case : Item {
+    id: root
+    property bool big: false
+    Rectangle { id: box; width: 10; height: 10; Accessible.name: "a" }
+    states [
+        wide when root.big : { box.Accessible.name: "wide"; box.width: 20 }
+    ]
+}

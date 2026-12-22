@@ -1,0 +1,5 @@
+// Pass 6 API gap: Slider orientation and increase()/decrease().
+GapSliderOrientation : Item {
+    Slider { id: s; orientation: Dil.Vertical }
+    function up() { s.increase(); s.decrease() }
+}

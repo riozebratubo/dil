@@ -1,0 +1,8 @@
+// expect: a tree<T> property starts empty and is given its model by C++
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    property tree<File> files: 3
+}

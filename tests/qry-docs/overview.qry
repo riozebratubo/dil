@@ -1,0 +1,40 @@
+// docs/qry/01-overview.md's first example, kept to check it with `dilc --check`.
+Database {
+    id: notes
+    Migration {
+        version: 1
+        sql: "CREATE TABLE note(
+                  id    INTEGER PRIMARY KEY,
+                  title TEXT NOT NULL,
+                  stars INTEGER NOT NULL DEFAULT 0
+              )"
+    }
+}
+
+Notes {
+    table: "note"
+
+    AddNote {
+        kind: insert
+        property string title
+        property int    stars: 1
+        require title != "" "a note needs a title"
+    }
+
+    CountNotes {
+        query: "SELECT count(*) FROM {{table}}"
+        returns: scalar int
+    }
+
+    Newest {
+        kind: select
+        order: "id DESC"
+        limit: 1
+        returns: one
+    }
+
+    ClearNotes {
+        kind: delete
+        where all
+    }
+}

@@ -1,0 +1,5 @@
+// Pass 6 API gap: TextArea.append / insert / remove (a log view).
+GapTextAreaAppend : Item {
+    TextArea { id: ta }
+    function log(line: string) { ta.append(line); ta.insert(0, "x"); ta.remove(0, 1) }
+}

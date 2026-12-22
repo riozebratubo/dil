@@ -1,0 +1,13 @@
+// expect: ok
+// A loop's names may be words C++ keeps (dilc renames them); only a native
+// body, which sees them as written, cannot (err_native_sees_keyword.dil).
+struct P { name: string }
+KeywordLoopNames : Item {
+    property model<P> people
+    property list<int> xs: [1, 2]
+    property int hits: 0
+    function sum() -> int { let union = 0; for goto in xs { union += goto } return union }
+    Column {
+        for delete[i] in people { Text { text: delete.name; onClicked: hits = i } }
+    }
+}

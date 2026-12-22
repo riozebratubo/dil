@@ -1,0 +1,29 @@
+// expect: ok
+// kDilNumbers turns Dil.AlignRight & co into ints wherever a value is read.
+// must still accept a ternary of them, a `|` of them, and Dil.Key_* /
+// Dil.LeftButton / modifiers must still be what they were.
+Q01NumbersInSinks : Item {
+    width: 300; height: 300
+    property bool rtl: false
+    property bool wide: true
+    property int flags: Dil.AlignRight | Dil.AlignVCenter
+    Text {
+        width: 200
+        text: "hello"
+        horizontalAlignment: rtl ? Dil.AlignRight : Dil.AlignLeft
+        verticalAlignment: Dil.AlignVCenter
+        elide: wide ? Text.ElideNone : Text.ElideRight
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Dil.LeftButton | Dil.RightButton
+        onClicked: (mouse) => { if (mouse.button === Dil.RightButton) rtl = !rtl }
+    }
+    focus: true
+    Keys.onPressed: (event) => {
+        if (event.key === Dil.Key_Return && (event.modifiers & Dil.ControlModifier)) {
+            wide = !wide
+            event.accepted = true
+        }
+    }
+}

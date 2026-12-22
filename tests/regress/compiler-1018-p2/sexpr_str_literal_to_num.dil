@@ -1,0 +1,9 @@
+// A non-numeric string LITERAL where a number is wanted: silently 0 at run
+// time, though dilc could see at compile time that it can never be a number.
+SexprStrLiteralToNum : Item {
+    property int n: "hello"
+    property real r: "world"
+    function f(x: int) -> int { return x }
+    property int m: f("nope")
+    Text { text: n + r + m + "" }
+}

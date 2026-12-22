@@ -1,0 +1,19 @@
+// qry2 probe 01: arithmetic and unary minus inside a {{ }} hole.
+// docs/qry/05-sql-templates.md: a hole may be "an integer literal; a string or
+// int property, or arithmetic. These are allowed, but the text is not known at
+// build time, so the query becomes unchecked".
+// What does the emitter write for {{ n + 1 }}, {{ n * 2 }}, {{ -n }}, {{ ids.length }}?
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER)" }
+}
+
+Plus  { property int n: 5   query: "SELECT id FROM t LIMIT {{ n + 1 }}"  unchecked  returns: list int }
+Times { property int n: 5   query: "SELECT id FROM t LIMIT {{ n * 2 }}"  unchecked  returns: list int }
+Neg   { property int n: 5   query: "SELECT id FROM t WHERE n > {{ -n }}"  unchecked  returns: list int }
+Len   { property list<int> ids: [1, 2, 3]   query: "SELECT id FROM t LIMIT {{ ids.length }}"  unchecked  returns: list int }
+Tern  { property int n: 5   query: "SELECT id FROM t LIMIT {{ n > 3 ? n - 1 : 1 }}"  unchecked  returns: list int }
+Div   { property int n: 5   query: "SELECT id FROM t LIMIT {{ n / 2 }}"  unchecked  returns: list int }
+Mod   { property int n: 5   query: "SELECT id FROM t LIMIT {{ n % 3 }}"  unchecked  returns: list int }
+RealL { query: "SELECT id FROM t WHERE n > {{ 1.5 }}"  unchecked  returns: list int }
+RealP { property real r: 1.5   query: "SELECT id FROM t WHERE n > {{ r * 2 }}"  unchecked  returns: list int }
+// ('n - ' + n is refused by sema: "`+` needs two numbers or two strings" -- correct.)

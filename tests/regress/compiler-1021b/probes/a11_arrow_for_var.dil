@@ -1,0 +1,17 @@
+// expect: cannot read the local 'i'
+// A for loop's variable read by an arrow given as a value: refused, as a
+// handler's let is (the loop variable is in env.scope too).
+A11ArrowForVar : Item {
+    width: 300; height: 300
+    property int i: 100
+    property int got: 0
+    function take(v: int) { got = v }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            for i in 0..3 {
+                Dil.callLater(() => take(i))
+            }
+        }
+    }
+}

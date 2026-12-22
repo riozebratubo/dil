@@ -1,0 +1,9 @@
+// expect: ok
+// fix rep (2026-10-19 emit1 improvement): a ListModel's set(i, { ... }) writes
+// each role through its C++ field name, as setProperty and path writes do.
+RepLmSet : Column {
+    id: root
+    ListModel { id: lm; ListElement { title: "a"; n: 1 } ListElement { title: "b"; n: 2 } }
+    Repeater { model: lm; delegate: Text { text: "{model.title} {model.n}" } }
+    Button { text: "set"; onClicked: { lm.set(0, { title: "z", n: 9 }); lm.setProperty(1, "n", 7) } }
+}

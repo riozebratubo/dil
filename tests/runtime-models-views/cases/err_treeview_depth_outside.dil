@@ -1,0 +1,8 @@
+// expect: unknown name 'depth'
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    TableView { height: 10; model: 3; delegate: Text { text: "{depth}" } }
+}

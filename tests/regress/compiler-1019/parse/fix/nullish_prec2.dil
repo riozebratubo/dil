@@ -1,0 +1,15 @@
+Card : Rectangle { width: 1 }
+Prec2 : Item {
+    property int n: 1
+    property string s: "x"
+    property Card h
+    property Card k
+    property string r: ""
+    function f() {
+        let u = "q"
+        r = n > 0 ? u ?? "a" : "b"
+        r = n > 0 ? s ?? "a" : "b"
+        let c = n > 0 ? h ?? k : k
+        r = n > 0 ? h?.color ?? "a" : "b"
+    }
+}

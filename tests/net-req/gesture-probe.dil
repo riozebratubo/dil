@@ -1,0 +1,68 @@
+// The three things v14 changed, in one screen: rows that swipe sideways
+// inside a page that scrolls up and down, and a combo box whose list has to
+// close when the box is tapped again.
+//
+//   tests\net-req\screen-test.ps1 -Name gesture-probe
+
+GestureProbe : Item {
+    id: root
+    width: fill
+    height: fill
+
+    property int opened: 0
+    property int closed: 0
+    property int rowTaps: 0
+    property int picks: 0
+
+    ScrollView {
+        id: page
+        anchors.fill: parent
+
+        VerticalLayout {
+            width: page.width
+            spacing: 0
+
+            ComboBox {
+                id: box
+                model: ["Small", "Medium", "Large"]
+                onActivated: { root.picks += 1 }
+            }
+
+            Button {
+                id: menuButton
+                text: "Menu"
+                onClicked: { more.open() }
+
+                Menu {
+                    id: more
+                    MenuItem { text: "Copy";  onTriggered: { root.picks += 1 } }
+                    MenuItem { text: "Paste"; onTriggered: { root.picks += 1 } }
+                }
+            }
+
+            // Each with a swipe.right of its own: a side nobody writes is not
+            // there, and the row no longer moves that way (the controls fixes
+            // of 2026-10-02).
+            SwipeDelegate {
+                id: rowA
+                text: "Swipe this row aside"
+                swipe.right: Rectangle { color: "#b3261e" }
+                onClicked: { root.rowTaps += 1 }
+                onOpened:  { root.opened += 1 }
+                onClosed:  { root.closed += 1 }
+            }
+            SwipeDelegate {
+                id: rowB
+                text: "...or this one"
+                swipe.right: Rectangle { color: "#b3261e" }
+                onOpened:  { root.opened += 1 }
+                onClosed:  { root.closed += 1 }
+            }
+
+            // Enough below to make the page worth scrolling.
+            for i in 0..24 {
+                ItemDelegate { text: "filler {i}" }
+            }
+        }
+    }
+}

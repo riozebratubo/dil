@@ -1,0 +1,4 @@
+// expect: takes Flow.LeftToRight or Flow.TopToBottom
+Screen : Item {
+    Flow { flow: "sideways" }
+}

@@ -1,0 +1,6 @@
+// expect: ok
+// the reference data: ListElement { text: dTr(..) }.
+S1ListElementQsTr : Column {
+    ListModel { id: m; ListElement { label: dTr("Apple") } ListElement { label: dTr("Pear") } }
+    Repeater { model: m; delegate: Text { text: model.label } }
+}

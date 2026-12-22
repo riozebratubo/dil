@@ -1,0 +1,8 @@
+// expect: ok
+// lead (from parse): on<Prop>Changed on a built-in given as an instance's slot literal
+// (contentItem: Text { onTextChanged }) -- builtin_watches() runs again after slot_values().
+S1SlotLiteralWatch : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; font.bold: true; onTextChanged: { n = 1 } } }
+    Button { text: "z"; contentItem: Text { text: "w"; onTextChanged: n = 2 } }
+}

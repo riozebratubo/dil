@@ -1,0 +1,24 @@
+// emit1: spot-check of the 6f0ae01 slot_id() change -- properties named like
+// dilc's made slots (scale, bounds, language) plus a repeat's count and a poll
+// in the same component, so S_scale / S_scale_ etc. all appear together.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    // (`scale` is Item's own property and refused on a root; `bounds` is not)
+    property real scale2: 2
+    property int bounds: 1
+    property string language: "en"
+    property int count: 3
+    property int poll: 0
+    property list<int> xs: [1, 2, 3]
+    Column {
+        for x in root.xs { Text { text: "{x} {root.scale2} {root.bounds} {root.language}" } }
+    }
+    ScrollView {
+        id: sv
+        width: 100; height: 50
+        Column { Repeater { model: root.count; Rectangle { width: 80; height: 30 } } }
+    }
+    Text { text: "{sv.offset} {root.poll} {root.xs.length}" }
+    Button { text: "go"; onClicked: { root.scale2 = 3; root.bounds = 2; root.language = "pt"; root.count = 4 } }
+}

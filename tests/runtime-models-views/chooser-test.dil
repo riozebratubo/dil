@@ -1,0 +1,102 @@
+// v9 stage 5's DelegateChooser and ObjectModel test screen, driven by
+// chooser-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers reported
+//   1 chat    ListView over `msgs`, a DelegateChooser by `kind`: notes, photos,
+//             and anything else
+//   2 buttons Row: 0 make the first message a photo, 1 add a note, 2 tap count
+//   3 paged   ListView, 40 tall, over the ObjectModel `pages`: three items kept
+//             whatever scrolls
+//   4 cells   TableView over `msgs`, a DelegateChooser by column
+// `pages` itself is data, not laid out.
+
+struct Msg { kind: string, text: string, n: int }
+
+ChooserTest : VerticalLayout {
+    id: root
+    property list<Msg> msgs: [
+        Msg { kind: "note", text: "hi", n: 1 },
+        Msg { kind: "photo", text: "cat", n: 2 },
+        Msg { kind: "other", text: "?", n: 3 }
+    ]
+    property string status: ""
+    property int taps: 0
+    spacing: 0
+
+    Text { text: status }
+
+    ListView {
+        id: chat
+        height: 200
+        model: root.msgs
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice {
+                roleValue: "note"
+                Text { text: "note {model.text} {index}" }
+            }
+            DelegateChoice {
+                roleValue: "photo"
+                Rectangle {
+                    height: 40
+                    Text { text: "photo {model.text}" }
+                }
+            }
+            DelegateChoice {
+                Text {
+                    text: "else {model.n}"
+                    onClicked: root.status = "tapped {model.text}"
+                }
+            }
+        }
+    }
+
+    Row {
+        Text {
+            text: "flip"
+            onClicked: root.msgs[0].kind = "photo"
+        }
+        Text {
+            text: "add"
+            onClicked: root.msgs.append(Msg { kind: "note", text: "new", n: 4 })
+        }
+        Text { text: "taps {root.taps}" }
+    }
+
+    ObjectModel {
+        id: pages
+        Rectangle {
+            height: 30
+            Text { text: "page {ObjectModel.index} {root.taps}" }
+            onClicked: root.taps = root.taps + 1
+        }
+        Text { text: "second {ObjectModel.index}" }
+        Rectangle {
+            height: 30
+            Text { text: "third" }
+        }
+    }
+
+    ListView {
+        id: paged
+        height: 40
+        cacheBuffer: 0
+        model: pages
+    }
+
+    TableView {
+        height: 60
+        model: root.msgs
+        columns: ["kind", "text"]
+        delegate: DelegateChooser {
+            DelegateChoice {
+                column: 0
+                Text { text: "K:{display}" }
+            }
+            DelegateChoice {
+                Text { text: "T:{display}" }
+            }
+        }
+    }
+}

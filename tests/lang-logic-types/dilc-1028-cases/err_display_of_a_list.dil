@@ -1,0 +1,12 @@
+// expect: `display` cannot show the column 'tags' as text: it is a list<string>
+// dilc review 2026-11-11d: a TableView column over a field that is a list (a
+// map, a struct) compiled into a dil::append() that does not exist.
+struct City { name: string, tags: list<string> }
+DisplayOfAList : Item {
+    property model<City> cities
+    TableView {
+        model: cities
+        columns: ["name", "tags"]
+        delegate: Rectangle { implicitWidth: 100; implicitHeight: 32; Text { text: display } }
+    }
+}

@@ -1,0 +1,11 @@
+// The inverse of qry_dil_versions_select: a migration that creates a table
+// named like the DIL-owned versions table. At runtime migrate() has already
+// created dil_versions (id, version) before migration 1, so this CREATE
+// fails on every device; the checker's replay has no such table, so it may
+// compile clean.
+Database { id: d
+  versions: table "dil_versions"
+  Migration { version: 1
+    sql: "CREATE TABLE dil_versions(x TEXT); CREATE TABLE t(a INTEGER)" }
+}
+Q1 { database: d; query: "SELECT a FROM t"; returns: list int }

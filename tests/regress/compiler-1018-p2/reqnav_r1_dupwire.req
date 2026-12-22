@@ -1,0 +1,5 @@
+Api {
+    url "https://example.com/x"
+    header string "X-Token": "from-header"
+    param get string "X-Token": "from-query"
+}

@@ -1,0 +1,122 @@
+// Probe: Buttons repeated inside a Flow or a Row, from a literal list and from
+// a list filled after the first frame. Found while building the preview
+// panel's requests section, where the buttons overlapped:
+// a repeated Button came out narrower than its text.
+
+// A component whose implicit width is read off a child, the way Button's is.
+Chip : Item {
+    id: chip
+    property string text: ""
+    width: content
+    height: 30
+    implicitWidth: inner.implicitWidth
+    Row {
+        id: inner
+        leftPadding: 10
+        rightPadding: 10
+        Text { text: chip.text; color: "#ffffff" }
+    }
+}
+
+// The same, with the implicit width written from the text itself.
+Chip2 : Item {
+    id: chip2
+    property string text: ""
+    width: content
+    height: 30
+    implicitWidth: lbl.implicitWidth + 20
+    Text { id: lbl; x: 10; text: chip2.text; color: "#ffffff" }
+}
+
+FlowProbe : VerticalLayout {
+    id: root
+    width: 100%
+    height: 100%
+    padding: 12
+    spacing: 12
+
+    property list<string> fixed: ["common", "users", "posts", "newpost"]
+    property list<string> late: []
+    property int tick: 0
+
+    // A deliberate finding for the LINT build check.
+    function nothing() { let unusedLocal = 1 }
+
+    Timer {
+        interval: 200
+        running: true
+        onTriggered: { root.late = ["common", "users", "posts", "newpost"] }
+    }
+
+    Label { text: "A: Flow, literal list" }
+    Flow {
+        width: fill
+        spacing: 4
+        for s[i] in root.fixed {
+            Button { text: s }
+        }
+    }
+
+    Label { text: "B: Flow, filled later" }
+    Flow {
+        width: fill
+        spacing: 4
+        for s[i] in root.late {
+            Button { text: s }
+        }
+    }
+
+    Label { text: "C: Row, constant text, repeated" }
+    Row {
+        spacing: 4
+        for s[i] in root.fixed {
+            Button { text: "common" }
+        }
+    }
+
+    Label { text: "D: Row, Labels repeated" }
+    Row {
+        spacing: 4
+        for s[i] in root.fixed {
+            Label { text: s }
+        }
+    }
+
+    Label { text: "E: Row, two Buttons not repeated" }
+    Row {
+        spacing: 4
+        Button { text: "common" }
+        Button { text: "newpost" }
+    }
+
+    Label { text: "F: Row, for over an int" }
+    Row {
+        spacing: 4
+        for i in 3 {
+            Button { text: "button {i}" }
+        }
+    }
+
+    Label { text: "G: Row, Chip (implicit from a child Row) repeated" }
+    Row {
+        spacing: 4
+        for s[i] in root.fixed {
+            Chip { text: s }
+        }
+    }
+
+    Label { text: "H: Row, Chip2 (implicit from a Text) repeated" }
+    Row {
+        spacing: 4
+        for s[i] in root.fixed {
+            Chip2 { text: s }
+        }
+    }
+
+    Label { text: "I: Row, Chip not repeated" }
+    Row {
+        spacing: 4
+        Chip { text: "common" }
+        Chip { text: "newpost" }
+    }
+}

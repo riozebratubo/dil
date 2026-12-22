@@ -1,0 +1,108 @@
+// DIL device runtime: drawing a static subtree from what it painted last time.
+//
+// dilc marks the top of every subtree it can prove static: nothing inside is
+// bound, animated, stateful, handled, a picture or a layer, so what it draws
+// can only change where layout puts it, what scale lengths come out at, how
+// transparent it is drawn, and which fonts there are. Those are the key. While
+// the key holds, the subtree is not painted at all -- no text is laid out or
+// tessellated, no rounded rectangle traced -- and its recording is copied into
+// the draw list, moved to wherever the subtree is now. Scrolling moves it and
+// costs nothing more, since the key is relative to the subtree's own corner.
+//
+// Linked by every screen, since Item::render() names it; a screen with no
+// static subtree never reaches it.
+
+#include "dil/runtime/dil.h"
+
+#include "dil/render/dil_gl.h"
+
+namespace dil {
+
+namespace {
+
+uint32_t           g_epoch = 0;
+PaintCacheCounters g_counters;
+
+// The layout of everything under `it`, relative to `origin`, as the key holds
+// it: whether each is drawn at all, where, how big, and which way it reads.
+void geometry_key(const Item& it, Vec2 origin, std::vector<float>& key)
+{
+    const std::vector<Item*>* kids = it.child_list();
+    if (!kids)
+        return;
+    key.push_back((float)kids->size());
+    for (const Item* k : *kids)
+    {
+        const bool drawn = k->laid_out() && it.shows(k);
+        key.push_back(drawn ? 1.0f : 0.0f);
+        if (!drawn)
+            continue;
+        key.push_back(k->frame.x - origin.x);
+        key.push_back(k->frame.y - origin.y);
+        key.push_back(k->frame.w);
+        key.push_back(k->frame.h);
+        key.push_back(k->mirrored() ? 1.0f : 0.0f);
+        geometry_key(*k, origin, key);
+    }
+}
+
+} // namespace
+
+void invalidate_paint_caches() { ++g_epoch; }
+
+PaintCacheCounters paint_cache_counters() { return g_counters; }
+
+void Item::paint_through_cache(const Ctx& c)
+{
+    PaintCache& pc = *paint_cache;
+    DrawList&   dl = *c.dl;
+
+    // Under a rotation or a scale a recording would have to be transformed,
+    // and then it is no cheaper than painting.
+    if (pc.disabled || !dl.transform_translation_only())
+    {
+        paint(c);
+        return;
+    }
+
+    const Vec2 corner = frame.tl();
+    const Vec2 origin(corner.x + dl.transform().tx, corner.y + dl.transform().ty);
+
+    static std::vector<float> key;   // the render thread's, reused every frame
+    key.clear();
+    key.push_back((float)g_epoch);
+    key.push_back((float)font::generation());
+    key.push_back((float)gpu::generation());
+    key.push_back(c.scale);
+    key.push_back(c.px);
+    key.push_back(dl.opacity());
+    key.push_back(frame.w);
+    key.push_back(frame.h);
+    key.push_back(mirrored() ? 1.0f : 0.0f);
+    geometry_key(*this, corner, key);
+
+    if (pc.valid && key == pc.key)
+    {
+        dl.replay(pc.rec, origin);
+        ++g_counters.replayed;
+        return;
+    }
+
+    const RecordMark mark = dl.record_begin();
+    paint(c);
+    if (!dl.record_end(mark, origin, pc.rec))
+    {
+        // It drew something only a pass of its own can carry. Never again:
+        // painted the ordinary way from now on.
+        pc.disabled = true;
+        pc.valid    = false;
+        paint(c);
+        return;
+    }
+    pc.key   = key;
+    pc.valid = true;
+    ++g_counters.recorded;
+    dl.replay(pc.rec, origin);
+}
+
+} // namespace dil

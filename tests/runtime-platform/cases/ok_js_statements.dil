@@ -1,0 +1,38 @@
+// expect: ok
+// Probe: JavaScript's statement forms -- a single statement after a
+// parenthesized condition or else, and switch.
+S : Item {
+    property int n: 0
+    property int kind: 2
+    property string name: ""
+
+    function pick(v: int) -> string {
+        switch (v) {
+            case 0:
+            case 1:
+                return "low"
+            case 2:
+                name = "two";
+                break;
+            default:
+                name = "many"
+        }
+        return name
+    }
+
+    Component.onCompleted: {
+        if (n == 0) n = 1
+        if (n > 5) n = 5; else n += 1
+        if (kind == 1) name = "one"
+        else if (kind == 2) name = "two"
+        else name = "other"
+        while (n < 10) n += 1
+        let s = pick(kind)
+        switch (kind) {
+            case 2:
+                n = 2
+                break
+        }
+        name = s
+    }
+}

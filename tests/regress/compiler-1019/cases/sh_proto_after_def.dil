@@ -1,0 +1,17 @@
+// expect: ok
+// dilc review 2026-10-19, area shader (fix round)
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5; u1: 0.5
+            fragment {
+                float f(float x) { return x * 2.0; }
+                float f(float y);
+                float g(float x) { return x + 0.25; }
+                float g(float);
+                void main() { fColor = vec4(f(u0), g(u1), 0.0, 1.0); }
+            }
+        }
+    }
+}

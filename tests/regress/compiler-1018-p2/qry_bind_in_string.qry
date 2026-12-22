@@ -1,0 +1,11 @@
+// A {bind} inside a SQL string literal: rendered as '?1', which SQLite reads
+// as literal text, not a parameter. What does dilc say?
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT)" }
+}
+Q1 {
+  database: d
+  property string x
+  query: "SELECT a FROM t WHERE a = '{x}'"
+  returns: list string
+}

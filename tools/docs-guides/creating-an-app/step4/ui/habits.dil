@@ -1,0 +1,117 @@
+// Habits, step 4: the habits live in C++, kept in SQLite. This screen shows
+// them and asks for changes; it does not know where they are kept.
+
+native {
+#include "src/bridge.h"
+}
+
+import "globals.dil"
+import "habit_row.dil"
+
+HabitsApp : Item {
+    id: app
+
+    persist property bool hideDone: false
+
+    // C++ owns the rows: the bridge hands over a dil::Model and announces every
+    // change to it, row by row.
+    property model<HabitInfo> rows bind "habits::bridge::rows()"
+
+    function shown(h: HabitInfo) -> bool {
+        return !app.hideDone || !h.doneToday
+    }
+
+    SortFilterModel {
+        id: visibleHabits
+        model: app.rows
+        filter: shown
+    }
+
+    function add(name: string) {
+        if Tracker.add(name) != 0 {
+            Toast.show(dTr("Added"))
+        }
+    }
+
+    Component.onCompleted: {
+        Theme.dark = Screen.darkMode
+        Tracker.start()
+    }
+    onActivated: { Theme.dark = Screen.darkMode }
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                leftPadding: 16
+                text: dTr("Habits")
+                fontSize: Theme.titleFontSize
+            }
+            ToolButton {
+                text: app.hideDone ? dTr("Show all") : dTr("Hide done")
+                onClicked: { app.hideDone = !app.hideDone }
+            }
+        }
+
+        footer: ToolBar {
+            position: ToolBar.Footer
+            Label {
+                stretch: 1
+                leftPadding: 16
+                text: dTr("%1 of %2 done today").arg(Tracker.doneToday).arg(Tracker.total)
+            }
+            Button {
+                text: dTr("New habit")
+                highlighted: true
+                onClicked: { nameField.text = ""; editor.open() }
+            }
+        }
+
+        Item {
+            width: fill
+            height: fill
+
+            ListView {
+                width: fill
+                height: fill
+                model: visibleHabits
+                delegate: HabitRow {
+                    width: ListView.view.width
+                    onCheck: { Tracker.toggleToday(model.id) }
+                    onOpen: { Toast.show(dTr("Best streak: %1").arg(model.best)) }
+                    onRemove: { Tracker.remove(model.id) }
+                }
+            }
+
+            Label {
+                anchors.centerIn: parent
+                width: parent.width - 32
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                visible: visibleHabits.count == 0 || Tracker.problem != ""
+                color: Tracker.problem != "" ? Theme.error : Theme.onSurfaceVariant
+                text: Tracker.problem != "" ? dTr("Could not open the habits: %1").arg(Tracker.problem)
+                    : Tracker.total == 0    ? dTr("No habits yet")
+                                            : dTr("All done for today")
+            }
+        }
+    }
+
+    Dialog {
+        id: editor
+        modal: true
+        title: dTr("New habit")
+        acceptText: dTr("Add")
+        rejectText: dTr("Cancel")
+        onAccepted: { app.add(nameField.text) }
+
+        TextField {
+            id: nameField
+            width: fill
+            placeholderText: dTr("What do you want to do every day?")
+            onAccepted: { editor.accept() }
+        }
+    }
+}

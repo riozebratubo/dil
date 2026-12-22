@@ -1,0 +1,61 @@
+// Step 3 of the guide: the chip as a control. Based on AbstractButton it gets
+// what every button has -- press, hover, keyboard focus, Space, a checkable
+// state, Accessible.* -- and draws itself through the two slots.
+
+TagChip : AbstractButton {
+    id: chip
+
+    property color tint: Theme.primary
+    property color ink: chip.checked ? Theme.onPrimary : Theme.onSurface
+    property real  cornerRadius: height / 2
+
+    checkable: true
+    padding: 12
+    verticalPadding: 6
+    font.pixelSize: Theme.labelFontSize
+
+    background: Rectangle {
+        radius: chip.cornerRadius
+        color: chip.checked ? chip.tint : Theme.surfaceContainerHigh
+        border.width: chip.visualFocus ? 2 : (chip.checked ? 0 : 1)
+        border.color: chip.visualFocus ? Theme.onSurface : Theme.outline
+        Behavior on color { ColorAnimation { duration: 120 } }
+
+        // The state layer: a veil of the ink while pressed or hovered.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: chip.down ? Dil.alpha(chip.ink, Theme.pressedOpacity)
+                 : chip.hovered ? Dil.alpha(chip.ink, Theme.hoveredOpacity)
+                 : "#00000000"
+        }
+    }
+    contentItem: Text {
+        text: chip.checked ? "✓ " + chip.text : chip.text
+        color: chip.ink
+        font.pixelSize: chip.font.pixelSize
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+    }
+}
+
+ChipStep3 : Item {
+    id: root
+
+    property bool work: false
+    property int  flips: 0
+
+    Column {
+        x: 16
+        y: 16
+        spacing: 12
+        Row {
+            spacing: 8
+            TagChip { text: "work"; checked <=> root.work }
+            TagChip { text: "home"; checked: true; onToggled: { root.flips += 1 } }
+            TagChip { text: "urgent"; tint: "#c62828" }
+            TagChip { text: "later"; enabled: false }
+        }
+        Label { text: "work {root.work}, flips {root.flips}" }
+    }
+}

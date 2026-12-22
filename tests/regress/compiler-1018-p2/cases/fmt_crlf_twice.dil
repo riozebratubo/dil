@@ -1,0 +1,4 @@
+CrlfTwice : Item {
+    property int  a:  1   // x
+    property real bb: 2   // y
+}

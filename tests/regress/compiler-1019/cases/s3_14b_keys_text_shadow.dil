@@ -1,0 +1,5 @@
+// expect: 'text' in a Keys handler is the key's text, which cannot be assigned; the element's own is u.text
+// Improvement: the key's `text` shadows the element's; the message says how.
+S3KeysText : Item {
+    Text { id: u; text: "y"; focus: true; Keys.onPressed: { text = "typed" } }
+}

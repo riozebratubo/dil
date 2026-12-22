@@ -1,0 +1,9 @@
+{
+  "name": "Blank",
+  "id": "org.dil.blank",
+  "bundle_id": "org.dil.blank",
+  "description": "Blank",
+  "category": "public.app-category.utilities",
+  "copyright": "© Blank",
+  "devices": "both"
+}

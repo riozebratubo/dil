@@ -1,0 +1,15 @@
+// expect: ok
+// emits: n2_.text, n_a_word_
+// omits: n2_.text, n_a_.text
+// Another element's ToolTip.text is what that element wrote, read with its
+// names: it was read as the element's own text, and the value's names in the
+// reader's scope, where `word` is unknown (review 2026-11-08).
+TipProbe : Column {
+    Text {
+        id: a
+        property string word: "hi"
+        text: "a"
+        ToolTip.text: word
+    }
+    Text { text: a.ToolTip.text }
+}

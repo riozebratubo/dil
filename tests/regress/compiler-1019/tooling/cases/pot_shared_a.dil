@@ -1,0 +1,5 @@
+import "pot_lib/shared.dil"
+
+PotSharedA : Item {
+    SharedCard { title: dTr("FromA") }
+}

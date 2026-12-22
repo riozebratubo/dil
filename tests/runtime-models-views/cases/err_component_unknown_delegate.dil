@@ -1,0 +1,4 @@
+// expect: 'delegate' takes an element, as in delegate: Text { }, or the id of a Component written in this component
+Screen : VerticalLayout {
+    Repeater { model: 2; delegate: nothing }
+}

@@ -1,0 +1,19 @@
+// expect: refused -- GLSL KEYWORDS used as variable names (`if`, `else`).
+// declare() checks the reserved-for-future list, not the keywords; the
+// parser's expect_ident() takes any identifier token.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    float if = u0;
+                    float else = 1.0 - if;
+                    fColor = vec4(if, else, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

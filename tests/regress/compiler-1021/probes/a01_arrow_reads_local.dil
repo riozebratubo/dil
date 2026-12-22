@@ -1,0 +1,18 @@
+// expect: cannot read the local 'n'
+// An arrow written as a value becomes a function of the component (parser's
+// lambdas_; "no closures"). In the handler a `let n` shadows the component's
+// property `n`; JavaScript's arrow reads the local (3). DIL's function reads
+// the PROPERTY (100) without a word. Anything but a refusal is wrong.
+A01ArrowReadsLocal : Item {
+    width: 300; height: 300
+    property int n: 100
+    property int got: 0
+    function take(v: int) { got = v }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            let n = 3
+            Dil.callLater(() => take(n))
+        }
+    }
+}

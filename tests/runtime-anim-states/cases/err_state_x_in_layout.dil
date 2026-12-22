@@ -1,0 +1,5 @@
+// expect: places a child of an Item or a Rectangle
+Screen : VerticalLayout {
+    Rectangle { id: r; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: r; x: 10 } } ]
+}

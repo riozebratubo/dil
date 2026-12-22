@@ -1,0 +1,40 @@
+// ListView and GridView laid out right to left (layoutDirection: Dil.RightToLeft,
+// or LayoutMirroring), driven by list_rtl_probe_dtest.cpp. The same body ran
+// in the reference run (see the test for its numbers).
+
+ListRtlProbe : Item {
+    width: 600
+    height: 400
+
+    ListView {
+        id: lv
+        width: 200; height: 50; spacing: 10
+        orientation: ListView.Horizontal; layoutDirection: Dil.RightToLeft
+        focus: true
+        model: 20
+        header: Rectangle { width: 15; height: 50 }
+        delegate: Rectangle { width: 40; height: 50 }
+    }
+    ListView {
+        id: lm
+        y: 60; width: 200; height: 50; spacing: 10
+        orientation: ListView.Horizontal
+        LayoutMirroring.enabled: true
+        model: 3
+        delegate: Rectangle { width: 40; height: 50 }
+    }
+    GridView {
+        id: gv
+        y: 120; width: 200; height: 100; cellWidth: 60; cellHeight: 30
+        layoutDirection: Dil.RightToLeft
+        model: 7
+        delegate: Rectangle { width: 50; height: 25 }
+    }
+    ListView {
+        id: vl
+        y: 230; width: 200; height: 100
+        layoutDirection: Dil.RightToLeft
+        model: 3
+        delegate: Rectangle { width: 50; height: 20 }
+    }
+}

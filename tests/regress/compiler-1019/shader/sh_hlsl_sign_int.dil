@@ -1,0 +1,21 @@
+// expect: ok everywhere, but a different value on D3D -- GLSL's sign(float)
+// returns a FLOAT, HLSL's returns an INT, and the token rewrite passes
+// `sign(d) / 2` through unchanged: GLSL converts the 2 to float (0.5 or
+// -0.5); fxc divides two ints (0). The tree-based emitters carry the
+// front end's Convert node. fxc's .asm shows the folded constant.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    float d = 0.75;
+                    float h = sign(d) / 2;
+                    vec3 v = sign(vec3(d)) / 4;
+                    fColor = vec4(h, v);
+                }
+            }
+        }
+    }
+}

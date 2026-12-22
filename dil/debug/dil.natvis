@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DIL's runtime types, readable in Visual Studio (and anything else that reads
+  natvis): the plan. A debug build (build.ps1 -Debug) links it
+  into the PDB with /NATVIS, so no setup is needed; for another build, drop it
+  in %USERPROFILE%\Documents\Visual Studio 18\Visualizers.
+
+  dil/debug/dil_lldb.py is the same for LLDB (Android, and DILdbg on Windows).
+  DIL strings, lists and maps are std::string, std::vector and std::map: the
+  STL's own visualizers show them.
+-->
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+  <!-- 0xAABBGGRR, shown as DIL writes a colour: #RRGGBBAA. -->
+  <Type Name="dil::Color">
+    <DisplayString>#{(v &amp; 0xFF),nvoxb}{((v &gt;&gt; 8) &amp; 0xFF),nvoxb}{((v &gt;&gt; 16) &amp; 0xFF),nvoxb}{((v &gt;&gt; 24) &amp; 0xFF),nvoxb}</DisplayString>
+    <Expand>
+      <Item Name="r">(v &amp; 0xFF)</Item>
+      <Item Name="g">((v &gt;&gt; 8) &amp; 0xFF)</Item>
+      <Item Name="b">((v &gt;&gt; 16) &amp; 0xFF)</Item>
+      <Item Name="a">((v &gt;&gt; 24) &amp; 0xFF)</Item>
+      <Item Name="[packed]">v,x</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="dil::Rect">
+    <DisplayString>{{x={x} y={y} w={w} h={h}}}</DisplayString>
+  </Type>
+
+  <Type Name="dil::Vec2">
+    <DisplayString>({x}, {y})</DisplayString>
+  </Type>
+
+  <!-- A component's dirty bits: the slot numbers that are set. -->
+  <Type Name="dil::Bits&lt;*&gt;">
+    <DisplayString Condition="!maybe">clean</DisplayString>
+    <DisplayString>dirty</DisplayString>
+    <Expand>
+      <ArrayItems>
+        <Size>$T1</Size>
+        <ValuePointer>w,x</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- Items: the frame layout gave them, and whether they show. -->
+  <Type Name="dil::Text">
+    <DisplayString>Text {text} {frame}</DisplayString>
+  </Type>
+
+  <Type Name="dil::Panel">
+    <DisplayString>{frame} color={color}{visible ? "" : " hidden",sb}</DisplayString>
+  </Type>
+
+  <Type Name="dil::Item">
+    <DisplayString>{frame}{visible ? "" : " hidden",sb}{opacity != 1.0f ? " opacity" : "",sb}</DisplayString>
+  </Type>
+</AutoVisualizer>

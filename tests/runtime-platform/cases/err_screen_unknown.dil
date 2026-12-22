@@ -1,0 +1,2 @@
+// expect: 'Screen' has no 'depth'; DIL has Screen.width, height
+S : Item { width: Screen.depth }

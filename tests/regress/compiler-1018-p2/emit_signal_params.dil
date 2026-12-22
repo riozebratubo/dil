@@ -1,0 +1,23 @@
+// Signals with parameters: declare, emit, handle; shadowing property names;
+// a signal fired from a delegate reaching the component.
+struct P { name: string }
+
+Inner : Item {
+    id: inner
+    signal picked(name: string, count: int)
+    width: 100; height: 40
+    TapHandler { onTapped: inner.picked("x", 3) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property string last: ""
+    property int n: 0
+    Inner {
+        onPicked: (name, count) => {
+            root.last = name
+            root.n = count
+        }
+    }
+}

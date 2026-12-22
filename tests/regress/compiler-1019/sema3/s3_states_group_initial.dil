@@ -1,0 +1,16 @@
+// sema3 probe: an explicit initial state on a StateGroup (`state: "on"`) and
+// on the root (`state: "open"`). machine_details() erases the root's
+// assignment but leaves the StateGroup's in its props. Expected: compiles,
+// clang clean, both machines start in the named state.
+Probe : Item {
+    id: root
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10; color: "red" }
+    StateGroup { id: g
+        state: "on"
+        states: [ State { name: "on"; PropertyChanges { target: band; color: "blue" } } ]
+    }
+    state: "open"
+    states: [ State { name: "open"; PropertyChanges { target: band; width: 50 } } ]
+    MouseArea { onClicked: { g.state = ""; state = "" } }
+}

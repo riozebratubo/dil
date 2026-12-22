@@ -1,0 +1,16 @@
+// expect: ? -- a GLOBAL variable and a function with one name, both at module
+// scope. Accepted by the parser (functions are not in its scopes); the GLES
+// writer emits both as written.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float k = 1.0;
+                float k(float x) { return x + 1.0; }
+                void main() { fColor = vec4(k(u0) * k); }
+            }
+        }
+    }
+}

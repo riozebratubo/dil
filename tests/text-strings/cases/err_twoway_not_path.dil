@@ -1,0 +1,5 @@
+// expect: the other side of <=> is a property
+Screen : Item {
+    property string name: ""
+    TextInput { text <=> name + "x" }
+}

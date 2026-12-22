@@ -1,0 +1,17 @@
+// expect: reads either u0..u7 or uniforms of its own
+// A statement write (eff.u0 = ...) must be refused like the property was:
+// the custom uniforms sit in the same u[] slots (dilc review pass 2, 2026-10-18).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            id: eff
+            strength: 0.25
+            fragment {
+uniform float strength;
+void main() { fColor = vec4(strength, 0.0, 0.0, 1.0); }
+            }
+        }
+        onClicked: { eff.u0 = 0.5 }
+    }
+}

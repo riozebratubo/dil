@@ -1,0 +1,52 @@
+// expect: ok
+// v9 stage 5: TreeViews over a recursive list and a tree<T>, with every name and method.
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    property tree<File> files
+    property tree<string> words
+    property string said
+    function widthOf(column: int) -> real { return column == 0 ? 160 : -1 }
+    HorizontalHeaderView { height: 24; syncView: nodeView }
+    TreeView {
+        id: nodeView
+        height: 200
+        model: root.nodes
+        columns: ["name", "size"]
+        columnWidthProvider: widthOf
+        delegate: Rectangle {
+            property real indent: isTreeNode ? depth * 16 : 0
+            property string sign: hasChildren ? (expanded ? "v" : ">") : " "
+            implicitWidth: 80
+            implicitHeight: 24
+            Text { x: indent; text: "{sign} {display} {model.name} {row},{column} {TreeView.view.rows}" }
+            onClicked: {
+                nodeView.toggleExpanded(row)
+                nodeView.expand(row)
+                nodeView.collapse(row)
+                nodeView.expandRecursively()
+                nodeView.expandRecursively(row)
+                nodeView.expandRecursively(row, 2)
+                nodeView.collapseRecursively()
+                nodeView.collapseRecursively(row)
+                root.said = "{nodeView.isExpanded(row)} {nodeView.depth(row)} {nodeView.hasChildren(row)}"
+                nodeView.positionViewAtRow(row, TableView.Contain)
+                root.nodes[0].children.append(Node { name: "new", size: 0, children: [] })
+            }
+            TableView.onReused: { root.said = "reused" }
+        }
+    }
+    TreeView {
+        height: 100
+        model: root.files
+        columns: ["name"]
+        delegate: Text { text: "{depth} {display} {expanded}" }
+    }
+    TreeView {
+        height: 100
+        model: root.words
+        delegate: Text { text: "{depth} {display}" }
+    }
+}

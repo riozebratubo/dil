@@ -1,0 +1,21 @@
+// expect: ok
+// TimeSpinner: hour, minute and second in spin boxes, 12- or 24-hour, the
+// seconds optional, `edited` handled, and its values read back.
+S : Column {
+    id: root
+    property int    changes: 0
+    property string shown: ""
+
+    TimeSpinner {
+        id: full
+        hour: 14
+        minute: 2
+        second: 5
+        onEdited: {
+            root.changes += 1
+            root.shown = "{full.hour}:{full.minute}:{full.second}"
+        }
+    }
+    TimeSpinner { id: noon; is24Hour: false; hour: 12; showSeconds: false; boxWidth: 90 }
+    Text { text: "{root.changes} {root.shown} {noon.pm} {noon.hour12}" }
+}

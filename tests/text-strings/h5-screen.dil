@@ -1,0 +1,66 @@
+// A ListModel whose rows are worked out from what is
+// written into it -- appends, set and setProperty -- beside its ListElements;
+// list roles, nested models read with count/get; rowType; Repeater.itemAt.
+// Driven by h5-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h5-screen
+struct Fruit { name: string, amount: int }
+
+H5Screen : Item {
+    id: root
+
+    // No ListElement at all: the rows come from what the handlers write.
+    ListModel { id: live }
+
+    // ListElements that leave out a role a write gives.
+    ListModel {
+        id: mixed
+        ListElement { name: "Fig" }
+        ListElement { name: "Kiwi" }
+    }
+
+    // A nested model and a plain list per row.
+    ListModel {
+        id: shelves
+        ListElement {
+            title: "Top"
+            tags: ["a", "b", "c"]
+            books: [ ListElement { t: "Dune"; pages: 412 }, ListElement { t: "Emma"; pages: 300 } ]
+        }
+        ListElement {
+            title: "Bottom"
+            tags: ["d"]
+            books: [ ListElement { t: "Ulysses"; pages: 730 } ]
+        }
+    }
+
+    ListModel { id: typed; rowType: Fruit }
+
+    readonly property int tLive: live.count
+    readonly property string tLiveFirst: live.count > 0 ? live.get(0).label + ":" + live.get(0).score : ""
+    readonly property real tMixed: mixed.count > 0 ? mixed.get(0).weight : -1
+    readonly property int tTags: shelves.get(0).tags.length
+    readonly property int tBooks: shelves.get(0).books.count
+    readonly property string tBook: shelves.get(1).books.get(0).t
+    readonly property int tPages: shelves.get(0).books[1].pages
+    readonly property int tTyped: typed.count
+
+    Column {
+        id: col
+        Repeater {
+            id: rep
+            model: 3
+            Rectangle { width: 10; height: 10 + index * 5 }
+        }
+    }
+    readonly property real tItem2: rep.itemAt(2) ? 1 : 0
+    readonly property bool tItemNone: rep.itemAt(7) ? true : false
+
+    function fill() {
+        live.append({ label: "a", score: 2 })
+        live.append({ label: "b", score: 3.5 })
+        live.setProperty(0, "label", "z")
+        mixed.set(0, { name: "Fig", weight: 1.25 })
+        typed.append({ name: "Plum", amount: 4 })
+    }
+}

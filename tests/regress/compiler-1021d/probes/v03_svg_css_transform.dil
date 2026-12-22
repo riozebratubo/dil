@@ -1,0 +1,8 @@
+// expect: CSS transform
+// A CSS `transform` property (in a <style> rule, or in style="") is ignored
+// without a word, so the shape is drawn unrotated. The transform attribute is
+// read; the property should be read too, or refused by name.
+V03SvgCssTransform : Item {
+    width: 100; height: 100
+    Image { source: "svg/css_transform.svg" }
+}

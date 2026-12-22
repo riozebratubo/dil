@@ -1,0 +1,7 @@
+// expect: a group's name is a name, as DelegateModel.in<Name> reads it; not 'two words'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { name: "two words" } ] }
+}

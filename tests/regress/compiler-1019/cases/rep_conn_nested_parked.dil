@@ -1,0 +1,39 @@
+// expect: ok
+// fix rep (2026-10-19 E2-1, lead's follow-up): a reusing ListView whose
+// delegate holds a Repeater whose copies listen to an outer instance and a
+// global: parking the delegate unlinks the inner copies too (dil_unlink_
+// walks them), reuse relinks them (dil_relink_). dtest nested_in_parked.
+global RepNPBus {
+    signal tick()
+}
+
+RepNPBell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+RepConnNestedParked : Item {
+    id: root
+    width: 300; height: 300
+    property int heard: 0
+    property list<int> rows: [1, 2, 3, 4, 5, 6]
+    RepNPBell { id: bell }
+    ListView {
+        width: 300; height: 60
+        reuseItems: true
+        model: root.rows
+        delegate: Column {
+            width: 300; height: 30
+            Repeater {
+                model: 2
+                delegate: Item {
+                    width: 10; height: 15
+                    Connections { target: bell; onRang: (n) => { root.heard = root.heard + n } }
+                    Connections { target: RepNPBus; function onTick() { root.heard = root.heard + 1 } }
+                }
+            }
+        }
+    }
+}

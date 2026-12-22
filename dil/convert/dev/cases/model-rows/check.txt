@@ -1,0 +1,8 @@
+contains ui/globals.dil struct ItemRow
+contains ui/globals.dil title: string
+contains ui/globals.dil count: int
+contains ui/globals.dil done: bool
+contains ui/globals.dil ratio: real
+contains ui/globals.dil label: string
+contains src/dil_models.h using ItemRows = dil::VecModel<ui::ItemRow>
+compiles ui/globals.dil

@@ -1,0 +1,13 @@
+// sema3 probe: writing an instance's `state` from the holder, as the reference allows
+// (`card.state = "lit"`). The README documents reading it from outside
+// (`card.state == CardState.lit`). Expected: a clear diagnostic, or it works.
+Card : Rectangle {
+    id: card
+    width: 50; height: 50
+    states: [ State { name: "lit"; PropertyChanges { target: card; color: "yellow" } } ]
+}
+Probe : Item {
+    Card { id: c }
+    MouseArea { onClicked: { c.state = "lit" } }
+    Text { text: c.state == CardState.lit ? "lit" : "dark" }
+}

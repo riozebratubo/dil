@@ -1,0 +1,49 @@
+// expect: ok
+// v9 stage 3: signals of created instances connected to functions, from a
+// handler, a function and a block's handler; with an Item sender, with and
+// without arguments, and disconnected.
+struct Pair { a: int, b: string }
+
+Card : Rectangle {
+    signal closed(string why)
+    signal moved(real x, Pair p, list<int> xs)
+    signal poked()
+    width: 10; height: 10
+    Text { text: "x"; onClicked: { closed("tap"); poked(); moved(1.5, Pair { a: 1, b: "q" }, [1, 2]) } }
+}
+
+Screen : VerticalLayout {
+    property string status
+    property list<string> rows: ["a"]
+    function onClosed(sender: Card, why: string) { status = why; sender.destroy() }
+    function onMoved(sender: Item, x: real, p: Pair, xs: list<int>) { status = "{x} {p.b} {xs.length}" }
+    function onPoked(sender: Card) { }
+    function wire(c: Card) {
+        c.closed.connect(onClosed)
+        c.moved.connect(onMoved)
+    }
+    Column { id: board }
+    Text {
+        text: status
+        onClicked: {
+            let c = Card.create(board)
+            wire(c)
+            c.poked.connect(onPoked)
+            c.poked.disconnect(onPoked)
+        }
+    }
+    Column {
+        for r in rows {
+            Row {
+                id: cell
+                Text {
+                    text: r
+                    onClicked: {
+                        let c = Card.create(cell)
+                        c.closed.connect(onClosed)
+                    }
+                }
+            }
+        }
+    }
+}

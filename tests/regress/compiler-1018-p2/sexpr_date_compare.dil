@@ -1,0 +1,10 @@
+// Dates: ordering is allowed by sema ('<' orders numbers, strings and dates).
+// Does the generated C++ have an operator< for the date struct?
+SexprDateCompare : Item {
+    property date a: Date.now()
+    property date b: Date.ymd(2020, 1, 5)
+    property bool before: b < a
+    property bool same: a == b
+    property int days: b.daysTo(a)
+    Text { text: before + " " + same + " " + days }
+}

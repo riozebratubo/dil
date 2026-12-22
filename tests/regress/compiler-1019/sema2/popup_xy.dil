@@ -1,0 +1,10 @@
+// x/y on popups (overlay_xy): a Popup placed where it is written, a Menu,
+// and a Dialog (which centres itself).
+PopupXY : Item {
+    id: root
+    width: 300; height: 300
+    Popup  { id: p; x: 20; y: 30; width: 100; height: 50 }
+    Menu   { id: m; x: 10; y: 10; MenuItem { text: "a" } }
+    Dialog { id: d; x: 40; title: "t" }
+    Button { text: "open"; onClicked: { p.open(); m.open(); d.open() } }
+}

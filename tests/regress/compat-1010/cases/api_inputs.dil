@@ -1,0 +1,189 @@
+// the reference API probe (2026-10-10): value and text controls -- Slider, RangeSlider,
+// Dial, SpinBox, ComboBox, Tumbler, ProgressBar, BusyIndicator, TextField,
+// TextArea, Label, PageIndicator, ItemDelegate, CheckDelegate, SwipeDelegate.
+ApiInputs : Item {
+    id: root
+
+    Slider {
+        id: sl
+        from: 0; to: 10; value: 3; stepSize: 1
+        snapMode: Slider.SnapAlways
+        orientation: Dil.Vertical
+        live: false
+        touchDragThreshold: 4
+        padding: 0; leftPadding: 1; topPadding: 1
+        wheelEnabled: true
+        hoverEnabled: true
+        onMoved: { sl.increase(); sl.decrease() }
+        onValueChanged: { console.log(sl.position + sl.visualPosition + sl.valueAt(0.5)) }
+        onPressedChanged: { console.log(sl.pressed) }
+    }
+    Label { text: sl.horizontal + " " + sl.vertical + sl.availableWidth + sl.implicitHandleWidth + sl.mirrored }
+
+    RangeSlider {
+        id: rs
+        from: 0; to: 10; stepSize: 1; snapMode: RangeSlider.SnapOnRelease
+        orientation: Dil.Horizontal; live: true; touchDragThreshold: 3; padding: 0
+        first.value: 2; second.value: 8
+        first.onMoved: { console.log("m") }
+        second.onMoved: { console.log("m") }
+        first.onValueChanged: { console.log("v") }
+        onFirstChanged: { console.log("f") }
+        Component.onCompleted: { rs.setValues(1, 9); rs.first.increase(); rs.second.decrease() }
+    }
+    Label { text: rs.first.position + rs.first.visualPosition + rs.first.pressed + rs.first.hovered + rs.second.value + rs.valueAt(0.5) }
+
+    Dial {
+        id: dl
+        from: 0; to: 100; value: 3; stepSize: 1
+        snapMode: Dial.SnapOnRelease
+        wrap: true; live: true
+        inputMode: Dial.Circular
+        startAngle: -140; endAngle: 140
+        padding: 0
+        onMoved: { dl.increase(); dl.decrease() }
+    }
+    Label { text: dl.angle + dl.position + dl.pressed }
+
+    SpinBox {
+        id: sb
+        from: 0; to: 100; value: 3; stepSize: 1; editable: true; wrap: true
+        inputMethodHints: Dil.ImhDigitsOnly
+        live: true
+        displayText: "x"
+        padding: 0; leftPadding: 2
+        font.pixelSize: 3
+        validator: IntValidator { bottom: 0; top: 100 }
+        textFromValue: function(value, locale) { return Number(value).toLocaleString(locale, 'f', 0) }
+        valueFromText: function(text, locale) { return Number.fromLocaleString(locale, text) }
+        onValueModified: { sb.increase(); sb.decrease() }
+    }
+    Label { text: sb.up.pressed + " " + sb.down.hovered + sb.displayText + sb.inputMethodComposing + sb.up.implicitIndicatorWidth }
+
+    ComboBox {
+        id: cbx
+        model: ["a", "b"]
+        currentIndex: 1
+        editable: true
+        flat: true
+        textRole: "name"
+        valueRole: "id"
+        displayText: "x"
+        down: true
+        selectTextByMouse: true
+        validator: IntValidator { }
+        inputMethodHints: Dil.ImhDigitsOnly
+        implicitContentWidthPolicy: ComboBox.WidestText
+        padding: 0; spacing: 2
+        font.pixelSize: 3
+        onActivated: { console.log(index) }
+        onHighlighted: { console.log(index) }
+        onAccepted: { cbx.selectAll(); cbx.incrementCurrentIndex(); cbx.decrementCurrentIndex() }
+        onCurrentValueChanged: { console.log(cbx.currentValue) }
+        onEditTextChanged: { console.log(cbx.editText) }
+    }
+    Label { text: cbx.currentText + cbx.currentValue + cbx.count + cbx.highlightedIndex + cbx.pressed + cbx.acceptableInput }
+    Button { onClicked: { console.log(cbx.find("a") + cbx.indexOfValue(3) + cbx.textAt(0) + cbx.valueAt(0)); cbx.popup.open() } }
+
+    Tumbler {
+        id: tm
+        model: 10
+        currentIndex: 2
+        visibleItemCount: 5
+        wrap: false
+        flickDeceleration: 100
+        moving: false
+        onCurrentIndexChanged: { tm.positionViewAtIndex(2, Tumbler.Center) }
+    }
+    Label { text: tm.count + " " + tm.currentItem + tm.moving }
+
+    ProgressBar { id: pb; from: 0; to: 10; value: 3; indeterminate: true; padding: 0 }
+    Label { text: pb.position + pb.visualPosition }
+    BusyIndicator { running: true; padding: 0 }
+
+    TextField {
+        id: tf
+        text: "a"; placeholderText: "p"; placeholderTextColor: "red"
+        echoMode: TextInput.Password; passwordCharacter: "*"; passwordMaskDelay: 100
+        maximumLength: 3; readOnly: false; selectByMouse: true; persistentSelection: true
+        inputMask: "999"; validator: IntValidator { }
+        horizontalAlignment: Text.AlignRight; verticalAlignment: TextInput.AlignTop
+        wrapMode: TextInput.NoWrap
+        color: "red"; selectionColor: "red"; selectedTextColor: "blue"
+        inputMethodHints: Dil.ImhNoPredictiveText
+        cursorVisible: true; cursorPosition: 1; autoScroll: true
+        mouseSelectionMode: TextInput.SelectWords
+        overwriteMode: true
+        renderType: Text.NativeRendering
+        padding: 2; leftPadding: 3; topInset: 0
+        font.pixelSize: 3; font.letterSpacing: 1
+        hoverEnabled: true
+        onAccepted: { tf.selectAll(); tf.copy(); tf.paste(); tf.cut(); tf.undo(); tf.redo(); tf.clear(); tf.deselect() }
+        onEditingFinished: { tf.select(0, 1); tf.insert(0, "x"); tf.remove(0, 1); tf.selectWord(); tf.ensureVisible(0) }
+        onTextEdited: { console.log(tf.getText(0, 1) + tf.positionAt(1, 1) + tf.length + tf.displayText + tf.preeditText) }
+        onPressAndHold: { console.log("h") }
+        onPressed: { console.log("p") }
+        onReleased: { console.log("r") }
+    }
+    Label { text: tf.acceptableInput + " " + tf.selectedText + tf.selectionStart + tf.selectionEnd + tf.canUndo + tf.canRedo + tf.canPaste + tf.contentWidth + tf.cursorRectangle.x + tf.hovered + tf.focusReason }
+
+    TextArea {
+        id: ta
+        text: "a"; placeholderText: "p"; placeholderTextColor: "red"
+        wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; readOnly: false
+        selectByMouse: true; selectByKeyboard: true; persistentSelection: true
+        tabStopDistance: 20; textMargin: 2; cursorPosition: 0
+        horizontalAlignment: Text.AlignLeft; verticalAlignment: TextEdit.AlignTop
+        color: "red"; selectionColor: "red"; selectedTextColor: "blue"
+        padding: 2; topInset: 0
+        font.pixelSize: 3
+        onLinkActivated: { console.log(link) }
+        onEditingFinished: { ta.append("x"); ta.insert(0, "y"); ta.remove(0, 1); ta.selectAll(); ta.getText(0, 1) }
+        onPressAndHold: { console.log("h") }
+        onPressed: { console.log("p") }
+    }
+    Label { text: ta.lineCount + " " + ta.length + ta.contentHeight + ta.selectedText + ta.hoveredLink + ta.canUndo }
+
+    Label {
+        id: lb
+        text: "x"; padding: 2; leftPadding: 1; topInset: 0
+        background: Rectangle { color: "red" }
+        elide: Text.ElideRight; wrapMode: Text.WordWrap; maximumLineCount: 2
+        textFormat: Text.RichText; linkColor: "red"; lineHeight: 1.2; style: Text.Outline; styleColor: "red"
+        fontSizeMode: Text.Fit; minimumPixelSize: 4
+        onLinkActivated: { console.log(link) }
+        onLinkHovered: { console.log(link) }
+    }
+    Label { text: lb.truncated + " " + lb.lineCount + lb.paintedWidth + lb.contentWidth + lb.hoveredLink }
+
+    PageIndicator { id: pi; count: 3; currentIndex: 1; interactive: true; padding: 0; spacing: 2 }
+
+    ItemDelegate {
+        id: idl
+        text: "i"; highlighted: true; padding: 0; spacing: 2; checkable: true; autoRepeat: true
+        icon.source: "x.png"; display: AbstractButton.TextOnly
+        onPressed: { console.log("p") }
+        onClicked: { idl.click(); idl.toggle() }
+    }
+    CheckDelegate {
+        id: cdl
+        text: "c"; tristate: true; checkState: Dil.PartiallyChecked; highlighted: true; padding: 0
+        icon.source: "x.png"
+        onPressed: { console.log("p") }
+        onClicked: { cdl.click(); cdl.toggle() }
+    }
+    SwipeDelegate {
+        id: swd
+        text: "s"; padding: 0
+        swipe.left: Label { text: "L" }
+        swipe.right: Label { text: "R" }
+        swipe.behind: Label { text: "B" }
+        swipe.enabled: true
+        swipe.transition: Transition { NumberAnimation { duration: 10 } }
+        swipe.onCompleted: { console.log("c") }
+        swipe.onOpened: { console.log("o") }
+        swipe.onClosed: { console.log("x") }
+        onClicked: { swd.swipe.close(); swd.swipe.open(SwipeDelegate.Left) }
+    }
+    Label { text: swd.swipe.position + " " + swd.swipe.complete + swd.swipe.leftItem + swd.SwipeDelegate.pressed }
+}

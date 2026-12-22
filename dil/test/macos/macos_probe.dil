@@ -1,0 +1,4 @@
+// The smallest screen: the suite drives the Mac layer, not a screen.
+MacosProbe : Item {
+    Label { text: "probe" }
+}

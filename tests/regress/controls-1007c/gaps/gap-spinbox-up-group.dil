@@ -1,0 +1,9 @@
+// Pass 8 API-gap probe: SpinBox has up.* and down.* grouped properties
+// (up.pressed, up.hovered, up.indicator); styles and apps read them.
+GapSpinBoxUpGroup : Item {
+    SpinBox {
+        id: box
+        from: 0; to: 10
+    }
+    Label { text: box.up.pressed ? "+" : "" }
+}

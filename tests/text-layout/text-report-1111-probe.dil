@@ -1,0 +1,42 @@
+// What running random Text elements through and DIL found (review
+// 2026-11-11g: wrap, elide, maximumLineCount and spacing, both drawing with
+// one face; lineCount, truncated and the sizes compared).
+// text_report_1111_probe_dtest.cpp drives it.
+
+// #1: what a Text reports about itself. contentWidth and contentHeight were
+// in the runtime and in no table of the compiler ("no property"). And all of
+// them -- with lineCount and truncated -- were read from whichever layout was
+// made last: measuring lays the text out unelided, so a Text measured again
+// and not painted said it was not truncated, and as wide as the whole string,
+// while it stood elided on screen. Reading its implicitWidth is enough.
+TextReport1111 : Item {
+    id: root
+    width: 400; height: 300
+    property string body: "a long line of words that does not fit"
+    readonly property bool cut: label.truncated
+    readonly property real shown: label.contentWidth
+    readonly property real shownHeight: label.contentHeight
+    readonly property real painted: label.paintedWidth
+    readonly property int lines: wrapped.lineCount
+    // A function that writes nothing is a const member: reading an element's
+    // implicitWidth from one was C++ that did not compile.
+    function whole() -> real { return label.implicitWidth }
+    function wholeHeight() -> real { return wrapped.implicitHeight }
+    Text { id: label; width: 60; elide: Text.ElideRight; text: root.body }
+    Text { id: wrapped; y: 40; width: 60; wrapMode: Text.WordWrap; text: root.body }
+}
+
+// #2: a line cut anywhere that ends in a blank which still fitted. The blank
+// hangs, as a word-wrapped line's do: it is no part of the line's width.
+TextReport1111Any : Item {
+    id: root
+    width: 400; height: 300
+    readonly property real word: one.implicitWidth
+    readonly property real blank: gap.implicitWidth - one.implicitWidth * 2
+    readonly property real shown: any.contentWidth
+    readonly property int lines: any.lineCount
+    Text { id: one; text: "nnnn" }
+    Text { id: gap; y: 30; text: "nnnn nnnn" }
+    // Room for the word and its blank, and not one letter more.
+    Text { id: any; y: 60; width: one.implicitWidth + root.blank + 1; wrapMode: Text.WrapAnywhere; text: "nnnn nnnn" }
+}

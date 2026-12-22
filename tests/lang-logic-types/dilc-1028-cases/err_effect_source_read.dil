@@ -1,0 +1,11 @@
+// expect: 'source' cannot be read; it only takes a literal
+// dilc review 2026-11-13: the element a MultiEffect draws is a pointer in the
+// node, and `onSourceChanged` (a hidden property bound to `fx.source`) was
+// accepted and written as an int: C2440, cannot convert from 'dil::Item *'.
+EffectSource : Item {
+    id: root
+    width: 100; height: 100
+    property int hits: 0
+    Rectangle { id: r; width: 50; height: 50 }
+    MultiEffect { source: r; width: 50; height: 50; onSourceChanged: { root.hits += 1 } }
+}

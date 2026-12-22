@@ -1,0 +1,16 @@
+// Signal parameter typing through an instance handler: enum and list params.
+enum Fruit { Apple, Banana }
+
+Picker : Item {
+    id: me
+    signal picked(Fruit f, list<int> tags)
+    TapHandler { onTapped: me.picked(Fruit.Banana, [1, 2]) }
+}
+
+SexprSignalEnum2 : Item {
+    property string log: ""
+    Picker {
+        onPicked: { log = "" + f + tags.length }
+    }
+    Text { text: log }
+}

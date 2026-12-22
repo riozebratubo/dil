@@ -1,0 +1,3 @@
+import "base.dil"
+DA : BaseA { }
+DB : BaseB { }

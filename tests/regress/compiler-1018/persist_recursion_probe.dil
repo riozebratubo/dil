@@ -1,0 +1,6 @@
+// Probe: persist over a self-referential struct -- persist_types()/
+// persistable() recurse without a visited set.
+struct L { name: string, kids: list<L> }
+Case : Item {
+    persist property L stash
+}

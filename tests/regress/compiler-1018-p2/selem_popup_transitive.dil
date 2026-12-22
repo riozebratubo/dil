@@ -1,0 +1,23 @@
+// Probe: `visible` on an instance of MyDialog2 (based on MyDialog,
+// based on Dialog). The rewrite should read it as opened and write it as
+// open()/close(), same as on a plain Dialog.
+import "selem_mydialog2.dil"
+
+Probe : Item {
+    property bool wantIt: false
+
+    MyDialog2 {
+        id: dlg
+        visible: wantIt
+    }
+
+    Button {
+        text: dlg.visible ? "up" : "down"
+        onClicked: { dlg.visible = true }
+    }
+
+    Button {
+        text: "hide"
+        onClicked: { dlg.visible = false }
+    }
+}

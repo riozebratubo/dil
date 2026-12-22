@@ -1,0 +1,18 @@
+// expect: ok
+// emits: n0_.border_color = dil::Color(0xFFFF0000u);
+// omits: Derived_g::B5_n0_border_color
+// A derived component writing `borderColor` over a base whose root binds
+// `border.color`: one field under two names. Matched by name, both were
+// kept, and the base's binding recomputed over the derived value on the
+// first frame -- Derived {} showed green, not blue (dilc review 2026-11-04h).
+Base : Rectangle {
+    width: 10; height: 10
+    property bool hot: false
+    border.color: hot ? "red" : "green"
+}
+Derived : Base {
+    borderColor: "blue"
+}
+Screen : Item {
+    Derived { }
+}

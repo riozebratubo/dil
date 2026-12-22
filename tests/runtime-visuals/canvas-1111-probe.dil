@@ -1,0 +1,108 @@
+// What a comparison of the Canvas with the found (review 2026-11-11f:
+// the same random Context2D scripts drawn by both, the pictures compared).
+// canvas_1111_probe_dtest.cpp reads the pixels.
+//
+// A stroke is one shape, painted once -- the fill covers the outline of the
+// whole line, the HTML canvas says the same. DIL draws a piece for every
+// segment, so where a see-through line lay on itself it was darker (#1 one
+// line crossing itself, #2 a grid drawn as one path), and under a mode that
+// adds up it was brighter even opaque (#3, "lighter").
+//
+// #4: roundedRect() goes round from the left side, where the top left corner
+// begins, as a rounded rectangle does: that is where the path is
+// left, so where a lineTo after it starts from (it started on the top edge).
+Cv1111 : Rectangle {
+    id: root
+    width: 320; height: 220; color: "#ffffff"
+    property bool startHit: false
+    property bool startMiss: true
+    // #5: a Canvas that moves keeps what it drew, the stroke painted once
+    // included (its layer is where the canvas is now, not where it was).
+    property bool down: false
+    function moveDown() { root.down = true }
+
+    Canvas {
+        id: crossing
+        x: 0; y: 0; width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.lineWidth = 20
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
+            ctx.beginPath()
+            ctx.moveTo(10, 50)
+            ctx.lineTo(90, 50)
+            ctx.lineTo(50, 90)
+            ctx.lineTo(50, 10)
+            ctx.stroke()
+        }
+    }
+
+    Canvas {
+        id: grid
+        x: 100; y: 0; width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.lineWidth = 12
+            ctx.globalAlpha = 0.5
+            ctx.strokeStyle = "#000000"
+            ctx.beginPath()
+            ctx.moveTo(10, 30)
+            ctx.lineTo(90, 30)
+            ctx.moveTo(30, 10)
+            ctx.lineTo(30, 90)
+            ctx.stroke()
+        }
+    }
+
+    Canvas {
+        id: lighter
+        x: 200; y: 0; width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#000000"
+            ctx.fillRect(0, 0, 100, 100)
+            ctx.globalCompositeOperation = "lighter"
+            ctx.lineWidth = 20
+            ctx.strokeStyle = "#404040"
+            ctx.beginPath()
+            ctx.moveTo(10, 50)
+            ctx.lineTo(90, 50)
+            ctx.lineTo(50, 90)
+            ctx.lineTo(50, 10)
+            ctx.stroke()
+        }
+    }
+
+    Canvas {
+        id: moving
+        x: 210; y: root.down ? 150 : 110; width: 60; height: 60
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.lineWidth = 10
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
+            ctx.beginPath()
+            ctx.moveTo(5, 30)
+            ctx.lineTo(55, 30)
+            ctx.lineTo(30, 55)
+            ctx.lineTo(30, 5)
+            ctx.stroke()
+        }
+    }
+
+    Canvas {
+        id: rounded
+        x: 0; y: 110; width: 200; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            // Left at (50, 50), where the corner of 40 begins on the left
+            // side: the triangle from there through (10, 50) and (10, 20)
+            // holds (15, 48). From the top edge, (90, 10), it does not.
+            ctx.beginPath()
+            ctx.roundedRect(50, 10, 100, 80, 40, 40)
+            ctx.lineTo(10, 50)
+            ctx.lineTo(10, 20)
+            root.startHit = ctx.isPointInPath(15, 48)
+            root.startMiss = ctx.isPointInPath(30, 25)
+        }
+    }
+}

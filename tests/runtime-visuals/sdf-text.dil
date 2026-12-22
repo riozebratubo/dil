@@ -1,0 +1,47 @@
+// Distance-field text (renderType: Text.DilRendering, dil/render/
+// dil_text_sdf.cpp); sdf_text_dtest.cpp has the checks. Black on white.
+//
+//   big    "Il" at 12 px scaled six times: the ordinary glyphs are 12 px
+//          pictures stretched, so their edges are a six-pixel ramp; the
+//          distance-field ones are a pixel.
+//   line   A line at 24 px both ways: about as much ink either way, where the
+//          ordinary text puts it.
+//   bold   The same at font.bold, which this face has no bold of: thickened.
+
+SdfTextProbe : Item {
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- big ----------------------------------------------------------------
+    Text {
+        x: 20; y: 20
+        text: "Il"; font.pixelSize: 12; color: "black"
+        transformOrigin: Item.TopLeft
+        scale: 6
+    }
+    Text {
+        x: 320; y: 20
+        text: "Il"; font.pixelSize: 12; color: "black"
+        transformOrigin: Item.TopLeft
+        scale: 6
+        renderType: Text.DilRendering
+    }
+
+    // ---- line ---------------------------------------------------------------
+    Text {
+        x: 20; y: 200
+        text: "Hamburgefonstiv"; font.pixelSize: 24; color: "black"
+    }
+    Text {
+        x: 20; y: 250
+        text: "Hamburgefonstiv"; font.pixelSize: 24; color: "black"
+        renderType: Text.DilRendering
+    }
+
+    // ---- bold ---------------------------------------------------------------
+    Text {
+        x: 20; y: 320
+        text: "Hamburgefonstiv"; font.pixelSize: 24; color: "black"
+        renderType: Text.DilRendering
+        font.bold: true
+    }
+}

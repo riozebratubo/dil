@@ -1,0 +1,15 @@
+// expect: ok
+// The reference idiom for an icon component: alias an Image's source, set it from
+// outside. dilc accepts it and emits `return n_e_.source;` (a member function)
+// and `n_e_.source = v;`: clang refuses. Declaring the alias is enough, no read
+// of it needed. One of 102 alias/sink pairs in alias_sinks.txt.
+S01Icon : Item {
+    width: 24; height: 24
+    property alias source: img.source
+    Image { id: img; anchors.fill: parent }
+}
+
+S01AliasImageSource : Item {
+    width: 100; height: 100
+    S01Icon { source: "icon.png" }
+}

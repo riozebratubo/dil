@@ -1,0 +1,7 @@
+// expect: is both the id of this Rectangle and a property of IdPropertyClash
+// dilc review 2026-10-28: `box` read the int or the Rectangle by what was done
+// with it, where the reference reads the element.
+IdPropertyClash : Item {
+    property int box: 1
+    Rectangle { id: box; width: 5 }
+}

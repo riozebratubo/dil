@@ -1,0 +1,5 @@
+// expect: has no method 'go'
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40; onClicked: { fade.go() } }
+    NumberAnimation { id: fade; target: sq; property: "opacity"; to: 0 }
+}

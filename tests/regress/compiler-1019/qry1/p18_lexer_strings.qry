@@ -1,0 +1,16 @@
+// qry1 probe: the other string spellings the shared lexer accepts. A
+// single-quoted query (so `"` is free inside and a fragment can be "..."),
+// \' fragments inside it, and a template-literal query (the lexer rewrites
+// ${a} to {a} and escapes literal braces -- what does a .qry get?).
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Single { property bool b: true  property int x
+    query: 'SELECT id FROM t WHERE {{ b ? "n = {x}" : \'n > {x}\' }}' }
+
+Backtick { property int x
+    query: `SELECT id FROM t WHERE n = {x}` }
+
+BacktickDollar { property int x
+    query: `SELECT id FROM t WHERE n = ${x}` }

@@ -1,0 +1,3 @@
+Case : Item {
+    property bool b: /* why */ /a+b/.test("aab")
+}

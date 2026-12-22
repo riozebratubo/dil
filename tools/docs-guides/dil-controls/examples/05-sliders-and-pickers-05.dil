@@ -1,0 +1,18 @@
+PriceFilter : VerticalLayout {
+    property real low: 20
+    property real high: 80
+    spacing: 4
+
+    RangeSlider {
+        id: range
+        width: fill
+        from: 0
+        to: 100
+        stepSize: 5
+        snapMode: RangeSlider.SnapAlways
+        first.value: low
+        second.value: high
+        onMoved: { low = range.first.value; high = range.second.value }
+    }
+    Label { text: "{Math.round(low)} to {Math.round(high)} EUR" }
+}

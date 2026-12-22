@@ -1,0 +1,4 @@
+// expect: never has focus
+Screen : Rectangle {
+    Timer { Keys.onPressed: { } }
+}

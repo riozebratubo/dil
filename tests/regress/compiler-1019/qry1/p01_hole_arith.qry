@@ -1,0 +1,33 @@
+// qry1 probe: a {{ }} hole whose expression is arithmetic (Int + Int, Int * Int,
+// unary minus, a real literal). Sema types them as numbers and lets them through
+// as "free holes" (a warning); what does the emitted run() write?
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Plus { property int n: 5
+    query: "SELECT id FROM t LIMIT {{ n + 1 }}"
+    unchecked }
+
+Times { property int n: 5
+    query: "SELECT id FROM t LIMIT {{ n * 2 }}"
+    unchecked }
+
+Minus { property int n: 5
+    query: "SELECT id FROM t LIMIT {{ n - 1 }}"
+    unchecked }
+
+Neg { property int n: 5
+    query: "SELECT id FROM t WHERE n > {{ -n }}"
+    unchecked }
+
+RealLit {
+    query: "SELECT id FROM t WHERE n > {{ 1.5 }}"
+    unchecked }
+
+Lits {
+    query: "SELECT id FROM t LIMIT {{ 2 + 3 }}"
+    unchecked }
+
+Warned { property int n: 5
+    query: "SELECT id FROM t LIMIT {{ n + 1 }}" }

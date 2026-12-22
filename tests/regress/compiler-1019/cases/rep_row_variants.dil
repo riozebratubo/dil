@@ -1,0 +1,41 @@
+// expect: ok
+// fix rep (2026-10-19 S4-10 plain row writes); from sema4/rowwrite_variants.dil.
+// Row write-back shapes (README "Aliases...": `model.done`, `row.done`):
+// A: `for row in rows` with the write in the block root's own handler;
+// B: the same from a MouseArea nested inside the block root;
+// C: `for i in 0..n` writing rowsC[i].n from a nested MouseArea (the indexed way);
+// D: Repeater + model.done from a nested TapHandler (the p2 fixture's shape).
+struct R { done: bool, n: int }
+RowWrite : Column {
+    id: root
+    width: 200; height: 400
+    property list<R> rows: [R { done: false, n: 1 }, R { done: true, n: 2 }]
+    property list<R> rowsB: [R { done: false, n: 1 }]
+    property list<R> rowsC: [R { done: false, n: 1 }]
+    property list<R> rowsD: [R { done: false, n: 1 }]
+    for row in rows {
+        Rectangle {
+            width: 50; height: 20
+            Keys.onReturnPressed: { row.done = !row.done }
+        }
+    }
+    for row in rowsB {
+        Rectangle {
+            width: 50; height: 20
+            MouseArea { anchors.fill: parent; onClicked: { row.done = !row.done } }
+        }
+    }
+    for i in 0..rowsC.length {
+        Rectangle {
+            width: 50; height: 20
+            MouseArea { anchors.fill: parent; onClicked: { rowsC[i].n = rowsC[i].n + i } }
+        }
+    }
+    Repeater {
+        model: root.rowsD
+        delegate: Rectangle {
+            width: 50; height: 20
+            TapHandler { onTapped: { model.done = !model.done } }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+// Pass-2 probe 2: shapes differ (string hole vs literal), so the old shape
+// check passes. The new dead-route check fires anyway -- but `detail` requires
+// ?tab= (no default), so the link "item/edit" fails detail's query parse and
+// falls through: `edit` IS reachable.
+routes Nav
+
+route detail(id: string, tab: string) -> DetailPage path "item/{id}?tab={tab}"
+route edit()                          -> EditPage   path "item/edit"

@@ -1,0 +1,14 @@
+// A string role of "#nnn" codes (ticket numbers): every one parses as a
+// colour, so the role becomes a `color`.
+Tickets : Column {
+    id: root
+    ListModel {
+        id: tickets
+        ListElement { code: "#101"; title: "Crash on start" }
+        ListElement { code: "#202"; title: "Typo" }
+    }
+    Repeater {
+        model: tickets
+        delegate: Text { text: "{model.code} {model.title}" }
+    }
+}

@@ -1,0 +1,3 @@
+P : Item {
+    Button { text: dTr("P") }
+}

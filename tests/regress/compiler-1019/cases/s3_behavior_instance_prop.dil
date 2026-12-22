@@ -1,0 +1,18 @@
+// expect: ok
+// a Behavior on an instance's declared property, in its holder.
+Gauge : Item {
+    property real value: 0
+    property color tint: "red"
+    Rectangle { width: parent.width * value; height: 10; color: tint }
+}
+S3BehInst : Column {
+    id: root
+    property real target: 0.2
+    Gauge { width: 100; height: 10; value: root.target; Behavior on value { NumberAnimation { duration: 200 } } }
+    Gauge { id: g2; width: 100; height: 10
+        Behavior on value { SequentialAnimation { NumberAnimation { duration: 100 } } }
+        Behavior on tint { ColorAnimation { duration: 100 } }
+    }
+    MouseArea { width: 50; height: 50
+        onClicked: { root.target = root.target > 0.5 ? 0.2 : 0.9; g2.value = root.target; g2.tint = "blue" } }
+}

@@ -1,0 +1,123 @@
+// v9 stage 5's TableView test screen, driven by table-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers reported
+//   1 header  HorizontalHeaderView over `table`: its titles are the table's
+//             columns; tapping one sorts by it
+//   2 table   TableView over `sorted`, a SortFilterModel over the model<Person>
+//             the test owns: columns name, age and team; column 0 as wide as
+//             `wide` says, through a provider
+//   3 summary Text: the table's rows and columns
+//   4 numbers VerticalHeaderView over `table`, with its default delegate
+//   5 buttons Row: 0 widen column 0, 1 the cell under a point, 2 column 1's
+//             width, 3 position a cell at the top left, 4 flip the order
+//   6 letters TableView over a list of strings: one column
+//   7 sheet   TableView over the table<Cell> the test owns, as a C++ TableModel
+
+struct Person { name: string, age: int, team: string }
+struct Cell { value: int, note: string }
+
+TableTest : VerticalLayout {
+    id: root
+    property model<Person> people
+    property table<Cell>   sheet
+    property string key: ""
+    property bool   ascendingUp: true
+    property string status: ""
+    property real   wide: 80
+
+    function widthOf(column: int) -> real {
+        return column == 0 ? root.wide : -1
+    }
+
+    SortFilterModel {
+        id: sorted
+        model: root.people
+        sortBy: root.key
+        ascending: root.ascendingUp
+    }
+
+    spacing: 0
+
+    Text { text: status }
+
+    HorizontalHeaderView {
+        id: header
+        height: 30
+        syncView: table
+        delegate: Rectangle {
+            implicitWidth: 40
+            implicitHeight: 30
+            Text { text: display }
+            onClicked: root.key = display
+        }
+    }
+
+    TableView {
+        id: table
+        height: 200
+        model: sorted
+        columns: ["name", "age", "team"]
+        columnSpacing: 2
+        rowSpacing: 1
+        columnWidthProvider: widthOf
+        delegate: Rectangle {
+            implicitWidth: 60
+            implicitHeight: 20
+            Text { text: display }
+            onClicked: root.status = "{row},{column} {model.name} {display} of {TableView.view.rows}"
+        }
+    }
+
+    Text { text: "{table.rows}x{table.columns}" }
+
+    VerticalHeaderView {
+        height: 100
+        syncView: table
+    }
+
+    Row {
+        Text {
+            text: "wider"
+            onClicked: root.wide = 120
+        }
+        Text {
+            text: "at"
+            onClicked: {
+                let p = table.cellAtPosition(90, 25)
+                root.status = "cell {p.x},{p.y}"
+            }
+        }
+        Text {
+            text: "width"
+            onClicked: root.status = "width {table.columnWidth(1)} {table.isColumnLoaded(2)}"
+        }
+        Text {
+            text: "go"
+            onClicked: table.positionViewAtCell(2, 40, TableView.AlignLeft | TableView.AlignTop)
+        }
+        Text {
+            text: "flip"
+            onClicked: root.ascendingUp = !root.ascendingUp
+        }
+    }
+
+    TableView {
+        height: 90
+        model: ["x", "y", "z"]
+        delegate: Text { text: "{display}{row}{column}" }
+    }
+
+    TableView {
+        height: 100
+        model: root.sheet
+        delegate: Text {
+            text: "{model.value}{model.note}@{row}{column}"
+            // A native handler's `model` is the cell, as the binding's is: it read
+            // a dil_row the copy's scope does not have (review 2026-11-08).
+            onClicked: native {
+                self.set_status("native " + std::to_string(model.value) + model.note);
+            }
+        }
+    }
+}

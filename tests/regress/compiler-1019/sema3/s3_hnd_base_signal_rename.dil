@@ -1,0 +1,17 @@
+// sema3 probe: a handler on a signal declared in a base component, with its
+// parameters renamed, on the derived root (from_derived) and on an instance
+// (fewer names than parameters). Expected: compiles, clang clean.
+Base : Item {
+    signal picked(int i, string name)
+    width: 50; height: 50
+    Text { text: "b"; onClicked: { picked(1, "x") } }
+}
+Derived : Base {
+    property string last: ""
+    onPicked: (n, label) => { last = "{n}:{label}" }
+}
+Probe : Item {
+    property string got: ""
+    Derived { id: d; onPicked: (a) => { got = "{a}" } }
+    Text { text: got + d.last }
+}

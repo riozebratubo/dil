@@ -1,0 +1,12 @@
+// expect: this switch case goes on into the next one
+// An if with no else still goes on.
+SwitchFallsThrough : Item {
+    function f(v: int) -> int {
+        switch (v) {
+        case 1:
+            if (v > 0) { return 1 }
+        default:
+            return 0
+        }
+    }
+}

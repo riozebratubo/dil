@@ -1,0 +1,106 @@
+=== ELF sections (stripped view) ===
+.note.android.ident             152
+.dynsym                       5,448
+.gnu.version                    454
+.gnu.version_r                   96
+.gnu.hash                        32
+.dynstr                       3,474
+.rela.dyn                    65,472
+.rela.plt                     5,376
+.gcc_except_table             3,680
+.rodata                      52,404
+.eh_frame_hdr                 3,436
+.eh_frame                    24,424
+.text                       553,536
+.plt                          3,616
+.data.rel.ro                 24,864
+.fini_array                      16
+.init_array                     120
+.dynamic                        496
+.got                            232
+.got.plt                      1,816
+.relro_padding                3,928
+.data                         6,160
+.bss                         12,720
+.comment                        360
+.debug_loc                1,068,754
+.debug_abbrev                 9,444
+.debug_info               4,017,881
+.debug_ranges               299,632
+.debug_str                6,020,984
+.debug_frame                108,128
+.debug_line                 588,281
+
+=== Per-feature size (symbol bytes, by defining source file) ===
+C++ runtime: exceptions, unwinder, demangler          148,619
+generated: controls library                            69,104
+libc++ templates (instantiated here)                   51,184
+runtime core (items, bindings, timers, loaders)        44,183
+platform support (Android glue, embedded dex)          40,846
+unattributed (merged by LTO)                           35,887
+images and decoders                                    30,668
+generated: screen perfguide                            30,350
+renderer: fonts and atlas                              27,912
+input and pointer handlers                             20,365
+views and models                                       19,736
+other: dil_app_android                                 17,165
+shapes                                                 16,884
+renderer: draw list                                    16,736
+libc++ compiled (string.cpp, ...)                      16,301
+renderer: GL backend                                   13,848
+scrolling                                               6,552
+animation                                               6,460
+controls runtime (popups, nav, swipe, groups)           5,216
+NDK glue                                                4,904
+layouts (Row/Column/Grid/Flow/Stack)                    3,828
+renderer: paths                                         3,484
+runtime: dil_after                                      2,344
+platform (Screen, settings)                             2,028
+other: dil_i18n_host                                    1,948
+other: aarch64                                          1,881
+runtime: dil_regex                                      1,340
+internationalization and dates                          1,268
+runtime: dil_case                                       1,216
+runtime: dil_inflate                                    1,080
+runtime: dil_fling                                        780
+runtime: dil_log                                          468
+renderer: dil_path_split                                  424
+runtime: dil_window                                       300
+runtime: dil_pacing                                       216
+app host (src/)                                           208
+runtime: dil_frames                                        40
+text, rich text and text input                             32
+runtime: dil_menubar                                       24
+other: button                                              12
+other: switch                                               4
+TOTAL                                                 645,845
+
+=== C++ runtime footprint ===
+exception machinery (__cxa_*)         3,384
+demangler                            59,936
+unwinder (_Unwind_*)                  1,236
+libc++ (std::__ndk1)                 62,752
+
+=== Largest 15 symbols ===
+     3,816  t  (anonymous namespace)::itanium_demangle::AbstractManglingParser<(anonymous namespace)::itanium_demangle::ManglingParser<(anonymous namespace)::DefaultAllocator>, (anonymous namespace)::DefaultAllocator>::parseExprPrimary()
+     4,052  t  dil::Item::render(dil::Ctx const&)
+     4,176  t  ui::Button::dil_flush_(dil::Ctx const&, int)
+     4,320  d  dil::(anonymous namespace)::g_points
+     4,500  t  dil::route_input(dil::Ctx const&, dil::Item&)
+     4,996  t  (anonymous namespace)::itanium_demangle::AbstractManglingParser<(anonymous namespace)::itanium_demangle::ManglingParser<(anonymous namespace)::DefaultAllocator>, (anonymous namespace)::DefaultAllocator>::parseType()
+     5,136  t  (anonymous namespace)::itanium_demangle::AbstractManglingParser<(anonymous namespace)::itanium_demangle::ManglingParser<(anonymous namespace)::DefaultAllocator>, (anonymous namespace)::DefaultAllocator>::parseExpr()
+     5,304  t  dil::font::(anonymous namespace)::put(dil::DrawList*, dil::font::(anonymous namespace)::Resolved const&, unsigned int, char32_t, float, float, unsigned int)
+     5,648  t  ui::PerfGuide::dil_flush_(dil::Ctx const&, int)
+     7,828  t  dil::ListView::place_content(dil::Ctx const&)
+     8,184  t  dil::(anonymous namespace)::tessellate(dil::Ctx const&, dil::ShapePath const&, dil::Path const&)
+     9,296  t  dil::gpu::render(dil::DrawList const&, int, int)
+    10,004  t  dil::Application::run_(dil::Component* (*)(), void (*)(dil::Application&, void*), void*)
+    10,596  t  dil::(anonymous namespace)::decode_any(unsigned char const*, unsigned long, dil::(anonymous namespace)::Decoded&, int, int, bool)
+    21,072  r  dil::android::kInputDex
+
+=== APK entries (compressed / uncompressed) ===
+   388,580    757,744  lib/arm64-v8a/libmain.so
+       969      2,748  AndroidManifest.xml
+        40         40  resources.arsc
+
+   397,529             TOTAL APK

@@ -1,0 +1,21 @@
+// dilc review 2026-10-02 fixes: `#define` used to pass the token check (so it
+// compiled for Android/Windows) and fail only on the Linux SPIR-V path. Now
+// check_subset refuses every preprocessor line but #version / #extension, on
+// both backends, in the same words.
+PreprocProbe : Item {
+    Rectangle {
+        id: band
+        width: 100
+        height: 100
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                #define STRENGTH 0.5
+                void main() {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    fColor = c * STRENGTH * dil_Opacity;
+                }
+            }
+        }
+    }
+}

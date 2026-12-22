@@ -1,0 +1,9 @@
+// expect: a Shape holds ShapePath blocks
+// Only paths go inside a Shape: a Text in one would have nowhere to be.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath { startX: 0; startY: 0; PathLine { x: 10; y: 10 } }
+        Text { text: "inside" }
+    }
+}

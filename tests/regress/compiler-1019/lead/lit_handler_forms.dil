@@ -1,0 +1,31 @@
+// literal_handler(): handlers written inside an element-as-value, both forms
+// (block and call), plus a field that is NOT a handler but starts with "on".
+Window {
+    width: 200
+    height: 200
+    property int hits: 0
+    function bump() { hits = hits + 1 }
+
+    CheckDelegate {
+        id: cd
+        text: "x"
+        indicator: CheckBox {
+            onToggled: { bump() }
+        }
+    }
+    CheckDelegate {
+        id: cd2
+        text: "y"
+        indicator: CheckBox {
+            onToggled: bump()
+        }
+    }
+    CheckDelegate {
+        id: cd3
+        text: "z"
+        indicator: CheckBox {
+            onToggled: hits = hits + 1
+        }
+    }
+    Text { text: "" + hits }
+}

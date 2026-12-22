@@ -1,0 +1,29 @@
+AccentSettings : VerticalLayout {
+    property color accent: "#356DDC"
+    property color tag: "#FFD6D2"
+    spacing: 16
+
+    ColorPicker {
+        id: wheel
+        selectedColor: accent
+        squareHeight: 160
+        onEdited: { accent = wheel.selectedColor }
+    }
+    ColorPickerPalette {
+        id: tags
+        inlineMode: true
+        width: fill
+        preset: "pastelgood"
+        selectedColor: tag
+        allowCustom: true
+        onEdited: { tag = tags.selectedColor }
+    }
+    ColorPickerPalette {
+        id: inks
+        colors: ["#000000", "#c62828", "#2e7d32", "#1565c0"]
+        shape: "square"
+        columns: 4
+        selectedColor: accent
+        onEdited: { accent = inks.selectedColor }
+    }
+}

@@ -1,0 +1,17 @@
+// expect: ok
+// A nested component's binding that reads its root's own x. dil_sync_ now
+// marks S_bounds_ only on a new SIZE (9e37958e: "moving the whole component
+// changes none of them"), and read_nodes() makes a root's x depend on the
+// bounds leaf alone. Inspect: does `seenX` recompute when the holder moves it?
+G01Mover : Item {
+    width: 50; height: 50
+    property real seenX: x
+    Text { text: "x " + seenX }
+}
+
+G01RootXOnMove : Item {
+    width: 300; height: 300
+    property real slide: 0
+    G01Mover { id: m; x: slide }
+    MouseArea { anchors.fill: parent; onClicked: slide += 10 }
+}

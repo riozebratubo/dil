@@ -1,0 +1,9 @@
+// expect: ObjectModel has index, in one of its items; not 'count'
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel { id: pages; Text { text: "{ObjectModel.count}" } }
+    ListView { height: 10; model: pages }
+}

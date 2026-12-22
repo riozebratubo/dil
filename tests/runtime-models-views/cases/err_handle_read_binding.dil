@@ -1,0 +1,6 @@
+// expect: a binding cannot read through a handle
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: last.title }
+}

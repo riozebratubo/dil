@@ -1,0 +1,4 @@
+// expect: unknown handler 'onClickd'; did you mean 'onClicked'?
+S : Item {
+    Rectangle { onClickd: { } }
+}

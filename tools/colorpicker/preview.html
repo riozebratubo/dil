@@ -1,0 +1,109 @@
+<title>DIL Swatch Presets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of palette sections; each shows its swatches as the picker would, then a hex table. */
+:root {
+  --bg: #f6f6f8; --surface: #ffffff; --fg: #1d1d24; --muted: #62626f; --line: #dcdce3;
+  --accent: #4b45c9; --ring: #1d1d24;
+  --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15151b; --surface: #1f1f27; --fg: #ececf2; --muted: #a0a0ad; --line: #34343f;
+  --accent: #a39dff; --ring: #ececf2; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15151b; --surface: #1f1f27; --fg: #ececf2; --muted: #a0a0ad; --line: #34343f;
+  --accent: #a39dff; --ring: #ececf2; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px; }
+main { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-size: 1.6rem; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 0; font-family: var(--mono); }
+p { margin: 0; max-width: 68ch; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: .85rem; border: 0; background: var(--surface); color: var(--fg); padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.seg button:focus-visible, .sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.stage { border-radius: 8px; padding: 16px; }
+.stage.light { background: #ffffff; } .stage.dark { background: #1c1b22; }
+.stage.light .sw.sel { --sel: #1d1d24; } .stage.dark .sw.sel { --sel: #f2f2f7; }
+.stages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 10), 32px); gap: 10px; justify-content: start; }
+.sw { width: 32px; height: 32px; border: 0; padding: 0; cursor: pointer; border-radius: 50%; position: relative;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+.square .sw { border-radius: 6px; }
+.sw.sel { box-shadow: 0 0 0 2px var(--stagebg, #fff), 0 0 0 4px var(--sel); }
+.stage.dark { --stagebg: #1c1b22; } .stage.light { --stagebg: #ffffff; }
+.sw.sel::after { content: ""; position: absolute; left: 11px; top: 7px; width: 7px; height: 13px; border: solid var(--tick); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .8rem; font-family: var(--mono); font-variant-numeric: tabular-nums; width: 100%; }
+td { padding: 3px 8px 3px 0; white-space: nowrap; }
+td .chip { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
+.note { font-size: .85rem; }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Proposed swatch presets</h1>
+    <p>The four presets for DIL's predefined-colour picker, drawn the way the picker would draw them, on a light and a dark window. Click a swatch to see the selected look. "good" is hand-tuned in OKLCH so all 20 sit at a similar visual weight; "lightgood" and "pastelgood" keep each hue and raise lightness / cut chroma.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Preview options">
+    <span class="label">Shape</span>
+    <div class="seg" id="shape">
+      <button type="button" data-v="circle" aria-pressed="true">circle</button>
+      <button type="button" data-v="square" aria-pressed="false">square</button>
+    </div>
+    <span class="label">Columns</span>
+    <div class="seg" id="cols">
+      <button type="button" data-v="10" aria-pressed="true">10</button>
+      <button type="button" data-v="5" aria-pressed="false">5</button>
+      <button type="button" data-v="4" aria-pressed="false">4</button>
+    </div>
+  </div>
+
+  <div id="palettes" style="display:flex;flex-direction:column;gap:20px"></div>
+
+  <p class="note">Things to look at: "simple" is plain CSS values (pure primaries, deliberately loud). In the derived sets Brown turns peach-ish once lightened, and Slate / Graphite become cool greys; say if you want those hand-picked instead. Values are generated by <code>tools/colorpicker/palettes.py</code>.</p>
+</main>
+
+<script>
+const DATA = {"simple":[["White","#FFFFFF"],["Gray","#808080"],["Black","#000000"],["Red","#FF0000"],["Orange","#FFA500"],["Yellow","#FFFF00"],["Green","#008000"],["Cyan","#00FFFF"],["Blue","#0000FF"],["Purple","#800080"],["Magenta","#FF00FF"],["Brown","#A52A2A"]],
+"good":[["Red","#E64343"],["Orange","#EF7926"],["Amber","#F5A91F"],["Yellow","#F4D32C"],["Lime","#99CF3E"],["Green","#3BAC56"],["Emerald","#10A47A"],["Teal","#209993"],["Cyan","#1EB4CF"],["Sky","#259CDE"],["Blue","#356DDC"],["Indigo","#544CCB"],["Violet","#8952DB"],["Purple","#9637AB"],["Fuchsia","#D140B7"],["Pink","#E96FA2"],["Rose","#D93F61"],["Brown","#8C5C3A"],["Slate","#606D7D"],["Graphite","#3A3D42"]],
+"lightgood":[["Red","#FFB5AE"],["Orange","#FDB994"],["Amber","#EDC389"],["Yellow","#F9E9A0"],["Lime","#B8D791"],["Green","#A4DBAA"],["Emerald","#9EDAC0"],["Teal","#A2D7D2"],["Cyan","#98D6E5"],["Sky","#9DD2F8"],["Blue","#AFCBFF"],["Indigo","#C0C5FF"],["Violet","#D1BEFF"],["Purple","#E9B5F5"],["Fuchsia","#FCACE9"],["Pink","#FAB3CC"],["Rose","#FFB3BB"],["Brown","#E2C4B0"],["Slate","#C4CBD5"],["Graphite","#C8CBCE"]],
+"pastelgood":[["Red","#FFD6D2"],["Orange","#FFD8C3"],["Amber","#F7DDB9"],["Yellow","#F9EFC6"],["Lime","#D7E9C2"],["Green","#CAECCD"],["Emerald","#C0EED9"],["Teal","#B8EEE9"],["Cyan","#B8EBF8"],["Sky","#C5E6FF"],["Blue","#D2E2FF"],["Indigo","#DBDFFF"],["Violet","#E5DBFF"],["Purple","#F2D6F9"],["Fuchsia","#FAD4EF"],["Pink","#FFD4E2"],["Rose","#FFD5D9"],["Brown","#FFD9BF"],["Slate","#D4E3F6"],["Graphite","#DDE1E8"]]};
+const BLURB = { simple: "12 basic colours, plain CSS values.", good: "20 balanced colours: 17 hues, a brown and two neutrals.", lightgood: "good, lightened: tints for chips, tags and highlights.", pastelgood: "good, soft: very light, low chroma, one even level." };
+let shape = "circle", cols = 10; const sel = {};
+function lum(hex){const v=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];}
+function render(){
+  const root=document.getElementById("palettes"); root.innerHTML="";
+  for(const [key,list] of Object.entries(DATA)){
+    const s=document.createElement("section");
+    s.innerHTML=`<div class="head"><h2>preset: "${key}"</h2><span class="label">${list.length} colours</span><p>${BLURB[key]}</p></div>`;
+    const stages=document.createElement("div"); stages.className="stages";
+    for(const t of ["light","dark"]){
+      const st=document.createElement("div"); st.className=`stage ${t} ${shape}`;
+      const g=document.createElement("div"); g.className="grid"; g.style.setProperty("--cols", cols);
+      list.forEach(([n,h],i)=>{const b=document.createElement("button");b.type="button";b.className="sw"+(sel[key]===i?" sel":"");
+        b.style.background=h;b.style.setProperty("--tick",lum(h)>.45?"#000":"#fff");b.title=`${n} ${h}`;b.setAttribute("aria-label",`${n} ${h}`);
+        b.onclick=()=>{sel[key]=i;render();};g.appendChild(b);});
+      st.appendChild(g); stages.appendChild(st);
+    }
+    s.appendChild(stages);
+    const tw=document.createElement("div"); tw.className="table-wrap cols";
+    tw.innerHTML=list.map(([n,h])=>`<div><span class="chip" style="background:${h}"></span>${h} <span style="color:var(--muted)">${n}</span></div>`).join("");
+    tw.style.fontFamily="var(--mono)"; tw.style.fontSize=".8rem";
+    s.appendChild(tw); root.appendChild(s);
+  }
+}
+function seg(id,fn){document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b));fn(b.dataset.v);render();});}
+seg("shape",v=>shape=v); seg("cols",v=>cols=+v);
+sel.good=10; render();
+</script>

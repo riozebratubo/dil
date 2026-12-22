@@ -1,0 +1,20 @@
+// qry2 probe 18b (--sqlite android): DDL 3.22 lacks, in migrations (a failing
+// migration stops the Database, so one Database per feature).
+Database { id: drop
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER, m INTEGER)" }
+    Migration { version: 2; sql: "ALTER TABLE t DROP COLUMN m" }
+}
+Database { id: strict
+    Migration { version: 1; sql: "CREATE TABLE s(id INTEGER PRIMARY KEY, n INTEGER) STRICT" }
+}
+Database { id: gen
+    Migration { version: 1; sql: "CREATE TABLE g(id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, c INTEGER GENERATED ALWAYS AS (a + b) VIRTUAL)" }
+}
+Database { id: rename
+    Migration { version: 1; sql: "CREATE TABLE r(id INTEGER PRIMARY KEY, old INTEGER)" }
+    Migration { version: 2; sql: "ALTER TABLE r RENAME COLUMN old TO new" }
+}
+Database { id: ens
+    Migration { version: 1; sql: "CREATE TABLE e(id INTEGER PRIMARY KEY)" }
+    Migration { version: 2; ensure column e.flag "INTEGER NOT NULL DEFAULT TRUE" }
+}

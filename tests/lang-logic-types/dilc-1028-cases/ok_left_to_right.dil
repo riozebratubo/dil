@@ -1,0 +1,59 @@
+// expect: ok
+// dilc review 2026-10-28b: operands that call a function that writes are
+// taken into temporaries, left to right, inside a lambda -- in a handler, a
+// repeated block's copy, an assignment to a length, a condition, a call's
+// arguments, an indexed write -- and `a || b` over two values in bindings.
+LeftToRight : Item {
+    id: root
+    property int k: 0
+    property list<int> xs: [0, 0, 0]
+    property list<string> names: ["a", "", "c"]
+    property string label: ""
+    function nx() -> int { k = k + 1; return k }
+    function w(v: real) -> real { return v * 2 }
+    function pair(a: int, b: string) -> string { return b + a }
+    function note(s: string) { label = label + s }
+
+    width: w(10) + w(20)
+    height: 40
+
+    Rectangle {
+        id: box
+        width: root.w(1) * root.w(2) - 3
+        height: 10
+    }
+
+    Repeater {
+        model: 3
+        Item {
+            width: root.w(index) + root.w(1)
+            height: 10
+            Text { text: root.pair(index, root.label || "row") }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.note(root.pair(root.nx(), "r") + root.pair(root.nx(), "" + index))
+            }
+        }
+    }
+
+    Column {
+        Repeater {
+            model: root.names
+            Text { text: modelData || ("#" + root.k) }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            xs[nx()] = nx()
+            xs.append(nx() + nx())
+            box.width = nx() * 2 + nx()
+            if (nx() < nx())
+                label = pair(nx(), "x") + pair(nx(), label || "y")
+            let t = Math.max(nx(), k) + Math.min(k, nx())
+            k = t
+            note("{nx()}{nx()}")
+        }
+    }
+}

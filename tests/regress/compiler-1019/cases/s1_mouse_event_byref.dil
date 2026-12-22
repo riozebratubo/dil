@@ -1,0 +1,24 @@
+// expect: ok
+// S1-7, function form (user's answer 2026-10-20): a function taking a
+// MouseEvent takes it by reference, so `mouse.accepted = false` lets the press
+// through. The handler hands its event on and reads accepted back.
+S1MouseEventByRef : Item {
+    width: 300; height: 300
+    property int presses: 0
+    function decide(mouse: MouseEvent) {
+        if (mouse.x < 150)
+            mouse.accepted = false
+        else
+            presses += 10
+    }
+    MouseArea {
+        anchors.fill: parent
+        onPressed: presses += 1
+    }
+    MouseArea {
+        id: over
+        anchors.fill: parent
+        function inner(ev: MouseEvent) { ev.accepted = ev.y > 10 }
+        onPressed: (mouse) => { decide(mouse); if (mouse.accepted) over.inner(mouse) }
+    }
+}

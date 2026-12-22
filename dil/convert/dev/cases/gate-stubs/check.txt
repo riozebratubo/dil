@@ -1,0 +1,4 @@
+metric todos >= 2
+compiles ui/main.dil
+contains ui/main.dil TODO(convert:
+contains ui/main.dil | bogusProperty: 5

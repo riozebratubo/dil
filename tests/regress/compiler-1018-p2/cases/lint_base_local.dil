@@ -1,0 +1,9 @@
+BaseLocal : Item {
+    MouseArea { onClicked: {} }
+}
+UseLocal : BaseLocal {
+}
+Screen4 : Item {
+    BaseLocal {}
+    UseLocal {}
+}

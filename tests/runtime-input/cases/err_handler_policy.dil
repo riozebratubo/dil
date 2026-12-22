@@ -1,0 +1,4 @@
+// expect: 'gesturePolicy' takes TapHandler.DragThreshold
+Screen : Rectangle {
+    TapHandler { gesturePolicy: "whenever" }
+}

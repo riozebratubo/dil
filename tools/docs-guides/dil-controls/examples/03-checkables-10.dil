@@ -1,0 +1,22 @@
+Toppings : VerticalLayout {
+    spacing: 4
+
+    ButtonGroup { id: toppings; exclusive: false }
+
+    HorizontalLayout {
+        spacing: 8
+        Label {
+            stretch: 1
+            text: toppings.checkState == 2 ? "All toppings"
+                : toppings.checkState == 1 ? "Some toppings" : "No toppings"
+        }
+        Button {
+            text: toppings.checkState == 2 ? "None" : "All"
+            flat: true
+            onClicked: { if toppings.checkState == 2 { toppings.uncheckAll() } else { toppings.checkAll() } }
+        }
+    }
+    CheckBox { text: "Cheese"; checked: true; ButtonGroup.group: toppings }
+    CheckBox { text: "Olives"; ButtonGroup.group: toppings }
+    CheckBox { text: "Basil"; checked: true; ButtonGroup.group: toppings }
+}

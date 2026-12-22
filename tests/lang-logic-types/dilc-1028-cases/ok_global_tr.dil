@@ -1,0 +1,14 @@
+// expect: ok
+// emits: dil::i18n::version()
+// dilc review 2026-10-29 #8: a global's dTr() was a static initialiser, run
+// before any language was loaded and never again; it is worked out again
+// when the language changes, as on a platform fact.
+global Texts {
+    property string hello: dTr("Hello")
+    property string both: hello + "!"
+}
+
+GlobalTrUser : Item {
+    width: 10; height: 10
+    Text { text: Texts.both }
+}

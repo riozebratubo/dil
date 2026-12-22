@@ -1,0 +1,8 @@
+// P2 probe: JavaScript's \u{XXXXX} escape inside an ordinary (interpolating)
+// string. string_expr() copies the "\u" pair into the literal run but then
+// reads the '{' of "\u{1F600}" as an interpolation hole, so the code-point
+// digits get parsed as an expression.
+Main : Item {
+    property string a: "\u{1F600}"
+    property string b: "😀"
+}

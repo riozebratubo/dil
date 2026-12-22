@@ -1,0 +1,15 @@
+// A Loader switching sourceComponent between two Components; the chosen
+// item is read back.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool big: false
+    Component { id: small; Rectangle { width: 20; height: 20; color: "#345678" } }
+    Component { id: wide;  Rectangle { width: 80; height: 80; color: "#765432" } }
+    Loader {
+        id: ld
+        sourceComponent: root.big ? wide : small
+    }
+    Button { y: 200; text: "flip"; onClicked: root.big = !root.big }
+    Text { y: 240; text: "h={ld.height}" }
+}

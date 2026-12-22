@@ -1,0 +1,38 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+
+    property int  taps: 0
+    property real glow: state == open ? 1 : 0
+
+    states [
+        open : {
+            panel.width: 240
+            panel.color: "#7a5af0"
+            in  { animate panel.width, panel.color { duration: 350ms; easing: ease-out } }
+            out {
+                animate panel.width { duration: 150ms; easing: ease-in }
+                animate glow { duration: 500ms }
+            }
+        }
+        wide when root.taps > 5 : { panel.width: 300 }
+    ]
+
+    Rectangle {
+        id: panel
+        width: 64
+        height: 20
+        color: "#2a2a34"
+        // Its own animation, for changes that are not a state change; the
+        // transitions above take over for theirs.
+        animate color { duration: 100ms }
+        onClicked: {
+            taps = taps + 1
+            if state == open {
+                state = base
+            } else {
+                state = open
+            }
+        }
+    }
+}

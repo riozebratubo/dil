@@ -1,0 +1,9 @@
+// P2 probe: regex literal as the first token after an arrow handler's '=>'.
+// The lexer decides regex-vs-division from the previous token; '=>' is not in
+// regex_may_start(), so /ok/ here lexes as division.
+// The same body written with braces -- (s) => { return /ok/.test(s) } -- works,
+// because 'return' and '{' are in the list.
+Main : Item {
+    signal picked(string s)
+    onPicked: (s) => /ok/.test(s)
+}

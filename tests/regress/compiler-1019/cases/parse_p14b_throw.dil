@@ -1,0 +1,4 @@
+// expect: DIL has no throw
+ParseP14b : Item {
+    function c() { throw "x" }
+}

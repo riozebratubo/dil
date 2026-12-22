@@ -1,0 +1,7 @@
+// probe: template literal holes holding quotes and braces
+S : Item {
+    property list<string> xs: ["a"]
+    property string s: `v=${xs[0]}`
+    property string t: `w=${xs.length > 0 ? "y" : "n"}`
+    property string u: `x=${xs.length > 0 ? "}" : "{"}`
+}

@@ -1,0 +1,66 @@
+// expect: ok
+// Probe: the rules a screen leans on without saying so --
+// a name an enclosing element has (`checked` inside a Connections in a Switch),
+// a method of the element a function is written in, a property bound to its
+// own alias, a nested layout that fills because its child does, a Column
+// child's own x, Material.theme read where nothing in the component sets it,
+// and the values the reference converts where they are given.
+global Feed {
+    property bool on: false
+}
+
+Number : Item {
+    property alias title: titleText.text
+    property function initialize() -> string { return "3" }
+    property function change(value: int) { }
+    Column {
+        Text { id: titleText; text: title }
+        SpinBox {
+            value: {
+                return parseInt(initialize())
+            }
+            onValueModified: change(value)
+        }
+    }
+}
+
+S : Item {
+    id: root
+    property int total: 0
+    property int half: 0
+    property string shown: ""
+
+    Switch {
+        id: sw
+        Connections {
+            target: Feed
+            function onOnChanged() {
+                checked = Feed.on
+            }
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        ColumnLayout {
+            Label { text: "title"; Layout.fillWidth: true }
+        }
+        Label { text: root.total }
+    }
+
+    Column {
+        Rectangle { x: 10; width: 20; height: 20 }
+        Text { text: Material.theme === Material.Dark ? "dark" : "light" }
+    }
+
+    Number {
+        title: "n"
+        initialize: () => "4"
+        change: value => root.total = value
+    }
+
+    Component.onCompleted: {
+        half = total / 2
+        shown = total
+    }
+}

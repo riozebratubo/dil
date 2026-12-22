@@ -1,0 +1,16 @@
+// expect: ok
+// P-13 / S4-4 (low): a regex after the ')' closing an if header and after an
+// operator, as JavaScript reads it; DIL's own `if (a + b) / 2 > c { }` still
+// divides.
+ParseP13 : Item {
+    property string s: "a1"
+    property bool hit: false
+    property int at: 1 + /\d/.exec(s).index
+    property int half: 0
+    function g() {
+        if (s.length > 0) hit = /a/.test(s)
+        if (s.length > 0) /a/.test(s)
+        if (at + 1) / 2 > 0 { half = (at + 1) / 2 }
+        hit = !hit && /b/.test(s) || hit
+    }
+}

@@ -1,0 +1,7 @@
+// expect: ok
+// dilc review 2026-10-28: StackView's initialItem given a Component wrote
+// `&n_page_`, a member nothing declares (C2065).
+InitialItemComponent : Item {
+    Component { id: page; Text { text: "first" } }
+    StackView { anchors.fill: parent; initialItem: page }
+}

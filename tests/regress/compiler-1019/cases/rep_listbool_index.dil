@@ -1,0 +1,19 @@
+// expect: ok
+// fix rep (2026-10-19 E1-6 list<bool> indexed by value); from emit1/listbool_index.dil.
+// emit1: indexing a list<bool>: dil::at() returns `const T&` of `v[i]`, which
+// for std::vector<bool> is a proxy prvalue -- a reference to a temporary.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property list<bool> flags: [true, false, true]
+    property bool f1: root.flags[1]
+    property int n: 0
+    function go() {
+        let x = root.flags[0]
+        for f in root.flags { if (f) { root.n += 1 } }
+        root.flags[2] = x
+        root.n += root.flags.indexOf(false)
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.f1} {root.n} {root.flags.length}" }
+}

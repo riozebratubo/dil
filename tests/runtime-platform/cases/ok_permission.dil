@@ -1,0 +1,18 @@
+// expect: ok
+// Platform.hasPermission() in a component's binding and a global's, and
+// Platform.requestPermission() with one name and with several, from handlers.
+global Access {
+    property bool camera: Platform.hasPermission("android.permission.CAMERA")
+}
+S : Item {
+    property bool scan: Platform.hasPermission("android.permission.BLUETOOTH_SCAN")
+    property string which: "android.permission.RECORD_AUDIO"
+    Text { text: scan ? "yes" : "no"; visible: Access.camera || Platform.hasPermission(which) }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            Platform.requestPermission("android.permission.CAMERA")
+            Platform.requestPermission("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", which)
+        }
+    }
+}

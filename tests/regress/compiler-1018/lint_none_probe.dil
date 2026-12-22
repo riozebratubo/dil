@@ -1,0 +1,7 @@
+LintTypo : Item {
+    id: root
+    function go() {
+        root.x = root.x
+    }
+    MouseArea { onClicked: { root.go() } }
+}

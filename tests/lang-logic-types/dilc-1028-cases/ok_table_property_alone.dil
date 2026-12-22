@@ -1,0 +1,10 @@
+// expect: ok
+// emits: #include "dil/runtime/dil_table.h"
+// Review 2026-11-15: a component that only holds a table<T> -- the TableView
+// that shows it is in another file -- names dil::TableModel, and its header
+// did not include it (a tree<T>'s did).
+Holder : Item {
+    id: root
+    property table<int> sheet
+    property int rowsWanted: 3
+}

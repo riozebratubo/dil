@@ -1,0 +1,7 @@
+// struct-literal probe: `onX: () => { }` inside a slot value is not an
+// expression, so the probe is unclean and the value is parsed as an element
+// whose handler_body() takes the arrow. Expected: compiles.
+Case : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; onTextChanged: () => { n = n + 1 } } }
+}

@@ -1,0 +1,4 @@
+// control: `onTextChanged: {}` in an element body is an empty handler
+Case : Item {
+    Text { text: "y"; onTextChanged: {} }
+}

@@ -1,0 +1,5 @@
+// expect: needs a value
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    SequentialAnimation { PropertyAction { target: sq; property: "visible" } }
+}

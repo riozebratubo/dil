@@ -1,0 +1,38 @@
+// v11 stage 4 side question: why the preview's panel took ~15 s to show
+// MainScreen. Two repeated blocks of the panel's slot-list shape: one over a
+// range, one over a model<T> bound to C++ as panel.dil's is. Driven by
+// rep-probe.cpp, which times the frame that builds N copies.
+native {
+#include "tests/runtime-platform/rep-probe-bridge.h"
+}
+
+struct ProbeRow { name: string; level: int; dirty: bool; }
+
+RepProbe : VerticalLayout {
+    id: root
+    property int  count: 0
+    property model<ProbeRow> rows bind "probe::rows()"
+    for i in 0..count {
+        Row {
+            spacing: 6
+            Label { text: "slot {i}"; fontSize: 10; width: 150 }
+            Label { text: "L{i}"; fontSize: 10 }
+            Label { text: ""; fontSize: 10 }
+        }
+    }
+    property int before: 0
+    for j in 0..before {
+        Text { text: "before {j}" }
+    }
+    for row[i] in root.rows {
+        Row {
+            spacing: 6
+            Label { text: row.name; color: row.dirty ? "#9adfff" : "#8e8e99"; fontSize: 10; width: 150 }
+            Label { text: "L{row.level}"; color: "#6f6f7a"; fontSize: 10 }
+            Label { text: row.dirty ? "ran" : ""; color: "#9adfff"; fontSize: 10 }
+        }
+    }
+    for k in 0..root.before {
+        Text { text: "after {k}" }
+    }
+}

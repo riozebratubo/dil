@@ -1,0 +1,18 @@
+// SortFilterModel: a chain, sortBy from a property (named while running),
+// sortLocaleAware, a filter function; then two mistakes (a list field as the
+// key, a filter with the wrong signature).
+struct P { name: string, age: int, tags: list<string> }
+
+SfmChain : Column {
+    id: root
+    property list<P> people: [{ name: "Ada", age: 36, tags: [] }, { name: "Bo", age: 9, tags: ["k"] }]
+    property string key: "name"
+    function adults(p: P) -> bool { return p.age >= 18 }
+    function bad(p: P, q: int) -> bool { return true }
+    SortFilterModel { id: s1; model: root.people; sortBy: root.key; ascending: false; sortLocaleAware: true; filter: adults }
+    SortFilterModel { id: s2; model: s1; sortBy: "age" }
+    SortFilterModel { id: s3; model: s2; sortBy: "tags" }
+    SortFilterModel { id: s4; model: root.people; filter: bad }
+    ListView { height: 100; model: s2; delegate: Text { text: model.name } }
+    Text { text: "{s2.count}" }
+}

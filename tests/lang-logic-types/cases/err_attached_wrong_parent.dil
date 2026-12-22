@@ -1,0 +1,7 @@
+// expect: is only meaningful on a child of a VerticalLayout
+Cases : VerticalLayout {
+    ScrollView {
+        height: 40
+        Rectangle { Layout.columnSpan: 2; height: 10 }
+    }
+}

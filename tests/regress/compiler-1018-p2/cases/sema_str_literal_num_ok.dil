@@ -1,0 +1,9 @@
+// expect: ok
+// Numeric string literals keep the coercion: these all read as numbers the
+// way dil::str_to_float reads them (dilc review pass 2, 2026-10-18).
+Case : Item {
+    property int a: "5"
+    property real b: "  1.5  "
+    property real c: "-2e3"
+    Text { text: a + b + c + "" }
+}

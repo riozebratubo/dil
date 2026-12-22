@@ -1,0 +1,8 @@
+// probe: Infinity and NaN as values, and in folded contexts
+S : Item {
+    property real r: Infinity
+    property real q: -Infinity
+    property real n: NaN
+    property bool b: r > 1000
+    property int k: 0x7FFFFFFF | 0x80000000
+}

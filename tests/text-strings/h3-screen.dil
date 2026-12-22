@@ -1,0 +1,79 @@
+// StackLayout.count; Layout.fillWidth, LayoutMirroring.enabled,
+// layoutDirection and flow read back; an anchor line bound with a ternary,
+// assigned from a handler and read back; a Flickable's contentY bound
+// binds it. Driven by h3-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h3-screen
+H3Screen : Item {
+    id: root
+    property bool wide: true
+    property real target: 40
+
+    StackLayout {
+        id: stack
+        x: 0; y: 0; width: 50; height: 20
+        Item { }
+        Item { }
+        Item { }
+    }
+    readonly property int tCount: stack.count
+
+    RowLayout {
+        id: row
+        x: 0; y: 30; width: 100; height: 20
+        layoutDirection: Dil.RightToLeft
+        Rectangle { id: filler; Layout.fillWidth: true; height: 10 }
+        Rectangle { id: fixed; width: 10; height: 10 }
+        RowLayout {
+            id: nested
+            Rectangle { Layout.fillWidth: true; height: 5 }
+        }
+    }
+    readonly property bool tFill: filler.Layout.fillWidth
+    readonly property bool tFixed: fixed.Layout.fillWidth
+    readonly property bool tNested: nested.Layout.fillWidth
+    readonly property int tDir: row.layoutDirection
+    readonly property bool tRtl: row.layoutDirection == Dil.RightToLeft
+
+    Flow { id: flow; flow: Flow.TopToBottom; x: 0; y: 60; width: 10; height: 10 }
+    readonly property bool tFlow: flow.flow == Flow.TopToBottom
+
+    Item { id: mirrored; LayoutMirroring.enabled: true; x: 0; y: 70; width: 10; height: 10 }
+    Item { id: plain; x: 20; y: 70; width: 10; height: 10 }
+    readonly property bool tMirror: mirrored.LayoutMirroring.enabled
+    readonly property bool tPlain: plain.LayoutMirroring.enabled
+
+    Item {
+        id: box
+        x: 100; y: 0; width: 100; height: 100
+        Rectangle { id: a; x: 5; width: 20; height: 20 }
+        Rectangle {
+            id: b
+            x: 70
+            width: 10; height: 10
+            anchors.left: root.wide ? a.right : undefined
+        }
+        Rectangle {
+            id: c
+            x: 50; y: 50
+            width: 10; height: 10
+        }
+    }
+    readonly property real tBx: b.x
+    readonly property bool tAnchored: b.anchors.left != undefined
+    readonly property real tCx: c.x
+    readonly property bool tCAnchored: c.anchors.left != undefined
+
+    Flickable {
+        id: flick
+        x: 0; y: 100; width: 100; height: 100
+        contentHeight: 1000
+        contentY: root.target
+        Rectangle { width: 100; height: 1000; color: "#334" }
+    }
+    readonly property real tCy: flick.contentY
+
+    function anchorC() { c.anchors.left = a.right }
+    function freeC() { c.anchors.left = undefined }
+    function scrollTo(v: real) { flick.contentY = v }
+}

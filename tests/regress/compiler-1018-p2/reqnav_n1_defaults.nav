@@ -1,0 +1,6 @@
+routes Nav
+route a(x: int = 1.5) -> P
+route b(y: bool = 1) -> P
+route c(z: int = 99999999999) -> P
+route d(s: string = 5) -> P
+route e(k: color = 42) -> P

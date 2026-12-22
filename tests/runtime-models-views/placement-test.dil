@@ -1,0 +1,246 @@
+// Placement work a frame is spared (2026-10-31, an app's grid), driven by
+// placement_dtest.cpp:
+//
+//   0 grid    GridView over a model<Tile>, four 100 px cells a line: a
+//             binding that comes out as it was writes nothing and marks
+//             nothing (dil::set_changed); a copy whose content changes is
+//             touched up where it is (ListView::touch_up)
+//   1 list    ListView over the same model, rows as tall as `tall` says, with
+//             a header, a footer and a highlight: a row that changes size moves
+//             the rows under it (a full placement); a header that changes only
+//             across the list is touched up
+//   2 queuer  a held component whose Dil.callLater() work its holder reads
+//   3 shown   the holder's binding on it
+//   4 table   TableView over a list: a cell whose content changes is touched up
+//   5 path    PathView over the model: a copy that changes size is centred
+//             again on its point, and nothing else moves
+
+struct Tile { name: string, wide: int, tall: int }
+
+// A global with a computed property: what its readers at rest must still hear
+// (dil::globals_epoch()).
+global Tune {
+    property int  base: 1
+    property real scaled: base * Screen.fontScale
+}
+
+// At rest, woken by its model's notice (ModelQueue::wake): a block over a
+// model, a Text per row.
+// Quiet: its sync finds only what the globals and the scale say (quiet_sync).
+ShelfTag : Item {
+    readonly property string said: "s" + Tune.scaled
+}
+
+Shelf : Item {
+    property model<Tile> items
+    readonly property string tagSaid: tag.said
+    ShelfTag { id: tag }
+    Column {
+        for t in shelf.items {
+            Text { text: t.name }
+        }
+    }
+    id: shelf
+}
+
+Mark : Rectangle {
+    width: 5
+    height: 5
+}
+
+// At rest, woken by what is created into it (Created::add).
+Maker : Item {
+    readonly property int marks: box.count
+    function addMark() {
+        Mark.create(box, {})
+    }
+    Column { id: box }
+}
+
+Queuer : Item {
+    property int value: 0
+    property int extra: 0
+    readonly property int doubled: extra * 2
+    readonly property string tune: "t" + Tune.scaled
+    readonly property real wide: width * 2
+    function settle() {
+        value = value + 1
+    }
+    function poke() {
+        Dil.callLater(settle)
+    }
+}
+
+PlacementTest : Item {
+    id: root
+    width: 400
+    height: 600
+
+    property model<Tile> tiles
+    property string      suffix: ""        // read by every grid copy: not a model change
+    property string      headText: "head"
+    property int         boost: 0           // written into the queuer, a component at rest
+    property real        qWidth: 1
+    property bool        qShown: true
+    property bool        shelfShown: true
+
+    function pokeQueuer() {
+        queuer.poke()
+    }
+    function makeMark() {
+        maker.addMark()
+    }
+
+    GridView {
+        id: grid
+        x: 0
+        y: 0
+        width: 400
+        height: 300
+        cellWidth: 100
+        cellHeight: 100
+        model: root.tiles
+        reuseItems: true
+        delegate: Item {
+            width: 100
+            height: 100
+            // Worked out only while a screen reader runs (dil::a11y::names_wanted()).
+            Accessible.name: "tile " + model.name
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: model.wide > 100 ? 4 : 2
+                color: "#dddddd"
+            }
+            Text {
+                id: label
+                x: 5
+                y: 5
+                text: model.name + root.suffix
+            }
+            Rectangle {
+                x: 5
+                y: 40
+                width: label.width + 10
+                height: 10
+                color: "#ff0000"
+            }
+        }
+    }
+
+    ListView {
+        id: list
+        x: 0
+        y: 300
+        width: 400
+        height: 300
+        model: root.tiles
+        header: Text {
+            text: root.headText
+        }
+        footer: Rectangle {
+            width: 400
+            height: 20
+            color: "#cccccc"
+        }
+        highlight: Rectangle {
+            color: "#0000ff"
+        }
+        delegate: Rectangle {
+            width: 400
+            height: model.tall
+            color: "#eeeeee"
+        }
+    }
+
+    Queuer {
+        id: queuer
+        extra: root.boost
+        visible: root.qShown
+        x: 0
+        y: 0
+        width: root.qWidth
+        height: 1
+    }
+
+    Text {
+        id: shown
+        x: 0
+        y: 0
+        text: "v" + queuer.value + " d" + queuer.doubled
+    }
+
+    TableView {
+        id: table
+        x: 0
+        y: 600
+        width: 400
+        height: 100
+        model: ["a", "b", "c", "d"]
+        delegate: Rectangle {
+            implicitWidth: 100
+            implicitHeight: 30
+            Text {
+                id: cellText
+                text: display + root.suffix
+            }
+            Rectangle {
+                y: 20
+                width: cellText.width + 10
+                height: 5
+            }
+        }
+    }
+
+    PathView {
+        id: path
+        x: 0
+        y: 700
+        width: 400
+        height: 100
+        model: root.tiles
+        pathItemCount: 4
+        path: Path {
+            startX: 0
+            startY: 50
+            PathLine { x: 400; y: 50 }
+        }
+        delegate: Rectangle {
+            width: pathText.width + 10
+            height: 30
+            Text {
+                id: pathText
+                text: model.name + root.suffix
+            }
+        }
+    }
+
+    //   6 what the queuer says of a global and of its own width
+    Text {
+        x: 0
+        y: 0
+        text: queuer.tune + " w" + queuer.wide
+    }
+
+    //   7 a shelf over the tiles, 8 a maker, 9 how many marks it made
+    Shelf {
+        id: shelf
+        items: root.tiles
+        visible: root.shelfShown
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+    }
+    Maker {
+        id: maker
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+    }
+    Text {
+        x: 0
+        y: 0
+        text: "m" + maker.marks + " " + shelf.tagSaid
+    }
+}

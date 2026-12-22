@@ -1,0 +1,15 @@
+// Probe: id scoping across a Component template boundary. The outer binding
+// names an id that only exists INSIDE a Component template -- that must be
+// refused (the template may be instantiated many times or never).
+Probe : Item {
+    Component {
+        id: card
+        Text { id: cardText; text: "card" }
+    }
+    Loader {
+        sourceComponent: card
+    }
+    Text {
+        text: cardText.text   // reaches into the template -- should error
+    }
+}

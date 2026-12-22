@@ -1,0 +1,18 @@
+// expect: ok
+// emits: auto&& dil_q
+// dilc review 2026-10-29 #9: an argument calling a function took the object
+// of the call into a temporary by copy, so `ctx.translate(...)` moved a copy
+// of the Canvas context and the next call pushed the old transform back.
+CanvasObjectRef : Item {
+    width: 100; height: 100
+    property int step: 0
+    function nx() -> int { step = step + 10; return step }
+    Canvas {
+        width: 100; height: 100
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.translate(nx(), nx())
+            ctx.fillRect(0, 0, 10, 10)
+        }
+    }
+}

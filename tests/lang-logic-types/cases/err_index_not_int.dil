@@ -1,0 +1,5 @@
+// expect: an index is an int, not real
+Cases : VerticalLayout {
+    property list<int> xs: [1, 2]
+    Text { text: "{xs[1.5]}" }
+}

@@ -1,0 +1,4 @@
+AppOne : Item {
+    property int one: 1
+    Text { text: "{one}" }
+}

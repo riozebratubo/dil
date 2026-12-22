@@ -1,0 +1,6 @@
+LintTypo : Item {
+    id: root
+    function go() { root.width = 1 }
+    // dil-lint: disable-next-line a11y-no-nme
+    MouseArea { onClicked: { root.go() } }
+}

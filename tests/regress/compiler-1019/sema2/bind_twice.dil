@@ -1,0 +1,12 @@
+// Two Binding elements on the same property with different `when`s: the reference
+// lets both exist (the later wins while both hold); DIL has no check.
+BindTwice : Column {
+    id: root
+    property bool a: false
+    property bool b: false
+    Rectangle { id: band; width: 100; height: 20; color: "#00ff00" }
+    Binding { on: band.color; value: "#ff0000"; when: root.a }
+    Binding { on: band.color; value: "#0000ff"; when: root.b }
+    Button { text: "a"; onClicked: root.a = !root.a }
+    Button { text: "b"; onClicked: root.b = !root.b }
+}

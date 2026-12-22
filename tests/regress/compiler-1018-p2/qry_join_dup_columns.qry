@@ -1,0 +1,11 @@
+// A join returning two columns of the same name: which feeds the member?
+Database { id: d
+  Migration { version: 1
+    sql: "CREATE TABLE a(id INTEGER PRIMARY KEY, v TEXT);
+          CREATE TABLE b(id INTEGER PRIMARY KEY, a_id INTEGER, v TEXT)" }
+}
+Q1 {
+  database: d
+  query: "SELECT a.id, b.id FROM a JOIN b ON b.a_id = a.id"
+  returns: list
+}

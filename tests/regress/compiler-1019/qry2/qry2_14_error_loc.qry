@@ -1,0 +1,17 @@
+// qry2 probe 14: where an SQL error inside a multi-line `query:` is reported.
+// The typo (`namme`) is on the 6th line of the string; an app's statements
+// run to 20 lines. SQLite 3.38+ has sqlite3_error_offset() for the position.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+Q {
+    property int min: 0
+    query: "SELECT id,
+                   name,
+                   n
+            FROM t
+            WHERE n > {min}
+              AND namme IS NOT NULL
+            ORDER BY id"
+    returns: list
+}

@@ -1,0 +1,7 @@
+// A color given a malformed literal: caught at compile time or not?
+SexprColorBad : Item {
+    property color five: "#12345"
+    property color word: "notacolour"
+    Rectangle { width: 10; height: 10; color: five }
+    Rectangle { width: 10; height: 10; color: word }
+}

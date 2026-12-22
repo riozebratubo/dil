@@ -1,0 +1,2 @@
+// expect: belongs in a handler rather than a binding
+S : Item { property bool b: Dil.openUrlExternally("x") }

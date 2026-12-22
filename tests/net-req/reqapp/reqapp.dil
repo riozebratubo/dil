@@ -1,0 +1,197 @@
+// reqapp -- the smallest app that declares a request, both ways round.
+//
+// The top four buttons call C++ that uses the generated request classes; the
+// bottom two are `Request` elements, which are the same thing with the call
+// written in the .dil. Either way the screen knows nothing about the plumbing:
+// it is compiled, and what is written here is the request.
+
+native {
+#include "reqapp_screen.h"
+}
+
+Reqapp : Item {
+    id: app
+
+    property string status: dTr("Nothing asked for yet")
+    property bool   busy:   false
+
+    // What dil::net::req::progress_into() writes. Nothing is wired up to it:
+    // the adaptor looks for a set_progress() and a set_received() on this
+    // screen and writes the ones it finds, so declaring them here is the whole
+    // of it -- and `onProgressChanged` below is a handler in DIL, run by the
+    // request moving.
+    property real progress: 0
+    property real received: 0
+    property string moved:  ""
+
+    // What the two declared requests below write. Its own, because `status` is
+    // computed from a dTr() and so has no setter a DIL handler can use.
+    property string declaredLine: ""
+
+    onProgressChanged: {
+        app.moved = app.progress < 0 ? dTr("working...")
+                                     : "{Math.round(app.progress * 100)}%"
+    }
+
+    // Stage 4: the same two requests again, declared rather than called. No
+    // native block, no C++ at all -- the screen names a request by its id, sets
+    // its fields like properties, and reads the answer in a handler.
+    Request {
+        id: declared
+        request: "info"
+
+        onFinished: {
+            app.declaredLine = dTr("declared: {result.agent} at {result.host}")
+            app.busy = false
+        }
+        onFailed: {
+            app.declaredLine = dTr("declared: {failure} ({status})")
+            app.busy = false
+        }
+    }
+
+    // A file result, read as a path. `progress` moves the same bar the C++
+    // path does, through the element rather than through progress_into().
+    Request {
+        id: declaredFile
+        request: "image"
+
+        onFinished: {
+            app.declaredLine = dTr("declared file: {result.filename}")
+            app.busy = false
+        }
+        onFailed: {
+            app.declaredLine = dTr("declared file: {failure}")
+            app.busy = false
+        }
+    }
+
+    function fetch() native { app::fetch(self); }
+    function fetchJson() native { app::fetch_json(self); }
+    function fetchImage() native { app::fetch_image(self); }
+    function postPhoto() native { app::post_photo(self); }
+
+    function fetchDeclared()     { app.busy = true; declared.send() }
+    function fetchDeclaredFile() { app.busy = true; declaredFile.send() }
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                text: dTr("reqapp")
+            }
+        }
+
+        Item {
+            width: fill
+            height: fill
+
+            Label {
+                id: line
+                anchors.centerIn: parent
+                width: parent.width - 48
+                wrapMode: "Wrap"
+                text: app.status
+            }
+
+            Button {
+                id: plain
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: line.bottom
+                anchors.topMargin: 24
+                enabled: !app.busy
+                highlighted: true
+                text: app.busy ? dTr("Asking...") : dTr("GET /get")
+                onClicked: { app.fetch() }
+            }
+
+            // The same request, mapped: a class and a model rather than text.
+            Button {
+                id: mapped
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: plain.bottom
+                anchors.topMargin: 12
+                enabled: !app.busy
+                text: dTr("GET, mapped")
+                onClicked: { app.fetchJson() }
+            }
+
+            // A file result and a multipart upload. Both are watched by the
+            // bar below, which is bound to a property and nothing else.
+            Button {
+                id: download
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: mapped.bottom
+                anchors.topMargin: 12
+                enabled: !app.busy
+                text: dTr("Download to a file")
+                onClicked: { app.fetchImage() }
+            }
+
+            Button {
+                id: upload
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: download.bottom
+                anchors.topMargin: 12
+                enabled: !app.busy
+                text: dTr("Upload multipart")
+                onClicked: { app.postPhoto() }
+            }
+
+            // The element, with no C++ behind it.
+            Button {
+                id: declaredBtn
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: upload.bottom
+                anchors.topMargin: 12
+                enabled: !app.busy && !declared.busy
+                text: declared.busy ? dTr("Asking...") : dTr("GET, declared")
+                onClicked: { app.fetchDeclared() }
+            }
+
+            Button {
+                id: declaredFileBtn
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: declaredBtn.bottom
+                anchors.topMargin: 12
+                enabled: !app.busy && !declaredFile.busy
+                text: dTr("Download, declared")
+                onClicked: { app.fetchDeclaredFile() }
+            }
+
+            ProgressBar {
+                id: bar
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: declaredFileBtn.bottom
+                anchors.topMargin: 16
+                width: line.width
+                from: 0
+                to: 1
+                value: declaredFile.busy
+                       ? (declaredFile.progress < 0 ? 0 : declaredFile.progress)
+                       : (app.progress < 0 ? 0 : app.progress)
+                indeterminate: (app.busy && app.progress < 0) ||
+                               (declaredFile.busy && declaredFile.progress < 0)
+            }
+
+            Label {
+                id: movedLine
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: bar.bottom
+                anchors.topMargin: 6
+                text: app.moved
+            }
+
+            Label {
+                anchors.horizontalCenter: line.horizontalCenter
+                anchors.top: movedLine.bottom
+                anchors.topMargin: 6
+                width: line.width
+                wrapMode: "Wrap"
+                text: app.declaredLine
+            }
+        }
+    }
+}

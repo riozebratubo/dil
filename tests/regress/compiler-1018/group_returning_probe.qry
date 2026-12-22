@@ -1,0 +1,29 @@
+// Probe (compiler review 2026-10-18): `returning` written at group level.
+// Every other query-only clause in a group gets "a group carries defaults
+// only"; `returning` is expected to get the same error, not vanish silently.
+Database {
+    id: probe
+    Migration {
+        version: 1
+        sql: "CREATE TABLE posts(
+                  id   INTEGER PRIMARY KEY,
+                  name TEXT NOT NULL
+              )"
+    }
+}
+
+Posts {
+    database: probe
+    table:    "posts"
+    returning "id"
+
+    Del {
+        kind: delete
+        property int id
+        where "id = {id}"
+    }
+}
+// Observed 2026-10-18: dilc exit 0, no diagnostic, and no RETURNING in the
+// generated statement -- the group-level `returning` is dropped silently.
+// (Misplaced `instance:` in the same spot errors with "a group carries
+// defaults only".)

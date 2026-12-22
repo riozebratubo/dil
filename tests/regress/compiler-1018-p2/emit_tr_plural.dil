@@ -1,0 +1,11 @@
+// tr() forms: plural %n, disambiguation, interpolation inside the source
+// string, and dTranslate.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 3
+    property string a: dTr("%n file(s)", "", root.n)
+    property string b: dTr("Open", "verb")
+    property string c: dTr("count is {root.n}")
+    Text { text: "{root.a} {root.b} {root.c}" }
+}

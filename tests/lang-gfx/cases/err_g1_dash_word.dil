@@ -1,0 +1,10 @@
+// expect: 'strokeStyle' takes ShapePath.SolidLine or ShapePath.DashLine
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            strokeStyle: "dash"
+            PathLine { x: 10; y: 10 }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+SaveBar : HorizontalLayout {
+    property string name: ""
+    readonly property bool valid: name.trim() != ""
+
+    function save() { }
+    function discard() { }
+
+    spacing: 8
+    Button { text: "Discard"; flat: true; onClicked: { discard() } }
+    Button { text: "Preview" }
+    Button { text: "Save"; highlighted: true; enabled: valid; onClicked: { save() } }
+}

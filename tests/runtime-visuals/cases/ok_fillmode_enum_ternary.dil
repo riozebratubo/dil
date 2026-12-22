@@ -1,0 +1,13 @@
+// expect: ok
+// An enum worked out while running, its values written:
+// Image.PreserveAspectCrop and Image.PreserveAspectFit in a ternary (the
+// string form is ok_fillmode_bound.dil).
+Screen : VerticalLayout {
+    id: root
+    property bool wide: false
+
+    Image {
+        source: "images/photo.jpg"
+        fillMode: root.wide ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+    }
+}

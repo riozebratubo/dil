@@ -1,0 +1,11 @@
+# suite|reason   (the key is a repo-relative CMake suite directory) -- the iOS simulator's table, read by
+# tests/dil-test.sh --platform ios-sim instead of tools/linux/dtest-skips.txt. Script suites (*.ps1 ports) drive host programs:
+# the simulator run does not include them at all.
+dil/bt/test|linux-only: the BlueZ backend over D-Bus with its mock peer
+dil/support/test/dbus|linux-only: DIL's D-Bus client
+dil/platform/test/linux|linux-only: the portals and the Secret Service over D-Bus
+dil/render/test/vulkan|linux-only: the Vulkan backend
+dil/test/macos|mac-only: the Cocoa view driven with synthesised NSEvents (the UIKit layer has dil/support/ios/test)
+tests/lang-gfx/shader-values-dtest.ps1|windows-only: compares OpenGL with Direct3D 11 (fxc), shader_values_probe_dtest.cpp
+tools/stage5-look|manual-only: pictures to look at, grabbed with -update-goldens
+dil/debugger/test|windows-only: drives the calculator's Windows debug build through its window (dildbg_test.cpp and dildbg_platform_win32.cpp use the Win32 API)

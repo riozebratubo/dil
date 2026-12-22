@@ -1,0 +1,6 @@
+// loader: two components of one name in ONE file ("sema's to call")
+Case : Item {
+    Twice { }
+}
+Twice : Rectangle { width: 10; height: 10 }
+Twice : Rectangle { width: 20; height: 20 }

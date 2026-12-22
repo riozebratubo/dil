@@ -1,0 +1,14 @@
+// List and map literals, indexing, nested lists, list<string> with escapes.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<int> xs: [1, 2, 3]
+    property list<string> ss: ["a\"b", "c\\d", ""]
+    property list<list<int>> grid: [[1, 2], [3]]
+    property map<string, int> m: { "one": 1, "two": 2 }
+    property int pick: root.xs[1] + root.grid[0][1] + root.m["two"]
+    property list<P> ps: [P { name: "x" }]
+    Text { text: "{root.pick} {root.ss[0]} {root.ps[0].name}" }
+}

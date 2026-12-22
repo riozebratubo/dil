@@ -1,0 +1,15 @@
+// Child-element property declarations that are refused: required, persist,
+// an alias inside a repeated block, a name the element already has, a model.
+ChildPropsErrors : Column {
+    id: root
+    Rectangle { required property int must; width: 10; height: 10 }
+    Rectangle { persist property int keep: 0; width: 10; height: 10 }
+    Rectangle { property int width: 5; height: 10 }
+    Repeater {
+        model: 2
+        delegate: Item {
+            height: 20
+            Rectangle { id: r; property alias c: t.color; width: 10; height: 10; Rectangle { id: t; color: "#ff0000" } }
+        }
+    }
+}

@@ -1,0 +1,18 @@
+// expect: ok
+// The ListModel role scan: a `let lm` in one branch must not discard the
+// append in the sibling branch -- the role comes from there (dilc review
+// pass 2, 2026-10-18).
+Case : Item {
+    ListModel { id: lm }
+    TapHandler {
+        onTapped: {
+            if (false) {
+                let lm = 3
+                console.log("" + lm)
+            } else {
+                lm.append({ name: "a" })
+            }
+        }
+    }
+    Text { text: lm.count + "" }
+}

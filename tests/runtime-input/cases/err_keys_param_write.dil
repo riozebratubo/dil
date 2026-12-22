@@ -1,0 +1,5 @@
+// expect: is a parameter and cannot be assigned
+Screen : Rectangle {
+    focus: true
+    Keys.onPressed: { key = 3 }
+}

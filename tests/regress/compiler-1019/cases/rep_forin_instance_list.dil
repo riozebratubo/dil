@@ -1,0 +1,26 @@
+// expect: ok
+// fix rep (2026-10-19 E1-5 instance list iterated while written); from emit1/forin_instance_list.dil.
+// emit1: iterating another instance's list property -- its getter hands back
+// `const std::vector<T>&` -- while the body replaces that list through its
+// setter: the range-for's iterators point into storage set_tags() frees.
+// (for_range copies only when the root is the component's OWN property.)
+Panel : Column {
+    id: top
+    property list<string> tags: ["a", "b"]
+    Text { text: top.tags.length }
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 200
+    property int n: 0
+    Panel { id: panel }
+    function go() {
+        for t in panel.tags {
+            root.n += 1
+            panel.tags = panel.tags.concat([t + "!"])
+        }
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.n}" }
+}

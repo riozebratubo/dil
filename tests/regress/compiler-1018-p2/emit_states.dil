@@ -1,0 +1,34 @@
+// States and transitions: two states overriding the same property, when
+// clauses, a transition animating the override, and a state in a delegate.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool hot: false
+    property bool big: false
+    Rectangle {
+        id: box
+        width: 50; height: 50
+        color: "#333333"
+        states: [
+            State {
+                name: "warm"
+                when: root.hot
+                PropertyChanges { target: box; color: "#ff0000"; width: 80 }
+            },
+            State {
+                name: "wide"
+                when: root.big
+                PropertyChanges { target: box; width: 120 }
+            }
+        ]
+        transitions: [
+            Transition {
+                NumberAnimation { properties: "width"; duration: 100 }
+            }
+        ]
+    }
+    Button { y: 200; text: "hot"; onClicked: root.hot = !root.hot }
+    Button { y: 240; text: "big"; onClicked: root.big = !root.big }
+}

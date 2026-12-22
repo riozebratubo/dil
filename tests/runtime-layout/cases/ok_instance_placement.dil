@@ -1,0 +1,18 @@
+// expect: ok
+// Common properties written on an instance go to the root item it contributes.
+// Before v5 this emitted `card.w_mode`, on the component object, and did not
+// compile.
+
+Card : VerticalLayout {
+    property string title: "x"
+    Text { text: title }
+}
+
+Screen : VerticalLayout {
+    Card { width: 100; stretch: 1; visible: true; implicitHeight: 30 }
+    Rectangle {
+        height: 60
+        Card { id: placed; x: 10; y: parent.height - 20; z: 1 }
+    }
+    Text { text: "{placed.x}" }
+}

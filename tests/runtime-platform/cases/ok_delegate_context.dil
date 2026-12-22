@@ -1,0 +1,45 @@
+// expect: ok
+// Probe: a list page's delegate -- a function in it, (mouse) => handlers, bare roles, popup(item, ...), this, a Menu inside the ListView.
+struct Row { id: int
+ title: string
+ isFolder: bool }
+S : Item {
+    id: root
+    property model<Row> rows
+    Menu { id: m; MenuItem { text: "a" } }
+    Component {
+        id: del
+        Item {
+            width: list1.width
+            height: ma.height
+            MouseArea {
+                id: ma
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 40
+                function openMenu(mouse: MouseEvent) {
+                    m.popup(ma, mouse.x, mouse.y)
+                }
+                onClicked: (mouse) => {
+                    if (mouse.button === Dil.RightButton) { mouse.accepted = true; openMenu(mouse); return }
+                    if (isFolder) { root.width = 1 }
+                }
+                Text { text: title }
+            }
+        }
+    }
+    ListView {
+        id: list1
+        anchors.fill: parent
+        model: root.rows
+        delegate: del
+        Menu { id: m2; MenuItem { text: "b" } }
+    }
+    RoundButton {
+        ToolTip.delay: 1000
+        ToolTip.timeout: 5000
+        ToolTip.visible: hovered
+        ToolTip.text: "x"
+        onClicked: m.popup(this, Dil.point(width - m.width, -m.height))
+    }
+}

@@ -1,0 +1,4 @@
+// expect: takes an element's id
+Screen : Rectangle {
+    Rectangle { KeyNavigation.left: 3 }
+}

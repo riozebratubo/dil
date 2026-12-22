@@ -1,0 +1,13 @@
+// expect: 'chip' is written inside a repeated block; create it from inside that block
+Screen : VerticalLayout {
+    Column {
+        for i in 0..2 {
+            Row {
+                id: cell
+                Component { id: chip; Text { text: "c" } }
+            }
+        }
+    }
+    Row { id: other }
+    Text { text: "x"; onClicked: chip.create(other) }
+}

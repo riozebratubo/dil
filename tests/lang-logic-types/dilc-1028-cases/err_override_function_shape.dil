@@ -1,0 +1,10 @@
+// expect: 'override function by' is not called as Base's by is
+// An override is called as the base's function is: the base's own calls of
+// it were checked against that.
+Base : Item {
+    function by() -> int { return 1 }
+}
+Other : Base {
+    override function by() -> real { return 2.5 }
+}
+Page : Item { Other { } }

@@ -1,0 +1,10 @@
+// A {bind} inside a SQL comment: the mark vanishes for SQLite.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT)" }
+}
+Q1 {
+  database: d
+  property string x
+  query: "SELECT a FROM t -- {x}"
+  returns: list string
+}

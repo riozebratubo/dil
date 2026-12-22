@@ -1,0 +1,23 @@
+// qry1 probe: `use` edges. A used block hands down `kind:` and the user writes
+// `query:` (the "says both" message points at the kind the user never wrote);
+// a used block's require typed against a property the user overlays with
+// another type; a cycle through three blocks.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Gen { table: "t"  kind: select  order: "id" }
+
+Own { use Gen
+    query: "SELECT id FROM t" }
+
+Typed { property int x: 1
+    require x > 0 "positive" }
+
+Overlay { use Typed
+    property string x: "a"
+    query: "SELECT id FROM t WHERE name = {x}" }
+
+C1 { use C2 }
+C2 { use C3 }
+C3 { use C1 }

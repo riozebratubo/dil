@@ -1,0 +1,6 @@
+// expect: x values, its first and third numbers, are between 0 and 1
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; easing: cubic-bezier(1.2, 0, 0.3, 1) }
+    }
+}

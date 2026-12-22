@@ -1,0 +1,20 @@
+// expect: ok
+// v8 stage 3: DIL's states block, with `extends` and a component property.
+Screen : VerticalLayout {
+    id: root
+    property real glow: 0
+    states [
+        lit : { band.color: "#7a5af0"; glow: 1 }
+        open extends lit : {
+            band.height: 72
+            in { animate band.height { duration: 300ms } }
+        }
+    ]
+    Rectangle {
+        id: band
+        height: 40
+        color: "#2a2a34"
+        onClicked: { if state == "open" { state = base } else { state = "open" } }
+    }
+    Text { text: "{root.glow}" }
+}

@@ -1,0 +1,7 @@
+// expect: cannot be assigned
+// ...and assigned in a handler: refused too (the C++ was `n_e_. = false`).
+X12AcceptedWrite : Item {
+    width: 300; height: 300
+    Image { id: img }
+    MouseArea { anchors.fill: parent; onClicked: { img.cache = false } }
+}

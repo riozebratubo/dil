@@ -1,0 +1,4 @@
+// expect: a Loader holds what its sourceComponent makes
+Screen : VerticalLayout {
+    Loader { Text { text: "x" } }
+}

@@ -1,0 +1,4 @@
+// expect: is not a signal of TapHandler
+Screen : Rectangle {
+    TapHandler { onSwiped: { } }
+}

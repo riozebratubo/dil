@@ -1,0 +1,6 @@
+// expect: cubic-bezier takes four numbers
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; easing: cubic-bezier(0.1, 0.2, 0.3) }
+    }
+}

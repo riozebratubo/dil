@@ -1,0 +1,119 @@
+// The dilc review of 2026-11-01, as the generated code runs it.
+// dilc_1101_probe_dtest.cpp calls the functions and reads the properties.
+
+// #1: a derived handler's parameters under the base's names, in one pass.
+D1101Base : Item {
+    width: 10; height: 10
+    signal moved(x: int, y: int)
+    property string log: ""
+    onMoved: (x, y) => { log = log + "b" + x + "," + y + ";" }
+    function fire() { log = ""; moved(1, 2) }
+}
+// (y, x) over the base's (x, y): each reads its own argument.
+D1101Swap : D1101Base {
+    onMoved: (y, x) => { log = log + "d" + x + "," + y + ";" }
+}
+// A local named as a base parameter does not capture the renamed one.
+D1101Capture : D1101Base {
+    onMoved: (a, b) => { let x = 100; log = log + "d" + a + "," + x + "," + b + ";" }
+}
+
+// #7: \u{...} in a template literal is the character.
+D1101Template : Item {
+    width: 10; height: 10
+    readonly property string t: `\u{5A}\u{1F600}${1 + 1}`
+}
+
+// #5: the clipboard reaches a computed global, and a page held hidden.
+global D1101Board {
+    readonly property string now: Clipboard.text
+    readonly property int size: now.length
+}
+D1101Page : Item {
+    width: 10; height: 10
+    property string board: Clipboard.text
+    property int changes: 0
+    onBoardChanged: changes = changes + 1
+}
+D1101Clip : Item {
+    width: 100; height: 100
+    property bool showPage: false
+    readonly property string seen: page.board
+    readonly property int pageChanges: page.changes
+    readonly property string global: D1101Board.now
+    readonly property int globalSize: D1101Board.size
+    D1101Page { id: page; visible: showPage }
+}
+
+// The if chain picked once (three or more branches): at the component, in a
+// block's copies, and a two-branch if beside them.
+D1101Chain : Item {
+    width: 200; height: 200
+    property int k: 0
+    Column {
+        if k == 0 { Rectangle { width: 10; height: 1 } }
+        else if k == 1 { Rectangle { width: 11; height: 1 } }
+        else if k < 5 { Rectangle { width: 12; height: 1 } }
+        else if k == 5 { Rectangle { width: 13; height: 1 } }
+        else { Rectangle { width: 14; height: 1 } }
+    }
+    Row {
+        for i in 0..4 {
+            Item {
+                width: 20; height: 20
+                if i == k { Rectangle { width: 1; height: 1 } }
+                else if i == 0 { Rectangle { width: 2; height: 1 } }
+                else if i < k { Rectangle { width: 3; height: 1 } }
+                else { Rectangle { width: 4; height: 1 } }
+            }
+        }
+    }
+    Item { if k > 2 { Rectangle { width: 7; height: 1 } } else { Rectangle { width: 8; height: 1 } } }
+    // No else: nothing shows past the last condition.
+    Item {
+        if k == 0 { Rectangle { width: 20; height: 1 } }
+        else if k == 1 { Rectangle { width: 21; height: 1 } }
+        else if k == 2 { Rectangle { width: 22; height: 1 } }
+    }
+}
+
+// An instance's height read from outside, when its component's root sizes
+// itself from a child (an app's SyncBanner, `height: col.height + 24`): that
+// height, as the property is -- not what the children measure to (col's
+// y + its height, 12 short) -- and again once the child grows.
+D1101Banner : Rectangle {
+    width: 100
+    height: col.height + 24
+    property int lines: 1
+    Column {
+        id: col
+        y: 12
+        width: 100
+        Rectangle { width: 100; height: 10 * lines }
+    }
+}
+D1101OwnSize : Item {
+    width: 200; height: 200
+    property int rows: 1
+    readonly property real holderHeight: holder.height
+    readonly property real bannerHeight: banner.height
+    Item {
+        id: holder
+        width: 100
+        height: banner.height + 20
+        D1101Banner { id: banner; y: 12; lines: rows }
+    }
+}
+
+// Review 2026-11-01: .arg() reads placeholders as the reference does -- one or two digits
+// ("%10" is the tenth, not %1 and a 0) -- and %L1 writes a number the
+// language's way (en here: grouped).
+D1101Arg : Item {
+    width: 10; height: 10
+    property int big: 1234567
+    property real half: 1234.5
+    readonly property string a: "%1 %10 %2".arg("a")
+    readonly property string b: "%2 %11".arg("x")
+    readonly property string c: "%L1 %1".arg(big)
+    readonly property string d: "%L1|%1".arg(half)
+}

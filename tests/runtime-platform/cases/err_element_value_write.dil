@@ -1,0 +1,5 @@
+// expect: an element value is read through, not written
+S : Item {
+    property element e
+    Component.onCompleted: { e.width = 4 }
+}

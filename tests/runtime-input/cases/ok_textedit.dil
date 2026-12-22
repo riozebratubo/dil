@@ -1,0 +1,35 @@
+// expect: ok
+// A TextEdit: text bound and assigned, wrapMode, what it reports, its signal,
+// its methods with positionAt's x and y, and height following its content.
+Screen : VerticalLayout {
+    id: root
+    property string notes: "one\ntwo"
+    property int    lines: 0
+    property int    where: 0
+
+    TextEdit {
+        id: edit
+        text: root.notes
+        height: contentHeight
+        wrapMode: TextEdit.WordWrap
+        placeholderText: "Notes"
+        pixelSize: 15
+        color: "#ffffff"
+        inputMethodHints: Dil.ImhNoPredictiveText
+        onEditingFinished: { root.lines = edit.lineCount }
+        Keys.onEscapePressed: { edit.deselect() }
+    }
+
+    Text { text: "{edit.lineCount} {edit.length} {Math.round(edit.contentHeight)} {edit.selectedText}" }
+
+    Rectangle {
+        height: 20
+        onClicked: {
+            root.where = edit.positionAt(10, 20)
+            edit.selectAll()
+            edit.insert(0, "zero\n")
+            edit.cursorPosition = 2
+            edit.text = "replaced"
+        }
+    }
+}

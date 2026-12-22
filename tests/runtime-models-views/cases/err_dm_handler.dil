@@ -1,0 +1,7 @@
+// expect: a DelegateModel has no handlers
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; onCountChanged: {} }
+}

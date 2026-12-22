@@ -1,0 +1,20 @@
+// exercises dil::test::Screen<T> and its
+// selector engine (dil_test_find.h) directly, rather than through a ported
+// suite that only reaches typed accessors. See harness_selftest_test.cpp.
+
+HarnessSelftest : VerticalLayout {
+    id: root
+    property int taps: 0
+    spacing: 8
+
+    Button {
+        id: incButton
+        text: "Tap me"
+        onClicked: { root.taps += 1 }
+    }
+
+    Text {
+        id: label
+        text: "taps: {root.taps}"
+    }
+}

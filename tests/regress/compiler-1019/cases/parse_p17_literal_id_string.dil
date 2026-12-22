@@ -1,0 +1,7 @@
+// expect: an id is a name
+// P-17 (low): `id: "lbl"` in a slot literal on a derived root is refused as on
+// an instance (one shared element_from_literal).
+ParseP17 : Button {
+    text: "x"
+    contentItem: Text { id: "lbl"; text: "y" }
+}

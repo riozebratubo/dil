@@ -1,0 +1,27 @@
+// probe: watchers on a grouped property, an alias, a readonly and a bound
+// property; a watcher that writes what it watches; a handler that returns a
+// value; return inside nested blocks of a handler.
+B07 : Item {
+    id: root
+    property int taps: 0
+    property real needle.value: 0
+    readonly property int twice: taps * 2
+    property alias boxW: box.width
+    property list<int> xs: []
+    property string name: "n"
+
+    onTapsChanged: { if (taps > 3) { taps = 0; return } taps += 1 }
+    onNeedle_valueChanged: { taps = 1 }
+    onTwiceChanged: taps++
+    onXsChanged: { name = "{xs.length}" }
+    onNameChanged: { if (name == "") return; for i in 0..3 { if (i == 1) return } }
+    onWidthChanged: taps = 2
+    onVisibleChanged: { taps = 3 }
+
+    Rectangle {
+        id: box
+        width: 10
+        onWidthChanged: root.taps = 4
+        onColorChanged: root.taps = 5
+    }
+}

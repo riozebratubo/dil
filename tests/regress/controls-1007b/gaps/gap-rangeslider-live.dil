@@ -1,0 +1,5 @@
+// Pass 7 API gap: RangeSlider.live, and first.pressed / second.pressed.
+GapRangeSliderLive : Item {
+    RangeSlider { id: rs; live: false }
+    property bool held: rs.first.pressed
+}

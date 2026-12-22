@@ -1,0 +1,23 @@
+// expect: ok -- a shader's own uniform whose name is a swizzle letter (`r`,
+// `t`), read beside `c.r` and `dil_TexCoord0.t`. The GL text puts
+// `#define r (uU[0].x)` in front, which the preprocessor applies to the
+// field selector too (`c.(uU[0].x)`); the HLSL rewrite replaces every
+// identifier token equal to the name, the selector included.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            r: 0.5
+            t: 0.25
+            fragment {
+                uniform highp float r;
+                uniform highp float t;
+                void main()
+                {
+                    lowp vec4 c = texture(source, dil_TexCoord0);
+                    fColor = vec4(c.r * r, c.g * t, c.b * dil_TexCoord0.t, c.a);
+                }
+            }
+        }
+    }
+}

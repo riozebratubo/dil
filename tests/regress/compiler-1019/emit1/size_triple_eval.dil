@@ -1,0 +1,16 @@
+// emit1: a statement write to an element's width/height with a percentage:
+// assign() (Sink::Size) writes the value expression three times -- twice for
+// _frac (with_pct true/false) and once for _off -- so a call in it runs thrice.
+Case : Item {
+    id: root
+    width: 200; height: 200
+    property int calls: 0
+    function bump() -> int { root.calls += 1; return 10 }
+    Rectangle { id: box; width: 50; height: 50 }
+    function go() {
+        box.width = 50% + root.bump()
+        box.height = root.bump()
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.calls}" }
+}

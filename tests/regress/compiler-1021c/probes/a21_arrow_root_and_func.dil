@@ -1,0 +1,18 @@
+// expect: ok
+// What an arrow on an inner element MAY read: the root's own properties (the
+// component's), its functions, ids, and globals. An inner element that has a
+// property of another name must not make these refused.
+A21ArrowRootAndFunc : Item {
+    id: root
+    width: 300; height: 300
+    property int count: 0
+    function bump() { count += 1 }
+    Rectangle {
+        id: box
+        width: 100; height: 100
+        MouseArea {
+            anchors.fill: parent
+            onClicked: Dil.callLater(() => { bump(); root.count += 1; box.opacity = 0.5; console.log(count) })
+        }
+    }
+}

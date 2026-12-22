@@ -1,0 +1,4 @@
+// expect: unknown property 'wobble'
+Screen : VerticalLayout {
+    Rectangle { height: 10; animate wobble { duration: 1s } }
+}

@@ -1,0 +1,5 @@
+// expect: ViewTransition has index, destination and targetIndexes, not 'count'
+Screen : Row {
+    add: Transition { NumberAnimation { duration: ViewTransition.count } }
+    Rectangle { width: 10; height: 10 }
+}

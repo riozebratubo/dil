@@ -1,0 +1,16 @@
+// expect: can only be called from inside that block
+// fix rep (2026-10-19 S2-13): `cell.hit()` from OUTSIDE the block whose
+// element declares hit(): one per copy, so the call names no one copy.
+RepQualOutside : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Rectangle {
+            id: cell
+            property int hits: 0
+            function hit() { hits += 1 }
+            width: 20; height: 20
+        }
+    }
+    Button { text: "x"; onClicked: cell.hit() }
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The video probe's manifest (D92 stage 4). FFmpeg's libraries ride in the APK's
+  lib/ folder (dil_shared_libs.txt) and are opened at run time.
+
+  android.app.lib_name must stay "main": that is the library dil_app() builds.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.dil.videoprobe">
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <application
+        android:label="Video probe"
+        android:hasCode="false"
+        android:extractNativeLibs="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode|fontScale">
+
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

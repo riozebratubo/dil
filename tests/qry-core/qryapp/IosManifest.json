@@ -1,0 +1,9 @@
+{
+  "name": "qryapp",
+  "id": "org.dil.qryapp",
+  "bundle_id": "org.dil.qryapp",
+  "description": "qryapp",
+  "category": "public.app-category.utilities",
+  "copyright": "© qryapp",
+  "devices": "both"
+}

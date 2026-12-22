@@ -1,0 +1,14 @@
+// Probe: under --sqlite android, a {{ }} hole whose expression text contains
+// the substring CONFLICT (here just a property name) must not be refused as
+// an upsert.
+Database {
+    id: probe4
+    Migration { version: 1  sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, conflicts INTEGER NOT NULL DEFAULT 0)" }
+}
+Q {
+    database: probe4
+    List {
+        property bool showConflicts
+        query: "SELECT id FROM t WHERE 1=1 {{ showConflicts ? \"AND conflicts > 0\" : \"\" }}"
+    }
+}

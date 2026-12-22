@@ -1,0 +1,5 @@
+// expect: a string has no function 'frobnicate'
+Cases : VerticalLayout {
+    property string s: "x"
+    Text { text: "{s.frobnicate(3)}" }
+}

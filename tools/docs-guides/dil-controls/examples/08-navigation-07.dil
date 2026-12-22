@@ -1,0 +1,14 @@
+Mail : ApplicationWindow {
+    footer: TabBar {
+        id: bar
+        currentIndex <=> view.currentIndex
+        TabButton { text: "All"; icon.source: "icons/star.svg"; display: Display.TextUnderIcon }
+        TabButton { text: "Unread"; icon.source: "icons/search.svg"; display: Display.TextUnderIcon }
+    }
+
+    SwipeView {
+        id: view
+        Page { Label { anchors.centerIn: parent; text: "All mail" } }
+        Page { Label { anchors.centerIn: parent; text: "Unread mail" } }
+    }
+}

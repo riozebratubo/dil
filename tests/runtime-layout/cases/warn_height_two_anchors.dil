@@ -1,0 +1,4 @@
+// expect: warning: 'height' is ignored: its vertical anchors decide it
+Screen : Item {
+    Rectangle { width: 10; height: 40; anchors.top: parent.top; anchors.bottom: parent.bottom }
+}

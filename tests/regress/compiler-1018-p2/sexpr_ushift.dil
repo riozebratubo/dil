@@ -1,0 +1,9 @@
+// JavaScript's >>> on a negative value, constant and runtime shift counts.
+SexprUshift : Item {
+    property int neg: -8
+    property int b: neg >>> 1
+    property real c: neg >>> 0
+    property int sh: 1
+    property real d: neg >>> sh
+    Text { text: b + " " + c + " " + d }
+}

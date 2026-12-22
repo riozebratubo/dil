@@ -1,0 +1,5 @@
+// expect: is a global, not a value
+global Theme { property color accent: "#fff" }
+Cases : VerticalLayout {
+    Text { text: "{Theme}" }
+}

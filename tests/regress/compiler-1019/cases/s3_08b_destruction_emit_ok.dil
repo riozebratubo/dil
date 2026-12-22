@@ -1,0 +1,8 @@
+// expect: ok
+// S3-8: a function that only emits (or calls native C++) is fine there.
+S3DestructionEmit : Item {
+    signal leaving(n: int)
+    property int n: 3
+    function bye() { leaving(n) }
+    Component.onDestruction: { bye() }
+}

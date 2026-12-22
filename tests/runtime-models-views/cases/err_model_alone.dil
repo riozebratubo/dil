@@ -1,0 +1,6 @@
+// expect: `model` is read through one of its roles
+struct P { name: string }
+Screen : VerticalLayout {
+    property model<P> people
+    Repeater { model: people; Text { text: "{model}" } }
+}

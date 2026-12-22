@@ -1,0 +1,13 @@
+// parse: JavaScript statement forms the reference code writes that DIL has no rule
+// for. Expected: a clear error each, no hang, no cascade into the next member.
+Case : Item {
+    property int n: 0
+    property string s: "a"
+    function a() { do { n = n + 1 } while (n < 3) }
+    function b() { try { n = 1 } catch (e) { n = 2 } }
+    function c() { throw "x" }
+    function d() -> bool { return typeof s == "string" }
+    function e() { n = (1, 2) }
+    function f() -> bool { return "a" in s }
+    Rectangle { width: n; height: 1 }
+}

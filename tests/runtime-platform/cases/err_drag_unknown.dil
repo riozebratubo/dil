@@ -1,0 +1,6 @@
+// expect: Drag has active, keys, hotSpot.x, hotSpot.y, dragType, mimeData, urls
+Out : Item {
+    Rectangle {
+        Drag.imageSource: "x.png"
+    }
+}

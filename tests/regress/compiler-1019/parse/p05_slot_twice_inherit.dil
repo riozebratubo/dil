@@ -1,0 +1,9 @@
+// inherit: a derived root gives the same slot twice, in the element form (a
+// child inside makes each an element with slot_name rather than a struct
+// literal). body()'s given-twice check covers props and handlers, not slot
+// children; fill_slot() then runs twice and the first value is dropped.
+Case : Button {
+    text: "x"
+    background: Rectangle { color: "red"; Text { text: "a" } }
+    background: Rectangle { color: "blue"; Text { text: "b" } }
+}

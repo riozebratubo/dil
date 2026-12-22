@@ -1,0 +1,11 @@
+// `map col -> a.b` (a nested member): what does the parser say?
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT)" }
+}
+Q1 {
+  database: d
+  entity: native "app::Row"
+  query: "SELECT a FROM t"
+  returns: list
+  map a -> inner.value
+}

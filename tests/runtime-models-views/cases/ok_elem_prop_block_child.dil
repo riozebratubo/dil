@@ -1,0 +1,11 @@
+// expect: ok
+// A property on a child inside a repeated block: one per copy, read bare in
+// the element and by id inside the block, written from a handler.
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Column {
+            Text { id: t; property int x2: 1; text: "{x2}"; onClicked: x2 = x2 + 1 }
+            Text { text: "{t.x2}" }
+        }
+    }
+}

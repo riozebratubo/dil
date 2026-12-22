@@ -1,0 +1,14 @@
+// expect: section.criteria is ViewSection.FullString or ViewSection.FirstCharacter
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    ListView {
+        height: 100
+        model: people
+        section.property: "team"
+        section.criteria: ViewSection.LastCharacter
+        delegate: Text { text: "x" }
+    }
+}

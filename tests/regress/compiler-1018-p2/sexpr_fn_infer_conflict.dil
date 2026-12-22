@@ -1,0 +1,9 @@
+// Untyped parameter inferred from the first call; a later call disagrees.
+SexprFnInfer : Item {
+    function same(x) { return x }
+    property int a: same(1)
+    property string b: same("s")
+    function one(a: int) -> int { return a }
+    property int c: one(1, 2)
+    Text { text: a + b + c }
+}

@@ -1,0 +1,5 @@
+// expect: duplicate state 'open'
+Screen : VerticalLayout {
+    states [ open : { dot.height: 20 } open : { dot.height: 30 } ]
+    Rectangle { id: dot; height: 4 }
+}

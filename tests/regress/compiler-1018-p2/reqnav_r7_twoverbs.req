@@ -1,0 +1,9 @@
+A {
+    url "https://example.com/x"
+    verb post
+    verb get
+    retry 1
+    retry 5
+    body json
+    param post string "k": "v"
+}

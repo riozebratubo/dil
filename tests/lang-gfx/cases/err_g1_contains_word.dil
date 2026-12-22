@@ -1,0 +1,8 @@
+// expect: 'containsMode' takes Shape.BoundingRectContains or Shape.FillContains
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        containsMode: 1
+        ShapePath { PathLine { x: 10; y: 10 } }
+    }
+}

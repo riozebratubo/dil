@@ -1,0 +1,6 @@
+// reload/keep per route under a Navigator with reload: true and placeOf.
+routes Nav
+route settings()           -> SettingsPage keep
+route book(bookId: int)    -> BookPage     reload path "book/{bookId}"
+route chapter(n: int)      -> ChapterPage  path "chapter/{n}"
+route confirm(bookId: int) -> Dlg popup over book path "book/{bookId}/confirm"

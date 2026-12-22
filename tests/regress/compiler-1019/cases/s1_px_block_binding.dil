@@ -1,0 +1,10 @@
+// expect: ok
+// emit1 improvement: px in a length binding written as a block keeps its conversion.
+S1PxBlockBinding : Item {
+    id: root
+    property bool big: false
+    Rectangle {
+        width: { if (root.big) return 40px; let w = 10px; return w + 5 }
+        height: 10
+    }
+}

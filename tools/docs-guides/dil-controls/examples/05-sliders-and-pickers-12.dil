@@ -1,0 +1,39 @@
+AccentPicker : VerticalLayout {
+    id: accent
+    property real hue: 0.6
+    property real saturationValue: 0.8
+    property real lightnessValue: 0.5
+    readonly property color picked: Dil.hsla(hue, saturationValue, lightnessValue, 1)
+    width: fill
+    spacing: 12
+
+    Item {
+        width: fill
+        height: 160
+        SaturationLightnessPicker {
+            hue: accent.hue
+            saturation: accent.saturationValue
+            lightness: accent.lightnessValue
+            color: accent.picked
+            onPicked: { accent.saturationValue = sat; accent.lightnessValue = light }
+        }
+    }
+    PickerSlider {
+        position: accent.hue
+        onPicked: { accent.hue = value }
+        track: Rectangle {
+            radius: 4
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0;   color: "#ff0000" }
+                GradientStop { position: 0.167; color: "#ffff00" }
+                GradientStop { position: 0.333; color: "#00ff00" }
+                GradientStop { position: 0.5;   color: "#00ffff" }
+                GradientStop { position: 0.667; color: "#0000ff" }
+                GradientStop { position: 0.833; color: "#ff00ff" }
+                GradientStop { position: 1.0;   color: "#ff0000" }
+            }
+        }
+    }
+    Rectangle { width: fill; height: 32; radius: 6; color: picked }
+}

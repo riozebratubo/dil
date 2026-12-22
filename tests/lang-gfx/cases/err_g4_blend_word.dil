@@ -1,0 +1,4 @@
+// expect: 'layer.blendMode' takes Layer.Normal
+Screen : VerticalLayout {
+    Rectangle { width: 20; height: 20; layer.blendMode: "multiply" }
+}

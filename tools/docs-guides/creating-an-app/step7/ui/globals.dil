@@ -1,0 +1,59 @@
+// What the screens see of the app's C++: the state the store publishes, as
+// the properties of one global, and everything the screens may ask of it, as
+// the global's native functions. src/bridge.cpp writes the properties; the
+// screens only read them.
+
+native {
+#include "src/bridge.h"
+#include "src/habit_store.h"
+}
+
+// One row of the home screen's list.
+struct HabitInfo {
+    id: int
+    name: string
+    doneToday: bool
+    streak: int
+    best: int
+}
+
+// One day of the habit page's calendar.
+struct DayCell {
+    day: int           // the store's day number, handed back by setDone()
+    label: string      // "17"
+    done: bool
+    isToday: bool
+    future: bool
+}
+
+global Tracker {
+    // ---- read by the screens, written by C++ ----------------------------------
+    readonly property int total: 0
+    readonly property int doneToday: 0
+    readonly property string problem: ""      // why the database would not open; "" when it did
+
+    // The habit the habit page shows (select()), kept up to date as it changes.
+    readonly property int    selId: 0         // 0: none, or it was deleted
+    readonly property string selName: ""
+    readonly property int    selStreak: 0
+    readonly property int    selBest: 0
+    readonly property int    selTotal: 0      // days done, ever
+
+    readonly property bool   exporting: false // an export is being written
+
+    // ---- said by C++ ------------------------------------------------------------
+    // An export finished: where the file went, or "" when it could not be written.
+    signal exported(path: string)
+
+    // ---- asked by the screens, answered by C++ --------------------------------
+    function start() native { habits::bridge::ensure(); }
+    function add(name: string) -> int native { return (int)habits::Store::get().add(name); }
+    function rename(id: int, name: string) native { habits::Store::get().rename(id, name); }
+    function remove(id: int) native { habits::Store::get().remove(id); }
+    function toggleToday(id: int) native { habits::Store::get().toggle_today(id); }
+    function setDone(id: int, day: int, done: bool) native { habits::Store::get().set_done(id, day, done); }
+    function select(id: int) native { habits::bridge::select(id); }
+    function activated() native { habits::bridge::activated(); }
+    function exportCsv() native { habits::bridge::export_csv(); }
+    function shareProgress() -> bool native { return habits::bridge::share_progress(); }
+}

@@ -1,0 +1,17 @@
+// expect: ok
+// dilc review 2026-10-19, area shader (fix round)
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec4 c = texture(source, dil_TexCoord0.st);
+                    fColor = vec4(c.stp * u0, c.q);
+                }
+            }
+        }
+    }
+}

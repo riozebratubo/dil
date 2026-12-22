@@ -1,0 +1,18 @@
+// One wire name in two places across `use`: overlay() keys on the wire name
+// alone, so a header and a query param of one name replace each other.
+Common {
+    header string "X-Thing": "h"
+}
+Other {
+    param get string "X-Thing": "p"
+}
+Both {
+    use headers Common
+    use params Other
+    url "https://example.com/both"
+}
+Own {
+    use headers Common
+    url "https://example.com/own"
+    param get string "X-Thing": "own"
+}

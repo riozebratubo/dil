@@ -1,0 +1,9 @@
+// expect: 'MultiEffect' has no property 'source'
+Screen : VerticalLayout {
+    Rectangle { id: r; width: 20; height: 20 }
+    Rectangle {
+        width: 20; height: 20
+        layer.enabled: true
+        layer.effect: MultiEffect { source: r; blurEnabled: true; blur: 1 }
+    }
+}

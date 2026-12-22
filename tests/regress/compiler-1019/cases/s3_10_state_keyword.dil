@@ -1,0 +1,7 @@
+// expect: 'auto' cannot be a state's name
+// S3-10: a bad state name is reported once; `state` stays known.
+S3StateKeyword : Item {
+    states: [ State { name: "auto" }, State { name: "open" } ]
+    MouseArea { onClicked: { state = "open"; state = "" } }
+    Text { text: state == S3StateKeywordState.open ? "o" : "-" }
+}

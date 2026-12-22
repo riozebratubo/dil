@@ -1,0 +1,19 @@
+// sema1 probe: kDragHandler / kPinchHandler (dil_sema.cpp ~1383) list the
+// three-level names `centroid.position.x` and `centroid.velocity.x` as polled
+// properties (the spelling). Read through the handler's id they are refused
+// ("has no property 'centroid'; did you mean 'centroid.x'?"), found by the
+// schema generator. Expect: all four reads below are accepted.
+Main : Item {
+    width: 300; height: 300
+    property real a: dh.centroid.x
+    property real b: dh.centroid.position.x
+    property real c: dh.centroid.velocity.y
+    property real d: dh.activeTranslation.x
+    Rectangle {
+        width: 100; height: 100
+        DragHandler {
+            id: dh
+            onActiveChanged: console.log(centroid.position.x, centroid.velocity.x, centroid.x)
+        }
+    }
+}

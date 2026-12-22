@@ -1,0 +1,10 @@
+LongForm : ScrollView {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        TextField { placeholderText: "Name"; topInset: 0 }
+        TextArea { placeholderText: "Address"; height: 120 }
+        Switch { text: "Subscribe" }
+    }
+}

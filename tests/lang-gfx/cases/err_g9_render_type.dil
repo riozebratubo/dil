@@ -1,0 +1,7 @@
+// expect: 'renderType' takes Text.DilRendering, Text.NativeRendering or Text.CurveRendering, written literally
+// Only a renderType written out links the distance-field glyphs, so a bound
+// one cannot be taken.
+Screen : VerticalLayout {
+    property bool sharp: true
+    Text { text: "x"; renderType: sharp ? Text.DilRendering : Text.NativeRendering }
+}

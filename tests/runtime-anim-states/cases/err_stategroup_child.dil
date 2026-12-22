@@ -1,0 +1,8 @@
+// expect: a StateGroup holds states and transitions, not a Rectangle
+Screen : Item {
+    StateGroup {
+        id: g
+        states: [ State { name: "a" } ]
+        Rectangle { width: 4; height: 4 }
+    }
+}

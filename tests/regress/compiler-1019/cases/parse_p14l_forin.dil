@@ -1,0 +1,6 @@
+// expect: JavaScript's for-in walks an object's keys
+ParseP14l : Item {
+    property list<int> xs: [1]
+    property int n: 0
+    function f() { for (var k in xs) { n = n + 1 } }
+}

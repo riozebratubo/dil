@@ -1,0 +1,4 @@
+// expect: has no property 'visible'
+Screen : Rectangle {
+    Shortcut { sequence: "F5"; visible: false }
+}

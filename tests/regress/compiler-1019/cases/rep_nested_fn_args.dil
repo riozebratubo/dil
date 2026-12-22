@@ -1,0 +1,36 @@
+// expect: ok
+// dilc fix 2026-11-28 (an app's pinned groups): a function written on a
+// repeated block's element, called qualified from a block nested in it, with
+// the nested copy's own values as arguments. The arguments are checked where
+// the call is (`inner` and the inner `index` are only there); the body on the
+// element it is written on (`outer.base` its own). Before the fix the
+// arguments were read on `outer`: `inner` was not found, and `index` /
+// `height` passed the outer copy's.
+NestedFnArgs : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Item {
+            id: outer
+            width: 100
+            height: 40
+            property real base: 7
+            function shiftOf(i: int, rowH: real) -> real {
+                return i * rowH + outer.base
+            }
+            Item {
+                Repeater {
+                    model: 3
+                    delegate: Rectangle {
+                        id: inner
+                        property real own: 3
+                        width: 10
+                        height: 12
+                        x: outer.shiftOf(index, inner.own)
+                        y: outer.shiftOf(index, height)
+                    }
+                }
+            }
+        }
+    }
+}

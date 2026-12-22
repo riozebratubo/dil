@@ -1,0 +1,63 @@
+// A list, a struct and an enum kept across a second
+// instance; a repeated block's copies each under their own key, by index and by
+// the row's id. Driven by h7p-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h7p-screen
+enum Mood { Calm, Busy, Away }
+struct Fruit { name: string, amount: int, tags: list<string> }
+struct Row { id: string, label: string }
+
+H7pScreen : Item {
+    id: root
+    persist property list<Fruit> basket: []
+    persist property Fruit best
+    persist property Mood mood: Mood.Calm
+    persist property list<int> nums: [1, 2]
+    property list<Row> rows: [{ id: "a", label: "A" }, { id: "b", label: "B" }]
+
+    readonly property int tBasket: basket.length
+    readonly property string tFirst: basket.length > 0 ? basket[0].name + ":" + basket[0].tags.join("+") : ""
+    readonly property string tBest: best.name + ":" + best.amount
+    readonly property bool tBusy: mood == Mood.Busy
+    readonly property int tNums: nums.length
+
+    Column {
+        for i in 0..3 {
+            Rectangle {
+                width: 40; height: 20
+                persist property int taps: 0
+                TapHandler { onTapped: { taps += 1 } }
+            }
+        }
+    }
+    Column {
+        x: 100
+        for r in root.rows {
+            Rectangle {
+                width: 40; height: 20
+                persist property string note: ""
+                TapHandler { onTapped: { note = note + "x" } }
+            }
+        }
+    }
+
+    // persist(key: expr): what tells the copies apart, said outright.
+    Column {
+        x: 150
+        for r in root.rows {
+            Rectangle {
+                width: 40; height: 20
+                persist(key: r.label) property int hits: 0
+                TapHandler { onTapped: { hits += 1 } }
+            }
+        }
+    }
+
+    function fill() {
+        basket.append({ name: "Fig", amount: 3, tags: ["sweet", "dry"] })
+        basket.append({ name: "Kiwi", amount: 1, tags: [] })
+        best = { name: "Plum", amount: 7, tags: ["dark"] }
+        mood = Mood.Busy
+        nums.append(3)
+    }
+}

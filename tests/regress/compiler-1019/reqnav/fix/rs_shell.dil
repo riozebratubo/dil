@@ -1,0 +1,7 @@
+// The app's shell: imports the routed screens and holds the Navigator.
+import "rs_pages.dil"
+Shell : Item {
+    StackView { id: st; Page { } SortPage { id: sortPage } MyBookPage { } }
+    Navigator { routes: Nav; stack: st; persist: true }
+    function go() { Nav.sorted(Sort.ByDate); Nav.filtered(); Nav.book(3) }
+}

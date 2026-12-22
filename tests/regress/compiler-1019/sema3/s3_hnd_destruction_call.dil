@@ -1,0 +1,10 @@
+// sema3 probe: Component.onDestruction may not assign (writes_anything()),
+// but writes_anything() looks at statement targets only: a call to a
+// function that assigns is Target::None. Expected: the same refusal as a
+// direct assignment. Suspected: exit 0; `save()` assigns in the destructor.
+Probe : Item {
+    property int saved: 0
+    function save() { saved = saved + 1 }
+    Component.onDestruction: { save() }
+    Text { text: "{saved}" }
+}

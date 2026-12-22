@@ -1,0 +1,6 @@
+// p47 isolated to `index` (ComboBox's slot block is a range, so there is no
+// modelData there in either form; p47b/p47d show the instance form).
+Case : ComboBox {
+    model: ["a", "b", "c"]
+    delegate: ItemDelegate { text: "#" + index }
+}

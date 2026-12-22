@@ -1,0 +1,6 @@
+// expect: 'note.create' has to give 'body', which note requires
+Screen : VerticalLayout {
+    Component { id: note; Rectangle { required property string body } }
+    Row { id: notes }
+    Text { text: "x"; onClicked: note.create(notes) }
+}

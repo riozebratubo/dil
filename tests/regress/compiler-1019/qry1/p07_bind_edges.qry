@@ -1,0 +1,18 @@
+// qry1 probe: bind-syntax edges in qry_parse_template(): `{x:}` (empty suffix),
+// `{ x : int }` (spaces), `{x.y:int}` on a member, a JSON object in a SQL
+// string, and `{{ b ? 'it''s' : '' }}` (SQL's doubled quote inside a fragment).
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+EmptySuffix { property int x
+    query: "SELECT id FROM t WHERE n = {x:}" }
+
+Spaced { property int x
+    query: "SELECT id FROM t WHERE n = { x : int }" }
+
+Json {
+    query: "SELECT id FROM t WHERE name = '{\"a\":1}'" }
+
+Apostrophe { property bool b: true
+    query: "SELECT id FROM t WHERE name = {{ b ? 'it''s' : 'x' }}" }

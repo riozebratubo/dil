@@ -1,0 +1,4 @@
+// expect: 'layer.effect' takes Layer.None
+Screen : VerticalLayout {
+    Rectangle { width: 20; height: 20; layer.enabled: true; layer.effect: Layer.Sepia }
+}

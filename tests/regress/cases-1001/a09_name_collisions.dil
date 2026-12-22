@@ -1,0 +1,33 @@
+// probe: names that meet what dilc itself writes into the generated class.
+A09a : Item {
+    property int taps: 0
+    property int taps_: 1          // the storage of `taps` is taps_
+    Text { text: "{taps} {taps_}" }
+}
+
+A09b : Item {
+    property int fn_go: 1           // function go() is the member fn_go
+    function go() -> int { return fn_go }
+    Text { text: "{go()}" }
+}
+
+A09c : Item {
+    signal tapped()
+    property int emit_tapped: 2     // emitting tapped is emit_tapped()
+    property int set_on_tapped: 3
+    Text { text: "{emit_tapped} {set_on_tapped}"; onClicked: tapped() }
+}
+
+A09d : Item {
+    property int flush: 1
+    property int sync: 2
+    property int layout: 3
+    property int paint: 4
+    property int c: 5
+    property int ctx: 6
+    property int std: 7
+    property int dil: 8
+    property int dirty_: 9
+    property int kMasks: 10
+    Text { text: "{flush} {sync} {layout} {paint} {c} {ctx} {std} {dil} {dirty_} {kMasks}" }
+}

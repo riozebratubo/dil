@@ -1,0 +1,22 @@
+Detail : Page {
+    property string name: "Ada Lovelace"
+    title: name
+
+    header: ToolBar {
+        Label { text: name; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 8
+        Label { text: "Born 1815, London" }
+        Label { text: "Wrote the first published program"; wrapMode: "WordWrap"; width: fill }
+    }
+
+    footer: ToolBar {
+        Button { text: "Edit"; flat: true }
+        Item { stretch: 1 }
+        Button { text: "Share"; highlighted: true }
+    }
+}

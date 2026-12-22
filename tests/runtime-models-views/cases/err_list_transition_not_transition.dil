@@ -1,0 +1,9 @@
+// expect: 'displaced' takes a Transition, not a NumberAnimation
+Screen : VerticalLayout {
+    ListView {
+        height: 100
+        model: 3
+        delegate: Text { text: "x" }
+        displaced: NumberAnimation { property: "y"; duration: 100 }
+    }
+}

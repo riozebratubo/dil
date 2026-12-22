@@ -1,0 +1,38 @@
+// expect: ok
+// fix rep (2026-10-19 E2-1, I5): a Connections inside a Repeater's delegate on
+// an instance OUTSIDE it, beside the component's own inline handler of the
+// same signal: the component installs its fan (one listener list) on the
+// instance; the inline handler runs first, then every copy.
+Bell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+RepConnOuter : Item {
+    id: root
+    width: 300; height: 300
+    property int heardByRoot: 0
+    property int heardByCopies: 0
+    Bell {
+        id: bell
+        onRang: (n) => { root.heardByRoot = root.heardByRoot + n }
+    }
+    Column {
+        Repeater {
+            model: 3
+            delegate: Item {
+                id: row
+                width: 300; height: 30
+                property int got: 0
+                Connections {
+                    target: bell
+                    onRang: (n) => { row.got = row.got + n; root.heardByCopies = root.heardByCopies + 1 }
+                }
+                Text { text: "{index}: {row.got}" }
+            }
+        }
+    }
+    Button { y: 200; text: "ring"; onClicked: bell.ring(1) }
+}

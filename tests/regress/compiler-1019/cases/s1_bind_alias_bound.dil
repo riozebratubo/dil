@@ -1,0 +1,11 @@
+// expect: ok
+// M5 alias: a Binding on an alias whose target has a binding of its own puts
+// `when ? value :` in front of that binding (it comes back when `when` stops).
+S1BindAliasBound : Column {
+    id: root
+    property int base: 2
+    property bool on2: false
+    property alias boundColor: band.color
+    Rectangle { id: band; width: 10; height: 10; color: root.base > 3 ? "#0000ff" : "#00ff00" }
+    Binding { on: root.boundColor; value: "#ff0000"; when: root.on2 }
+}

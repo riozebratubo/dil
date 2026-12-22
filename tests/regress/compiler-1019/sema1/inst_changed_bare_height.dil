@@ -1,0 +1,19 @@
+// sema1 probe: instance_item_changed() (dil_sema.cpp ~6995) moves an
+// `onWidthChanged` written on an instance to the root, as a handler of a hidden
+// property bound to `card.width`. It qualifies the bare names it knows the
+// instance owns -- `width` (the watched one), the component's properties and
+// functions -- but NOT the instance's other Item properties, so `height` in the
+// body becomes the ROOT's height. expected: `height` is the Card's (scope object).
+Card : Rectangle {
+    property int n: 0
+    color: "red"
+}
+Main : Item {
+    id: root
+    width: 300; height: 400
+    Card {
+        id: card
+        width: 100
+        onWidthChanged: { height = width / 2; opacity = 0.5; n = 3 }
+    }
+}

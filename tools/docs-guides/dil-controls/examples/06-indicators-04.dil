@@ -1,0 +1,7 @@
+Refresh : HorizontalLayout {
+    property bool refreshing: true
+    spacing: 24
+
+    LoadingIndicator { running: refreshing }
+    LoadingIndicator { running: refreshing; contained: true }
+}

@@ -1,0 +1,24 @@
+struct Contact {
+    name: string
+    phone: string
+}
+
+ContactList : Item {
+    id: root
+    property list<Contact> contacts: [
+        Contact { name: "Ada Lovelace", phone: "+44 20 7946 0001" },
+        Contact { name: "Grace Hopper", phone: "+1 202 555 0143" },
+        Contact { name: "Linus Torvalds", phone: "+358 9 4245 0000" }
+    ]
+    property int current: -1
+
+    ListView {
+        anchors.fill: parent
+        model: root.contacts
+        delegate: ItemDelegate {
+            text: model.name
+            highlighted: index == root.current
+            onClicked: { root.current = index }
+        }
+    }
+}

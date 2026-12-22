@@ -1,0 +1,5 @@
+A {
+    url "https://example.com/x"
+    param get int "n": 9999999999999999999
+    param get int "m": 2147483648
+}

@@ -1,0 +1,12 @@
+// The component already has names the lowering splices: properties a0, mode,
+// target; element ids page_ and k_. The Connections handler the lowering
+// writes reads `a0`, `mode`, `target` -- the signal's parameters, or these?
+import "pages.dil"
+Shell : Item {
+    property int a0: 99
+    property int mode: 98
+    property int target: 97
+    StackView { id: stack; Page { } BookPage { } Item { id: page_ } Item { id: k_ } }
+    Navigator { routes: Nav; stack: stack }
+    function f() { Nav.book(1) }
+}

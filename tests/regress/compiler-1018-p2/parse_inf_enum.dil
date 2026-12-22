@@ -1,0 +1,5 @@
+// P2 probe: enum value = 1e999 -> (long long)inf is UB (MSVC: LLONG_MIN).
+enum Big { A = 1e999 }
+Main : Item {
+    property int n: 0
+}

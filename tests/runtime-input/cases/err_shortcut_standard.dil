@@ -1,0 +1,4 @@
+// expect: is not one DIL has
+Screen : Rectangle {
+    Shortcut { sequence: StandardKey.Frobnicate }
+}

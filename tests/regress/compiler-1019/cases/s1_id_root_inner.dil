@@ -1,0 +1,6 @@
+// expect: 'root' cannot be the name of an id
+// E1-7: an inner instance called root would redeclare root().
+S1IdRootInner : Item {
+    id: top
+    Button { id: root; text: "x" }
+}

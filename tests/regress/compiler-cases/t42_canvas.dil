@@ -1,0 +1,61 @@
+// probe: F2 `Canvas` element -- getContext("2d"), a
+// CanvasContext's own methods, and requestPaint(), against the actual shape
+// of an envelope and a graph screen's cable drawing.
+
+T42 : Item {
+    id: root
+    property real x0: 10
+    property real bottom: 100
+    property color accent: "#7a5af0"
+
+    Canvas {
+        id: env
+        anchors.fill: parent
+
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.reset()
+
+            ctx.strokeStyle = "#33FFFFFF"
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.moveTo(0, root.bottom)
+            ctx.lineTo(width, root.bottom)
+            ctx.stroke()
+
+            ctx.strokeStyle = root.accent
+            ctx.lineWidth = 2
+            ctx.beginPath()
+            ctx.moveTo(root.x0, root.bottom)
+            ctx.lineTo(root.x0 + 20, 10)
+            ctx.lineTo(width - 10, root.bottom)
+            ctx.closePath()
+
+            ctx.fillStyle = "#22FFFFFF"
+            ctx.fill()
+            ctx.stroke()
+        }
+    }
+
+    // Cable-drawing shape (GraphScreen): a bezier between two points.
+    Canvas {
+        id: cables
+        anchors.fill: parent
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.reset()
+            ctx.lineWidth = 2
+            ctx.lineCap = "round"
+            ctx.strokeStyle = "#4FA3E3"
+            ctx.beginPath()
+            ctx.moveTo(0, 0)
+            ctx.bezierCurveTo(20, 0, 40, 40, 60, 40)
+            ctx.stroke()
+        }
+    }
+
+    function bump() {
+        env.requestPaint()
+        cables.requestPaint()
+    }
+}

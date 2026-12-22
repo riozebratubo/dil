@@ -1,0 +1,8 @@
+{
+  "name": "OCR probe",
+  "id": "org.dil.ocrprobe",
+  "description": "OCR probe",
+  "categories": "Utility;",
+  "min_size": [320, 240],
+  "default_size": [480, 360]
+}

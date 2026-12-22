@@ -1,0 +1,4 @@
+// expect: an AnchorChanges needs a target
+Screen : Item {
+    states: [ State { name: "a"; AnchorChanges { anchors.left: parent.left } } ]
+}

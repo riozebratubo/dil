@@ -1,0 +1,22 @@
+// Minimal shape of an app graph_screen.dil:327: a MouseArea with
+// drag.target inside the dragged Rectangle. `dilc --lint` reports
+// "self-assign" at the MouseArea's own line (an app graph_screen.dil:327:21):
+// no statement here assigns anything to itself.
+LintDrag : Item {
+    id: screen
+    width: 300; height: 300
+    property int selectedSlot: -1
+    Rectangle {
+        id: node
+        width: 40; height: 40
+        MouseArea {
+            anchors.fill: parent
+            drag.target: node
+            drag.minimumX: 0
+            drag.minimumY: 0
+            drag.maximumX: screen.width - node.width
+            drag.maximumY: screen.height - node.height
+            onClicked: { screen.selectedSlot = screen.selectedSlot == 1 ? -1 : 1 }
+        }
+    }
+}

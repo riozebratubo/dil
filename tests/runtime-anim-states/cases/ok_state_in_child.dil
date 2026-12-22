@@ -1,0 +1,5 @@
+// expect: ok
+// Probe: states on a child, as the reference allows them.
+Screen : Item {
+    Rectangle { width: 4; height: 4; states: [ State { name: "a" } ] }
+}

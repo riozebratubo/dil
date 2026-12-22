@@ -1,0 +1,6 @@
+// expect: 'color' is already a property of Rectangle
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Rectangle { property string color: "x" }
+    }
+}

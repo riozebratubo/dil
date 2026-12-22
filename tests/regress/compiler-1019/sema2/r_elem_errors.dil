@@ -1,0 +1,13 @@
+// Request element mistakes: a block with no url, a missing required field,
+// a report property written, a wrong type, result.* on a string result.
+//   run-probe.ps1 r_elem_errors.dil -Check -Extra @('--requests', 'r_elem.req')
+RElemErrors : Column {
+    id: root
+    property string line: ""
+    Request { id: a; request: "nourl" }
+    Request { id: b; request: "ok" }
+    Request { id: c; request: "ok"; n: 1; busy: true }
+    Request { id: d; request: "ok"; n: "two" }
+    Request { id: e; request: "ok"; n: 1; onFinished: { root.line = result.name } }
+    Button { text: "x"; onClicked: a.send() }
+}

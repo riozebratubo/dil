@@ -1,0 +1,28 @@
+// Probe: DelegateModel create(), insert of an unresolved row, resolve(),
+// get() reading the item object, and parts read in a non-model position.
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+    }
+    DelegateModel {
+        id: dm
+        model: lm
+        groups: [ DelegateModelGroup { id: extras; name: "extras"; includeByDefault: false } ]
+        delegate: Text { text: model.name }
+    }
+    ListView { width: 100; height: 100; model: dm }
+
+    Button {
+        text: "mk"
+        onClicked: {
+            dm.items.create(0)
+            extras.insert(Probe_lmRow { name: "ghost" }, "extras")
+            extras.resolve(0, 0)
+            let it = dm.items.get(0)
+            if (it.inExtras && !it.isUnresolved) {
+                dm.items.removeGroups(it.itemsIndex, 1, "extras")
+            }
+        }
+    }
+}

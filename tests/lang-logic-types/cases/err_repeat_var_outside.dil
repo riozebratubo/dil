@@ -1,0 +1,11 @@
+// expect: unknown name 'i'
+Screen : VerticalLayout {
+    property int rows: 2
+
+    VerticalLayout {
+        for i in 0..rows {
+            Rectangle { height: 10; color: "#fff" }
+        }
+    }
+    Text { text: "{i}" }
+}

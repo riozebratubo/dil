@@ -1,0 +1,18 @@
+Workbench : Item {
+    persist property real editorHeight: 240
+
+    SplitView {
+        orientation: Dil.Vertical
+        Pane {
+            id: editor
+            SplitView.preferredHeight: editorHeight
+            SplitView.minimumHeight: 80
+            onHeightChanged: { editorHeight = editor.height }
+            Label { text: "Editor" }
+        }
+        Pane {
+            SplitView.fillHeight: true
+            Label { text: "Console" }
+        }
+    }
+}

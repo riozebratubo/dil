@@ -1,0 +1,13 @@
+// sema1 probe (isolated): a file's own `struct var` and `struct Window` and
+// `enum model` are not refused by declare_types()'s taken(), which knows only
+// int/real/bool/string/color/list and the declared types. `property var v: 3`
+// is then checked against the struct. Expect: "already the name of a type".
+struct var { c: int }
+struct Window { b: int }
+enum model { A, B }
+Main : Rectangle {
+    width: 100; height: 100
+    property var v: 3
+    property Window w
+    property model mo: model.A
+}

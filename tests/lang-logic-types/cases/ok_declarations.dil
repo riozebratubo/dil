@@ -1,0 +1,104 @@
+// expect: ok
+Gauge : VerticalLayout {
+    id: gauge
+
+    // Has to be set wherever a Gauge is used.
+    required property string label
+
+    property real value: 0
+
+    // The component decides this one: no C++ setter, and a parent cannot set
+    // it, but the component's own handlers can.
+    readonly property int hits: 0
+
+    // `signal` and `callback` are the same thing; both can be handled on an
+    // instance and listened to from C++.
+    signal   bumped(int count)
+    callback reset()
+
+    // No parameter name, so a handler cannot use it; the trampoline still has
+    // to take it.
+    signal ticked(int)
+
+    function caption() -> string {
+        return "{label} {value.toFixed(1)}"
+    }
+
+    Text {
+        text: gauge.caption()
+        font.pixelSize: 12
+        onClicked: {
+            hits += 1
+            value += 0.5
+            bumped(hits)
+            ticked(hits)
+        }
+    }
+
+    Text {
+        text: "clear"
+        font.pixelSize: 10
+        onClicked: {
+            value = 0
+            reset()
+        }
+    }
+}
+
+Screen : VerticalLayout {
+    id: root
+
+    property int  total:   0
+    property bool busy:    false
+    property int  settled: 0
+
+    signal finished(int total, bool busy)
+
+    spacing: 6
+
+    // A property watching itself change, and one watching another.
+    onTotalChanged: {
+        if total > 10 {
+            total = 0
+        }
+        busy = total > 0
+    }
+
+    onBusyChanged: {
+        settled += 1
+    }
+
+    Component.onCompleted: {
+        total = 1
+    }
+
+    Component.onDestruction: {
+        finished(total, busy)
+    }
+
+    Gauge {
+        id: left
+        label: "left"
+        value: 1.5
+        // A signal's handler, with the signal's parameters in scope.
+        onBumped: {
+            root.total += count
+        }
+        onReset: {
+            root.total = 0
+        }
+        onTicked: {
+            root.settled += 1
+        }
+    }
+
+    Gauge {
+        id: right
+        label: "right"
+    }
+
+    Text {
+        text: "{root.total} {root.busy} {root.settled} {left.hits} {right.label}"
+        font.pixelSize: 12
+    }
+}

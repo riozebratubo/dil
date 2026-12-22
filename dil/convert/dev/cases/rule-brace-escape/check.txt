@@ -1,0 +1,3 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil \{

@@ -1,0 +1,27 @@
+// The dilc review of 2026-11-01: Accessible.name and .description are left
+// unwritten while no screen reader runs, and worked out when one starts --
+// also in a component held by one that names nothing itself, and in a block's
+// copies. dilc_1101_names_dtest.cpp; built with --accessibility.
+
+D1101NamedTile : Item {
+    width: 20; height: 20
+    property string label: "a"
+    Accessible.role: Accessible.Button
+    Accessible.name: "tile " + label
+}
+
+// Names nothing itself: at rest, its recompute was skipped, and the tile's
+// name never reached.
+D1101NamesHolder : Item {
+    width: 100; height: 100
+    D1101NamedTile { label: "b" }
+}
+
+D1101NamesInCopies : Item {
+    width: 100; height: 100
+    Row {
+        for i in 0..3 {
+            D1101NamedTile { label: "r" + i }
+        }
+    }
+}

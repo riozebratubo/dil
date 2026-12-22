@@ -1,0 +1,7 @@
+Radios : VerticalLayout {
+    property bool wifi: true
+    property bool bluetooth: false
+
+    Switch { text: "Wi-Fi"; checked: wifi; onToggled: { wifi = checked } }
+    Switch { text: "Bluetooth"; checked: bluetooth; onToggled: { bluetooth = checked } }
+}

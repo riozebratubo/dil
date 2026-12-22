@@ -1,0 +1,14 @@
+// probe: empty enum, duplicate names and values, values past int, an enum
+// used as a property with no first value.
+enum Empty { }
+enum Dup { A, A, B = 0, C = 0 }
+enum Big { Low = -3000000000, High = 5000000000 }
+struct Nothing { }
+
+A13 : Item {
+    property Empty e
+    property Dup d: Dup.C
+    property Big b: Big.High
+    property Nothing nil
+    Text { text: "{d} {b}" }
+}

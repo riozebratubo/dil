@@ -1,0 +1,5 @@
+// expect: based on itself
+// `B : B { }` reached through an import used to spin the loader forever.
+import "lib/selfbase_b.dil"
+
+A : B { }

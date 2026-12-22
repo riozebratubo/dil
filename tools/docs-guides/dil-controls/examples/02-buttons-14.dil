@@ -1,0 +1,9 @@
+Danger : Item {
+    property int erased: 0
+
+    DelayButton {
+        text: "Hold to erase"
+        delay: 1500
+        onActivated: { erased += 1 }
+    }
+}

@@ -1,0 +1,16 @@
+// <=> to the whole row of a repeated block over a list<string>.
+SexprTwowayModeldata : Item {
+    id: root
+    property list<string> names: ["a", "b"]
+    Column {
+        Repeater {
+            model: root.names
+            delegate: TextInput {
+                width: 100
+                height: 20
+                text <=> modelData
+            }
+        }
+    }
+    Text { text: root.names.join(",") }
+}

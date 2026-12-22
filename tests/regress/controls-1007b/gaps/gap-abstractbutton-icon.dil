@@ -1,0 +1,4 @@
+// Pass 7 API gap: AbstractButton has the icon group.
+GapAbstractButtonIcon : Item {
+    AbstractButton { icon.source: "images/swatch.png" }
+}

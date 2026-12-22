@@ -1,0 +1,8 @@
+// S1-2 (a11y build): Accessible.* written only by a state, on a child.
+S1A11yStateChild : Item {
+    id: root
+    width: 100; height: 100
+    property bool on: false
+    Rectangle { id: box; width: 10; height: 10 }
+    states: [ State { name: "lit"; when: root.on; PropertyChanges { target: box; Accessible.name: "lit" } } ]
+}

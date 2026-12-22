@@ -1,0 +1,5 @@
+// probe: counted repeats that multiply into a very large matcher.
+R02 : Item {
+    property string s: "a"
+    property bool f: /((a{100}){100}){20}/.test(s)
+}

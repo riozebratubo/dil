@@ -1,0 +1,4 @@
+// expect: is on an element of a repeated block
+S : Column {
+    Repeater { model: 3; delegate: Text { Component.onCompleted: { } } }
+}

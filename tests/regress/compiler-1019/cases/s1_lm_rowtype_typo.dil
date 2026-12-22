@@ -1,0 +1,11 @@
+// expect: 'amout' is not a field of S1Fruit; did you mean 'amount'?
+// M3: with rowType, a ListElement role the struct lacks is refused.
+struct S1Fruit { name: string, amount: int }
+S1LmRowTypeTypo : Column {
+    ListModel {
+        id: basket
+        rowType: S1Fruit
+        ListElement { name: "fig"; amout: 3 }
+    }
+    Repeater { model: basket; delegate: Text { text: "{model.name} {model.amount}" } }
+}

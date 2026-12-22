@@ -1,0 +1,16 @@
+// expect: ok
+// An arrow given to a handle signal's connect(): its untyped parameters are
+// the sender and what the signal carries.
+Card : Rectangle {
+    signal closed()
+    width: 10; height: 10
+}
+
+ParseQConnect : Item {
+    property Card last
+    function add() {
+        last = Card.create(board, { })
+        last.closed.connect((sender) => sender.destroy())
+    }
+    Flow { id: board }
+}

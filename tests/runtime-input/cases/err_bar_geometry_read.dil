@@ -1,0 +1,5 @@
+// expect: is placed by what it is attached to
+Screen : VerticalLayout {
+    property real thick: bar.width
+    Flickable { height: 100; ScrollBar.vertical: ScrollBar { id: bar } }
+}

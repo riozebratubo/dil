@@ -1,0 +1,5 @@
+// expect: ok
+// Improvement: <x:svg xmlns:x="http://www.w3.org/2000/svg"> is SVG (it drew nothing).
+ToolSvgForeignRoot : Item {
+    Image { source: "lib/tool_svg/foreign_root.svg" }
+}

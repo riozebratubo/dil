@@ -1,0 +1,65 @@
+// expect: ok
+enum Shade { Dim, Bright }
+
+Screen : VerticalLayout {
+    id: root
+
+    property int    rows:   4
+    property int    first:  0
+    property color  accent: "#7a5af0"
+    property Shade  shade:  Shade.Dim
+    property int    picked: -1
+
+    callback chose(int)
+
+    function tint(n: int) -> color {
+        return n % 2 == 0 ? root.accent : "#2a2a34"
+    }
+
+    spacing: 4
+
+    Text { text: "{root.rows} rows, picked {root.picked}"; font.pixelSize: 12 }
+
+    // A repeated block: the count is live, and each copy reads the loop
+    // variable and the component around it.
+    VerticalLayout {
+        id: list
+        spacing: 2
+
+        Text { text: "header"; font.pixelSize: 11 }
+
+        for i in root.first..root.rows {
+            HorizontalLayout {
+                height: 32
+                spacing: 8
+
+                Rectangle {
+                    width: 4
+                    color: root.tint(i)
+                    radius: 2
+                }
+                Text {
+                    text: "row {i} of {root.rows}"
+                    color: root.shade == Shade.Bright ? "#ffffff" : "#c8c8d0"
+                    font.pixelSize: 13
+                    alignment: "center"
+                    onClicked: {
+                        root.picked = i
+                        root.chose(i)
+                    }
+                }
+            }
+        }
+
+        Text { text: "footer"; font.pixelSize: 11 }
+    }
+
+    // A second block, in a different container, over a range that is not 0-based.
+    HorizontalLayout {
+        height: 12
+        spacing: 2
+        for k in 1..root.rows + 1 {
+            Rectangle { width: 6; color: k == root.picked ? "#ffffff" : root.accent }
+        }
+    }
+}

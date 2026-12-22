@@ -1,0 +1,19 @@
+// expect: ok
+// A per-copy on<Prop>Changed on a built-in element inside a ListView's
+// delegate (the 1019 fix made it work in `for` blocks and Repeaters).
+// builtin_watches() runs in the pre-pass: is a view's delegate a block yet?
+W01WatchInListviewDelegate : Item {
+    width: 300; height: 300
+    ListView {
+        anchors.fill: parent
+        model: 4
+        delegate: Rectangle {
+            width: 100; height: 20
+            property int changes: 0
+            Text {
+                text: "row " + index
+                onTextChanged: changes += 1
+            }
+        }
+    }
+}

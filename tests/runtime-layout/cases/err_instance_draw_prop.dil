@@ -1,0 +1,8 @@
+// expect: is part of how Card draws itself
+Card : Rectangle {
+    color: "#ffffff"
+}
+
+Screen : Item {
+    Card { color: "#000000" }
+}

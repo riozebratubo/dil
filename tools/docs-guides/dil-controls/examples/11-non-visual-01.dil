@@ -1,0 +1,20 @@
+Devices : VerticalLayout {
+    property string listing: ""
+    property string status: ""
+    spacing: 8
+
+    Process {
+        id: adb
+        onStandardOutputReceived: { listing += data }
+        onFinished: { status = exitCode == 0 ? "done" : "adb failed ({exitCode})" }
+        onErrorOccurred: { status = message }
+    }
+
+    Button {
+        text: adb.running ? "Running..." : "List devices"
+        enabled: !adb.running
+        onClicked: { listing = ""; adb.startWith("adb", ["devices", "-l"]) }
+    }
+    Label { text: status; color: Theme.onSurfaceVariant }
+    TextArea { readOnly: true; text: listing; height: 200; font.family: "monospace" }
+}

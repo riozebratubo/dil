@@ -1,0 +1,7 @@
+// expect: ok
+// 1021d #5 (fixed): an !important rule beats the style attribute, as in CSS.
+// Expected fill 0xFF040000u (#000004, ABGR) in the C++, checked by hand.
+V01SvgImportantBeatsStyle : Item {
+    width: 100; height: 100
+    Image { source: "svg/important.svg" }
+}

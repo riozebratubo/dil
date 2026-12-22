@@ -1,0 +1,7 @@
+// expect: 'DelegateModel.inSelected' is read in the delegate of a view whose model is a DelegateModel
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    Text { text: "{DelegateModel.inSelected}" }
+}

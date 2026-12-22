@@ -1,0 +1,6 @@
+// expect: a duration like 200ms only means something as an animation's
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40
+        NumberAnimation on opacity { to: 0; loops: 2ms }
+    }
+}

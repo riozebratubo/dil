@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A starting point for a dil_android_test_apk() project's own manifest. Copy this beside that CMakeLists.txt as AndroidManifest.xml and edit
+  the package and permissions for what the suite under test actually touches --
+  dil_android_test_apk() writes no manifest of its own, on purpose (see its own
+  comment in dil/test/dil_test.cmake): only the test knows what it needs.
+
+  android.app.lib_name must stay "main": dil_android_test_apk() always builds a
+  library by that name, the same convention dil_android_app() uses, so build.ps1
+  packages either one unmodified.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.dil.test.CHANGE_ME">
+
+    <!-- grab() draws with GLES 3.0, same as any DIL app. -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <!-- Uncomment whatever the suite under test needs -- dil::net's tests, for
+         instance, or dil::bt's:
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    -->
+
+    <application
+        android:label="dil-test"
+        android:hasCode="false"
+        android:extractNativeLibs="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode|fontScale">
+
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,24 @@
+// expect: 'act.value' only takes a literal, written on the element itself
+// has: 'run.scriptName' only takes a literal, written on the element itself
+// has: 'scriptName' cannot be read; it only takes a literal
+// dilc review 2026-11-14 (every property assigned a value of every type): a
+// PropertyAction's value and a ScriptAction's scriptName are worked into the
+// animation where they are written and kept nowhere; assigned or read through
+// the id they were written as "n_act_. = p_v;" -- C2059, syntax error: '='.
+ActionValueWrite : Item {
+    id: root
+    width: 100; height: 100
+    property int n: 0
+    Rectangle { id: box; width: 10; height: 10
+        SequentialAnimation {
+            PropertyAction { id: act; target: box; property: "opacity"; value: 1 }
+            ScriptAction { id: run; scriptName: "go"; script: { root.n += 1 } }
+            NumberAnimation { target: box; property: "x"; to: 5; duration: 10 }
+        }
+    }
+    function f(v: real, s: string) {
+        act.value = v
+        run.scriptName = s
+        let was = run.scriptName
+    }
+}

@@ -1,0 +1,32 @@
+// Fix 1, Rep scope: inside a delegate, an inline handler AND a Connections on
+// the same signal of the same instance -- the copy's dispatcher runs both.
+Inner : Item {
+    id: inner
+    signal fired(n: int)
+    width: 100; height: 40
+    TapHandler { onTapped: inner.fired(4) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int total: 0
+    ListView {
+        width: 300; height: 300
+        model: 3
+        delegate: Item {
+            width: 300; height: 100
+            property int gotInline: 0
+            property int gotConn: 0
+            Inner {
+                id: a
+                onFired: (n) => { gotInline = n }
+            }
+            Connections {
+                target: a
+                onFired: (n) => { gotConn = n; root.total = root.total + n }
+            }
+            Text { y: 40; text: "{gotInline} {gotConn}" }
+        }
+    }
+}

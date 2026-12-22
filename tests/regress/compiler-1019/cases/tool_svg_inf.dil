@@ -1,0 +1,5 @@
+// expect: not a finite number
+// T-8: d="M1e999 0 ..." was written as `inff` into the C++.
+ToolSvgInf : Item {
+    Image { source: "lib/tool_svg/inf.svg" }
+}

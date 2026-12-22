@@ -1,0 +1,17 @@
+// sema3 probe: an element whose `anchors.left` is chosen while running
+// (anchor_choice: a ternary with undefined) AND an AnchorChanges on its
+// `anchors.top` in a state. anchor_pass() builds the state's edge set from
+// t->anchor, where a dynamic edge is empty. The README promises the state
+// "leaves an edge chosen this way alone unless it names one for it".
+// Expected: compiles; in state "low" the left edge still follows the pick.
+Probe : Item {
+    id: root
+    property bool wide: true
+    width: 300; height: 300
+    Rectangle { id: icon; x: 0; y: 0; width: 24; height: 24; color: "red" }
+    Text { id: label; text: "Name"
+        anchors.left: root.wide ? icon.right : undefined
+    }
+    states: [ State { name: "low"; AnchorChanges { target: label; anchors.top: icon.bottom } } ]
+    MouseArea { onClicked: { state = "low" } }
+}

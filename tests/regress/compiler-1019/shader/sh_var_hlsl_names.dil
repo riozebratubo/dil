@@ -1,0 +1,25 @@
+// expect: ok -- ordinary GLSL identifiers that are HLSL intrinsic names not
+// in dil_hlsl.cpp's hlsl_reserved() list: dst, clip, lit, noise, rcp, tex2D,
+// and the shader-model keywords `pixelshader` / `vertexshader` / `stateblock`.
+// They go to fxc unchanged.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec2 dst = dil_TexCoord0;
+                    float clip = u0;
+                    float lit = 1.0 - u0;
+                    float noise = 0.1;
+                    float rcp = 1.0 / (u0 + 1.0);
+                    vec4 tex2D = texture(source, dst);
+                    float pixelshader = 0.5;
+                    fColor = tex2D * clip + vec4(lit, noise, rcp, pixelshader);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// probe: property names that collide with members the generated class already has
+S : Item {
+    property bool dirty: false
+    property int up: 0
+    Rectangle { width: 10; height: 10 }
+    Component.onCompleted: { dirty = true; up = 2 }
+}

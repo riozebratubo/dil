@@ -1,0 +1,8 @@
+// Pass 8 API-gap probe: the Tumbler has a delegate the app replaces
+// (its docs' FontMetrics example).
+GapTumblerDelegate : Item {
+    Tumbler {
+        model: ["a", "b", "c"]
+        delegate: Text { text: "x" }
+    }
+}

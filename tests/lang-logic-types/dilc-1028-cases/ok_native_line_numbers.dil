@@ -1,0 +1,20 @@
+// expect: ok
+// lines: exact
+// dilc review 2026-10-28: the #line after a native function's body counted
+// the lines of the buffer the function was written into, not of the file, so
+// every line number after it was off (by 217 in TextArea's).
+native {
+#include <cstdio>
+}
+NativeLineNumbers : Item {
+    property int n: 0
+    property string s: "a"
+    function f() native {
+        std::puts("f");
+    }
+    function g() { n = n + 1 }
+    function h() native {
+        std::puts("h");
+    }
+    Text { text: s + n }
+}

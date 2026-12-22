@@ -1,0 +1,9 @@
+// Pass 7: ported code puts Component.onDestruction on any control instance. A
+// Button's base has a *native* Component.onDestruction (check_leave).
+GapDestructionButton : Item {
+    callback gone()
+    Button {
+        text: "Save"
+        Component.onDestruction: { gone() }
+    }
+}

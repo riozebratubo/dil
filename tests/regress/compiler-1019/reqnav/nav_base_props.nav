@@ -1,0 +1,5 @@
+// The route's parameter is a property of the target's BASE component, and
+// routed() is declared on the base too.
+routes Nav
+route book(bookId: int) -> DerivedBook path "book/{bookId}"
+route need(slug: string) -> DerivedNeeds

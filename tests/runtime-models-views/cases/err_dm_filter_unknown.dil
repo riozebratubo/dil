@@ -1,0 +1,12 @@
+// expect: 'vm' has no group 'chosen'; it has items, selected
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        groups: [ DelegateModelGroup { name: "selected" } ]
+        filterOnGroup: "chosen"
+    }
+}

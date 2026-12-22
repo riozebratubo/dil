@@ -1,0 +1,5 @@
+// expect: this model's rows are single values, so `model` has index and modelData, not 'name'
+Screen : VerticalLayout {
+    property list<string> names
+    Repeater { model: names; Text { text: model.name } }
+}

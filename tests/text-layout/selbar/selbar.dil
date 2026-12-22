@@ -1,0 +1,7 @@
+// A text field whose selection bar selbar_test.cpp pictures.
+SelBar : Rectangle {
+    width: 360
+    height: 240
+    color: "#FFFFFFFF"
+    TextField { id: field; y: 120; width: 320; text: "Merhaba dünya" }
+}

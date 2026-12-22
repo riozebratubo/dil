@@ -1,0 +1,4 @@
+Card : Item {
+    property string title: "x"
+    Text { text: dTr("Card") }
+}

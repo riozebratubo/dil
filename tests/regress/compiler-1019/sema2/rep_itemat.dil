@@ -1,0 +1,16 @@
+// Repeater count and itemAt(i), a Repeater with an id inside another's
+// delegate (count of the inner, per copy), model from the outer index.
+RepItemAt : Column {
+    id: root
+    property int n: 3
+    Repeater {
+        id: outer
+        model: root.n
+        delegate: Column {
+            Repeater { id: inner; model: index + 1; delegate: Text { text: "{index}" } }
+            Text { text: "{inner.count} inner" }
+        }
+    }
+    Text { text: "{outer.count} outer" }
+    Button { text: "probe"; onClicked: { if (outer.itemAt(0)) root.n += 1 } }
+}

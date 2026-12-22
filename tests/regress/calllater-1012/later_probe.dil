@@ -1,0 +1,17 @@
+// The screen of calllater_dtest.cpp: LaterInner two levels down.
+
+import "later_middle.dil"
+
+LaterProbe : Item {
+    id: root
+
+    readonly property int runs: mid.runs
+
+    function ask() {
+        mid.ask()
+    }
+
+    LaterMiddle {
+        id: mid
+    }
+}

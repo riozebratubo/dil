@@ -1,0 +1,4 @@
+// expect: unknown element 'Rectangel'; did you mean 'Rectangle'?
+S : Item {
+    Rectangel { }
+}

@@ -1,0 +1,62 @@
+// Requests for the sema2 Request-element probes (r_*.dil).
+Common {
+    id: common
+    base    "http://fake.invalid/"
+    timeout connect 1500 read 2500
+    retry   0
+    cookies off
+    tls     cleartext on
+}
+
+GetOk {
+    id: ok
+    use request Common
+    url  "ok"
+    param get string "who": "world"
+    param get int    "n"
+    result string
+}
+
+GetPerson {
+    id: person
+    use request Common
+    url  "json/person"
+    result json object {
+        type "Person"
+        member int    "age"    path "/person/age"
+        member string "name"   path "/person/name"
+        member real   "score"  path "/person/score"
+        member bool   "active" path "/person/active"
+    }
+}
+
+PostNote {
+    id: note
+    use request Common
+    url  "notes"
+    verb post
+    param post string "title"
+    param post list<string> "tags"
+    body json
+    result json object {
+        type "Created"
+        member int "id"
+    }
+}
+
+ListItems {
+    id: items
+    use request Common
+    url  "items"
+    result json array path "" {
+        type "ItemRow"
+        member int    "id"
+        member string "name": ""
+    }
+}
+
+NoUrl {
+    id: nourl
+    use request Common
+    param get string "x": "1"
+}

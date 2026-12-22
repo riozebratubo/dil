@@ -1,0 +1,34 @@
+// A Baseline with an allowed extra column makes `item`
+// order-unsafe (old files have one more column, and positions differ).
+// A hand-written SELECT * is refused for that. But a generated column-mode
+// insert with `returning "*"` renders RETURNING * -- on an old file it
+// returns a different set of columns than the fresh schema dilc fixed the
+// row mapping to. Is it refused too?
+Database { id: d
+  versions: table "schema_version" column "version"
+  Migration { version: 1
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT, kind TEXT)" }
+  Migration { version: 2
+    sql: "UPDATE item SET kind = NULL" }
+  Baseline { version: 2
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT)"
+    allow extra column item.kind
+  }
+}
+// The hand-written control: must be refused (order-unsafe *).
+Star {
+  database: d
+  query: "SELECT * FROM item"
+  returns: list
+}
+// The suspect: column-mode insert, RETURNING *.
+Add {
+  database: d
+  table: "item"
+  kind: insert
+  property string name
+  returning "*"
+  returns: one
+}

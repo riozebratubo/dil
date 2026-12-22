@@ -1,0 +1,18 @@
+// sema3 probe: two functions with one name (no overloads in DIL), a
+// function named like a property, like a signal, and like an element id.
+// Expected: each refused with a diagnostic naming the clash; no C++
+// redefinition reaching clang.
+Probe : Item {
+    id: root
+    property int n: 0
+    signal fired(k: int)
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10 }
+    function f() -> int { return 1 }
+    function f(x: int) -> int { return x }
+    function n() -> int { return 2 }
+    function fired() -> int { return 3 }
+    function band() -> int { return 4 }
+    MouseArea { onClicked: { n = f() + f(1) } }
+    Text { text: "{n}" }
+}

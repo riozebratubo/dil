@@ -1,0 +1,15 @@
+// expect: ok
+// The 10-21 Connections fix moves a top-level `Connections { target: root }`
+// handler of a BUILT-IN root property onto the root. With the same handler
+// written on the root too, the reference runs both. Generated C++ must count twice.
+C10ConnectionsRootBuiltinAndOwn : Item {
+    id: root
+    width: 300; height: 300
+    property int seen: 0
+    onWidthChanged: seen += 1
+    Connections {
+        target: root
+        function onWidthChanged() { seen += 10 }
+    }
+    Text { text: "seen " + seen }
+}

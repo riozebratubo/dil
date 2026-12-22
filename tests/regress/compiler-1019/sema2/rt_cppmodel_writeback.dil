@@ -1,0 +1,14 @@
+// <=> on a row of a C++ model<T>: the README says this cannot be linked; the
+// dedicated message ("a row of a model<Contact> cannot be linked with <=>")
+// should be the one that fires.
+struct Contact { name: string, star: bool }
+
+native {
+namespace app { dil::Model<ui::Contact>* contacts(); }
+}
+
+CppModelWriteback : Column {
+    id: root
+    property model<Contact> contacts bind "app::contacts()"
+    Repeater { model: root.contacts; delegate: CheckBox { text: model.name; checked <=> model.star } }
+}

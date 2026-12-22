@@ -1,0 +1,10 @@
+// expect: warning: cannot be translated
+// dTr over an interpolated string: the catalog key would be the formatted
+// text, so dilc warns and leaves the behavior unchanged (pass 2 fix 7).
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 3
+    property string c: dTr("count is {root.n}")
+    Text { text: root.c }
+}

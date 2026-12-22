@@ -1,0 +1,14 @@
+// expect: ok
+// New 10-21: Font.Bold and the other weights as the font's numbers outside
+// Text's own font.weight; Font.AllUppercase as a string for a control's
+// font.capitalization; TextInput/TextEdit font.italic and capitalization.
+// Check in the C++ that Text's font.weight: Font.Bold and the Label's
+// font.weight: Font.Bold end at the same number, and that the comparison uses it.
+W10FontWeightConsts : Item {
+    width: 300; height: 300
+    Text { id: t; text: "a"; font.weight: Font.Bold }
+    Label { id: l; text: "b"; font.weight: Font.Bold; font.capitalization: Font.AllUppercase }
+    TextInput { y: 40; text: "c"; font.italic: true; font.capitalization: Font.Capitalize }
+    TextEdit { y: 80; text: "d"; font.italic: true; font.capitalization: Font.AllLowercase }
+    Text { y: 120; text: (t.font.weight === Font.Bold ? "t bold " : "t not ") + (l.font.weight === Font.Bold ? "l bold" : "l not") }
+}

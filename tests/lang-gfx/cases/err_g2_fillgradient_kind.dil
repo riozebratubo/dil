@@ -1,0 +1,10 @@
+// expect: 'fillGradient' takes a LinearGradient, a RadialGradient or a ConicalGradient, not a Gradient
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            fillGradient: Gradient { GradientStop { position: 0; color: "red" } }
+            PathLine { x: 10; y: 10 }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+# Failures known before Linux existed, reported as `known` rather than counted (the plan names them).
+# One test function per line, as the runner prints it after FAIL!.
+# None left: the last ones (two an app test-side bugs, another app's test reading versions through
+# an API that hides deleted profiles, t3scratch's deliberate failure) were fixed on 2026-10-06.

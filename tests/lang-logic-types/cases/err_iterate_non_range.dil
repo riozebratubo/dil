@@ -1,0 +1,5 @@
+// expect: needs a list, a map, or a range such as 0..n, not int
+Cases : VerticalLayout {
+    property int taps: 3
+    Text { text: "x"; onClicked: { for x in taps { taps = 0 } } }
+}

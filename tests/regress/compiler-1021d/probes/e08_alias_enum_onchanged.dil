@@ -1,0 +1,16 @@
+// expect: ok
+// 1021c #1: onXChanged on an alias of an enum and of an Image source, from
+// the holder's side (the alias reads by value now).
+E08Label : Item {
+    width: 100; height: 20
+    property alias elide: t.elide
+    property alias src: im.source
+    Text { id: t; text: "abcdef"; width: 30 }
+    Image { id: im }
+}
+E08AliasEnumOnChanged : Item {
+    width: 200; height: 100
+    property int n: 0
+    E08Label { id: l; onElideChanged: n++; onSrcChanged: n++ }
+    MouseArea { anchors.fill: parent; onClicked: { l.elide = "ElideLeft"; l.src = "x.png" } }
+}

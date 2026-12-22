@@ -1,0 +1,31 @@
+// sema3 probe: on<Prop>Changed for an instance's property written both
+// inline on the instance and in a Connections on it (pass 2 made both
+// signal handlers run; InstChanged goes through the holder's poll). Also a
+// Connections on<Signal> beside the instance's inline one with renamed
+// parameters. Expected: compiles; both InstChanged bodies present in the
+// generated .cpp (grep got1/got2).
+Inner : Item {
+    property int value: 0
+    signal fired(n: int)
+    width: 10; height: 10
+    TapHandler { onTapped: { value += 1; fired(value) } }
+}
+Probe : Item {
+    id: root
+    property int got1: 0
+    property int got2: 0
+    property int sig1: 0
+    property int sig2: 0
+    width: 100; height: 100
+    // (A `;` after a handler's block is a parse error -- "expected a
+    // property, a handler, or a child element" -- so one per line.)
+    Inner { id: a
+        onValueChanged: { got1 = a.value }
+        onFired: (k) => { sig1 = k }
+    }
+    Connections { target: a
+        onValueChanged: { got2 = a.value }
+        onFired: (m) => { sig2 = m }
+    }
+    Text { text: "{got1} {got2} {sig1} {sig2}" }
+}

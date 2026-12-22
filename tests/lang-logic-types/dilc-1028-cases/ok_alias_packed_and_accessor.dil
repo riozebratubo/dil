@@ -1,0 +1,20 @@
+// expect: ok
+// dilc review 2026-11-13 (an alias onto every property of every element): an
+// alias of an effect's colour returned the 32 bits the node keeps where a
+// colour was wanted (C2440), and one of a MouseArea's drag.filterChildren
+// read it through an accessor a const getter could not call (C2662).
+AliasPacked : Item {
+    id: root
+    width: 100; height: 100
+    property alias tint: box.layer.color
+    property alias glow: fx.shadowColor
+    property alias sift: area.drag.filterChildren
+    Rectangle { id: box; width: 50; height: 50; layer.enabled: true }
+    MultiEffect { id: fx; source: box; width: 50; height: 50 }
+    MouseArea {
+        id: area
+        width: 100; height: 100
+        onClicked: { root.tint = root.glow; root.glow = "#102030"; root.sift = !root.sift }
+    }
+    Text { text: "{root.tint} {root.glow} {root.sift}" }
+}

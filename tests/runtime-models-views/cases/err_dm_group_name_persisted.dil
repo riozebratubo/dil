@@ -1,0 +1,7 @@
+// expect: 'persistedItems' is DelegateModel's own
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { name: "persistedItems" } ] }
+}

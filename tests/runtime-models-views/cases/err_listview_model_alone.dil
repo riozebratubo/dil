@@ -1,0 +1,4 @@
+// expect: a ListView's model goes with a delegate
+Screen : VerticalLayout {
+    ListView { model: 3 }
+}

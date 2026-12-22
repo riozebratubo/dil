@@ -1,0 +1,5 @@
+Case : Button {
+    id: me
+    text: "x"
+    onClicked: { }
+}

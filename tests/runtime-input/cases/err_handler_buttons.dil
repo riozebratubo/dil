@@ -1,0 +1,4 @@
+// expect: 'acceptedButtons' takes Dil.LeftButton
+Screen : Rectangle {
+    MouseArea { anchors.fill: parent; acceptedButtons: Dil.BothButtons }
+}

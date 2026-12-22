@@ -1,0 +1,16 @@
+// expect: ok
+// has: .set_fast(dil_moves_, 1, 1)
+// has: ::dil_fw
+// has: dil::fast_touch(&self.
+// A RotationAnimator written `on rotation`: a fast animation of its item.
+FastRotationAnimatorOn : Item {
+    width: 200; height: 200
+    Rectangle {
+        width: 40; height: 40; color: "#336699"
+        RotationAnimator on rotation {
+            from: 0; to: 360; duration: 1000
+            loops: Animation.Infinite
+            direction: RotationAnimator.Clockwise
+        }
+    }
+}

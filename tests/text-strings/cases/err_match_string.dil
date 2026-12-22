@@ -1,0 +1,4 @@
+// expect: takes a regexp
+Screen : Item {
+    readonly property int n: "abc".match("b").length
+}

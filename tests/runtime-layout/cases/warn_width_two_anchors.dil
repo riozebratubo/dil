@@ -1,0 +1,4 @@
+// expect: warning: 'width' is ignored: its horizontal anchors decide it
+Screen : Item {
+    Rectangle { width: 40; height: 10; anchors.left: parent.left; anchors.right: parent.right }
+}

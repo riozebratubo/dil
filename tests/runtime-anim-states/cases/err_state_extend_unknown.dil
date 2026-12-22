@@ -1,0 +1,4 @@
+// expect: which is not one of these states
+Screen : Item {
+    states: [ State { name: "a"; extend: "zzz" } ]
+}

@@ -1,0 +1,41 @@
+// Pair kerning in the editors: driven by kern_input_probe_dtest.cpp, which sets
+// Open Sans as the default face. A TextInput and a TextEdit sum their own
+// advances for the caret and for where a line wraps; a Text beside each lays
+// the same string out through dil_font.cpp. Kerned alike, they agree.
+
+KernInputProbe : Item {
+    id: root
+
+    property string word: "AVATAR To P. Te"
+    property real   wrapAt: 100
+
+    TextInput {
+        width: 1000
+        height: 60
+        font.pixelSize: 40
+        text: root.word
+    }
+
+    Text {
+        y: 80
+        font.pixelSize: 40
+        text: root.word
+    }
+
+    TextEdit {
+        y: 160
+        width: root.wrapAt
+        height: 400
+        font.pixelSize: 40
+        wrapMode: TextEdit.Wrap
+        text: root.word
+    }
+
+    Text {
+        y: 600
+        width: root.wrapAt
+        font.pixelSize: 40
+        wrapMode: Text.Wrap
+        text: root.word
+    }
+}

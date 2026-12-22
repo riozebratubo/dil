@@ -1,0 +1,7 @@
+// element_from_literal() (inherit): `id: "x"` in a slot value is dropped in
+// silence; sema's slot_values says "an id is a name" for the same text on an
+// instance (p36b).
+Case : Button {
+    text: "x"
+    contentItem: Text { id: "lbl"; text: "y" }
+}

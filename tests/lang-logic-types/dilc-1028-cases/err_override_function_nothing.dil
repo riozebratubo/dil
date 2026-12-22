@@ -1,0 +1,8 @@
+// expect: 'override function nope': Base has no function of that name
+Base : Item {
+    function by() -> int { return 1 }
+}
+Other : Base {
+    override function nope() { }
+}
+Page : Item { Other { } }

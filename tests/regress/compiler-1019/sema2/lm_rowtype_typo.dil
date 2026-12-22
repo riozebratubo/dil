@@ -1,0 +1,15 @@
+// A ListModel with rowType: a ListElement role that is not a field of the
+// struct (a typo) -- list_model_shape() `continue`s when find_field() is null,
+// so the value is dropped without a word.
+struct Fruit { name: string, amount: int }
+
+LmRowTypeTypo : Column {
+    id: root
+    ListModel {
+        id: basket
+        rowType: Fruit
+        ListElement { name: "fig"; amout: 3 }
+        ListElement { nmae: "kiwi"; amount: 2 }
+    }
+    Repeater { model: basket; delegate: Text { text: "{model.name} {model.amount}" } }
+}

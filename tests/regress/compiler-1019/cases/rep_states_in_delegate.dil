@@ -1,0 +1,30 @@
+// expect: states on an element inside a repeated block are not supported
+// fix rep (2026-10-19 I7 states on a delegate root: the real refusal); from emit2/e2_states_in_repeat.dil.
+// emit2 probe: `states` on an element inside a repeated block, with a `when`
+// that reads the copy's index. The override storage (dil_rest<i>_, the
+// machine's prefix members) is declared once, in the component class
+// (anim_members), and override_stmt() reaches it through k.out() == "o_->":
+// if sema accepts this, every copy would share one rest value and one state
+// machine. Expect either a sema refusal or shared storage in the C++.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int n: 4
+    Column {
+        Repeater {
+            model: root.n
+            delegate: Rectangle {
+                id: box
+                width: 50; height: 30
+                color: "#333333"
+                states: [
+                    State {
+                        name: "odd"
+                        when: index % 2 == 1
+                        PropertyChanges { target: box; color: "#ff0000"; width: 80 }
+                    }
+                ]
+            }
+        }
+    }
+}

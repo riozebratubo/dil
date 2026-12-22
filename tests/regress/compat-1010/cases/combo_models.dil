@@ -1,0 +1,7 @@
+ComboModels : Item {
+    ListModel { id: lm; ListElement { name: "a"; code: 1 } ListElement { name: "b"; code: 2 } }
+    ComboBox { id: c1; model: lm; textRole: "name"; valueRole: "code" }
+    ComboBox { id: c2; model: [ { text: "x", value: 1 }, { text: "y", value: 2 } ]; textRole: "text"; valueRole: "value" }
+    ComboBox { id: c3; model: 5 }
+    Label { text: c1.currentValue + 1 }
+}

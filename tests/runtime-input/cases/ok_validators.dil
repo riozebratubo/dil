@@ -1,0 +1,18 @@
+// expect: ok
+// The three validators, the object form, and patterns across the subset.
+Screen : VerticalLayout {
+    TextInput { height: 30; validator: IntValidator { bottom: 0; top: 99 } }
+    TextInput {
+        height: 30
+        validator: DoubleValidator {
+            bottom: 0
+            top: 10.5
+            decimals: 2
+            notation: DoubleValidator.StandardNotation
+        }
+    }
+    TextInput { height: 30; validator: RegularExpressionValidator { regularExpression: /[A-Z]{2}-\d{3,4}(x|y)?/i } }
+    TextInput { height: 30; validator: RegularExpressionValidator { regularExpression: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/ } }
+    TextInput { height: 30; validator: RegularExpressionValidator { regularExpression: "[0-9]+" } }
+    TextInput { height: 30; validator: RegularExpressionValidator { regularExpression: /(?:ab|cd)*.\x41é[\]\\-]+?/ } }
+}

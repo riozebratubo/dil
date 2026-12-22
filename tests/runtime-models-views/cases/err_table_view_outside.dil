@@ -1,0 +1,8 @@
+// expect: 'TableView.view' is read in a TableView's delegate
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    Text { text: "{TableView.view.rows}" }
+}

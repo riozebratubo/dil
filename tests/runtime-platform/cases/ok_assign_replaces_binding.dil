@@ -1,0 +1,11 @@
+// expect: ok
+// Probe: a handler assigning a bound property replaces the binding
+// does; the property keeps the value it was given from then on.
+S : Item {
+    property real base: 10
+    property real twice: base * 2
+    property real time: defaultTime
+    readonly property real defaultTime: 3000
+    function show(t: real) { if t > 0 { time = t } }
+    MouseArea { anchors.fill: parent; onClicked: { twice = 5; base = 1; show(100) } }
+}

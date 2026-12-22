@@ -1,0 +1,10 @@
+// expect: belongs to an element that is drawn
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        TapHandler {
+            transform: Rotation { angle: 10 }
+        }
+    }
+}

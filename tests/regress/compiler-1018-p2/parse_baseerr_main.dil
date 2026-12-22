@@ -1,0 +1,6 @@
+// P2 probe: how an error inside a base's file is reported from the deriving
+// file's run (parse_only() embeds "file:line:" into the message, and the loc
+// keeps the base file's line while the printed filename is this one's).
+import "parse_baseerr_b.dil"
+A : B {
+}

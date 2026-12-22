@@ -1,0 +1,7 @@
+// expect: 'preferredRendererType' takes Shape.UnknownRenderer, Shape.GeometryRenderer, Shape.SoftwareRenderer or Shape.CurveRenderer
+Screen : VerticalLayout {
+    Shape {
+        width: 10; height: 10; preferredRendererType: Shape.NvprRenderer
+        ShapePath { PathLine { x: 10; y: 10 } }
+    }
+}

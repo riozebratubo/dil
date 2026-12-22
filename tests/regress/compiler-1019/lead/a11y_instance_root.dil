@@ -1,0 +1,31 @@
+// expect: ok
+// 6f0ae01: an instance of a component whose root carries its own Accessible.*
+// (Slider sets a role) gets `Accessible.name` written INTO that one. Also a
+// two-level instance (a component based on Slider), and a plain Item that
+// gets a fresh AccessibleAttached.
+Vol : Slider {
+    from: 0; to: 100
+}
+
+Window {
+    width: 300
+    height: 300
+    Column {
+        Slider {
+            id: s1
+            from: 0; to: 10; value: 3
+            Accessible.name: "Volume"
+        }
+        Vol {
+            id: s2
+            Accessible.name: "Volume two"
+            Accessible.description: "the second one"
+        }
+        Item {
+            width: 10; height: 10
+            Accessible.role: Accessible.Button
+            Accessible.name: "plain"
+        }
+        Text { text: s1.Accessible.name + s2.Accessible.name }
+    }
+}

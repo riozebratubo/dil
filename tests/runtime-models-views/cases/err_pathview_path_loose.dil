@@ -1,0 +1,7 @@
+// expect: a Path is a PathView's, as in path: Path { }
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    Path { PathLine { x: 1; y: 1 } }
+}

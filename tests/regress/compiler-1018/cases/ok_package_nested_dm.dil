@@ -1,0 +1,33 @@
+// expect: ok
+// A DelegateModel used inside another's Package part (the 2026-10-18
+// use-after-free: the erased Package freed the queued inner DelegateModel).
+// Pass 2 (fix 5) made an INLINE DelegateModel inside a repeated block an
+// error ("one per copy"), so the inner one is now declared at the root and
+// named -- the same generated shape the pass-1 fix locked, shared on purpose.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    property list<P> people: [P { name: "a" }, P { name: "b" }]
+
+    DelegateModel {
+        id: inner
+        model: root.people
+        delegate: Text { text: model.name }
+    }
+    DelegateModel {
+        id: outer
+        model: root.people
+        delegate: Package {
+            Item {
+                Package.name: "a"
+                width: 100; height: 40
+                ListView {
+                    width: 100; height: 40
+                    model: inner
+                }
+            }
+        }
+    }
+    ListView { width: 100; height: 100; model: outer.parts.a }
+}

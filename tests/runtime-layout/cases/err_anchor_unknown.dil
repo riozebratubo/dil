@@ -1,0 +1,4 @@
+// expect: there is no 'anchors.middle'
+Screen : Item {
+    Rectangle { width: 10; height: 10; anchors.middle: parent.left }
+}

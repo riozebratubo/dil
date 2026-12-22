@@ -1,0 +1,11 @@
+// Pass 6 API gap: RoundButton down/released/doubleClicked/padding (Button has them).
+GapRoundButtonApi : Item {
+    RoundButton {
+        id: r
+        text: "+"
+        padding: 4
+        onReleased: { }
+        onDoubleClicked: { }
+    }
+    readonly property bool d: r.down
+}

@@ -1,0 +1,8 @@
+// An enum joined to a string with '+': sema lets it through (not in the
+// refused kinds) -- what does the C++ look like?
+enum Fruit { Apple, Banana }
+SexprEnumConcat : Item {
+    property Fruit f: Fruit.Apple
+    property string s: "got " + f
+    Text { text: s }
+}

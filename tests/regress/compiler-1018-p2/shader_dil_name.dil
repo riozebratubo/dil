@@ -1,0 +1,24 @@
+// expect: reserves for the helpers
+// pass 2 probe: names in dilc's own dil_ namespace. The MSL emitter renames
+// anything starting dil_; the HLSL rewrite did not, so a user function
+// named dil_mod collided with the prelude's helpers and a local dil_tex
+// shadowed the sampler helper. GLSL/SPIR-V took them fine.
+// FIXED 2026-10-19: declare()/parse_function() refuse user dil_* names in
+// the shared front end, on every path.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                highp float dil_mod(highp float x, highp float y) { return x + y; }
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp float dil_tex = dil_mod(u0, 0.25);
+                    fColor = vec4(t.rgb * dil_tex, t.a);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+// Ternary typing and coercion at the branches: what the reference accepts and DIL's
+// unify() does with it.
+Tern : Item {
+    id: root
+    property bool ok: true
+    property int n: 3
+    property real r: 2.5
+    property string s1: ok ? "yes" : "no"
+    property string s2: ok ? "yes" : n            // expected: "3"
+    property string s3: ok ? n : r                // expected: "3"
+    property real   r1: ok ? n : r                // int/real -> real
+    property int    i1: ok ? n : 4
+    property color  c1: ok ? "red" : "blue"
+    property color  c2: ok ? "red" : Dil.rgba(0, 0, 1, 1)
+    property bool   b1: ok ? n : false            // expected: truthy
+    property real   r2: ok ? "3.5" : 1            // expected: 3.5
+    Text { text: ok ? "a" : 1 }
+    Text { text: s1 + s2 + s3 + r1 + i1 + b1 + r2 }
+}

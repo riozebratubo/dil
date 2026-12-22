@@ -1,0 +1,7 @@
+# pictures and failing results: kept on this machine only
+images/
+doc/images/
+values/images/
+# more books, fetched by doc/fetch_books.py, and what was recorded from them
+doc/books-local/
+doc/expected/books-local/

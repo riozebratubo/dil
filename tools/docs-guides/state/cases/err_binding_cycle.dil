@@ -1,0 +1,4 @@
+Loop : Item {
+    property int a: b + 1
+    property int b: a + 1
+}

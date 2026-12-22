@@ -1,0 +1,17 @@
+// expect: refused -- direct recursion THROUGH A PROTOTYPE. err_recursion.dil
+// in the shared corpus is refused only because `f` is not yet callable inside
+// its own body; with a prototype first it is. GLSL forbids recursion (static
+// and dynamic); fxc, Metal and every GL driver reject it.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x);
+                float f(float x) { return x < 0.5 ? x : f(x - 1.0); }
+                void main() { fColor = vec4(f(u0)); }
+            }
+        }
+    }
+}

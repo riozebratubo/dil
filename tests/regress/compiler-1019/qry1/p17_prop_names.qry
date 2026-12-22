@@ -1,0 +1,23 @@
+// qry1 probe: property names that are C++ keywords or names the generated
+// class already has. Properties are always decorated (set_<name>, <name>_),
+// so these should compile; this probe pins that.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Q { property int class: 1
+    property string new: "x"
+    property int delete: 2
+    property bool default: true
+    property int int: 3
+    property int Row: 4
+    property int Result: 5
+    property int run: 6
+    property int desc: 7
+    property int id: 8
+    property int q: 9
+    property int a: 10
+    property int r: 11
+    property int db: 12
+    property int this: 13
+    query: "SELECT id FROM t WHERE n IN ({class}, {delete}, {int}, {Row}, {Result}, {run}, {desc}, {id}, {q}, {a}, {r}, {db}, {this}) AND name = {new} AND {{ default ? 'n > 0' : 'n < 0' }}" }

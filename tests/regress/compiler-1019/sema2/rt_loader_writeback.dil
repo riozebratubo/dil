@@ -1,0 +1,22 @@
+// A <=> on model.done inside a Loader's Component inside a Repeater delegate:
+// the innermost "block" at the <=> is the Loader's choice (kind "if", no
+// model), so row_target() returns null and the raw `model.done = x` statement
+// is what the handler gets.
+struct Todo { title: string, done: bool }
+
+LoaderWriteback : Column {
+    id: root
+    property list<Todo> todos: [{ title: "a", done: false }, { title: "b", done: true }]
+    property bool detailed: true
+
+    Repeater {
+        model: root.todos
+        delegate: Column {
+            Text { text: model.title }
+            Loader {
+                active: root.detailed
+                sourceComponent: Component { CheckBox { text: "done"; checked <=> model.done } }
+            }
+        }
+    }
+}

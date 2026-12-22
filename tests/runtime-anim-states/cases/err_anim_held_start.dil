@@ -1,0 +1,7 @@
+// expect: start and stop the animation at the top
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40; onClicked: { inner.start() } }
+    SequentialAnimation {
+        NumberAnimation { id: inner; target: sq; property: "opacity"; to: 0 }
+    }
+}

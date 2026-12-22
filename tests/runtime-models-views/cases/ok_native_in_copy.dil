@@ -1,0 +1,28 @@
+// expect: ok
+struct P { name: string }
+Screen : VerticalLayout {
+    id: root
+    property model<P> people
+    property int hits: 0
+    Text { id: header; text: "people" }
+    for p[i] in people {
+        Rectangle {
+            id: rowBox
+            height: 20
+            onClicked: native {
+                self.set_hits(self.hits() + i + (int)p.name.size());
+                header.color = rowBox.color;
+            }
+        }
+    }
+    for k in 0..3 {
+        Text {
+            id: numbered
+            text: "{k}"
+            onClicked: native {
+                numbered.color = header.color;
+                self.set_hits(k);
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: expected ',' or a new line between enum values
+// P-19 (low): enum items need a comma or a line break between them.
+enum ParseMode { Idle Busy Done }
+ParseP19 : Item { }

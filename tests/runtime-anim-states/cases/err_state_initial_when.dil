@@ -1,0 +1,6 @@
+// expect: so nothing starts in it
+Screen : Item {
+    property bool on: false
+    state: "a"
+    states: [ State { name: "a"; when: on } ]
+}

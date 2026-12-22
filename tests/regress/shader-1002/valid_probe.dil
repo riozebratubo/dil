@@ -1,0 +1,33 @@
+// dilc review 2026-10-02 fixes: positive control. Everything inside the
+// subset -- a loop with a legal `break` and `continue`, a swizzle assignment,
+// a user function, a #version line -- still compiles on both backends, and
+// the SPIR-V scan finds no branch to id 0.
+ValidProbe : Item {
+    Rectangle {
+        id: band
+        width: 100
+        height: 100
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                #version 300 es
+                float ripple(float x) {
+                    float acc = 0.0;
+                    for (int i = 0; i < 8; ++i) {
+                        if (float(i) > x * 8.0)
+                            break;
+                        if (i == 3)
+                            continue;
+                        acc += sin(float(i) + u0);
+                    }
+                    return acc * 0.125;
+                }
+                void main() {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    c.r = clamp(c.r + ripple(dil_TexCoord0.x), 0.0, 1.0);
+                    fColor = c * dil_Opacity;
+                }
+            }
+        }
+    }
+}

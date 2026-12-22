@@ -1,0 +1,131 @@
+// v9 stage 1's windowless test screen: models of every kind, driven by
+// models-test.cpp. C++ changes the model<Contact> directly; everything a DIL
+// statement does is asked for by setting `command`, which a watcher runs.
+//
+// The root's children, in order:
+//   0 counts   Text: "<contacts.count>/<fruit.count>/<fruits.count>/<first>"
+//   1 people   Column of the contacts, each a Row of name and phone
+//   2 heights  Text: the people column's height
+//   3 fruitCol Column of the ListModel's rows
+//   4 tagRow   Row of the tags list
+//   5 dotRow   Row of `dots` squares
+//   6 pickRow  Row of a list that is not a property
+//   7 fixedCol Column of a ListModel no statement changes
+
+struct Contact {
+    name: string
+    phone: string
+    tall: bool
+}
+
+ModelsTest : VerticalLayout {
+    id: root
+    property model<Contact> contacts
+    property list<string>   tags: ["t0", "t1"]
+    property int            dots: 2
+    property bool           flip: false
+    property int            command: 0
+    property string         removed: ""
+
+    spacing: 0
+
+    ListModel {
+        id: fruit
+        ListElement { name: "Apple"; cost: 2 }
+        ListElement { name: "Kiwi"; cost: 1 }
+    }
+
+    ListModel {
+        id: fixed
+        ListElement { label: "one"; tint: "#ff0000" }
+        ListElement { label: "two"; tint: "#00ff00" }
+        ListElement { label: "three"; tint: "#0000ff" }
+    }
+
+    onCommandChanged: {
+        if command == 1 {
+            fruit.append({ name: "Fig", cost: 3 })
+        } else if command == 2 {
+            fruit.insert(0, { name: "Date", cost: 4 })
+        } else if command == 3 {
+            fruit.remove(1)
+        } else if command == 4 {
+            fruit.move(0, 2, 1)
+        } else if command == 5 {
+            fruit.setProperty(0, "cost", 40)
+        } else if command == 6 {
+            fruit.set(1, { name: "Lime" })
+        } else if command == 7 {
+            fruit.clear()
+        } else if command == 11 {
+            tags.append("t2")
+        } else if command == 12 {
+            tags.removeAt(0)
+        } else if command == 13 {
+            tags[0] = "zz"
+        } else if command == 14 {
+            tags.clear()
+        } else if command == 15 {
+            tags = ["a", "b", "c", "d"]
+        }
+    }
+
+    Text {
+        text: "{contacts.count}/{fruit.count}/{fruits.count}/{contacts.get(0).name}"
+    }
+
+    Column {
+        id: people
+        for c[i] in contacts {
+            Row {
+                Text { text: "{i}:{c.name}" }
+                Text {
+                    text: c.phone
+                    height: c.tall ? 40 : 20
+                    onClicked: root.removed = c.name
+                }
+            }
+        }
+    }
+
+    Text { text: "{people.height}" }
+
+    Column {
+        Repeater {
+            id: fruits
+            model: fruit
+            // Tapping a row removes it, from inside the copy that is removed.
+            delegate: Text {
+                text: "{index}:{model.name}={model.cost}"
+                onClicked: fruit.remove(index)
+            }
+        }
+    }
+
+    Row {
+        for t[k] in root.tags {
+            Text { text: "{k}{t}" }
+        }
+    }
+
+    Row {
+        Repeater {
+            model: root.dots
+            Rectangle { width: 4; height: 4; color: index == 0 ? "#ffffff" : "#888888" }
+        }
+    }
+
+    Row {
+        Repeater {
+            model: root.flip ? ["p", "q", "r"] : ["s"]
+            Text { text: "{index}{modelData}" }
+        }
+    }
+
+    Column {
+        Repeater {
+            model: fixed
+            Text { text: model.label; color: model.tint }
+        }
+    }
+}

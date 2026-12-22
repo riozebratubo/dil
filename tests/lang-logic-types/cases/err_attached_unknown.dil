@@ -1,0 +1,4 @@
+// expect: there is no attached property 'Layout.fillSomething'
+Cases : VerticalLayout {
+    Rectangle { height: 10; Layout.fillSomething: true }
+}

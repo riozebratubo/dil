@@ -1,0 +1,16 @@
+// expect: ok
+// emits: { if (hot_) { n_r_.border_color = dil::Color(0xFFFF0000u); } else { n_r_.border_color = (hot_ ?
+// A Binding on `r.border.color` over an element that binds `borderColor`:
+// one field under two names. Looked up by name, its own value was not
+// found and the file was refused ("give 'r.border.color' a value of its
+// own"), and the emitter would have read a null assignment (dilc review
+// 2026-11-04h).
+Screen : Item {
+    property bool hot: false
+    Rectangle {
+        id: r
+        width: 10; height: 10
+        borderColor: hot ? "red" : "green"
+    }
+    Binding { on: r.border.color; value: "blue"; when: hot }
+}

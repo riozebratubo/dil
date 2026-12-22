@@ -1,0 +1,30 @@
+// expect: ok
+// Probe: a ListModel filled while running, its rows typed by what
+// it is given.
+struct FolderRow {
+    id: int
+    title: string
+    depth: int
+}
+
+S : Item {
+    ListModel { id: folders }
+    ListModel { id: plain }
+    property list<FolderRow> source: []
+
+    ListView {
+        anchors.fill: parent
+        model: folders
+        delegate: Text { text: "{model.title} {model.depth}" }
+    }
+    Repeater { model: plain; delegate: Text { text: model.name } }
+
+    Component.onCompleted: {
+        folders.clear()
+        for f in source {
+            folders.append(FolderRow { id: f.id, title: f.title, depth: f.depth })
+        }
+        plain.append({ name: "Fig", amount: 1 })
+        plain.insert(0, { name: "Apple", amount: 2.5 })
+    }
+}

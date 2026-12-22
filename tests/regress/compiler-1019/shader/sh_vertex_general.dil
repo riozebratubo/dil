@@ -1,0 +1,30 @@
+// expect: ok everywhere -- a vertex stage sharing a custom uniform with the
+// fragment, a helper function, dil_Matrix times a constructor and a swizzled
+// product; fxc vs_4_0, spirv-val, glslc of the GL vertex text.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            amp: 0.25
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                uniform highp float amp;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                vec4 wave(vec4 p) { p.y += sin(p.x * 0.1) * amp; return p; }
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0.xy;
+                    vec4 w = wave(dil_Vertex);
+                    gl_Position = dil_Matrix * vec4(w.xyz, 1.0);
+                    gl_Position = (dil_Matrix * w).xyzw * dil_Opacity;
+                }
+            }
+            fragment {
+                uniform highp float amp;
+                void main() { lowp vec4 c = texture(source, dil_TexCoord0); fColor = c * (1.0 - amp); }
+            }
+        }
+    }
+}

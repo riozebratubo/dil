@@ -1,0 +1,5 @@
+// probe: one property assigned twice on one element (the reference refuses this)
+S : Item {
+    Rectangle { width: 10; height: 10; width: 20; color: "red"; color: "blue" }
+    Rectangle { border.width: 1; border { width: 2 } }
+}

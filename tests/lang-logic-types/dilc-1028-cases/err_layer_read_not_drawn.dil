@@ -1,0 +1,11 @@
+// expect: 'layer.enabled' belongs to an element that is drawn; a Timer is not
+// has: 'clipRadius' belongs to an element that is drawn; a Timer is not
+// dilc review 2026-11-14c: a layer.* or a clipRadius written on what is not
+// drawn was refused; read, or moved by a Behavior, it was taken and written
+// through a layer the element does not have.
+LayerReadNotDrawn : Item {
+    id: root
+    property bool on: t.layer.enabled
+    Timer { id: t }
+    Timer { id: u; Behavior on clipRadius { NumberAnimation { duration: 100 } } }
+}

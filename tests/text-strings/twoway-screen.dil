@@ -1,0 +1,61 @@
+// `<=>`, the two-way binding. Driven by twoway-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name twoway-screen
+
+// Something that changes its own value, as a TabBar or a SwipeView does.
+Stepper : Item {
+    property int value: 3
+    function up() { value = value + 1 }
+    height: 20
+    width: 50
+    MouseArea {
+        anchors.fill: parent
+        onClicked: { up() }
+    }
+}
+
+// Something that changes its own list in place.
+Picker : Item {
+    property list<string> picked: []
+    function add(s: string) { picked.append(s) }
+}
+
+struct Todo {
+    title: string
+    count: int
+}
+
+TwowayScreen : Column {
+    id: root
+    property int page: 1
+    property string name: "start"
+    property color tint: "#0000ff"
+    property list<Todo> todos: [Todo { title: "a", count: 0 }, Todo { title: "b", count: 5 }]
+
+    // Declared two-way: starts as the other side is.
+    property int fromOwn <=> own.value
+    property int fromMoved <=> moved.value
+
+    // Two instances through a property of the screen, and one straight onto
+    // another instance, as a TabBar onto a SwipeView.
+    Stepper { id: first; value <=> root.page }
+    Stepper { id: second; value <=> first.value }
+
+    Stepper { id: own }
+    Stepper { id: moved; value: 9 }
+
+    TextInput { id: field; width: 100; height: 20; text <=> root.name }
+    Rectangle { id: swatch; width: 20; height: 20; color <=> root.tint }
+
+    for t[i] in todos {
+        Stepper { value <=> t.count }
+    }
+
+    property list<string> tags: ["x"]
+    Picker { id: pk; picked <=> root.tags }
+
+    function writeBound() {
+        first.value = 40
+        swatch.color = "#ff0000"
+    }
+}

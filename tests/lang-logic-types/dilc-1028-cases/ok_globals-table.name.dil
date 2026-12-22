@@ -1,0 +1,11 @@
+// expect: ok
+// emits: const dil::GlobalInfo* dil_globals_ok__globals_2Dtable_2Ename(int& count);
+// The preview's table of a file's globals is named after the file's stem.
+// Cut at the first dot and with its '-' kept, this one's was
+// `dil_globals_ok_globals-table`, no C++ name, where the registry called
+// dil_globals_ok_globals_table_name (dilc review 2026-11-04h).
+// Since 2026-11-08 '_' doubles and any other byte is '_' and its hex, so
+// my-theme and my_theme no longer name one table.
+global TablePrefs {
+    property int n: 1
+}

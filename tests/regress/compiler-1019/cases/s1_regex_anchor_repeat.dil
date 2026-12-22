@@ -1,0 +1,5 @@
+// expect: nothing to repeat
+// sema1 improvement: the dead 'nothing to repeat' check now fires for an anchor.
+S1RegexAnchorRepeat : Item {
+    TextInput { validator: RegularExpressionValidator { regularExpression: /^*a/ } }
+}

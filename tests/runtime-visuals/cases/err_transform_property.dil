@@ -1,0 +1,8 @@
+// expect: has no property 'degrees'
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        transform: Rotation { degrees: 10 }
+    }
+}

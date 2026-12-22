@@ -1,0 +1,61 @@
+// expect: ok
+Card : VerticalLayout {
+    id: card
+
+    property color ink: "#c8c8d0"
+
+    // Read and write: another name for what the element holds.
+    property alias caption:  heading.text
+    property alias tone:     heading.color
+    property alias ruleTone: rule.color
+    property alias scrolled: body.offset
+
+    // Read-only: `width` and `height` name what layout worked out, not the
+    // size input that feeds it, so an alias to one can only be read.
+    property alias cardWidth: card.width
+    property alias ruleHeight: rule.height
+
+    spacing: 2
+
+    // `size` is aliased through its grouped spelling, and written through the
+    // flat one: one field, whichever name it was given.
+    property alias size: heading.pixelSize
+
+    Text { id: heading; text: "untitled"; font.pixelSize: 13; color: card.ink }
+    Rectangle { id: rule; height: 2px; color: card.ink }
+
+    ScrollView {
+        id: body
+        height: 40
+        VerticalLayout { Text { text: "content"; font.pixelSize: 11 } }
+    }
+}
+
+Screen : VerticalLayout {
+    id: root
+
+    property string title: "hello"
+    property real   bar:   3
+
+    // An alias to an instance's property, aliased twice over.
+    property alias firstCaption: first.caption
+
+    spacing: 6
+
+    Card {
+        id: first
+        caption:  root.title
+        tone:     "#7a5af0"
+        ruleTone: root.bar > 2 ? "#ff0000" : "#00ff00"
+    }
+
+    Text {
+        text: "{first.caption} {Math.round(first.cardWidth)} {Math.round(first.ruleHeight)}"
+        font.pixelSize: 12
+        onClicked: {
+            first.caption = "tapped"
+            first.ruleTone = "#0000ff"
+            first.scrolled = 0
+        }
+    }
+}

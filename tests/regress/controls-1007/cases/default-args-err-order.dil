@@ -1,0 +1,4 @@
+// Pass 6 default arguments: ERROR -- a parameter without a default after one with.
+DefaultArgsOrder : Item {
+    function f(a: real = 1, b: real) { }
+}

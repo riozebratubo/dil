@@ -1,0 +1,12 @@
+// expect: says nothing about where children written inside it should go
+Card : VerticalLayout {
+    property string title: "x"
+    Text { text: title }
+}
+
+Screen : VerticalLayout {
+    Card {
+        title: "a"
+        Text { text: "nope" }
+    }
+}

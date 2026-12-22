@@ -1,0 +1,7 @@
+// Pass 6 default arguments: OK -- calls with and without the defaulted arguments.
+DefaultArgsOk : Item {
+    property real got: 0
+    property string said: ""
+    function f(a: int, b: real = -1, s: string = "x") { got = a + b; said = s }
+    Component.onCompleted: { f(1); f(1, 2); f(1, 2, "y") }
+}

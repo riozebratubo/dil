@@ -1,0 +1,9 @@
+// expect: 'h1' cannot be the name of a property: it is the name dilc gives a handler (h<k>_)
+// `h1` is a natural name (a heading). dilc keeps refusing it (a handler is
+// h1_ in the C++), but now says what it clashes with (user, 2026-10-21).
+H01H1PropertyName : Item {
+    width: 300; height: 300
+    property real h1: 24
+    property real n3: 1
+    Text { text: "h " + h1 + " n " + n3 }
+}

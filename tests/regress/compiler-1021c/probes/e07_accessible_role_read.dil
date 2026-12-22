@@ -1,0 +1,14 @@
+// expect: ok
+// dilc-args: --accessibility
+// Accessible.role has a family now (1021b), so reading it gives its word. The
+// the reference spelling of the right-hand side is Accessible.Button.
+E07AccessibleRoleRead : Item {
+    width: 300; height: 300
+    Rectangle {
+        id: b
+        width: 50; height: 50
+        Accessible.role: Accessible.Button
+        Accessible.name: "go"
+    }
+    Text { y: 60; text: b.Accessible.role === Accessible.Button ? "button" : "other" }
+}

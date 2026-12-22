@@ -1,0 +1,12 @@
+// probe: quoting inside holes, outer single quotes, lone surrogates.
+A11 : Item {
+    id: root
+    property bool ok: true
+    property string a: '{ok ? "}" : "{"}'
+    property string b: "{ok ? '}' : '{'}"
+    property string d: `${ok ? "}" : "{"} and ${ok ? 'x' : `y`}`
+    property string e: "\uD83D"
+    property string f: "\uDE00 low"
+    property string g: 'it\'s {ok ? "a \"q\"" : "b"}'
+    Text { text: a + b + d + e + f + g }
+}

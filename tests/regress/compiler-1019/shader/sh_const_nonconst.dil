@@ -1,0 +1,21 @@
+// expect: ? -- `const` with a NON-constant initialiser, at module scope (reads
+// a uniform) and in main. GLSL requires a constant expression for a const
+// global; the parser only records is_const. The GLES writer drops the
+// qualifier (safe); HLSL writes `static const float k = (uU[0].x) * 2.0`.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            u1: 0.25
+            fragment {
+                const float k = u0 * 2.0;
+                void main()
+                {
+                    const float m = k + u1;
+                    fColor = vec4(k, m, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

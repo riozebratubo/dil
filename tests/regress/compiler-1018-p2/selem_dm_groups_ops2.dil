@@ -1,0 +1,33 @@
+// Probe (corrected spelling): DelegateModel groups -- membership via
+// DelegateModel.in<Group> in the delegate, addGroups/removeGroups through
+// dm.items, assigning DelegateModel.inPicked, filterOnGroup bound.
+Probe : Item {
+    property bool only: false
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+        ListElement { name: "b" }
+    }
+    DelegateModel {
+        id: dm
+        model: lm
+        filterOnGroup: only ? "picked" : "items"
+        groups: [
+            DelegateModelGroup { id: picked; name: "picked"; includeByDefault: false }
+        ]
+        delegate: Text {
+            text: model.name + (DelegateModel.inPicked ? " *" : "")
+            TapHandler {
+                onTapped: {
+                    if (DelegateModel.inPicked) {
+                        dm.items.removeGroups(DelegateModel.itemsIndex, 1, "picked")
+                    } else {
+                        dm.items.addGroups(DelegateModel.itemsIndex, 1, "picked")
+                    }
+                }
+            }
+        }
+    }
+    Text { text: "picked: " + picked.count }
+    ListView { y: 20; width: 100; height: 100; model: dm }
+}

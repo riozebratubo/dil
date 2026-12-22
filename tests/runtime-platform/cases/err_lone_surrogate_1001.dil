@@ -1,0 +1,7 @@
+// expect: is half of a surrogate pair on its own
+// 2026-10-01 review: refused by dilc, in its own words, where it used to be
+// written out as bytes no text is made of.
+Screen : Item {
+    property string s: "\uD83D!"
+    property string whole: "😀 and \u{1F600}"
+}

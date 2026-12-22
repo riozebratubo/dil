@@ -1,0 +1,12 @@
+// lexer number(): JavaScript forms at the edges. `1.e5` is 100000 in JS;
+// here `1.` stops before a non-digit so it reads as 1 . e5 (a member).
+// `.5` after a name, `1e`, `0x` with no digits, `3spx`, `10%3`, `50%(2)`.
+Case : Item {
+    property real a: 1.e5
+    property real b: .5
+    property int  c: 10%3
+    property int  d: 50%(2)
+    property real e: 2.5e-2
+    property int  f: 0x10
+    property int  g: 1e3
+}

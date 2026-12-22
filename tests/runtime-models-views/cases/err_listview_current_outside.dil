@@ -1,0 +1,4 @@
+// expect: 'ListView.isCurrentItem' is read in a ListView's delegate
+Screen : VerticalLayout {
+    Text { visible: ListView.isCurrentItem }
+}

@@ -1,0 +1,11 @@
+// The latest commit: `Slider { Accessible.name: "Volume" }` on an instance of a
+// control whose root already carries Accessible.* keeps the control's own
+// AccessibleAttached (has_accessible stays false on the instance). Compile with
+// --accessibility and read where the write lands in the generated C++.
+A11yInstance : Column {
+    id: root
+    property real vol: 0.5
+    Slider { id: s; value: root.vol; Accessible.name: "Volume"; Accessible.description: "Output level" }
+    Button { text: "Mute"; Accessible.name: "Mute button" }
+    Rectangle { width: 10; height: 10; Accessible.role: Accessible.Image; Accessible.name: "dot" }
+}

@@ -1,0 +1,15 @@
+// StackView transition mistakes: a property the page cannot be moved by, two
+// animations in one role, a Transition without an animation.
+StackTransitionsErrors : Item {
+    id: root
+    width: 300; height: 300
+    StackView {
+        id: stack
+        anchors.fill: parent
+        initialItem: home
+        pushEnter: Transition { NumberAnimation { property: "width"; from: 0; to: 1; duration: 200 } }
+        pushExit:  Transition { NumberAnimation { property: "x"; to: -300 } ColorAnimation { property: "color"; to: "#ff0000" } }
+        popEnter:  Transition { }
+        Page { id: home }
+    }
+}

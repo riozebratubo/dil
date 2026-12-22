@@ -1,0 +1,11 @@
+// expect: ok
+// The expression form hands the event on: is `accepted` read back after it?
+// (strip() skips the read-back after a Return statement.) Inspect the C++.
+M03MouseReturnForm : Item {
+    width: 300; height: 300
+    function decide(m: MouseEvent) { m.accepted = m.x > 150 }
+    MouseArea {
+        anchors.fill: parent
+        onPressed: (mouse) => decide(mouse)
+    }
+}

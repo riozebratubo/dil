@@ -1,0 +1,8 @@
+// expect: section.property names a field of the rows; 'group' is not one
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    ListView { height: 100; model: people; section.property: "group"; delegate: Text { text: "x" } }
+}

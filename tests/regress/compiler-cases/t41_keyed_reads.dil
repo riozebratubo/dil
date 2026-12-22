@@ -1,0 +1,29 @@
+// probe: F4 `reads(key ...) notify ...` -- a binding
+// depends on a signal firing with exactly its own key value, not on every
+// firing of it.
+
+native {
+#include "t41_keyed_reads.h"
+}
+
+global Synth {
+    signal paramChanged(id: int)
+
+    function paramValue(id: int) -> real reads(key id) notify paramChanged native {
+        return probe_param_value(id);
+    }
+}
+
+T41 : Item {
+    id: root
+    property int watched: 0
+
+    Text { id: t0; text: "{Synth.paramValue(0)}" }
+    Text { id: t1; text: "{Synth.paramValue(1)}" }
+    Text { id: tw; text: "{Synth.paramValue(root.watched)}" }
+
+    Component.onCompleted: native {
+        g_param_values[0] += 1.0f;
+        Synth::paramChanged(0);
+    }
+}

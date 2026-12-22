@@ -1,0 +1,8 @@
+// expect: is its own model, through another SortFilterModel
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    SortFilterModel { id: s; model: t }
+    SortFilterModel { id: t; model: s }
+}

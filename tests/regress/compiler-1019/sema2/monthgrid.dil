@@ -1,0 +1,10 @@
+// MonthGrid / DayOfWeekRow lowering (calendars()): with and without month/year,
+// with a Component delegate. Expect: compiles, clang clean.
+MonthGridProbe : Column {
+    id: root
+    property int month: 3
+    property int year: 2026
+    DayOfWeekRow { delegate: Text { text: model.shortName } }
+    MonthGrid { month: root.month; year: root.year; delegate: Text { text: model.day } }
+    MonthGrid { delegate: Component { Rectangle { height: 20; Text { text: "{model.day}/{model.month}" } } } }
+}

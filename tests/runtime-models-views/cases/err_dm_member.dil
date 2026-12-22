@@ -1,0 +1,8 @@
+// expect: a DelegateModel has count, and items and its groups have theirs, as in vm.items.count; not 'groups'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people }
+    Text { text: "{vm.groups}" }
+}

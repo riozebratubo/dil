@@ -1,0 +1,25 @@
+// expect: ok
+// An INLINE ListModel as an inner view's model, inside a delegate: one per
+// copy, a member of the copy's class, with appends staying local (pass 2
+// fix 5).
+Case : Item {
+    width: 200; height: 300
+    ListView {
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            ListView {
+                id: innerList
+                width: 200; height: 80
+                model: ListModel { id: lm; ListElement { tag: "x" } }
+                delegate: Text { text: model.tag }
+            }
+            Button {
+                y: 80
+                text: "add"
+                onClicked: { lm.append({ tag: "y" }) }
+            }
+        }
+    }
+}

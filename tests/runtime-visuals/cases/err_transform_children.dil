@@ -1,0 +1,11 @@
+// expect: holds no elements
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10
+        height: 10
+        transform: Rotation {
+            angle: 10
+            Rectangle { width: 4 }
+        }
+    }
+}

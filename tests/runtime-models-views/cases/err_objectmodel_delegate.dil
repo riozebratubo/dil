@@ -1,0 +1,9 @@
+// expect: an ObjectModel's items are the rows; a ListView over one has no delegate
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel { id: pages; Text { } }
+    ListView { height: 10; model: pages; delegate: Text { } }
+}

@@ -1,0 +1,4 @@
+// expect: a Repeater needs a model
+Screen : VerticalLayout {
+    Repeater { Text { text: "x" } }
+}

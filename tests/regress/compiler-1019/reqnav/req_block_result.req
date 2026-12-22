@@ -1,0 +1,4 @@
+// A block named `Result`: the class declares a nested `struct Result`.
+Result {
+    url "https://example.com/r"
+}

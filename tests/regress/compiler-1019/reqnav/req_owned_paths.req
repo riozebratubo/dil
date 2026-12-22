@@ -1,0 +1,18 @@
+// One owned type read by two blocks from JSON of different shapes: the same
+// struct, different member paths.
+List {
+    url "https://example.com/list"
+    result json array path "/items" {
+        type "Person"
+        member int "id"
+        member string "name" path "/full_name"
+    }
+}
+One {
+    url "https://example.com/one"
+    result json object {
+        type "Person"
+        member int "id"
+        member string "name"
+    }
+}

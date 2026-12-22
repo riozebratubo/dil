@@ -1,0 +1,7 @@
+// expect: is computed from other values and cannot be assigned
+Screen : Item {
+    id: root
+    property real k: 0.25
+    readonly property real d: k * 2
+    Rectangle { id: r; opacity <=> root.d }
+}

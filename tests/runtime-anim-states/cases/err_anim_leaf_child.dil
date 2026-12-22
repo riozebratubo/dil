@@ -1,0 +1,7 @@
+// expect: holds nothing; SequentialAnimation and ParallelAnimation hold animations
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    NumberAnimation { target: sq; property: "opacity"; to: 0
+        PauseAnimation { duration: 100 }
+    }
+}

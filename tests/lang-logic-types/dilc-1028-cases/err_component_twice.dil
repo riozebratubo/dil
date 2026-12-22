@@ -1,0 +1,6 @@
+// expect: component 'Twice' is declared twice
+// dilc review 2026-11-11d: a component declared twice in one file reached the
+// C++ as two definitions of one class, and cl said so instead of dilc.
+Twice : Item { }
+Twice : Rectangle { }
+TwiceScreen : Item { Twice { } }

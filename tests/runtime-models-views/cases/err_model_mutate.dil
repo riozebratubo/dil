@@ -1,0 +1,6 @@
+// expect: is changed by the C++ that owns it
+struct P { name: string }
+Screen : VerticalLayout {
+    property model<P> people
+    Text { text: "x"; onClicked: people.append(P { name: "a" }) }
+}

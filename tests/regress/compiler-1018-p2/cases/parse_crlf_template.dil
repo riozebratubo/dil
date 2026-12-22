@@ -1,0 +1,5 @@
+// expect: ok
+Case : Item {
+    property string s: `line1
+line2`
+}

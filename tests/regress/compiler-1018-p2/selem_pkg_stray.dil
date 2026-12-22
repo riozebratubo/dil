@@ -1,0 +1,11 @@
+// Probe: a Package as a plain ListView delegate, no DelegateModel at all.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Package {
+            Text { Package.name: "list"; text: model.name }
+        }
+    }
+}

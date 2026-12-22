@@ -1,0 +1,23 @@
+// expect: ok
+// pass 2 probe: vec3(vec4) / vec2(vec4) shrinking constructors across the
+// backends (HLSL writes a cast, MSL a .xyz, SPIR-V a shuffle), plus
+// float(bool) and vec3(bvec3) conversions.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp vec3 rgb = vec3(t);
+                    highp vec2 rg = vec2(t);
+                    highp float b = float(u0 > 0.5);
+                    highp vec3 sel = vec3(bvec3(true, false, u0 > 0.2));
+                    fColor = vec4(rgb * b + sel * 0.0, t.a) + vec4(rg, 0.0, 0.0) * 0.0;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,5 @@
+// Pass 6 API gap: Frame/GroupBox per-side paddings (Pane has them).
+GapFramePadding : Item {
+    Frame { leftPadding: 0; topPadding: 4 }
+    GroupBox { title: "g"; leftPadding: 0 }
+}

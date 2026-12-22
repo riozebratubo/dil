@@ -1,0 +1,20 @@
+// expect: cannot read
+// An arrow written inside a repeated block, reading a property of the
+// delegate's own root element (in the handler: that copy's value; inside the
+// component function: the root's `n`, or nothing). elem_owner() stops at the
+// block's edge only for elements outside it, so the delegate root is asked.
+A23ArrowInDelegateElemProp : Item {
+    width: 300; height: 300
+    property int n: 100
+    property int got: 0
+    Column {
+        Repeater {
+            model: 3
+            Rectangle {
+                property int n: index * 10
+                width: 50; height: 20
+                MouseArea { anchors.fill: parent; onClicked: Dil.callLater(() => { got = n }) }
+            }
+        }
+    }
+}

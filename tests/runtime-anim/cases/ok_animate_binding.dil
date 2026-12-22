@@ -1,0 +1,16 @@
+// expect: ok
+// A Binding writes through the property's animation, and whatever reads the
+// property hears about the Binding.
+Screen : VerticalLayout {
+    id: root
+    property bool alarm: false
+    Rectangle {
+        id: cell
+        height: 20
+        color: "#2a2a34"
+        animate color { duration: 300ms }
+        onClicked: { root.alarm = !root.alarm }
+    }
+    Binding { on: cell.color; value: "#c0392b"; when: root.alarm }
+    Text { text: "{cell.color}"; font.pixelSize: 11 }
+}

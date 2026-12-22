@@ -1,0 +1,27 @@
+// ListView with currentIndex <=> root.page, header/footer/highlight, sections,
+// a delegate Component by id, over a ListModel.
+ViewCurrentTwoway : Column {
+    id: root
+    property int page: 0
+    ListModel {
+        id: cities
+        ListElement { name: "Lisbon";  country: "PT" }
+        ListElement { name: "Porto";   country: "PT" }
+        ListElement { name: "Madrid";  country: "ES" }
+    }
+    Component { id: cityCard; Text { text: model.name; color: ListView.isCurrentItem ? "#f0c040" : "#e8e8ee" } }
+    ListView {
+        id: list
+        height: 200
+        model: cities
+        delegate: cityCard
+        currentIndex <=> root.page
+        header: Rectangle { height: 24; color: "#333333" }
+        footer: Component { Rectangle { height: 24; color: "#333333" } }
+        highlight: Rectangle { color: "#2f2f3c" }
+        section.property: "country"
+        section.delegate: Rectangle { height: 28; Text { text: section } }
+    }
+    Button { text: "next"; onClicked: root.page = (root.page + 1) % cities.count }
+    Text { text: "page {root.page} / {list.currentIndex}" }
+}

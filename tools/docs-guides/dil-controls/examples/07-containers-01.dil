@@ -1,0 +1,17 @@
+Inbox : ApplicationWindow {
+    id: app
+    property int unread: 3
+
+    header: ToolBar {
+        ToolButton { icon.source: "icons/menu.svg"; Accessible.name: "Menu" }
+        Label { text: "Inbox ({unread})"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton { icon.source: "icons/search.svg"; Accessible.name: "Search" }
+    }
+
+    footer: TabBar {
+        TabButton { text: "All" }
+        TabButton { text: "Unread" }
+    }
+
+    Label { anchors.centerIn: parent; text: "No mail" }
+}

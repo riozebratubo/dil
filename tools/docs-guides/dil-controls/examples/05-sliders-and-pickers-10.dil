@@ -1,0 +1,33 @@
+Keys : Item {
+    property map<int, bool> down
+    property int lastNote: -1
+
+    function press(n: int) {
+        var d: map<int, bool> = down
+        d[n] = true
+        down = d
+        lastNote = n
+    }
+    function release(n: int) {
+        var d: map<int, bool> = down
+        d.remove(n)
+        down = d
+    }
+
+    property int held: -1
+
+    PianoKeyboard {
+        id: piano
+        anchors.fill: parent
+        octaves: 2
+        baseOctave: 4
+        pressed: down
+        markedNote: lastNote
+    }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        onPressed: { held = piano.noteAt(area.mouseX, area.mouseY); if held >= 0 { press(held) } }
+        onReleased: { if held >= 0 { release(held) }; held = -1 }
+    }
+}

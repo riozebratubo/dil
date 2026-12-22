@@ -1,0 +1,44 @@
+// probe: single-letter properties against the locals the emitter writes
+// (std::string s_; int i_; auto v_; float w_; int k_; ...).
+struct Pt { x: int, y: int }
+
+C01 : Item {
+    id: root
+    property string s: "abc"
+    property int i: 2
+    property int v: 3
+    property real w: 4
+    property int k: 5
+    property int a: 6
+    property int b: 7
+    property int m: 8
+    property int l: 9
+    property string t: "tt"
+    property real d: 1.5
+    property list<int> r: [1, 2, 3]
+    property map<string, int> kv
+
+    property string interp: "s={s} i={i} v={v}"
+    property string plus: "n=" + (s.length + i)
+    property string plus2: "" + i + s.length
+    property string joined: r.join(s)
+    property int idx: r[i]
+    property int found: r.indexOf(v)
+    property bool has: r.includes(i)
+    property list<int> copy: r
+    property int keyed: kv[s]
+
+    function walk() -> int {
+        let total = 0
+        for x in r { total += x + i + v + k }
+        return total
+    }
+    function write() {
+        r[i] = v
+        r.append(i)
+        r.removeAt(i)
+        kv[s] = i
+        kv[t] += k
+    }
+    Text { text: "{interp} {plus} {plus2} {joined} {idx} {found} {has} {copy.length} {keyed} {walk()}"; onClicked: write() }
+}

@@ -1,0 +1,12 @@
+Copies : HorizontalLayout {
+    property int copies: 1
+    spacing: 12
+
+    Label { text: "Copies"; alignment: "center" }
+    SpinBox {
+        from: 1
+        to: 99
+        value: copies
+        onValueModified: { copies = value }
+    }
+}

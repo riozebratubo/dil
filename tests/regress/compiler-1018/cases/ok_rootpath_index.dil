@@ -1,0 +1,18 @@
+// expect: ok
+// tv.rootPath[0]: the Accessor read used to drop the element type, so a valid
+// index was refused with "not list<?>".
+struct N { name: string, kids: list<N> }
+
+Case : Item {
+    id: root
+    property list<N> nodes: [N { name: "a", kids: [] }]
+    property int first: tree.rootPath[0]
+    TreeView {
+        id: tree
+        width: 300
+        height: 200
+        model: root.nodes
+        columns: ["name"]
+        delegate: Text { text: model.name }
+    }
+}

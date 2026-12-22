@@ -1,0 +1,6 @@
+// Pass 8 API-gap probe: ItemDelegate is an AbstractButton, so a column of
+// checkable rows can be autoExclusive (a single-choice list without a group).
+GapItemDelegateExclusive : Item {
+    ItemDelegate { text: "A"; checkable: true; autoExclusive: true }
+    ItemDelegate { text: "B"; checkable: true; autoExclusive: true }
+}

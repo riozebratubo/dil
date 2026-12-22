@@ -1,0 +1,1 @@
+ShaderEffect: `textureSize` is outside the ShaderEffect subset: only texture(source, coordinate) is translated; see "Layers and effects" in dil/README.md

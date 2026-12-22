@@ -1,0 +1,12 @@
+// sema1 control: a documented validator pattern with the i flag, a class, a
+// negated class escape inside a set and alternation. Expect: compiles clean;
+// the generated .cpp carries a static RegexProgram::Inst table.
+Main : Item {
+    TextInput {
+        id: ti
+        validator: RegularExpressionValidator { regularExpression: /[A-Z]{2}-\d{3}|[^\D]+x?/i }
+    }
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: "ab*c" }
+    }
+}

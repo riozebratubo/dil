@@ -1,0 +1,49 @@
+// expect: ok
+// Probe: ScrollBar written as an element, as a list page
+// and a main screen write it.
+S : Item {
+    id: root
+    ListView {
+        id: list1
+        anchors.fill: parent
+        model: 30
+        delegate: Text { text: "row" }
+        ScrollBar.vertical: list1Vbar
+        ScrollBar {
+            id: list1Vbar
+            hoverEnabled: true
+            active: hovered || pressed
+            orientation: Dil.Vertical
+            size: list1.contentHeight > 0 ? list1.height / list1.contentHeight : 1.0
+            policy: ScrollBar.AsNeeded
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            opacity: 0.3
+            background: Rectangle {
+                color: "lightgray"
+                implicitWidth: 10
+            }
+            contentItem: Rectangle {
+                color: "red"
+            }
+        }
+    }
+    Item {
+        id: holder
+        width: 200
+        height: 200
+        Flickable {
+            id: flick
+            width: 180
+            height: 200
+            contentHeight: 600
+            ScrollBar.vertical: ScrollBar {
+                parent: flick.parent
+                anchors.top: flick.top
+                anchors.left: flick.right
+                anchors.bottom: flick.bottom
+            }
+        }
+    }
+}

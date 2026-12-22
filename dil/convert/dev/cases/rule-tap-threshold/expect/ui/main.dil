@@ -1,0 +1,15 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    property real hold: 0.25
+    Rectangle {
+        width: 50; height: 50
+        TapHandler { longPressThreshold: 500 }
+    }
+    Rectangle {
+        width: 50; height: 50
+        TapHandler { longPressThreshold: (hold * 2) * 1000 }
+    }
+}

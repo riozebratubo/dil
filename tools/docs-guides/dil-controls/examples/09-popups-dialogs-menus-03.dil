@@ -1,0 +1,18 @@
+DeleteNote : Item {
+    property string note: "Shopping list"
+    property int deleted: 0
+
+    Button {
+        text: "Delete"
+        onClicked: { ask.open() }
+
+        Dialog {
+            id: ask
+            title: "Delete \"{note}\"?"
+            standardButtons: Dialog.Ok | Dialog.Cancel
+            okText: "Delete"
+            onAccepted: { deleted += 1 }
+            Label { text: "It cannot be brought back."; width: fill; wrapMode: "WordWrap" }
+        }
+    }
+}

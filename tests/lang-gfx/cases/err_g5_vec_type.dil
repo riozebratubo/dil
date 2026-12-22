@@ -1,0 +1,13 @@
+// expect: 'tint' is a vec4 in the shader: give it a color, a rect or a vector4d
+Screen : VerticalLayout {
+    Rectangle {
+        width: 20; height: 20
+        ShaderEffect {
+            tint: Dil.point(1, 2)
+            fragment {
+                uniform vec4 tint;
+                void main() { fColor = texture(source, dil_TexCoord0) * tint; }
+            }
+        }
+    }
+}

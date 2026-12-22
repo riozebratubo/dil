@@ -1,0 +1,6 @@
+// expect: a Behavior is written on a property
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior { NumberAnimation { duration: 200 } }
+    }
+}

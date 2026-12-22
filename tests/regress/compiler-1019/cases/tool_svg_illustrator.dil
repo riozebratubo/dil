@@ -1,0 +1,5 @@
+// expect: ok
+// Improvement: Illustrator declares xmlns="&ns_svg;" through the DOCTYPE subset.
+ToolSvgIllustrator : Item {
+    Image { source: "lib/tool_svg/illustrator_entities.svg" }
+}

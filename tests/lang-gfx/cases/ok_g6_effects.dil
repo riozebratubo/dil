@@ -1,0 +1,72 @@
+// expect: ok
+// layer.effect's new kinds, layer.maskSource, MultiEffect in both
+// forms (bound and constant), `layer.effect: ShaderEffect { }`, a wide blur.
+Screen : VerticalLayout {
+    id: root
+    property real amt: 0.5
+    property bool masked: true
+
+    Rectangle { id: dot; width: 40; height: 40; radius: 20; color: "white"; visible: false }
+
+    Row {
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Saturation; layer.amount: -1 }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Desaturate; layer.amount: root.amt }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.ColorOverlay; layer.color: "#ff000080" }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Gamma; layer.amount: 2.2 }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Colorize; layer.color: "orange"; layer.amount: 1 }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Brightness; layer.amount: 0.3 }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Contrast; layer.amount: 0.3 }
+        Rectangle {
+            width: 40; height: 40; color: "#3080f0"
+            layer.enabled: true; layer.effect: Layer.OpacityMask; layer.maskSource: dot
+        }
+        Rectangle {
+            width: 40; height: 40; color: "#f0f0f0"; radius: 8
+            layer.enabled: true; layer.effect: Layer.InnerShadow
+            layer.radius: 6; layer.offsetX: 3; layer.offsetY: 3; layer.color: "#00000080"
+        }
+        Rectangle { width: 30; height: 30; color: "#3080f0"; layer.enabled: true; layer.effect: Layer.Blur; layer.radius: 120 }
+    }
+
+    Image {
+        id: pic
+        width: 80; height: 80; source: "pixel.png"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blur: root.amt
+            blurMax: 48
+            saturation: -0.5
+            colorization: 0.3
+            colorizationColor: "#00a0ff"
+            maskEnabled: root.masked
+            maskSource: dot
+            maskThresholdMin: 0.2
+            maskSpreadAtMin: 0.1
+            shadowEnabled: true
+            shadowColor: "#00000080"
+            shadowHorizontalOffset: 4
+            shadowVerticalOffset: 4
+        }
+    }
+
+    MultiEffect {
+        source: pic
+        width: 80; height: 80
+        brightness: 0.2
+        contrast: root.amt
+        blendMode: Layer.Multiply
+        autoPaddingEnabled: false
+        paddingRect: Dil.rect(4, 4, 4, 4)
+    }
+
+    Rectangle {
+        width: 60; height: 30; color: "teal"
+        layer.enabled: true
+        layer.effect: ShaderEffect {
+            fragment {
+                void main() { fColor = texture(source, dil_TexCoord0).bgra; }
+            }
+        }
+    }
+}

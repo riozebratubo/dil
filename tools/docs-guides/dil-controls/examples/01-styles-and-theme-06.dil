@@ -1,0 +1,31 @@
+enum Appearance { System, Light, Dark }
+
+App : ApplicationWindow {
+    id: app
+    persist property Appearance appearance: Appearance.System
+
+    Material.theme: appearance == Appearance.Light ? Material.Light
+                  : appearance == Appearance.Dark ? Material.Dark
+                  : Material.System
+
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 8
+        RadioButton {
+            text: "Use the system's setting"
+            checked: app.appearance == Appearance.System
+            onClicked: { app.appearance = Appearance.System }
+        }
+        RadioButton {
+            text: "Light"
+            checked: app.appearance == Appearance.Light
+            onClicked: { app.appearance = Appearance.Light }
+        }
+        RadioButton {
+            text: "Dark"
+            checked: app.appearance == Appearance.Dark
+            onClicked: { app.appearance = Appearance.Dark }
+        }
+    }
+}

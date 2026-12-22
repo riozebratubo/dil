@@ -1,0 +1,9 @@
+// lexer regex_may_start(): a regex right after `)` -- `if (x) /re/.test(s)`
+// with no braces -- is read as division. JavaScript reads it as a regex.
+Case : Item {
+    property string s: "a1"
+    property bool hit: false
+    function g() {
+        if (s.length > 0) /a/.test(s) ? hit = true : hit = false
+    }
+}

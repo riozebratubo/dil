@@ -1,0 +1,55 @@
+// Request elements: fields bound to properties (string, int, list<string>),
+// typed result reads, status/progress/busy/failure in bindings, a Request
+// inside a Repeater delegate with a field bound to the row, send()/cancel().
+//   run-probe.ps1 r_elem.dil -Extra @('--requests', 'r_elem.req')
+RElem : Column {
+    id: root
+    property string line: "idle"
+    property string who:  "world"
+    property int    n:    1
+    property list<string> tags: ["a", "b"]
+    property string draft: ""
+
+    Request {
+        id: ok
+        request: "ok"
+        who: root.who
+        n: root.n
+        onFinished: { root.line = "{result.text} ({status})" }
+        onFailed:   { root.line = "{failure}: {message}" }
+    }
+    Request {
+        id: person
+        request: "person"
+        onFinished: { root.line = "{result.name} {result.age} {result.score} {result.active}" }
+    }
+    Request {
+        id: create
+        request: "note"
+        title: root.draft
+        tags: root.tags
+        onFinished: { root.line = "created {result.id}" }
+    }
+    Request {
+        id: items
+        request: "items"
+        onFinished: { root.line = "{result.count} items" }
+    }
+    Button { text: "load"; enabled: !ok.busy; onClicked: { ok.send(); person.send(); items.send() } }
+    Button { text: "post"; onClicked: create.send() }
+    Button { text: "stop"; onClicked: ok.cancel() }
+    ProgressBar { value: ok.progress < 0 ? 0 : ok.progress }
+    Text { text: ok.failure == ReqFailure.Offline ? "no network" : root.line }
+    Text { text: "{ok.status} {ok.attempt} {ok.sent}/{ok.received} {ok.url}" }
+
+    ListModel { id: names; ListElement { who: "ada" } ListElement { who: "alan" } }
+    Repeater {
+        model: names
+        delegate: Item {
+            height: 30
+            Request { id: r; request: "ok"; who: model.who; n: index; onFinished: { label.text = result.text } }
+            Text { id: label; text: r.busy ? "..." : "?" }
+            onClicked: r.send()
+        }
+    }
+}

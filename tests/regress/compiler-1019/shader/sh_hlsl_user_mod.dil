@@ -1,0 +1,20 @@
+// expect: ok (GLSL 3.30 allows overloading a built-in; the GL text renames
+// it dil_mod) -- a user function named `mod` with a signature the built-in
+// does not have (ivec2). The HLSL renames() map turns every `mod` token into
+// `dil_mod`, the prelude's helper name.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                ivec2 mod(ivec2 a, int b) { return a - b * (a / b); }
+                void main()
+                {
+                    ivec2 m = mod(ivec2(7, 9), 4);
+                    fColor = vec4(vec2(m) * 0.1, mod(u0, 0.3), 1.0);
+                }
+            }
+        }
+    }
+}

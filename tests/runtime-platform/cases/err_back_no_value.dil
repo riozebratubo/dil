@@ -1,0 +1,2 @@
+// expect: onBackPressed must say whether it took the key
+S : Item { onBackPressed: { return } }

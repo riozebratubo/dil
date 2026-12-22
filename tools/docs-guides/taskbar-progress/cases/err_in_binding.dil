@@ -1,0 +1,6 @@
+// docs/TASKBAR_PROGRESS.md, "Mistakes": the calls change something outside
+// the screen, so a binding cannot make them. Expected: an error on the Text.
+Wrong : ApplicationWindow {
+    property real done: 40
+    Text { text: Dil.taskbarProgress.set(done) }
+}

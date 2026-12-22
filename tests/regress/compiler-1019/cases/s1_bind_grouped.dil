@@ -1,0 +1,9 @@
+// expect: ok
+// M6: a Binding on a grouped property.
+S1BindGrouped : Column {
+    id: root
+    property bool big: false
+    Text { id: t; text: "hello"; font.pixelSize: 14 }
+    Binding { on: t.font.pixelSize; value: 30; when: root.big }
+    Button { text: "big"; onClicked: root.big = !root.big }
+}

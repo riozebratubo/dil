@@ -1,0 +1,7 @@
+// Card: converted by qt2dil from qml/Card.qml.
+
+
+Card : Item {
+    function show(text: string, n: int) { label.text = text + n }
+    Text { id: label }
+}

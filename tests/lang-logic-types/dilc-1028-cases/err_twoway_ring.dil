@@ -1,0 +1,7 @@
+// expect: through a ring of links
+// dilc review 2026-10-28: two elements linked to each other with <=> were
+// written through for ever (a stack overflow); said once, at the first.
+TwowayRing : Item {
+    Slider { id: a; value <=> b.value }
+    Slider { id: b; value <=> a.value }
+}

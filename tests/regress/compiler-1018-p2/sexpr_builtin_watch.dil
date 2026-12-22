@@ -1,0 +1,16 @@
+// onXChanged synthesis for a built-in element's property the runtime does not
+// report: a hidden readonly property bound to <id>.color carries the handler.
+SexprBuiltinWatch : Item {
+    id: root
+    property int flips: 0
+    property bool lit: false
+    TapHandler { onTapped: root.lit = !root.lit }
+    Rectangle {
+        id: band
+        width: 20
+        height: 20
+        color: root.lit ? "#ff0000" : "#0000ff"
+        onColorChanged: root.flips = root.flips + 1
+    }
+    Text { text: root.flips + "" }
+}

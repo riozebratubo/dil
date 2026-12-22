@@ -1,0 +1,5 @@
+// probe: two pictures whose paths sanitise to the same C++ blob name
+S : Item {
+    Image { source: "a-b.png"; width: 10; height: 10 }
+    Image { source: "a_b.png"; width: 10; height: 10 }
+}

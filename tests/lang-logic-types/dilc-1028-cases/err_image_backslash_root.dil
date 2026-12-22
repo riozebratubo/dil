@@ -1,0 +1,6 @@
+// expect: has to be a path under the .dil's own directory
+// A leading backslash is a drive's root, or \server\share, on Windows; it
+// was read as a path beside the .dil (review 2026-11-08).
+ImgProbe : Item {
+    Image { source: "\\pics/a.png" }
+}

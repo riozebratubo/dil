@@ -1,0 +1,7 @@
+// expect: ok
+// A parenthesised expression statement is still one, not an arrow's parameters.
+S : Item {
+    property int n: 0
+    MouseArea { anchors.fill: parent; onClicked: (root_n())  }
+    function root_n() -> int { return n }
+}

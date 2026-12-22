@@ -1,0 +1,244 @@
+// v9 stage 3's windowless test screen: instances created and destroyed while
+// running, driven by created-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what the statements reported
+//   1 board   Column: where cards are created, its count and children read by
+//             bindings
+//   2 side    Row: where cards move to, and where C++ creates Tags
+//   3 buttons Row of Texts, each running statements when tapped:
+//             0 add, 1 add first, 2 remove last, 3 bump last, 4 rename all,
+//             5 move first to side, 6 destroy all, 7 read side, 8 disconnect,
+//             9 inline note, 10 stale
+//   4 rows    Column: a copy per row, each a Row that its own handler creates into
+//   5 summary Text: bindings over the board's count and children
+//   6 notes   Row: where copies of the inline Component `note` are created
+
+Card : Rectangle {
+    property string title: "card"
+    property int    taps: 0
+    required property int serial
+    readonly property int twice: taps * 2
+    signal closed(string why)
+
+    width: 40
+    height: 10 + taps
+
+    function bump(by: int) -> int {
+        taps = taps + by
+        return taps
+    }
+
+    function label() -> string {
+        return "{title}#{serial}"
+    }
+
+    Text {
+        text: "{title}#{serial}:{taps}"
+        onClicked: closed("tap {serial}")
+    }
+}
+
+Tag : Rectangle {
+    property string word: "tag"
+    width: 20
+    height: 6
+    Text { text: word }
+}
+
+CreatedTest : VerticalLayout {
+    id: root
+    property string status: ""
+    property int    serials: 0
+    property Card   last
+    property list<Card> made
+    property list<string> rows: ["a", "b"]
+    property bool   wide: false
+    property string seen: ""
+
+    spacing: 0
+
+    // What a card's closed signal calls, once connected.
+    function onClosed(sender: Card, why: string) {
+        status = "closed {sender.label()} by {why}"
+        sender.destroy()
+    }
+
+    function onClosedToo(sender: Item, why: string) {
+        serials += 100
+    }
+
+    Text { text: status }
+
+    Column { id: board }
+
+    Row { id: side }
+
+    Row {
+        Text {
+            text: "add"
+            onClicked: {
+                serials += 1
+                last = Card.create(board, { title: "n", serial: serials })
+                last.closed.connect(onClosed)
+                last.closed.connect(onClosedToo)
+                last.closed.connect(onClosed)
+                made.append(last)
+                status = "added {last.label()} valid {last.valid}"
+            }
+        }
+        Text {
+            text: "first"
+            onClicked: {
+                serials += 1
+                let c = Card.create(board, { serial: serials }, 0)
+                c.title = "f"
+                status = "first {c.label()}"
+            }
+        }
+        Text {
+            text: "remove"
+            onClicked: {
+                let was = last
+                last.destroy()
+                status = "destroyed, still valid this frame {was.valid}"
+            }
+        }
+        Text {
+            text: "bump"
+            onClicked: {
+                let n = last.bump(2)
+                status = "bumped to {n}, twice {last.twice}"
+            }
+        }
+        Text {
+            text: "rename"
+            onClicked: {
+                for c in board.children {
+                    c.title = "r"
+                }
+                status = "renamed {board.count}"
+            }
+        }
+        Text {
+            text: "move"
+            onClicked: {
+                let first = board.children[0]
+                first.parent = side
+                status = "moved {first.label()}"
+            }
+        }
+        Text {
+            text: "clear"
+            onClicked: {
+                for c in board.children {
+                    c.destroy()
+                }
+                for c in made {
+                    c.destroy()
+                }
+                status = "cleared {board.count}"
+            }
+        }
+        Text {
+            text: "side"
+            onClicked: {
+                let n = 0
+                for h in side.children {
+                    let t = h as Tag
+                    let k = h as Card
+                    if t.valid {
+                        n += 100
+                    }
+                    if k.valid {
+                        n += 1
+                    }
+                }
+                status = "side {side.count} {n}"
+            }
+        }
+        Text {
+            text: "mute"
+            onClicked: {
+                last.closed.disconnect(onClosed)
+                status = "muted {serials}"
+            }
+        }
+        Text {
+            text: "note"
+            onClicked: {
+                let n = note.create(notes, { body: "b" })
+                n.stamp = n.stamp + 7
+                let any: Item = n
+                let back = any as note
+                status = "note {n.body} {back.stamp} {notes.count} {back == n}"
+            }
+        }
+        Text {
+            text: "stale"
+            onClicked: {
+                let gone = made[1]
+                status = "stale {gone.valid} '{gone.title}' {gone.bump(5)}"
+                gone.title = "never"
+            }
+        }
+    }
+
+    Column {
+        for r[ri] in rows {
+            Row {
+                id: rowBox
+                Text {
+                    text: "{r}:{rowBox.count}"
+                    onClicked: {
+                        serials += 1
+                        Card.create(rowBox, { title: r, serial: serials })
+                    }
+                }
+            }
+        }
+    }
+
+    Text { text: "count {board.count} kids {board.children.length}" }
+
+    // An inline Component, created while running: its copies read this
+    // component's state as a delegate's would.
+    Component {
+        id: note
+        Rectangle {
+            required property string body
+            property int stamp: 0
+            width: 30
+            height: 8
+            Text { text: "{body}{stamp}/{root.serials}" }
+        }
+    }
+
+    Row { id: notes }
+
+    // 7 loaded Column: a Loader choosing between two Components that both make
+    //   a Card, whose item is a typed handle, and a Repeater of Cards whose
+    //   onItemAdded hands each over.
+    Column {
+        Component { id: smallCard; Card { title: "small"; serial: 1 } }
+        Component { id: bigCard; Card { title: "big"; serial: 2 } }
+        Text {
+            text: "loaded {root.seen}"
+            onClicked: root.wide = !root.wide
+        }
+        Loader {
+            id: cardLoader
+            sourceComponent: root.wide ? bigCard : smallCard
+            onLoaded: {
+                let c = cardLoader.item
+                c.bump(3)
+                root.seen = "{c.label()} {c.taps}"
+            }
+        }
+        Repeater {
+            model: 2
+            delegate: Card { title: "rep"; serial: 10 }
+            onItemAdded: item.title = "rep{index}"
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: 'Text' cannot contain child elements; only Item, Rectangle
+Screen : Item {
+    Text { Rectangle { } }
+}

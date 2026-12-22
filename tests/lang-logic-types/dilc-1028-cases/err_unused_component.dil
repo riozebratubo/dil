@@ -1,0 +1,7 @@
+// expect: unknown name 'undefinedName'
+// has: Component 'never' is never used
+// dilc review 2026-10-28: a Component nothing names was never made, so what
+// it held was never checked, and this compiled.
+UnusedComponent : Item {
+    Component { id: never; Text { text: undefinedName + 1 } }
+}

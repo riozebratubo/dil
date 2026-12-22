@@ -1,0 +1,31 @@
+// Does a control's default property alias reach an ObjectModel's items, so a
+// SwipeView can be a horizontal ListView over the pages written inside it?
+Pager : Item {
+    id: control
+    default property alias content: pages.children
+    property int currentIndex: 0
+
+    width: fill
+    height: fill
+
+    ObjectModel { id: pages }
+
+    ListView {
+        id: view
+        anchors.fill: parent
+        model: pages
+        orientation: ListView.Horizontal
+        snapMode: ListView.SnapOneItem
+        currentIndex: control.currentIndex
+        clip: true
+    }
+}
+
+Screen : VerticalLayout {
+    id: root
+    Pager {
+        id: pager
+        Rectangle { color: "#ff0000" }
+        Rectangle { color: "#00ff00" }
+    }
+}

@@ -1,0 +1,10 @@
+// expect: Card requires 'title' to be set wherever it is used
+struct P { name: string }
+Card : Rectangle {
+    required property string title
+    height: 20
+}
+Screen : VerticalLayout {
+    property model<P> people
+    Repeater { model: people; delegate: Card { } }
+}

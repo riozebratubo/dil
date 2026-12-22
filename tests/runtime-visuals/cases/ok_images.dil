@@ -1,0 +1,82 @@
+// expect: ok
+// v7 stage 4: a JPEG and a GIF decoded by DIL, a picture cut into nine, a
+// picture from a C++ provider, and everything an Image reports read back.
+Screen : VerticalLayout {
+    id: root
+    property bool wanted: false
+
+    // A literal source, decoded at the size asked for rather than its own.
+    Image {
+        id: shot
+        source: "images/photo.jpg"
+        fillMode: Image.PreserveAspectCrop
+        horizontalAlignment: "center"
+        verticalAlignment: "start"
+        sourceSize.width: 240
+        sourceSize.height: 160
+        height: 96
+    }
+
+    Text {
+        text: "{shot.naturalWidth} x {shot.naturalHeight}, painted {shot.paintedWidth} x {shot.paintedHeight}, status {shot.status}"
+    }
+
+    // A source that is not a literal: nothing to read at build time, so it is
+    // loaded from the app's assets while running -- on a worker, because it was
+    // asked for.
+    Image {
+        source: root.wanted ? "images/photo.jpg" : ""
+        asynchronous: true
+        fillMode: Image.Tile
+        mirror: true
+        height: 60
+    }
+
+    // A provider registered from C++, which dilc leaves alone.
+    Image {
+        source: "image://swatch/6fbf5f"
+        fillMode: Image.Stretch
+        height: 40
+    }
+
+    Image { source: "images/photo.jpg"; fillMode: Image.Pad;                height: 40 }
+    Image { source: "images/photo.jpg"; fillMode: Image.PreserveAspectFit; height: 40 }
+    Image { source: "images/photo.jpg"; fillMode: Image.TileVertically;    height: 40 }
+    Image { source: "images/photo.jpg"; fillMode: Image.TileHorizontally;  height: 40 }
+
+    // Nine pieces. The borders are in the picture's own pixels, and say where
+    // to cut it rather than how wide it comes out.
+    BorderImage {
+        id: panel
+        source: "images/panel9.png"
+        border.left: 16
+        border.top: 16
+        border.right: 16
+        border.bottom: 16
+        horizontalTileMode: BorderImage.Repeat
+        verticalTileMode: BorderImage.Stretch
+        height: 80
+    }
+
+    // Round is drawn as Repeat, which is a choice, not an error.
+    BorderImage {
+        source: "images/panel9.png"
+        border.left: 16
+        border.right: 16
+        horizontalTileMode: BorderImage.Round
+        height: 40
+    }
+
+    AnimatedImage {
+        id: spinner
+        source: "images/spin.gif"
+        fillMode: Image.PreserveAspectFit
+        playing: true
+        paused: false
+        height: 72
+    }
+
+    Text {
+        text: "frame {spinner.currentFrame} of {spinner.frameCount}, panel {panel.naturalWidth} wide, status {panel.status}"
+    }
+}

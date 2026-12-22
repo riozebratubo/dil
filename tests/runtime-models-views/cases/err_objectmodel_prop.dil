@@ -1,0 +1,9 @@
+// expect: an ObjectModel holds its items; 'count' is not something it takes
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel { id: pages; count: 2; Text { } }
+    ListView { height: 10; model: pages }
+}

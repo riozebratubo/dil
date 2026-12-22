@@ -1,0 +1,6 @@
+// expect: ok
+// layoutDirection reads back as the enum.
+Screen : Item {
+    Row { id: r }
+    Text { y: 20; text: "{r.layoutDirection == Dil.LeftToRight}" }
+}

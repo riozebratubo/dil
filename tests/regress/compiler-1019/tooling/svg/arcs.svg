@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- all four flag combinations, glued flags, relative arc, zero radius, rotated, radii too small -->
+  <path d="M10 10 A10 10 0 0 0 30 10 A10 10 0 0 1 50 10 A10 10 0 1 0 70 10 A10 10 0 1 1 90 10" fill="none" stroke="#000"/>
+  <path d="M10 40 a5 5 0 0110 10 a5,5,0,1,1,10,10" fill="none" stroke="red"/>
+  <path d="M10 70 A0 0 0 0 0 30 70 A1 1 0 0 0 50 70 A4 4 30 0 1 60 80" fill="none" stroke="blue"/>
+  <path d="M70 70 A4 4 0 0 1 70 70 L80 80" fill="none" stroke="green"/>
+  <path d="M 80 40 a 10 10 0 0 1 1.5 3" fill="none" stroke="black"/>
+</svg>

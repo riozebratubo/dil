@@ -1,0 +1,29 @@
+// Package parts with persisted delegate state and per-part reuse:
+// two views over one DelegateModel's parts; the copy serves two views.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 400
+    property list<P> people: [P { name: "a" }, P { name: "b" }]
+
+    DelegateModel {
+        id: dm
+        model: root.people
+        delegate: Package {
+            Item {
+                Package.name: "list"
+                persist property bool fav: false
+                width: 300; height: 40
+                Text { text: model.name + (fav ? " *" : "") }
+            }
+            Item {
+                Package.name: "grid"
+                width: 100; height: 100
+                Text { text: model.name }
+            }
+        }
+    }
+    ListView { id: a; width: 300; height: 200; model: dm.parts.list }
+    ListView { id: b; y: 200; width: 300; height: 200; model: dm.parts.grid }
+}

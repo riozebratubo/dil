@@ -1,0 +1,5 @@
+// expect: has no effect inside HorizontalLayout
+Screen : HorizontalLayout {
+    Rectangle { id: r; width: 10 }
+    Text { text: "move"; onClicked: r.x = 4 }
+}

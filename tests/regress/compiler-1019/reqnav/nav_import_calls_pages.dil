@@ -1,0 +1,5 @@
+enum Sort { ByTitle, ByDate }
+P2 : Page {
+    property Sort s: Sort.ByTitle
+    function g() -> bool { return Nav.back() }
+}

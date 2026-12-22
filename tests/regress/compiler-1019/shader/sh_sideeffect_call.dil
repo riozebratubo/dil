@@ -1,0 +1,23 @@
+// expect: ? -- a side effect behind `?:` and `&&` that is a CALL (the callee
+// writes a global), not an assignment. The pass-2 refusal looks for
+// Assign/IncDec nodes only, so this passes; Direct3D evaluates both arms, so
+// `counter` ends at 2.0 on D3D and at 0.0 or 1.0 elsewhere. The SPIR-V side
+// branches around the call (pure() sees the Call).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float counter = 0.0;
+                float bump(float x) { counter += 1.0; return x; }
+                void main()
+                {
+                    float v = u0 > 0.5 ? bump(1.0) : 0.0;
+                    bool b = u0 > 0.9 && bump(2.0) > 1.0;
+                    fColor = vec4(v, counter, float(b), 1.0);
+                }
+            }
+        }
+    }
+}

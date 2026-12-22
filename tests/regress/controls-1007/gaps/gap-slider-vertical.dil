@@ -1,0 +1,4 @@
+// Pass 6 API gap: Slider orientation: Dil.Vertical.
+GapSliderVertical : Item {
+    Slider { orientation: Dil.Vertical }
+}

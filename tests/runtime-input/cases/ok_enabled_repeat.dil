@@ -1,0 +1,16 @@
+// expect: ok
+// `enabled` read inside a repeated block: each copy polls its own.
+Screen : VerticalLayout {
+    id: root
+    property int count: 3
+    property int off:   1
+
+    for i in 0..root.count {
+        Rectangle {
+            height: 20
+            enabled: i != root.off
+            color: enabled ? "#ffffff" : "#333333"
+            onClicked: { root.off = i }
+        }
+    }
+}

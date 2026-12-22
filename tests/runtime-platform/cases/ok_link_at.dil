@@ -1,0 +1,27 @@
+// expect: ok
+// An app P6: Text.linkAt(x, y), the reference's, from a handler -- the article
+// screen's "open the link that was tapped".
+S : Item {
+    id: root
+    property string opened: ""
+
+    Item {
+        width: 300
+
+        Text {
+            id: body
+            width: parent.width
+            text: "Read <a href=\"https://example.test\">the guide</a> first."
+            textFormat: Text.RichText
+            wrapMode: Text.WordWrap
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                let link = body.linkAt(x, y)
+                if link !== "" { root.opened = link }
+            }
+        }
+    }
+}

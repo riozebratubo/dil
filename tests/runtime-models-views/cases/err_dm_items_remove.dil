@@ -1,0 +1,8 @@
+// expect: every row is in items; remove rows from the model itself
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people }
+    Text { onClicked: vm.items.remove(0) }
+}

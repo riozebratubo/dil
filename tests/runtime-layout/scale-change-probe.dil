@@ -1,0 +1,119 @@
+// The display's scale changing while a screen is up -- a window dragged to a
+// monitor of another DPI (review 2026-11-14: every property written from a
+// handler, the scale changed, and the picture compared with a screen started
+// at the new scale). scale_change_probe_dtest.cpp drives these.
+//
+// #1 A length a handler wrote stayed in the pixels of the scale it was
+//    written at, while what bindings give followed.
+ScaleWritten : Item {
+    id: root
+    width: 400; height: 300
+    Rectangle { id: box; x: 10; y: 10; width: 40; height: 20; radius: 2; color: "#cc0000" }
+    Row {
+        id: line
+        y: 100; spacing: 4
+        Rectangle { id: r0; width: 20; height: 20; color: "#00cc00" }
+        Rectangle { id: r1; width: 20; height: 20; color: "#0000cc" }
+    }
+    Rectangle { id: bound; y: 200; width: root.w; height: 20; color: "#888888" }
+    property real w: 60
+    function write() {
+        box.x = 30; box.y = 40; box.width = 120; box.height = 50
+        line.spacing = 16
+        bound.width = 90
+    }
+}
+
+// ...and one written on a part of an item -- a path's element, which the
+// Shape it is drawn by brings along.
+ScalePart : Item {
+    id: root
+    width: 400; height: 300
+    Shape {
+        id: sh
+        width: 200; height: 100
+        ShapePath {
+            id: sp
+            strokeColor: "#000000"; strokeWidth: 2; fillColor: "#ffcc00"
+            startX: 10; startY: 10
+            PathLine { id: pl; x: 60; y: 10 }
+            PathLine { x: 60; y: 60 }
+            PathLine { x: 10; y: 60 }
+        }
+    }
+    function write() { pl.x = 120; sp.startX = 20 }
+}
+
+// #2 A view scrolled to a row showed another one: its position is pixels.
+ScaleScrolled : Item {
+    id: root
+    width: 400; height: 300
+    ListView {
+        id: lv
+        width: 200; height: 100
+        model: 40
+        delegate: Rectangle { width: 200; height: 25; color: index % 2 == 0 ? "#dddd00" : "#00dddd" }
+    }
+    Flickable {
+        id: fl
+        x: 210; width: 100; height: 100; contentWidth: 100; contentHeight: 600
+        Rectangle { id: mark; y: 300; width: 100; height: 40; color: "#cc0000" }
+    }
+    readonly property real listAt: lv.contentY
+    readonly property real flickAt: fl.contentY
+    function scroll() { lv.contentY = 250; fl.contentY = 280 }
+}
+
+// #3 A TableView's columns stayed as wide as the old scale's cells.
+ScaleTable : Item {
+    id: root
+    width: 400; height: 300
+    property list<ScaleRow> rows: [ ScaleRow { a: "wide cell one", b: "b1" }, ScaleRow { a: "a2", b: "b2" } ]
+    TableView {
+        id: tv
+        width: 300; height: 100
+        model: root.rows
+        columns: ["a", "b"]
+        delegate: Text { text: "{display}"; pixelSize: 14 }
+    }
+    property real first: 0
+    function look() { root.first = tv.columnWidth(0) }
+}
+
+struct ScaleRow { a: string, b: string }
+
+// #4 A SplitView's panes kept the sizes they had in the old scale's pixels.
+ScaleSplit : Item {
+    id: root
+    width: 400; height: 300
+    SplitView {
+        id: sv
+        width: 300; height: 100
+        Pane { id: left; implicitWidth: 100; Label { text: "A" } }
+        Pane { id: right; Label { text: "B" } }
+    }
+}
+
+// #5 Not the scale: a handler's write to a property the component of an
+//    instance binds on its own root was the one write that did not replace
+//    its binding. `box.width = 50` held until `big` next changed, and then
+//    the component's `width: big ? 200 : 100` gave it again.
+ScaleGivenBox : Rectangle {
+    id: box
+    property bool big: false
+    width: box.big ? 200 : 100
+    height: 20
+    color: "#cc0000"
+}
+
+ScaleGiven : Item {
+    id: root
+    width: 400; height: 300
+    ScaleGivenBox { id: b }
+    Rectangle { id: plain; y: 40; height: 20; width: root.wide ? 200 : 100; color: "#0000cc" }
+    property bool wide: false
+    readonly property real instanceWidth: b.width
+    readonly property real plainWidth: plain.width
+    function setW(v: real) { b.width = v; plain.width = v }
+    function grow() { b.big = true; root.wide = true }
+}

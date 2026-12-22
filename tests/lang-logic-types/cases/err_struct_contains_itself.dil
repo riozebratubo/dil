@@ -1,0 +1,6 @@
+// expect: contains itself
+struct A { b: B }
+struct B { a: A }
+Cases : VerticalLayout {
+    Text { text: "x" }
+}

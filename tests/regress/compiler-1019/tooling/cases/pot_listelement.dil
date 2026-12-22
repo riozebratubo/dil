@@ -1,0 +1,28 @@
+// --extract-strings and ListElement { text: dTr(..) } (s1 accepts it since the
+// 2026-10-19 fix round): an inline ListModel, and one in a Component (one per
+// copy). A ListModel inside a delegate is refused by sema ("one per copy").
+PotListElement : Column {
+    ListModel {
+        id: inlineModel
+        ListElement { name: dTr("LeInlineA"); n: 1 }
+        ListElement { name: dTr("LeInlineB"); n: 2 }
+    }
+    Repeater {
+        model: inlineModel
+        delegate: Text { text: model.name }
+    }
+    Component {
+        id: comp
+        Column {
+            ListModel {
+                id: inComp
+                ListElement { label: dTr("LeComponent") }
+            }
+            Repeater {
+                model: inComp
+                delegate: Text { text: model.label }
+            }
+        }
+    }
+    Loader { sourceComponent: comp }
+}

@@ -1,0 +1,7 @@
+// expect: is active while its `when` holds
+Screen : VerticalLayout {
+    id: root
+    property bool loading: false
+    states [ busy when root.loading : { dot.visible: true } ]
+    Rectangle { id: dot; height: 4; onClicked: { state = busy } }
+}

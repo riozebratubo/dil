@@ -1,0 +1,10 @@
+Mail : SplitView {
+    Pane {
+        implicitWidth: 160
+        minWidth: 100
+        Label { text: "Folders" }
+    }
+    Pane {
+        Label { text: "Messages" }
+    }
+}

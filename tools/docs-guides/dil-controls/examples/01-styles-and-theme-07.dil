@@ -1,0 +1,6 @@
+App : ApplicationWindow {
+    Material.accent: "#00897b"
+    Material.primary: "#00897b"
+
+    Button { text: "Teal"; highlighted: true }
+}

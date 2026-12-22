@@ -1,0 +1,15 @@
+// probe: `++` at the start of a line after a statement that ends in a value,
+// and unary minus / parenthesis at the start of a line.
+A12 : Item {
+    id: root
+    property int n: 0
+    property int m: 0
+    function work() { }
+    function go() {
+        let a = n
+        ++m
+        work()
+        ++n
+    }
+    Text { text: "{n} {m}" }
+}

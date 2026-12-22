@@ -1,0 +1,16 @@
+// expect: a DelegateChooser's role names a field of the rows as a literal
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    property string r: "kind"
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+        role: root.r
+            DelegateChoice { Text { } }
+        }
+    }
+}

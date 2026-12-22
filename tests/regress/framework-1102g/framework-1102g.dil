@@ -1,0 +1,164 @@
+// The DIL framework review of 2026-11-02g, as the generated code runs it: one
+// component (or two) per finding, driven by framework_1102g_dtest.cpp.
+//
+//   .\tests\regress\framework-1102g\framework-1102g-dtest.ps1
+
+// A field that loses focus by being hidden, whose onEditingFinished gives its
+// focus up (`focus = false`, the usual idiom) while focus::settle() walks the
+// list of items asking for focus. Another field, in a FocusScope of its own,
+// asked after it and must keep its focus.
+FocusSettle : Item {
+    id: root
+    width: 300; height: 300
+    property bool shown: true
+    property int finished: 0
+    readonly property bool otherHasFocus: other.focus
+    Item {
+        id: bar
+        width: 300; height: 40
+        visible: root.shown
+        TextInput {
+            id: field
+            width: 200; height: 30
+            focus: true
+            onEditingFinished: {
+                root.finished += 1
+                field.focus = false
+            }
+        }
+    }
+    FocusScope {
+        y: 100
+        width: 300; height: 40
+        TextInput {
+            id: other
+            width: 200; height: 30
+            focus: true
+        }
+    }
+    function giveOtherFocusAgain() {
+        other.focus = false
+        other.focus = true
+    }
+}
+
+// `focus: true` written on a TextField, and `focus` read from it: the reference's
+// TextField is the editor, so both are the editor's (Item::set_focus_proxy
+// forwarded forceActiveFocus() alone).
+FieldFocus : Item {
+    id: root
+    width: 300; height: 200
+    readonly property bool fieldFocus: tf.focus
+    readonly property bool fieldActive: tf.activeFocus
+    readonly property string typed: tf.text
+    TextField {
+        id: tf
+        width: 200
+        focus: true
+    }
+}
+
+FieldFocus2 : Item {
+    id: root
+    width: 300; height: 200
+    readonly property bool fieldFocus: tf.focus
+    readonly property bool fieldActive: tf.activeFocus
+    readonly property string typed: tf.text
+    TextField {
+        id: tf
+        width: 200
+    }
+    function go() { tf.forceActiveFocus() }
+}
+
+// A ListView whose current row was set (a tap: `currentIndex = index`), and
+// whose model is then emptied and filled again: the view starts the new rows
+// with row 0 current; only a currentIndex written as -1 keeps it at none.
+CurrentRefill : Item {
+    id: root
+    width: 200; height: 300
+    readonly property int current: lv.currentIndex
+    ListModel { id: lm; ListElement { tag: "a" } ListElement { tag: "b" } ListElement { tag: "c" } }
+    ListView {
+        id: lv
+        width: 200; height: 300
+        model: lm
+        delegate: Rectangle { width: 200; height: 20 }
+    }
+    function pick(i: int) { lv.currentIndex = i }
+    function emptyAndRefill() {
+        lm.clear()
+        lm.append({ tag: "x" })
+        lm.append({ tag: "y" })
+    }
+    function emptyOnly() { lm.clear() }
+    function refill() { lm.append({ tag: "z" }) }
+}
+
+// Tab from one TextField to the next, and Backtab back, typing in each.
+FieldTabs : Item {
+    id: root
+    width: 300; height: 200
+    readonly property string first: a.text
+    readonly property string second: b.text
+    Column {
+        TextField { id: a; width: 200 }
+        TextField { id: b; width: 200 }
+    }
+    function start() { a.forceActiveFocus() }
+}
+
+// A TapHandler held past its long press and let go: it says longPressed and
+// then no tapped (m_longPressed).
+TapLong : Item {
+    id: root
+    width: 200; height: 200
+    property int taps: 0
+    property int longs: 0
+    Rectangle {
+        width: 200; height: 200
+        TapHandler {
+            onTapped: root.taps += 1
+            onLongPressed: root.longs += 1
+        }
+    }
+}
+
+// Keys written on a TextField hear a key before its editor types it
+// TextField (which is the editor) has Keys.priority BeforeItem: accepting 'x'
+// keeps it out of the text.
+FieldKeys : Item {
+    id: root
+    width: 300; height: 200
+    readonly property string typed: tf.text
+    property int seen: 0
+    TextField {
+        id: tf
+        width: 200
+        focus: true
+        Keys.onPressed: (event) => {
+            root.seen += 1
+            if (event.text == "x") { event.accepted = true }
+        }
+    }
+}
+
+// A TableView whose current row is removed: the row before becomes current,
+// or the one after when it was the first (the selection model's rule).
+TableCurrent : Item {
+    id: root
+    width: 200; height: 200
+    readonly property int currentRow: table.currentRow
+    ListModel {
+        id: tm
+        ListElement { tag: "a" } ListElement { tag: "b" } ListElement { tag: "c" } ListElement { tag: "d" }
+    }
+    TableView {
+        id: table
+        width: 200; height: 200
+        model: tm
+        columns: ["tag"]
+        delegate: Rectangle { implicitWidth: 50; implicitHeight: 20 }
+    }
+    function drop(i: int) { tm.remove(i, 1) }
+}

@@ -1,0 +1,23 @@
+// dilc review 2026-10-02 probe: `^^` (logical xor) is valid GLSL and valid
+// SPIR-V (OpLogicalNotEqual), but HLSL has no ^^ -- the token rewriter passes
+// it through, so fxc fails late with its own message on a Windows build.
+XorProbe : Item {
+    Rectangle {
+        id: band
+        width: 100
+        height: 100
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                void main() {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    bool a = c.r > 0.5;
+                    bool b = c.g > 0.5;
+                    if (a ^^ b)
+                        c = vec4(1.0, 0.0, 0.0, 1.0);
+                    fColor = c * dil_Opacity;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+// expect: is changed while a for loop iterates it
+Cases : VerticalLayout {
+    property list<int> xs: [1, 2]
+    Text {
+        text: "{xs.length}"
+        onClicked: {
+            for x in xs {
+                xs.append(x)
+            }
+        }
+    }
+}

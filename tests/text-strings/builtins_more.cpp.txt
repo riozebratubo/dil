@@ -1,0 +1,496 @@
+std::string str_substring(const std::string& s, int from)
+{
+    return str_substring(s, from, 0x7FFFFFFF);
+}
+
+std::string str_substring(const std::string& s, int from, int to)
+{
+    if (from < 0) from = 0;
+    if (to < 0)   to = 0;
+    if (from > to)
+    {
+        const int t = from;
+        from        = to;
+        to          = t;
+    }
+    const size_t a = offset_of(s, from);
+    const size_t b = offset_of(s, to);
+    return s.substr(a, b - a);
+}
+
+std::string str_char_at(const std::string& s, int i)
+{
+    if (i < 0)
+        return std::string();
+    const size_t a = offset_of(s, i);
+    const size_t b = offset_of(s, i + 1);
+    return s.substr(a, b - a);
+}
+
+std::string str_at(const std::string& s, int i)
+{
+    return str_char_at(s, i < 0 ? i + str_length(s) : i);
+}
+
+int str_code_point_at(const std::string& s, int i)
+{
+    if (i < 0)
+        return -1;
+    size_t a = offset_of(s, i);
+    if (a >= s.size())
+        return -1;
+    return (int)uni::decode(s, a);
+}
+
+std::string str_from_code_points(std::initializer_list<int> cps)
+{
+    std::string out;
+    for (int c : cps)
+    {
+        if (c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
+            c = 0xFFFD;
+        uni::encode((uint32_t)c, out);
+    }
+    return out;
+}
+
+int str_index_of(const std::string& s, const std::string& what, int from)
+{
+    const size_t start = offset_of(s, from < 0 ? 0 : from);
+    if (start > s.size())
+        return -1;
+    const size_t at = s.find(what, start);
+    return at == std::string::npos ? -1 : cp_index_of(s, at);
+}
+
+int str_last_index_of(const std::string& s, const std::string& what, int from)
+{
+    const size_t limit = offset_of(s, from < 0 ? 0 : from);
+    const size_t at    = s.rfind(what, limit);
+    return at == std::string::npos ? -1 : cp_index_of(s, at);
+}
+
+std::vector<std::string> str_split(const std::string& s, const std::string& sep, int limit)
+{
+    std::vector<std::string> out;
+    if (limit == 0)
+        return out;
+    const size_t most = limit < 0 ? (size_t)-1 : (size_t)limit;
+    if (sep.empty())
+    {
+        for (size_t i = 0; i < s.size() && out.size() < most;)
+        {
+            const size_t a = i;
+            uni::decode(s, i);
+            out.push_back(s.substr(a, i - a));
+        }
+        return out;
+    }
+    size_t a = 0;
+    while (out.size() < most)
+    {
+        const size_t at = s.find(sep, a);
+        if (at == std::string::npos)
+        {
+            out.push_back(s.substr(a));
+            break;
+        }
+        out.push_back(s.substr(a, at - a));
+        a = at + sep.size();
+    }
+    return out;
+}
+
+std::string str_join(const std::vector<std::string>& parts, const std::string& sep)
+{
+    std::string out;
+    for (size_t i = 0; i < parts.size(); ++i)
+    {
+        if (i)
+            out += sep;
+        out += parts[i];
+    }
+    return out;
+}
+
+namespace {
+
+// $$, $&, $` and $' in a replacement, for a match at [at, at + len) of s.
+void substitute(std::string& out, const std::string& with, const std::string& s, size_t at,
+                size_t len)
+{
+    for (size_t i = 0; i < with.size(); ++i)
+    {
+        if (with[i] == '$' && i + 1 < with.size())
+        {
+            const char n = with[i + 1];
+            if (n == '$')  { out += '$'; ++i; continue; }
+            if (n == '&')  { out.append(s, at, len); ++i; continue; }
+            if (n == '`')  { out.append(s, 0, at); ++i; continue; }
+            if (n == '\'') { out.append(s, at + len, std::string::npos); ++i; continue; }
+        }
+        out += with[i];
+    }
+}
+
+std::string padding(const std::string& s, int length, const std::string& fill)
+{
+    const int have = str_length(s);
+    if (length <= have || fill.empty())
+        return std::string();
+    const int   need = length - have;
+    const int   fl   = str_length(fill);
+    std::string out;
+    for (int k = 0; k + fl <= need; k += fl)
+        out += fill;
+    out += str_slice(fill, 0, need % fl);
+    return out;
+}
+
+// The whole string as a number, white space around it aside; `ok` says
+// whether it was one.
+double parse_float(const std::string& s, char decimal, bool& ok)
+{
+    ok             = false;
+    const size_t a = skip_space(s);
+    const size_t b = trailing_space(s, a);
+    if (a >= b)
+        return 0.0;
+
+    // ASCII from here on, rewritten with a '.' for strtod, which reads the C
+    // locale's.
+    std::string t;
+    size_t      i = a;
+    if (s[i] == '+' || s[i] == '-')
+        t += s[i++];
+    int  digits = 0;
+    bool point  = false;
+    for (; i < b; ++i)
+    {
+        const char c = s[i];
+        if (c >= '0' && c <= '9')
+        {
+            t += c;
+            ++digits;
+        }
+        else if (c == decimal && !point)
+        {
+            t += '.';
+            point = true;
+        }
+        else
+            break;
+    }
+    if (digits == 0)
+        return 0.0;
+    if (i < b && (s[i] == 'e' || s[i] == 'E'))
+    {
+        t += 'e';
+        ++i;
+        if (i < b && (s[i] == '+' || s[i] == '-'))
+            t += s[i++];
+        int exp_digits = 0;
+        for (; i < b && s[i] >= '0' && s[i] <= '9'; ++i, ++exp_digits)
+            t += s[i];
+        if (exp_digits == 0)
+            return 0.0;
+    }
+    if (i != b)
+        return 0.0;
+    ok = true;
+    return strtod(t.c_str(), nullptr);
+}
+
+int parse_int(const std::string& s, bool& ok)
+{
+    ok             = false;
+    const size_t a = skip_space(s);
+    const size_t b = trailing_space(s, a);
+    size_t       i = a;
+    bool         neg = false;
+    if (i < b && (s[i] == '+' || s[i] == '-'))
+        neg = s[i++] == '-';
+    if (i >= b)
+        return 0;
+    long long v = 0;
+    for (; i < b; ++i)
+    {
+        if (s[i] < '0' || s[i] > '9')
+            return 0;
+        v = v * 10 + (s[i] - '0');
+        if (v > 2147483648LL)
+            return 0;
+    }
+    if (neg)
+        v = -v;
+    if (v > 2147483647LL)
+        return 0;
+    ok = true;
+    return (int)v;
+}
+
+} // namespace
+
+std::string str_replace(const std::string& s, const std::string& what, const std::string& with)
+{
+    const size_t at = s.find(what);
+    if (at == std::string::npos)
+        return s;
+    std::string out = s.substr(0, at);
+    substitute(out, with, s, at, what.size());
+    out.append(s, at + what.size(), std::string::npos);
+    return out;
+}
+
+std::string str_replace_all(const std::string& s, const std::string& what, const std::string& with)
+{
+    std::string out;
+    if (what.empty())
+    {
+        // Before every code point and at the end, as JavaScript does.
+        for (size_t i = 0;;)
+        {
+            substitute(out, with, s, i, 0);
+            if (i >= s.size())
+                break;
+            const size_t b = i;
+            uni::decode(s, i);
+            out.append(s, b, i - b);
+        }
+        return out;
+    }
+    size_t a = 0;
+    for (;;)
+    {
+        const size_t at = s.find(what, a);
+        if (at == std::string::npos)
+            break;
+        out.append(s, a, at - a);
+        substitute(out, with, s, at, what.size());
+        a = at + what.size();
+    }
+    out.append(s, a, std::string::npos);
+    return out;
+}
+
+std::string str_pad_start(const std::string& s, int length, const std::string& fill)
+{
+    return padding(s, length, fill) + s;
+}
+
+std::string str_pad_end(const std::string& s, int length, const std::string& fill)
+{
+    return s + padding(s, length, fill);
+}
+
+std::string str_repeat(const std::string& s, int n)
+{
+    if (n <= 0 || s.empty())
+        return std::string();
+    const size_t cap = (size_t)16 << 20;
+    if ((size_t)n > cap / s.size())
+        n = (int)(cap / s.size());
+    std::string out;
+    out.reserve(s.size() * (size_t)n);
+    for (int i = 0; i < n; ++i)
+        out += s;
+    return out;
+}
+
+float str_to_float(const std::string& s, char decimal)
+{
+    bool ok;
+    return (float)parse_float(s, decimal, ok);
+}
+
+bool str_is_float(const std::string& s, char decimal)
+{
+    bool ok;
+    parse_float(s, decimal, ok);
+    return ok;
+}
+
+int str_to_int(const std::string& s)
+{
+    bool ok;
+    return parse_int(s, ok);
+}
+
+bool str_is_int(const std::string& s)
+{
+    bool ok;
+    parse_int(s, ok);
+    return ok;
+}
+
+std::string int_to_string(int v, int radix)
+{
+    if (radix < 2 || radix > 36)
+        radix = 10;
+    unsigned long long u = v < 0 ? (unsigned long long)(-(long long)v) : (unsigned long long)v;
+    char               buf[72];
+    int                n = 0;
+    do
+    {
+        const int d = (int)(u % (unsigned)radix);
+        buf[n++]    = (char)(d < 10 ? '0' + d : 'a' + d - 10);
+        u /= (unsigned)radix;
+    } while (u);
+    std::string out;
+    if (v < 0)
+        out += '-';
+    while (n)
+        out += buf[--n];
+    return out;
+}
+
+bool str_equals_ignore_case(const std::string& a, const std::string& b)
+{
+    return str_compare_ignore_case(a, b) == 0;
+}
+
+int str_compare_ignore_case(const std::string& a, const std::string& b)
+{
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size())
+    {
+        const uint32_t x = uni::fold(uni::decode(a, i));
+        const uint32_t y = uni::fold(uni::decode(b, j));
+        if (x != y)
+            return x < y ? -1 : 1;
+    }
+    return i < a.size() ? 1 : j < b.size() ? -1 : 0;
+}
+
+int str_locale_compare(const std::string& a, const std::string& b)
+{
+    const int c = str_compare_ignore_case(a, b);
+    if (c != 0)
+        return c;
+    // The same but for case: lower case first, as a dictionary lists them.
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size())
+    {
+        const uint32_t x = uni::decode(a, i);
+        const uint32_t y = uni::decode(b, j);
+        if (x != y)
+        {
+            const bool xl = uni::fold(x) == x;
+            const bool yl = uni::fold(y) == y;
+            if (xl != yl)
+                return xl ? -1 : 1;
+            return x < y ? -1 : 1;
+        }
+    }
+    return sign_of(a.compare(b));
+}
+
+std::string url_encode(const std::string& s)
+{
+    static const char kHex[] = "0123456789ABCDEF";
+    std::string       out;
+    out.reserve(s.size());
+    for (char ch : s)
+    {
+        const unsigned char c = (unsigned char)ch;
+        const bool keep = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                          (c >= '0' && c <= '9') || (c && strchr("-_.!~*'()", c));
+        if (keep)
+            out += (char)c;
+        else
+        {
+            out += '%';
+            out += kHex[c >> 4];
+            out += kHex[c & 15];
+        }
+    }
+    return out;
+}
+
+std::string url_decode(const std::string& s)
+{
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        if (s[i] == '%' && i + 2 < s.size() && hex_digit(s[i + 1]) >= 0 &&
+            hex_digit(s[i + 2]) >= 0)
+        {
+            out += (char)(hex_digit(s[i + 1]) * 16 + hex_digit(s[i + 2]));
+            i += 2;
+        }
+        else
+            out += s[i];
+    }
+    return out;
+}
+
+std::string base64_encode(const std::string& s)
+{
+    static const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string       out;
+    out.reserve((s.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < s.size(); i += 3)
+    {
+        const uint32_t v = ((uint32_t)(unsigned char)s[i] << 16) |
+                           ((uint32_t)(unsigned char)s[i + 1] << 8) | (unsigned char)s[i + 2];
+        out += kB64[v >> 18];
+        out += kB64[(v >> 12) & 63];
+        out += kB64[(v >> 6) & 63];
+        out += kB64[v & 63];
+    }
+    if (i < s.size())
+    {
+        uint32_t v = (uint32_t)(unsigned char)s[i] << 16;
+        if (i + 1 < s.size())
+            v |= (uint32_t)(unsigned char)s[i + 1] << 8;
+        out += kB64[v >> 18];
+        out += kB64[(v >> 12) & 63];
+        out += i + 1 < s.size() ? kB64[(v >> 6) & 63] : '=';
+        out += '=';
+    }
+    return out;
+}
+
+std::string base64_decode(const std::string& s)
+{
+    auto value = [](char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
+    };
+    std::string out;
+    uint32_t    acc  = 0;
+    int         bits = 0;
+    size_t      pads = 0;
+    size_t      used = 0;
+    for (char c : s)
+    {
+        if (c == ' ' || c == '\n' || c == '\r' || c == '\t')
+            continue;
+        if (c == '=')
+        {
+            ++pads;
+            continue;
+        }
+        const int v = value(c);
+        if (v < 0 || pads)
+            return std::string();
+        acc = (acc << 6) | (uint32_t)v;
+        bits += 6;
+        ++used;
+        if (bits >= 8)
+        {
+            bits -= 8;
+            out += (char)((acc >> bits) & 0xFF);
+        }
+    }
+    if (used % 4 == 1 || pads > 2 || (pads && (used + pads) % 4 != 0))
+        return std::string();
+    return out;
+}
+

@@ -1,0 +1,14 @@
+// qry1 probe: the backslashes a SQL author writes for LIKE's ESCAPE. A .qry
+// string reads `\_` as `_` and `\'` as `'` (unknown escapes drop the
+// backslash), so the SQL that reaches SQLite -- at the check and on the
+// device alike -- is not what was written. Compare the `variant 1:` line of
+// --dump-qry with the source.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Escape {
+    query: "SELECT id FROM t WHERE name LIKE '%\_%' ESCAPE '\'" }
+
+Backslash {
+    query: "SELECT id FROM t WHERE name LIKE 'C:\Users\%' ESCAPE '|'" }

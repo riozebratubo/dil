@@ -1,0 +1,9 @@
+// expect: is changed by two sets of states
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: r; opacity: 0 } } ]
+    StateGroup {
+        id: g
+        states: [ State { name: "b"; PropertyChanges { target: r; opacity: 1 } } ]
+    }
+}

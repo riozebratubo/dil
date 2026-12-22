@@ -1,0 +1,7 @@
+// expect: ok
+// S3-11: and along a ColumnLayout's.
+S3AlignAlongCol : ColumnLayout {
+    width: 100; height: 300
+    Rectangle { width: 40; height: 40; Layout.fillHeight: true; Layout.maximumHeight: 60; Layout.alignment: Dil.AlignVCenter }
+    Text { text: "y: {parent.height}" }
+}

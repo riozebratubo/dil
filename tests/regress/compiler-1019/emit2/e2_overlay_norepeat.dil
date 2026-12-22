@@ -1,0 +1,23 @@
+// emit2 probe (contrast for e2_overlay_rebuild / e2_slot_rebuild): the same
+// Popup and the same slot child in containers WITHOUT a repeated block. The
+// constructor then records n_pop_.dil_overlay_parent_ and never adds the
+// Popup's root to the Column, and puts the header through dil_slot_header_().
+Case : Item {
+    id: root
+    width: 300; height: 300
+    Column {
+        id: col
+        Text { text: "row" }
+        Popup {
+            id: pop
+            width: 100; height: 50
+            Text { text: "inside the popup" }
+        }
+        Button { text: "open"; onClicked: pop.open() }
+    }
+    Dialog {
+        id: dlg
+        header: Text { text: "dialog head" }
+        Text { text: "body" }
+    }
+}

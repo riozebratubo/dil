@@ -1,0 +1,5 @@
+// expect: ok
+// Decided "like JS": a validator's `.` matches no line terminator.
+S3RegexDot : Item {
+    TextInput { validator: RegularExpressionValidator { regularExpression: /^a.b$/ } }
+}

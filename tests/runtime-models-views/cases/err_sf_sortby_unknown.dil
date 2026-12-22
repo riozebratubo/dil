@@ -1,0 +1,7 @@
+// expect: 'height' is not a field of Person
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    SortFilterModel { id: s; model: root.people; sortBy: "height" }
+}

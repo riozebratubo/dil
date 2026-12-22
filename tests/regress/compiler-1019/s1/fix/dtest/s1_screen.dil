@@ -1,0 +1,65 @@
+// s1 follow-ups (user's answers, 2026-10-20), driven by s1_dtest.cpp.
+//   M5:   a Binding on the component's own property and alias.
+//   S1-7: a MouseEvent handed to a function, which lets the press through.
+S1Screen : Item {
+    id: root
+    width: 300; height: 300
+
+    // M5
+    property bool on2: false
+    property string title: "a"
+    property int base: 2
+    property int doubled: base * 2
+    property alias bandColor: band.color
+    property string bandText: "{band.color}"
+    property string shown: "{root.title}!"
+    Rectangle { id: band; width: 10; height: 10; color: "#00ff00" }
+    Binding { on: root.title; value: "b"; when: root.on2 }
+    Binding { on: root.doubled; value: 100; when: root.on2 }
+    Binding { on: root.bandColor; value: "#ff0000"; when: root.on2 }
+    // An alias to an element property with a binding of its own: the binding comes back.
+    property alias boundColor: band2.color
+    property string band2Text: "{band2.color}"
+    Rectangle { id: band2; width: 10; height: 10; color: root.base > 3 ? "#0000ff" : "#00ff00" }
+    Binding { on: root.boundColor; value: "#ff0000"; when: root.on2 }
+    function toggle() { root.on2 = !root.on2 }
+    function bump() { root.base += 1 }
+    function setTitle(t: string) { root.title = t }
+
+    // S1-7
+    property int under: 0
+    property int over: 0
+    property int dunder: 0
+    property int dover: 0
+    property int dseen: 0
+    property int inlinedSum: 0
+    Item {
+        y: 200; width: 300; height: 100
+        MouseArea { anchors.fill: parent; onPressed: root.dunder += 1 }
+        Repeater {
+            model: 1
+            delegate: MouseArea {
+                width: 300; height: 100
+                function pick(ev: MouseEvent) { if (ev.x < 150) ev.accepted = false; else root.dover += 1 }
+                function bumpBy(k: int) { root.inlinedSum += k }
+                onPressed: (mouse) => { let k = 2; bumpBy(k); pick(mouse); root.seen(mouse) }
+            }
+        }
+    }
+    // Reads the handler's local event after an inlined function wrote accepted.
+    function seen(m: MouseEvent) { if (!m.accepted) root.dseen += 1 }
+    function decide(mouse: MouseEvent) {
+        if (mouse.x < 150)
+            mouse.accepted = false
+        else
+            root.over += 1
+    }
+    MouseArea {
+        y: 100; width: 300; height: 100
+        onPressed: root.under += 1
+    }
+    MouseArea {
+        y: 100; width: 300; height: 100
+        onPressed: (mouse) => { decide(mouse) }
+    }
+}

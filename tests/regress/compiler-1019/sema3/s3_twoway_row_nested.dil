@@ -1,0 +1,23 @@
+// sema3 probe (6f0ae01 row_target): `checked <=> row.done` in a block
+// NESTED in another, whose list is the outer row's field (`g.items`).
+// row_target() writes back to `<model>[<index>].done` with the model
+// cloned as written -- `g.items[dil_row_index1].done` -- and lvalue_path()
+// cannot start a path at `g`, an outer block's row. Observed: "only a local
+// or a component property, or a part of one, can be changed here", at the
+// `<=>`, which names neither the nesting nor the model. The write-back
+// would have to go through the outer row's own place, groups[outer].items.
+struct Task  { name: string, done: bool }
+struct Group { title: string, items: list<Task> }
+Probe : Column {
+    property list<Group> groups: [Group { title: "g", items: [Task { name: "b", done: true }] }]
+    width: 200; height: 400
+    for g in groups {
+        Column {
+            Text { text: g.title }
+            for row in g.items {
+                CheckBox { id: nested; text: row.name; checked <=> row.done }
+            }
+        }
+    }
+    Text { text: "{groups[0].items[0].done}" }
+}

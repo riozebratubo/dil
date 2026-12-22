@@ -1,0 +1,8 @@
+// Untyped parameter inferred from the first call; a later call disagrees.
+// Does the second call get refused, or silently emit C++ that cannot compile?
+SexprFnInfer2 : Item {
+    function same(x) { return x }
+    property int a: same(1)
+    property string b: same("s")
+    Text { text: a + b }
+}

@@ -1,0 +1,45 @@
+Rating : HorizontalLayout {
+    id: rating
+    property int value: 0
+    property int count: 5
+    callback valueModified()
+
+    function set(v: int) {
+        let c = Math.max(0, Math.min(count, v))
+        if c != value { value = c; valueModified() }
+    }
+
+    spacing: 4
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: "Rating"
+    Accessible.description: "{value} of {count}"
+    Keys.onLeftPressed: { rating.set(value - 1); accepted = true }
+    Keys.onRightPressed: { rating.set(value + 1); accepted = true }
+
+    for i in 0..count {
+        AbstractButton {
+            id: star
+            width: 36
+            height: 36
+            activeFocusOnTab: false
+            Accessible.name: "{i + 1} stars"
+            onClicked: { rating.set(i + 1) }
+            contentItem: Text {
+                text: i < rating.value ? "★" : "☆"
+                color: i < rating.value ? "#ffb300" : Theme.onSurfaceVariant
+                font.pixelSize: 28
+                horizontalAlignment: "center"
+                verticalAlignment: "center"
+                opacity: star.down ? 0.6 : 1
+            }
+        }
+    }
+    Rectangle {
+        width: 2
+        height: 28
+        color: Theme.primary
+        visible: rating.activeFocus
+        alignment: "center"
+    }
+}

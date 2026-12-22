@@ -1,0 +1,14 @@
+// Probe: two views over the SAME Package part where the part is plain (ids
+// only inside the delegate). This is the canonical use and must work.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { id: listed; Package.name: "a"; text: model.name }
+        }
+    }
+    ListView { width: 100; height: 100; model: dm.parts.a }
+    GridView { y: 100; width: 100; height: 100; model: dm.parts.a }
+}

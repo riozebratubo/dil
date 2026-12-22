@@ -1,0 +1,47 @@
+// JavaScript's bitwise operators -- `^ ~ << >> >>>` and the
+// compound assignments -- folded by dilc when constant, and worked out while
+// running when not. Driven by ops-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name ops-screen
+OpsScreen : Item {
+    id: root
+    property int a: 0x0F0F
+    property int b: 0x00FF
+    property int neg: -16
+    property int n: 3
+    property int acc: 1
+    property int tapped: 0
+    property list<list<int>> grid: [[1, 2], [3]]
+
+    readonly property int tXor: a ^ b
+    readonly property int tNot: ~a
+    readonly property int tShl: a << n
+    readonly property int tShl32: a << (n + 32)
+    readonly property int tShlSign: 1 << 31
+    readonly property int tSar: neg >> 2
+    readonly property int tShrInt: neg >>> 28
+    readonly property real tShrReal: neg >>> 0
+    readonly property real tShrVar: neg >>> (n - 3)
+    readonly property int tPrec: 1 | 6 ^ 3 & 5
+    readonly property int tPrec2: 1 + 2 << 3
+    readonly property bool tPrec3: 1 << 2 == 4
+    readonly property int tConstXor: 0xF0 ^ 0xFF
+    readonly property int tConstNot: ~0
+    readonly property int tConstShr: -1 >>> 24
+    readonly property int tTight: a>>n
+    readonly property int tGrid: grid[0].length
+    readonly property string tInterp: "{a ^ b}/{~0}"
+
+    function work() {
+        acc <<= 4
+        acc |= 3
+        acc ^= 1
+        acc &= 0xFE
+        acc >>= 1
+        var u = -8
+        u >>>= 28
+        acc += u
+    }
+
+    TapHandler { onTapped: { root.work(); root.tapped += 1 } }
+}

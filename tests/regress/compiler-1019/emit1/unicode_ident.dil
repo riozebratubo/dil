@@ -1,0 +1,14 @@
+// emit1: non-ASCII identifiers (property, id, local, function) -- what sema
+// accepts is written into C++ as it is.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int größe: 1
+    property string título: "olá"
+    function dobro(número: int) -> int {
+        let résultat = número * 2
+        return résultat
+    }
+    Rectangle { id: caixa; width: 10; height: 10 }
+    Text { id: étiquette; text: "{root.größe} {root.título} {root.dobro(2)} {caixa.width}" }
+}

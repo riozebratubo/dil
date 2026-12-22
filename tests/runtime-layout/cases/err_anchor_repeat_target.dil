@@ -1,0 +1,9 @@
+// expect: is inside a repeated block, so there is no one of it to anchor to
+Screen : Item {
+    Item {
+        for i in 0..3 {
+            Rectangle { id: cell; width: 10; height: 10 }
+        }
+        Rectangle { width: 10; height: 10; anchors.left: cell.right }
+    }
+}

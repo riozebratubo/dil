@@ -1,0 +1,69 @@
+// docs/TASKBAR_PROGRESS.md, "Paused and failed": the same job, paused and
+// resumed, and a failure that stays on the button until the user answers it.
+Downloader : ApplicationWindow {
+    id: win
+    title: "Download"
+
+    property real done: 0
+    property string state: "idle"     // idle, running, paused, failed
+
+    Timer {
+        id: work
+        interval: 40
+        repeat: true
+        onTriggered: {
+            win.done = Math.min(100, win.done + 1)
+            Dil.taskbarProgress.set(win.done)
+            if (win.done == 60 && win.state == "running") {
+                win.fail()                       // pretend the network went away
+            } else if (win.done >= 100) {
+                work.stop()
+                win.state = "idle"
+                Dil.taskbarProgress.end()
+            }
+        }
+    }
+
+    function pauseJob() {
+        work.stop()
+        win.state = "paused"
+        Dil.taskbarProgress.pause()             // the bar stays where it is, paused colour
+    }
+
+    function resumeJob() {
+        win.state = "running"
+        Dil.taskbarProgress.set(win.done)       // set() ends the pause
+        work.start()
+    }
+
+    function fail() {
+        work.stop()
+        win.state = "failed"
+        Dil.taskbarProgress.error()             // red until the user does something
+    }
+
+    function dismiss() {
+        win.state = "idle"
+        win.done = 0
+        Dil.taskbarProgress.end()
+    }
+
+    VerticalLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 12
+        Label { text: "{win.state}: {Math.round(win.done)}%" }
+        HorizontalLayout {
+            spacing: 8
+            Button {
+                text: "Start"
+                enabled: win.state == "idle"
+                onClicked: { win.done = 0; win.state = "running"; Dil.taskbarProgress.start(); work.start() }
+            }
+            Button { text: "Pause"; enabled: win.state == "running"; onClicked: { win.pauseJob() } }
+            Button { text: "Resume"; enabled: win.state == "paused"; onClicked: { win.resumeJob() } }
+            Button { text: "Retry"; enabled: win.state == "failed"; onClicked: { win.resumeJob() } }
+            Button { text: "Dismiss"; enabled: win.state == "failed"; onClicked: { win.dismiss() } }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: a Repeater has one delegate
+Screen : VerticalLayout {
+    Repeater { model: 3; Text { text: "a" } Text { text: "b" } }
+}

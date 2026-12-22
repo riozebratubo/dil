@@ -1,0 +1,5 @@
+// expect: 'dot.color'
+Screen : VerticalLayout {
+    states [ open : { dot.color: true } ]
+    Rectangle { id: dot; height: 4 }
+}

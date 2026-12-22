@@ -1,0 +1,6 @@
+// expect: ok
+// Layout.fillWidth reads back as the reference answers it.
+Screen : ColumnLayout {
+    Rectangle { id: r; height: 10; Layout.fillWidth: true }
+    Text { text: "{r.Layout.fillWidth}" }
+}

@@ -1,0 +1,5 @@
+// expect: is inside a repeated block
+Screen : VerticalLayout {
+    states [ open : { row.height: 20 } ]
+    for i in 0..3 { Rectangle { id: row; height: 4 } }
+}

@@ -1,0 +1,8 @@
+Summary : Pane {
+    VerticalLayout {
+        width: fill
+        spacing: 4
+        Label { text: "Today"; fontSize: Theme.titleFontSize }
+        Label { text: "3 roasts, 1.2 kg"; color: Theme.onSurfaceVariant }
+    }
+}

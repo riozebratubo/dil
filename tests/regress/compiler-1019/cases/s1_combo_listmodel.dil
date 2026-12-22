@@ -1,0 +1,13 @@
+// expect: ok
+// H1: ComboBox textRole/valueRole over a ListModel, following its changes.
+S1ComboListModel : Column {
+    id: root
+    ListModel {
+        id: fruits
+        ListElement { name: "Apple"; value: 10 }
+        ListElement { name: "Pear";  value: 20 }
+    }
+    ComboBox { id: cb; model: fruits; textRole: "name"; valueRole: "value" }
+    Text { text: "{cb.currentText} {cb.currentValue}" }
+    Button { text: "add"; onClicked: fruits.append({ name: "Fig", value: 30 }) }
+}

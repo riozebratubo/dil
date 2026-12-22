@@ -1,0 +1,8 @@
+// probe: `let a = 1, b = 2`
+S : Item {
+    property int n: 0
+    Component.onCompleted: {
+        let a = 1, b = 2
+        n = a + b
+    }
+}

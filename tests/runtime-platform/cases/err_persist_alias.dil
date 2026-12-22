@@ -1,0 +1,3 @@
+// expect: which holds no value of its own to persist
+S : Item { persist property alias w: r.width
+    Rectangle { id: r } }

@@ -1,0 +1,10 @@
+// expect: a StackView in a repeated block cannot start on a Component given as initialItem
+// absent: 'Component.onCompleted' is on an element
+// Code review 2026-10-28: the lowering of `initialItem: <Component>` is a
+// Component.onCompleted, which a delegate's copies cannot have; said in the
+// words the .dil wrote, not of a handler it never had.
+InitialItemInDelegate : Item {
+    Component { id: other; Text { text: "o" } }
+    Component { id: page; StackView { width: 50; height: 50; initialItem: other } }
+    Repeater { model: 2; delegate: page }
+}

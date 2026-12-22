@@ -1,0 +1,82 @@
+// drag out on a real desktop. The blue chip carries text and
+// HTML out of the app -- drop it on Notepad, WordPad, a browser -- or back on
+// the area below (keyed by text/plain), or on the second window's area. The
+// orange chip carries a file URL: drop it on Explorer.
+DragOut : Item {
+    property int dropped: 0
+    property string got: ""
+    property int secondDropped: 0
+    property string secondGot: ""
+    property int ends: 0
+    property string fileUrl: "file:///C:/Windows/win.ini"
+
+    Rectangle { anchors.fill: parent; color: "#1d1d26" }
+    Component.onCompleted: {
+        second.show()
+        console.log("dragout: screens " + Application.screens.length + ", this one '" + Screen.name + "' " +
+                    Screen.manufacturer + " / " + Screen.model + " / " + Screen.serialNumber + " at " +
+                    Screen.virtualX + "," + Screen.virtualY + ", desktop available " + Screen.desktopAvailableWidth +
+                    "x" + Screen.desktopAvailableHeight)
+        for s in Dil.application.screens {
+            console.log("dragout: screen '" + s.name + "' " + s.width + "x" + s.height + " @" + s.devicePixelRatio +
+                        " " + s.pixelDensity + " px/mm")
+        }
+    }
+
+    Rectangle {
+        id: chip
+        x: 20
+        y: 20
+        width: 120; height: 48; radius: 8
+        color: chip.Drag.active ? "#c0392b" : "#2a6fdb"
+        Text { anchors.centerIn: parent; text: "text"; color: "white" }
+        Drag.dragType: Drag.Automatic
+        Drag.mimeData: { "text/plain": "Hello from DIL " + dropped, "text/html": "<b>Hello</b> from DIL" }
+        Drag.active: chipDrag.active
+        Drag.onActiveChanged: {
+            if !chip.Drag.active { ends += 1 }
+            console.log("dragout: text chip active=" + chip.Drag.active)
+        }
+        DragHandler { id: chipDrag; target: null }
+    }
+
+    Rectangle {
+        id: fileChip
+        x: 160
+        y: 20
+        width: 120; height: 48; radius: 8
+        color: fileChip.Drag.active ? "#c0392b" : "#d35400"
+        Text { anchors.centerIn: parent; text: "file"; color: "white" }
+        Drag.dragType: Drag.Automatic
+        Drag.urls: [fileUrl]
+        Drag.active: fileDrag.active
+        DragHandler { id: fileDrag; target: null }
+    }
+
+    DropArea {
+        id: area
+        x: 20; y: 100; width: 440; height: 100
+        keys: ["text/plain"]
+        onDropped: { dropped += 1; console.log("dragout: dropped on the main area") }
+        onDroppedText: { got = text; console.log("dragout: main area text=" + text) }
+        Rectangle { anchors.fill: parent; color: area.containsDrag ? "#2a8a5a" : "#333344" }
+        Text { anchors.centerIn: parent; text: "dropped {dropped}: {got}"; color: "white" }
+    }
+
+    Text { x: 20; y: 220; text: "ends {ends}, second window {secondDropped}: {secondGot}"; color: "white" }
+
+    Window {
+        id: second
+        width: 320; height: 200
+        title: "DragOut second"
+        Rectangle { anchors.fill: parent; color: "#202030" }
+        DropArea {
+            id: area2
+            anchors.fill: parent
+            onDropped: { secondDropped += 1; console.log("dragout: dropped on the second window") }
+            onDroppedText: { secondGot = text; console.log("dragout: second window text=" + text) }
+            Rectangle { anchors.fill: parent; anchors.margins: 10; color: area2.containsDrag ? "#2a8a5a" : "#333344" }
+            Text { anchors.centerIn: parent; text: "second: {secondDropped}"; color: "white" }
+        }
+    }
+}

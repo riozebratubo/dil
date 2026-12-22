@@ -1,0 +1,4 @@
+// expect: a ListView needs a model
+Screen : VerticalLayout {
+    ListView { delegate: Text { text: "a" } }
+}

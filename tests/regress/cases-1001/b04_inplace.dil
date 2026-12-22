@@ -1,0 +1,50 @@
+// probe: writes in place through nesting: struct in list in struct, map of
+// struct, map of list, compound assignment and ++ on each, through an alias.
+struct Pt { x: int, y: int }
+struct Shape { name: string, pts: list<Pt>, tags: list<string> }
+
+Holder : Item {
+    id: h
+    property list<int> nums: [1, 2]
+    property Shape shape
+    Rectangle { id: box; width: 4 }
+    property alias boxWidth: box.width
+}
+
+B04 : Item {
+    id: root
+    property list<Shape> shapes
+    property Shape one
+    property map<string, Pt> named
+    property map<int, list<int>> buckets
+    property map<string, map<int, int>> nested
+    property list<list<int>> grid: [[1, 2], [3]]
+
+    Holder { id: holder }
+
+    function go(k: string) {
+        one.pts[0].x = 5
+        one.pts[0].x += 1
+        one.pts[1].y++
+        one.tags.append("t")
+        one.tags[0] = "u"
+        shapes[0].pts[1].y = 7
+        shapes[0].pts.append(Pt { x: 1, y: 2 })
+        shapes[0].name += "!"
+        shapes.append(Shape { name: "n" })
+        named[k].x = 3
+        named[k].x++
+        named[k] = Pt { x: 1 }
+        buckets[3].append(4)
+        buckets[3][0] = 9
+        buckets[3][0] += 2
+        nested[k][2] = 5
+        nested[k][2]++
+        grid[0][1] = 8
+        grid[1].append(4)
+        grid.append([5])
+        named.remove(k)
+        buckets[3].clear()
+        grid[0].removeAt(0)
+    }
+}

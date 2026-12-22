@@ -1,0 +1,20 @@
+// expect: ok
+// The write side of w12: a handler assigning an enum-backed property a word
+// (expected: `t.elide = Text.ElideRight`; DIL spells the word as a string), and a
+// non-literal (a property holding the word). Either refused clearly or C++
+// that compiles.
+W13EnumSinkWrites : Item {
+    width: 300; height: 300
+    property string mode: "Stretch"
+    Text { id: t; text: "a" }
+    Image { id: img }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            t.elide = "ElideRight"
+            t.font.capitalization = "AllUppercase"
+            img.fillMode = "PreserveAspectFit"
+            img.fillMode = mode
+        }
+    }
+}

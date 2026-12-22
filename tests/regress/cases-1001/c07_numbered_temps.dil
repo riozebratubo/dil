@@ -1,0 +1,28 @@
+// probe: properties named as the emitter's numbered temporaries are: e1_
+// (a for loop's end), src1_ (the list a for loop walks), t0_ (a struct
+// literal), xs0_ (indexOf's list), r0_ (concat's result).
+struct Pt { x: int, y: int }
+
+C07 : Item {
+    id: root
+    property int e1: 5
+    property list<int> src1: [7, 8]
+    property Pt t0: Pt { x: 4, y: 5 }
+    property list<int> xs0: [1, 2]
+    property list<int> r0: [3]
+
+    function loop() -> int {
+        let t = 0
+        for i in 0..3 { t += e1 }
+        return t
+    }
+    function walk() -> int {
+        let t = 0
+        for v in xs0 { t += src1.length }
+        return t
+    }
+    property Pt made: Pt { x: t0.x, y: t0.y }
+    property int found: xs0.indexOf(xs0[0])
+    property list<int> both: xs0.concat(r0)
+    Text { text: "{loop()} {walk()} {made.x} {found} {both.length}" }
+}

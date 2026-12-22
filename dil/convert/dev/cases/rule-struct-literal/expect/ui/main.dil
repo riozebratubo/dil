@@ -1,0 +1,16 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+struct MainEntry
+{
+    text: string
+    value: int
+}
+
+
+Main : ApplicationWindow {
+    visible: true
+    ComboBox {
+        textRole: "text"
+        model: [ MainEntry { text: "A", value: 1 }, MainEntry { text: "B", value: 2 } ]
+    }
+}

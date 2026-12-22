@@ -1,0 +1,4 @@
+// expect: 'ListView.delayRemove' is a ListView delegate's
+Screen : VerticalLayout {
+    Text { text: "x"; onClicked: ListView.delayRemove = true }
+}

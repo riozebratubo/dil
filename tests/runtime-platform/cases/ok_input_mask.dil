@@ -1,0 +1,25 @@
+// expect: ok
+// F9 (an app): the inputMask on a TextInput and, through its alias, on a
+// TextField; bound, read back, and set from a handler.
+S : Item {
+    id: root
+    property string mask: "9999-99-99"
+
+    TextInput {
+        id: raw
+        inputMask: root.mask
+    }
+
+    TextField {
+        id: field
+        inputMask: ">AAA-999;_"
+        placeholderText: "ABC-123"
+    }
+
+    Text { text: raw.inputMask + " " + (field.acceptableInput ? "ok" : "not yet") }
+
+    Button {
+        text: "Clear the mask"
+        onClicked: { raw.inputMask = "" }
+    }
+}

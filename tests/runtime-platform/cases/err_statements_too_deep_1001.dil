@@ -1,0 +1,9 @@
+// expect: statements are nested more than 60 deep
+// 2026-10-01 review: said in words; MSVC takes 128 nested blocks, and an if is two.
+Screen : Item {
+    property int k: 0
+    function f() {
+        if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { if (k > 0) { k = 1 } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+    }
+    Text { onClicked: f() }
+}

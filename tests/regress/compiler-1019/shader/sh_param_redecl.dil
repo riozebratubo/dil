@@ -1,0 +1,17 @@
+// expect: ? -- a local that redeclares a parameter in the function's outermost
+// block. GLSL: a function's parameters and its body form ONE scope, so this is
+// a redeclaration error (ES 3.00 / 3.30 section 4.2.2). The subset parser
+// pushes one scope for the parameters and another for the body block, so it
+// accepts it; the GLES writer re-emits it verbatim.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x) { float x = 1.0; return x; }
+                void main() { fColor = vec4(f(u0)); }
+            }
+        }
+    }
+}

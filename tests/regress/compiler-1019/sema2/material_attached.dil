@@ -1,0 +1,18 @@
+// Material attached properties: written on a container, inherited by the
+// controls in it, read from a child, a palette entry as a colour, theme.
+MaterialAttached : Column {
+    id: root
+    Material.accent: Material.Teal
+    Pane {
+        Material.background: "#112233"
+        Material.elevation: 4
+        Column {
+            Button { text: "in pane" }
+            Text { text: "x"; color: Material.accent }
+            Rectangle { width: 10; height: 10; color: Material.background }
+            Text { text: Material.theme == Material.Dark ? "dark" : "light" }
+        }
+    }
+    Button { text: "outside"; Material.foreground: "#ff0000" }
+    Text { text: "p"; color: Material.primary }
+}

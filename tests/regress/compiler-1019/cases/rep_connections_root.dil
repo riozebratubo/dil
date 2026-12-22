@@ -1,0 +1,18 @@
+// expect: ok
+// fix rep (2026-10-19 I7): `Connections { target: root }` on the component's
+// own root, as the reference allows: its handlers are the root's -- the component's own
+// signal and an on<Property>Changed of its property.
+RepConnRoot : Item {
+    id: root
+    width: 100; height: 100
+    signal poked(n: int)
+    property int count: 0
+    property int seen: 0
+    property int changes: 0
+    Connections {
+        target: root
+        onPoked: (n) => { root.seen = root.seen + n }
+        onCountChanged: root.changes = root.changes + 1
+    }
+    TapHandler { onTapped: { root.count = root.count + 1; root.poked(1) } }
+}

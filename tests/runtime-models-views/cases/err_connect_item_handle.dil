@@ -1,0 +1,7 @@
+// expect: an Item handle has no signals
+Card : Rectangle { signal closed() }
+Screen : VerticalLayout {
+    property Item any
+    function onClosed(sender: Item) { }
+    Text { text: "x"; onClicked: any.closed.connect(onClosed) }
+}

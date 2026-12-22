@@ -1,0 +1,6 @@
+Prec : Item {
+    property int n: 1
+    property string s: "x"
+    property string t: n > 0 ? s ?? "a" : "b"
+    Text { text: n > 0 ? s ?? "a" : "b" }
+}

@@ -1,0 +1,10 @@
+// expect: are its indexes, a count, so there is no row to write back
+// fix rep (2026-10-19 S2-5): a Repeater over a count has no rows to write:
+// `modelData = 3` gets a message that says so, not the generic one.
+RepRowIntModel : Column {
+    id: root
+    Repeater {
+        model: 3
+        delegate: Button { text: "{modelData}"; onClicked: modelData = 3 }
+    }
+}

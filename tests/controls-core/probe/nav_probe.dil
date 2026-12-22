@@ -1,0 +1,90 @@
+// Stage 5's containers, each written the way a screen writes one: does it
+// compile, and does dilc make of it what the controls expect?
+//
+//   build\arm64-v8a\dilc-host\bin\dilc.exe tests\controls-core\probe\nav_probe.dil
+//       -o <out> --controls dil\controls --style material
+
+Screen : Item {
+    id: root
+
+    property int picked: 0
+
+    ApplicationWindow {
+        anchors.fill: parent
+        header: ToolBar {
+            ToolButton { text: "Menu" }
+            Label { text: "Nav probe"; stretch: 1; fontSize: Theme.titleFontSize }
+        }
+        footer: TabBar {
+            id: bar
+            currentIndex: 0
+            TabButton { text: "One" }
+            TabButton { text: "Two" }
+        }
+
+        StackView {
+            id: stack
+            initialItem: home
+
+            Page {
+                id: home
+                header: ToolBar { Label { text: "Home" } }
+                VerticalLayout {
+                    width: fill
+                    height: fill
+                    spacing: Theme.spacing
+                    clip: false
+
+                    Button { text: "Detail"; onClicked: { stack.push(detail) } }
+
+                    SplitView {
+                        stretch: 1
+                        Pane {
+                            implicitWidth: 120
+                            minWidth: 60
+                            Label { text: "Left" }
+                        }
+                        Pane { Label { text: "Right" } }
+                    }
+                }
+            }
+
+            Page {
+                id: detail
+                VerticalLayout {
+                    width: fill
+                    height: fill
+                    spacing: Theme.spacing
+                    clip: false
+
+                    Button { text: "Back"; onClicked: { stack.pop() } }
+                    Button { text: "Swap"; onClicked: { stack.replace(other) } }
+                }
+            }
+
+            Page {
+                id: other
+                VerticalLayout {
+                    width: fill
+                    height: fill
+                    spacing: Theme.spacing
+                    clip: false
+
+                    SwipeView {
+                        id: pager
+                        stretch: 1
+                        currentIndex: bar.currentIndex
+                        Label { text: "First" }
+                        Label { text: "Second" }
+                    }
+                    PageIndicator {
+                        count: pager.count
+                        currentIndex: pager.currentIndex
+                        interactive: true
+                        onTapped: { pager.setCurrentIndex(index); root.picked = index }
+                    }
+                }
+            }
+        }
+    }
+}

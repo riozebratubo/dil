@@ -1,0 +1,8 @@
+// Behavior on a control instance's declared property (expected: Slider { Behavior
+// on value { } }). behavior_type() returns 0 for on->instance_of.
+BehInstanceProp : Column {
+    id: root
+    property real target: 0.2
+    Slider { id: s; value: root.target; Behavior on value { NumberAnimation { duration: 200 } } }
+    Button { text: "jump"; onClicked: root.target = root.target > 0.5 ? 0.2 : 0.9 }
+}

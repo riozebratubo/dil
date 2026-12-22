@@ -1,0 +1,23 @@
+// sema1 probe: component() (dil_sema.cpp ~8966) refuses only `parent` and
+// `Math` as ids (and type names at ~9791). The other namespaces a binding
+// reads -- the reference, Screen, console, Material, Layout, Keys, Nav, Dil, Overlay,
+// Application, Clipboard -- are not refused; what does `Dil.AlignLeft` or
+// `Screen.width` mean once an element is called the reference or Screen?
+// Expect: an error naming the reserved id, or the namespace read kept intact.
+Main : Item {
+    id: root
+    width: 300; height: 300
+    Rectangle { id: Dil; width: 10; height: 10 }
+    Rectangle { id: Screen; width: 10; height: 10 }
+    Rectangle { id: console; width: 10; height: 10 }
+    Rectangle { id: Material; width: 10; height: 10 }
+    Rectangle { id: Application; width: 10; height: 10 }
+    Text {
+        text: "x"
+        horizontalAlignment: Dil.AlignLeft
+        width: Screen.width / 2
+        color: Material.foreground
+        visible: Application.active
+        Component.onCompleted: console.log("hi")
+    }
+}

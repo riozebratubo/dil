@@ -1,0 +1,6 @@
+// expect: 'as' casts a handle to a component's type or to Item; 'Carrd' is neither
+Card : Rectangle { }
+Screen : VerticalLayout {
+    property Item any
+    Text { text: "x"; onClicked: { let c = any as Carrd } }
+}

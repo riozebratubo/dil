@@ -1,0 +1,14 @@
+// expect: a DelegateChooser needs at least one DelegateChoice
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+        role: "kind"
+        }
+    }
+}

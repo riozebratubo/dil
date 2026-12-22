@@ -1,0 +1,8 @@
+// qry2 probe 16: PRAGMA foreign_keys inside a migration. migrate() runs each
+// migration inside BEGIN..COMMIT where SQLite silently ignores the pragma (and
+// turns foreign keys OFF around the step anyway). The checker refuses VACUUM
+// and PRAGMA journal_mode for the same reason; is this one said?
+Database { id: d
+    Migration { version: 1; sql: "PRAGMA foreign_keys = ON; CREATE TABLE a(id INTEGER PRIMARY KEY); CREATE TABLE b(id INTEGER PRIMARY KEY, a_id INTEGER REFERENCES a(id))" }
+}
+Q { query: "SELECT id FROM b"  returns: list int }

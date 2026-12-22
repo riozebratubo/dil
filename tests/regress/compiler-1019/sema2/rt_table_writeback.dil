@@ -1,0 +1,15 @@
+// <=> on a row field from a TableView cell delegate: the block is repeat_element
+// with no repeat_var, so row_target() uses `index`.
+struct Person { name: string, age: int }
+
+TableWriteback : Column {
+    id: root
+    property list<Person> people: [{ name: "Ada", age: 36 }, { name: "Alan", age: 41 }]
+    TableView {
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        delegate: TextField { text <=> model.name }
+    }
+    Text { text: root.people[0].name }
+}

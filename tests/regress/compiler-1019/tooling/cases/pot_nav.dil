@@ -1,0 +1,10 @@
+import "pot_page.dil"
+
+PotNavScreen : Item {
+    StackView { id: stack; PotPage { } }
+    Navigator { routes: PotNav; stack: stack }
+    Button {
+        text: dTr("GoDetail")
+        onClicked: { PotNav.detail(3) }
+    }
+}

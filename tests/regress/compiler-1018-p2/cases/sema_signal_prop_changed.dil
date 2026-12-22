@@ -1,0 +1,12 @@
+// expect: is the change signal property
+// A user signal named like a property's change signal: the handler attaches
+// to the property's and the emit reaches nobody, so the pair is refused, as
+// the reference refuses it (dilc review pass 2, 2026-10-18).
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property int foo: 1
+    signal fooChanged(v: int)
+    onFooChanged: root.width = 50
+    Button { text: "go"; onClicked: root.fooChanged(2) }
+}

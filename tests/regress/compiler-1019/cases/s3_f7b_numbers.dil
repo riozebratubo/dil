@@ -1,0 +1,12 @@
+// expect: ok
+// Dil.Align*, Elide*, cursors, ... are the numbers outside the
+// property that takes them by name.
+S3Numbers : Item {
+    property int a: Dil.AlignRight | Dil.AlignVCenter
+    property int e: Dil.ElideRight
+    property int k: Dil.PointingHandCursor
+    property int w: Dil.TextWordWrap
+    property bool right: (a & Dil.AlignRight) != 0
+    Text { text: "x"; horizontalAlignment: Dil.AlignRight; elide: Dil.ElideRight }
+    Text { text: "{a} {e} {k} {w} {right}" }
+}

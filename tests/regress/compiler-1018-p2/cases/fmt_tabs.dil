@@ -1,0 +1,5 @@
+TabProbe : Item {
+	property int  aa: 1		// one
+	property real bbbb: 2	// two
+	property int  c:    3			// three
+}

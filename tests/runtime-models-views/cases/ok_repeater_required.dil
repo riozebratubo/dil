@@ -1,0 +1,14 @@
+// expect: ok
+struct P { name: string; age: int }
+Card : Rectangle {
+    required property string name
+    required property int index
+    property int age: 0
+    height: 20
+    Text { text: "{index} {name} {age}" }
+}
+Screen : VerticalLayout {
+    property model<P> people
+    Repeater { model: people; delegate: Card { age: model.age } }
+    Repeater { model: people; Card { } }
+}

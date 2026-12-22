@@ -1,0 +1,7 @@
+// expect: belongs to the animation at the top
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    SequentialAnimation {
+        NumberAnimation { target: sq; property: "opacity"; to: 0; running: true }
+    }
+}

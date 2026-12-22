@@ -1,0 +1,34 @@
+// expect: ok
+// fix rep (2026-10-19 S2-5/S3-7): row write-back below the row and through
+// nested the reference delegates -- `model.tags.append(x)`, `row.tags[0] = x`,
+// `model.items[0].done = x` in an inner Repeater whose model is the outer
+// delegate's `model.items` (composed: groups[outer].items[inner]...).
+struct RepTask  { name: string, done: bool }
+struct RepGroup { title: string, tags: list<string>, items: list<RepTask> }
+
+RepRowDeep : Column {
+    id: root
+    property list<RepGroup> groups: [RepGroup { title: "g", tags: ["a"], items: [RepTask { name: "t", done: false }] }]
+    Repeater {
+        model: root.groups
+        delegate: Column {
+            Button { text: model.title; onClicked: model.tags.append("x") }
+            Button { text: "first"; onClicked: model.tags[0] = "y" }
+            Repeater {
+                model: model.items
+                delegate: CheckBox {
+                    text: model.name
+                    checked: model.done
+                    onToggled: model.done = checked
+                }
+            }
+        }
+    }
+    for g in groups {
+        Column {
+            for row in g.items {
+                Button { text: row.name; onClicked: { row.done = !row.done; g.tags.append(row.name) } }
+            }
+        }
+    }
+}

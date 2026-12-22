@@ -1,0 +1,9 @@
+CfgProbe : Item {
+    id: root
+    property int a: 1
+    function go() {
+        if (true) { root.a = 2 }
+    }
+    Text { text: "{root.a}" }
+    Item { Component.onCompleted: { root.go() } }
+}

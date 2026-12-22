@@ -1,0 +1,7 @@
+// expect: a SortFilterModel needs an id, which is how a view names it
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    SortFilterModel { model: root.people }
+}

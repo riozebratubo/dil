@@ -1,0 +1,8 @@
+// expect: ok
+// S3-13: `state = c ? "x" : state` keeps the state when c is false.
+S3StateKeep : Item {
+    id: root
+    property bool busy: false
+    states: [ State { name: "loading" } ]
+    MouseArea { onClicked: { root.state = busy ? "loading" : root.state; state = busy ? state : "" } }
+}

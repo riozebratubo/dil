@@ -1,0 +1,9 @@
+// expect: ok
+// C3: if on a handle value (Repeater itemAt, Loader item) keeps its parentheses.
+S1HandleIfParens : Column {
+    id: root
+    property int n: 3
+    Repeater { id: outer; model: root.n; delegate: Text { text: "{index}" } }
+    Loader { id: l1; sourceComponent: Component { Text { text: "a" } } }
+    Button { text: "probe"; onClicked: { if (outer.itemAt(0)) root.n += 1; if (l1.item) root.n -= 1; if (!outer.itemAt(1)) root.n = 0 } }
+}

@@ -1,0 +1,16 @@
+// DelegateChooser over a ListModel: a role with two roleValues, an index
+// choice, a default choice. Expect: compiles, clang clean.
+Chooser : Column {
+    id: root
+    ListModel { id: lm; ListElement { kind: "a"; v: 1 } ListElement { kind: "b"; v: 2 } ListElement { kind: "c"; v: 3 } }
+    ListView {
+        height: 100
+        model: lm
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "a"; Text { text: "A {model.v}" } }
+            DelegateChoice { roleValue: "b"; index: 1; Rectangle { height: 20; Text { text: "B {model.v}" } } }
+            DelegateChoice { Text { text: "other {index}" } }
+        }
+    }
+}

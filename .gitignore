@@ -1,0 +1,70 @@
+/build/
+/out/
+
+# what the probes under tools/ generate when they build or run dilc; the
+# probe sources beside them are kept
+tools/**/build/
+tools/**/out/
+# ...and what the tests build beside their sources
+/tests/**/build/
+
+# the converter's output (autoconv\<name>-auto\, dil/convert's guide, chapter 14):
+# regenerated, never edited by hand, and the built artifacts of converted apps (apk, win64 zip)
+/autoconv/
+out_auto/
+
+# fetched by dil/pdfium/fetch_pdfium.cmake the first time an app asks for PDFIUM
+dil/third_party/pdfium/
+
+# fetched and built by dil/ocr/fetch_tesseract.cmake the first time an app asks for OCR
+dil/third_party/tesseract/
+# fetched and built by dil/video/fetch_ffmpeg.cmake the first time an app asks for VIDEO
+dil/third_party/ffmpeg/
+
+# fetched by dil/push/dil_fcm.cmake the first time an app asks for PUSH
+dil/third_party/fcm/
+
+tools/materialyou/
+
+# what dil::test's grab().matches() writes beside a golden when it fails: the
+# picture it got and where it differs. Only the golden itself is an input.
+*.actual.png
+*.diff.png
+
+# dil-text inputs: a full HarfBuzz release (dil/third_party/harfbuzz holds what is
+# built), and Unicode data and CLDR JSON that gen_bidi.py and gen_locale.py fetch
+/tests/text-layout/hb/
+/tests/text-layout/ucd/
+/tests/text-layout/cldr/
+
+# fetched by tools/dil-debugger/fetch_llvm.sh (LLVM 21.1.8 lldb-dap)
+dil/third_party/lldb/
+dil/third_party/lldb-download/
+dil/third_party/lldb-*/
+
+# grammar repos Zed clones beside the .wasm files when it builds the extension
+zed/extension/grammars/*/
+
+# the signing keys: private, each machine has its own (the Android build says what to put here)
+/keys/
+*.keystore
+*.jks
+
+# what dilc, a probe or a test run writes beside its sources: made again by the next run
+*.dil.cpp
+*.dil.h
+*.dil.assets
+*.qry.cpp
+*.qry.h
+*.req.cpp
+*.req.h
+*.nav.cpp
+*.nav.h
+*.catalog.cpp
+*.log
+*.orig
+*.exe
+*.pdb
+*.obj
+tests/**/shots/
+tools/**/shots/

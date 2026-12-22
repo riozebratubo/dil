@@ -1,0 +1,9 @@
+// expect: assign a state by name
+Screen : VerticalLayout {
+    id: root
+    property string next: "open"
+    states [ open : { dot.height: 20 } ]
+    // A conditional between two names is allowed since 2026-10-19 (it is the
+    // if/else); a state read from a value is still refused.
+    Rectangle { id: dot; height: 4; onClicked: { state = root.next } }
+}

@@ -1,0 +1,12 @@
+Gain : VerticalLayout {
+    property real gain: 30
+    spacing: 4
+
+    Dial {
+        from: 0
+        to: 100
+        value: gain
+        onMoved: { gain = value }
+    }
+    Label { text: "{Math.round(gain)} %"; alignment: "center" }
+}

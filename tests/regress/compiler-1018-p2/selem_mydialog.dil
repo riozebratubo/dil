@@ -1,0 +1,4 @@
+// A user component based on Dialog -- step 1 of the transitive-popup probe.
+MyDialog : Dialog {
+    title: "mine"
+}

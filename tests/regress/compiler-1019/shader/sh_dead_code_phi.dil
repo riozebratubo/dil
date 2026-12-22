@@ -1,0 +1,22 @@
+// expect: ok, spirv-val clean -- dead code after `return` holding a non-pure
+// `&&` whose LEFT side is a literal. rv(Logic) records `lhs_blk = cur` before
+// term_select() opens the fresh block the dead code lands in, so the OpPhi
+// names a block that is not a predecessor of the merge.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x) { return x; }
+                void main()
+                {
+                    fColor = vec4(1.0);
+                    return;
+                    bool b = true && f(u0) > 0.0;
+                    fColor = vec4(float(b));
+                }
+            }
+        }
+    }
+}

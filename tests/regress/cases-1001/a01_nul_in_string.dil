@@ -1,0 +1,7 @@
+// probe: "\0" inside a string literal. The C++ literal is "a\000b"; built as
+// std::string("a\000b") it would stop at the NUL.
+A01 : Item {
+    property string s: "a\0b"
+    property int n: s.length
+    Text { text: "x\0y{n}" }
+}

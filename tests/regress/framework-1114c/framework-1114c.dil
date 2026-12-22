@@ -1,0 +1,160 @@
+// The DIL framework review of 2026-11-14c (third pass of that day): one
+// component per finding, driven by framework_1114c_dtest.cpp.
+
+// A TableView whose cells any typed key edits (TableView.AnyKeyPressed): a
+// letter past ASCII is a key like any other.
+struct R1114cRow { name: string, age: int }
+
+R1114cTable : Item {
+    id: root
+    width: 300
+    height: 200
+
+    property list<R1114cRow> people: [{ name: "a", age: 1 }, { name: "b", age: 2 }, { name: "c", age: 3 }]
+    property int startN: 0
+    property int endN: 0
+
+    TableView {
+        id: sheet
+        focus: true
+        width: 300
+        height: 200
+        model: root.people
+        columns: ["name", "age"]
+        editTriggers: TableView.AnyKeyPressed
+        delegate: Rectangle {
+            implicitWidth: 100
+            implicitHeight: 30
+            Text { text: display }
+            TableView.editDelegate: TextField { text: display }
+        }
+        onEditStarted: { root.startN += 1 }
+        onEditFinished: { root.endN += 1 }
+    }
+}
+
+// An alias reads as the property it names does (Drag.active, Layout.fillWidth,
+// LayoutMirroring.enabled answer otherwise than by their field), and one
+// side's padding or margin never given reads as what all four sides have.
+R1114cSides : Item {
+    id: root
+    width: 200
+    height: 100
+
+    property alias dragOn: knob.Drag.active
+    property alias fills: cell.Layout.fillWidth
+    property alias mirrored: cell.LayoutMirroring.enabled
+    property alias pad: label.leftPadding
+    property alias tall: fl.contentHeight
+    property real left: label.leftPadding
+    property real bottom: label.bottomPadding
+    property real top: box.anchors.topMargin
+    property real right: cell.Layout.rightMargin
+
+    Rectangle { id: knob; width: 20; height: 20; Drag.keys: ["a"] }
+    RowLayout {
+        y: 30
+        Rectangle { id: cell; width: 20; height: 20; Layout.margins: 3 }
+    }
+    Item {
+        y: 60; width: 100; height: 40
+        Rectangle { id: box; anchors.fill: parent; anchors.margins: 4 }
+    }
+    Text { id: label; padding: 6; bottomPadding: 1; text: "x" }
+    Flickable { id: fl; x: 120; width: 50; height: 50; Rectangle { width: 50; height: 300 } }
+
+    function repad(v: real) { label.padding = v }
+    function leftOnly(v: real) { label.leftPadding = v }
+    function fill(on: bool) { cell.Layout.fillWidth = on }
+}
+
+// A ScrollBar that shows while the mouse is over it (`active: hovered ||
+// pressed`, an app's lists): once it has faded, a mouse over where it is
+// brings it back.
+R1114cBar : Item {
+    id: root
+    width: 200
+    height: 200
+
+    property bool barHovered: bar.hovered
+    property bool barActive: bar.active
+
+    ListView {
+        id: list
+        anchors.fill: parent
+        model: 100
+        delegate: Rectangle { width: 200; height: 20 }
+        ScrollBar.vertical: ScrollBar {
+            id: bar
+            hoverEnabled: true
+            active: hovered || pressed
+        }
+    }
+}
+
+// A click handed on (propagateComposedEvents) with a text field, a bare
+// TextInput and a MouseArea under the point: only the area is an area.
+R1114cPropagate : Item {
+    id: root
+    width: 200
+    height: 220
+
+    property int clicks: 0
+    property int below: 0
+    property int held: 0
+
+    TextField { id: field; y: 10; width: 200; height: 50; text: "some text in a field" }
+    TextInput { id: bare; y: 70; width: 200; height: 24; text: "bare" }
+    MouseArea { y: 160; width: 200; height: 50; onClicked: { root.below += 1 } }
+
+    MouseArea {
+        anchors.fill: parent
+        propagateComposedEvents: true
+        onClicked: (mouse) => { root.clicks += 1; mouse.accepted = false }
+        onPressAndHold: (mouse) => { root.held += 1; mouse.accepted = false }
+    }
+}
+
+// What lives behind a pointer the element holds (Keys.*, layer.*, a
+// clipRadius, Accessible.*), read, watched, moved or changed by a state on an
+// element that wrote none of it; and Layout.fillWidth changed by a state on
+// an element that never wrote it.
+R1114cGroups : Item {
+    id: root
+    width: 200
+    height: 120
+
+    property bool keysOn: bare.Keys.enabled
+    property real corner: bare.clipRadius
+    property bool layered: bare.layer.enabled
+    property string said: bare.Accessible.name
+    property int clips: 0
+    property real sideW: side.width
+
+    Rectangle { id: bare; width: 20; height: 20 }
+    Rectangle {
+        id: moved
+        x: 30; width: 20; height: 20
+        Behavior on clipRadius { NumberAnimation { duration: 100 } }
+        onClipRadiusChanged: { root.clips += 1 }
+    }
+    Rectangle { id: keyed; x: 60; width: 20; height: 20 }
+    RowLayout {
+        y: 40
+        width: 200
+        height: 20
+        Rectangle { id: side; Layout.preferredWidth: 50; height: 20 }
+        Item { Layout.fillWidth: true; height: 20 }
+    }
+
+    states: [
+        State {
+            name: "wide"
+            PropertyChanges { target: side; Layout.fillWidth: true }
+            PropertyChanges { target: keyed; Keys.enabled: false }
+        }
+    ]
+    function go(on: bool) { state = on ? "wide" : "" }
+    function round(v: real) { moved.clipRadius = v }
+    function keyedOn() -> bool { return keyed.Keys.enabled }
+}

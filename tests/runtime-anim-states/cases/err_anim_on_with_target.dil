@@ -1,0 +1,6 @@
+// expect: takes no target or property of its own
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40
+        NumberAnimation on opacity { target: sq; to: 0 }
+    }
+}

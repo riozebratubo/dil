@@ -1,0 +1,8 @@
+// expect: ok
+// Outside a repeated block nothing declares `index`, so the id stays usable
+// (dilc review pass 2, 2026-10-18).
+Case : Item {
+    width: 100; height: 100
+    Text { id: index; text: "x" }
+    Text { y: 40; text: index.text }
+}

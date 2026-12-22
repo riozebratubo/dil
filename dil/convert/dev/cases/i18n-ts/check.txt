@@ -1,0 +1,9 @@
+metric todos <= 2
+contains i18n/pt_BR.po msgstr "Olá & bem-vindo"
+contains i18n/pt_BR.po msgstr[1] "%n arquivos"
+contains i18n/pt_BR.po msgid_plural "%n file(s)"
+contains i18n/pt_BR.po #, fuzzy
+absent i18n/pt_BR.po Sumiu
+contains i18n/pt_BR.po Language: pt_BR
+contains i18n/pt_BR.po plural=(n > 1)
+compiles ui/main.dil

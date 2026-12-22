@@ -1,0 +1,24 @@
+// expect: ok
+// order: "AAA" | "BBB"
+// Elements given to two repeated slots of one instance are blocks beside it,
+// in the order written: each went in at the instance's place + 1, so the
+// last came first (review 2026-11-08).
+Pair : Column {
+    id: pair
+    property int count: 2
+    slot first: firstHolder
+    slot second: secondHolder
+    for i in 0..count {
+        Row {
+            Item { id: firstHolder; width: 10; height: 10 }
+            Item { id: secondHolder; width: 10; height: 10 }
+        }
+    }
+}
+
+Screen : Item {
+    Pair {
+        first: Text { text: "AAA{index}" }
+        second: Text { text: "BBB{index}" }
+    }
+}

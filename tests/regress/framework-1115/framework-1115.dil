@@ -1,0 +1,406 @@
+// Review 2026-11-15: one page of controls driven the same way under every
+// style, by a mouse and by a finger, and with the host's clock weeks in
+// (framework_1115_dtest.cpp). What a control IS -- checked, its value, who has
+// the keyboard, what it said -- is the common code's, so it must not follow
+// the style's sizes, the pointer's kind or how long the machine has been up.
+R1115Parity : Item {
+    id: root
+    width: 400; height: 900
+    property string log: ""
+
+    Column {
+        id: col
+        spacing: 4
+        Row {
+            spacing: 4
+            Button { id: b0; text: "b0"; onClicked: { root.log = root.log + "b0 " } }
+            Button { id: b1; text: "b1"; checkable: true; onToggled: { root.log = root.log + "b1 " } }
+            ToolButton { id: b2; text: "b2"; onClicked: { root.log = root.log + "b2 " } }
+        }
+        Row {
+            spacing: 4
+            CheckBox { id: c0; text: "c0"; onToggled: { root.log = root.log + "c0 " } }
+            CheckBox { id: c1; text: "c1"; tristate: true; onToggled: { root.log = root.log + "c1 " } }
+            Switch { id: sw; text: "sw"; onToggled: { root.log = root.log + "sw " } }
+        }
+        Row {
+            spacing: 4
+            RadioButton { id: r0; text: "r0"; checked: true; onToggled: { root.log = root.log + "r0 " } }
+            RadioButton { id: r1; text: "r1"; onToggled: { root.log = root.log + "r1 " } }
+            RadioButton { id: r2; text: "r2"; onToggled: { root.log = root.log + "r2 " } }
+        }
+        Slider { id: sl; width: 300; from: 0; to: 100; stepSize: 10; snapMode: Slider.SnapAlways
+            onMoved: { root.log = root.log + "sl " } }
+        RangeSlider { id: rs; width: 300; from: 0; to: 100; stepSize: 10; snapMode: RangeSlider.SnapAlways
+            first.value: 20; second.value: 80 }
+        Row {
+            spacing: 4
+            SpinBox { id: sp; from: 0; to: 20; value: 5; onValueModified: { root.log = root.log + "sp " } }
+            ComboBox { id: cb; width: 160; model: ["alpha", "beta", "gamma", "delta"]
+                onActivated: { root.log = root.log + "cb " } }
+        }
+        TextField { id: tf; width: 300; placeholderText: "tf"
+            onAccepted: { root.log = root.log + "tf " } }
+        TabBar {
+            id: tb
+            width: 300
+            TabButton { text: "t0" }
+            TabButton { text: "t1" }
+            TabButton { text: "t2" }
+        }
+        Row {
+            spacing: 4
+            Dial { id: dl; width: 80; height: 80; from: 0; to: 10; stepSize: 1; snapMode: Dial.SnapAlways }
+            Tumbler { id: tm; width: 60; height: 120; model: ["a", "b", "c", "d", "e", "f"]; visibleItemCount: 3 }
+            DelayButton { id: db; text: "db"; delay: 300; onActivated: { root.log = root.log + "db " } }
+        }
+        ItemDelegate { id: d0; width: 300; text: "d0"; onClicked: { root.log = root.log + "d0 " } }
+        CheckDelegate { id: d1; width: 300; text: "d1"; onToggled: { root.log = root.log + "d1 " } }
+        Row {
+            spacing: 4
+            Button { id: mo; text: "menu"; onClicked: { mn.open() } }
+            Button { id: go; text: "dialog"; onClicked: { dg.open() } }
+        }
+    }
+    Menu {
+        id: mn
+        x: 20; y: 300
+        MenuItem { text: "m0"; onTriggered: { root.log = root.log + "m0 " } }
+        MenuItem { id: m1; text: "m1"; checkable: true; onTriggered: { root.log = root.log + "m1 " } }
+        MenuItem { text: "m2"; onTriggered: { root.log = root.log + "m2 " } }
+    }
+    Dialog {
+        id: dg
+        title: "dg"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: { root.log = root.log + "OK " }
+        onRejected: { root.log = root.log + "NO " }
+        Label { text: "sure?" }
+    }
+
+    function focus() -> string {
+        if b0.activeFocus { return "b0" }
+        if b1.activeFocus { return "b1" }
+        if b2.activeFocus { return "b2" }
+        if c0.activeFocus { return "c0" }
+        if c1.activeFocus { return "c1" }
+        if sw.activeFocus { return "sw" }
+        if r0.activeFocus { return "r0" }
+        if r1.activeFocus { return "r1" }
+        if r2.activeFocus { return "r2" }
+        if sl.activeFocus { return "sl" }
+        if rs.activeFocus { return "rs" }
+        if sp.activeFocus { return "sp" }
+        if cb.activeFocus { return "cb" }
+        if tf.activeFocus { return "tf" }
+        if tb.activeFocus { return "tb" }
+        if dl.activeFocus { return "dl" }
+        if tm.activeFocus { return "tm" }
+        if db.activeFocus { return "db" }
+        if d0.activeFocus { return "d0" }
+        if d1.activeFocus { return "d1" }
+        if mo.activeFocus { return "mo" }
+        if go.activeFocus { return "go" }
+        return "-"
+    }
+    function state() -> string {
+        return "f={root.focus()} b1={b1.checked} c0={c0.checked} c1={c1.checkState} sw={sw.checked} r={r0.checked}{r1.checked}{r2.checked} sl={sl.value} rs={rs.first.value},{rs.second.value} sp={sp.value} cb={cb.currentIndex} tf={tf.text} tb={tb.currentIndex} dl={dl.value} tm={tm.currentIndex} d1={d1.checked} m1={m1.checked} mn={mn.opened} dg={dg.opened} cbo={cb.opened} log={root.log}"
+    }
+    function clear() { root.log = "" }
+}
+
+// requestAnimationFrame's time: ms since the program's first animation frame,
+// whatever the host's clock reads. It was a float of the host's clock in ms,
+// which on a phone ten days up steps by 64 ms (and as an int overflows).
+R1115Raf : Item {
+    id: root
+    width: 200; height: 200
+    property real first: -1
+    property real last: -1
+    property real widest: 0
+    property real narrowest: 1000000
+    property int  calls: 0
+    property int  lastInt: -1
+    function step(ms: real) {
+        if root.first < 0 { root.first = ms }
+        if root.last >= 0 {
+            root.widest = Math.max(root.widest, ms - root.last)
+            root.narrowest = Math.min(root.narrowest, ms - root.last)
+        }
+        root.last = ms
+        root.calls += 1
+        if root.calls < 20 { board.requestAnimationFrame(step) }
+    }
+    function stepInt(ms: int) { root.lastInt = ms }
+    function go() {
+        board.requestAnimationFrame(step)
+        board.requestAnimationFrame(stepInt)
+    }
+    Canvas { id: board; width: 100; height: 100 }
+}
+
+// Popups in and over each other, opened and shut by taps, keys and calls in
+// any order (framework_1115_dtest.cpp): each says aboutToShow, opened,
+// aboutToHide and closed in turn and as often as it opens; nothing under a
+// modal one hears a tap or a key; what is typed lands in the top one.
+R1115Popups : Item {
+    id: root
+    width: 400; height: 900
+    property string log: ""
+    // s, O, h, C of each popup: d1 d2 m0 m1 p0
+    property list<int> shows: [0, 0, 0, 0, 0]
+    property list<int> opens: [0, 0, 0, 0, 0]
+    property list<int> hides: [0, 0, 0, 0, 0]
+    property list<int> shuts: [0, 0, 0, 0, 0]
+    property string order: ""
+    function said(what: string, k: int) {
+        if what == "s" { root.shows[k] = root.shows[k] + 1 }
+        if what == "O" { root.opens[k] = root.opens[k] + 1 }
+        if what == "h" { root.hides[k] = root.hides[k] + 1 }
+        if what == "C" { root.shuts[k] = root.shuts[k] + 1 }
+        root.order = root.order + what + "{k} "
+    }
+
+    Column {
+        spacing: 6
+        TextField { id: tf0; width: 300 }
+        Row {
+            spacing: 6
+            Button { id: od1; text: "d1"; onClicked: { root.log = root.log + "od1 "; d1.open() } }
+            Button { id: om0; text: "m0"; onClicked: { root.log = root.log + "om0 "; m0.open() } }
+            Button { id: op0; text: "p0"; onClicked: { root.log = root.log + "op0 "; p0.open() } }
+            Button { id: pb; text: "pb"; onClicked: { root.log = root.log + "pb " } }
+        }
+        ComboBox { id: cb0; width: 200; model: ["one", "two", "three"]; onActivated: { root.log = root.log + "cb0 " } }
+        CheckBox { id: ck0; text: "ck0"; onToggled: { root.log = root.log + "ck0 " } }
+        Slider { id: sl0; width: 300; onMoved: { root.log = root.log + "sl0 " } }
+    }
+
+    Dialog {
+        id: d1
+        title: "d1"
+        modal: true
+        onAboutToShow: { root.said("s", 0) }
+        onOpened: { root.said("O", 0) }
+        onAboutToHide: { root.said("h", 0) }
+        onClosed: { root.said("C", 0) }
+        Column {
+            spacing: 6
+            TextField { id: tf1; width: 200 }
+            ComboBox { id: cb1; width: 200; model: ["uno", "dos", "tres"]; onActivated: { root.log = root.log + "cb1 " } }
+            Row {
+                spacing: 6
+                Button { id: od2; text: "d2"; onClicked: { root.log = root.log + "od2 "; d2.open() } }
+                Button { id: om1; text: "m1"; onClicked: { root.log = root.log + "om1 "; m1.open() } }
+                Button { id: x1; text: "x1"; onClicked: { root.log = root.log + "x1 "; d1.close() } }
+            }
+            CheckBox { id: ck1; text: "ck1"; onToggled: { root.log = root.log + "ck1 " } }
+        }
+    }
+    Dialog {
+        id: d2
+        title: "d2"
+        modal: true
+        onAboutToShow: { root.said("s", 1) }
+        onOpened: { root.said("O", 1) }
+        onAboutToHide: { root.said("h", 1) }
+        onClosed: { root.said("C", 1) }
+        Column {
+            spacing: 6
+            TextField { id: tf2; width: 160 }
+            Row {
+                spacing: 6
+                Button { id: x2; text: "x2"; onClicked: { root.log = root.log + "x2 "; d2.close() } }
+                Button { id: xx; text: "xx"; onClicked: { root.log = root.log + "xx "; d1.close() } }
+                Button { id: xb; text: "xb"; onClicked: { root.log = root.log + "xb "; d2.close(); d1.close() } }
+            }
+        }
+    }
+    Menu {
+        id: m0
+        x: 40; y: 120
+        onAboutToShow: { root.said("s", 2) }
+        onOpened: { root.said("O", 2) }
+        onAboutToHide: { root.said("h", 2) }
+        onClosed: { root.said("C", 2) }
+        MenuItem { id: i0; text: "i0"; onTriggered: { root.log = root.log + "i0 " } }
+        MenuItem { id: i1; text: "i1"; checkable: true; onTriggered: { root.log = root.log + "i1 " } }
+        MenuItem { id: i2; text: "open d1"; onTriggered: { root.log = root.log + "i2 "; d1.open() } }
+    }
+    Menu {
+        id: m1
+        x: 80; y: 500
+        onAboutToShow: { root.said("s", 3) }
+        onOpened: { root.said("O", 3) }
+        onAboutToHide: { root.said("h", 3) }
+        onClosed: { root.said("C", 3) }
+        MenuItem { id: j0; text: "j0"; onTriggered: { root.log = root.log + "j0 " } }
+        MenuItem { id: j1; text: "shut d1"; onTriggered: { root.log = root.log + "j1 "; d1.close() } }
+    }
+    Popup {
+        id: p0
+        x: 20; y: 700
+        onAboutToShow: { root.said("s", 4) }
+        onOpened: { root.said("O", 4) }
+        onAboutToHide: { root.said("h", 4) }
+        onClosed: { root.said("C", 4) }
+        Column {
+            spacing: 6
+            Button { id: pin; text: "pin"; onClicked: { root.log = root.log + "pin " } }
+            TextField { id: tfp; width: 160 }
+        }
+    }
+
+    function act(k: int) {
+        if k == 0 { d1.open() }
+        if k == 1 { d1.close() }
+        if k == 2 { d2.open() }
+        if k == 3 { d2.close() }
+        if k == 4 { m0.open() }
+        if k == 5 { m0.close() }
+        if k == 6 { m1.open() }
+        if k == 7 { p0.open() }
+        if k == 8 { p0.close() }
+        if k == 9 { d1.open(); d1.close() }
+        if k == 10 { d1.close(); d1.open() }
+        if k == 11 { d2.open(); d1.close() }
+    }
+    function up() -> string {
+        return "{d1.opened}{d2.opened}{m0.opened}{m1.opened}{p0.opened}{cb0.opened}{cb1.opened}"
+    }
+    function vis() -> string {
+        return "{d1.visible}{d2.visible}{m0.visible}{m1.visible}{p0.visible}"
+    }
+    function counts() -> string {
+        return "s{root.shows[0]}{root.shows[1]}{root.shows[2]}{root.shows[3]}{root.shows[4]} O{root.opens[0]}{root.opens[1]}{root.opens[2]}{root.opens[3]}{root.opens[4]} h{root.hides[0]}{root.hides[1]}{root.hides[2]}{root.hides[3]}{root.hides[4]} C{root.shuts[0]}{root.shuts[1]}{root.shuts[2]}{root.shuts[3]}{root.shuts[4]}"
+    }
+    function count(what: string, k: int) -> int {
+        if what == "s" { return root.shows[k] }
+        if what == "O" { return root.opens[k] }
+        if what == "h" { return root.hides[k] }
+        return root.shuts[k]
+    }
+    function focus() -> string {
+        if tf0.activeFocus { return "tf0" }
+        if od1.activeFocus { return "od1" }
+        if om0.activeFocus { return "om0" }
+        if op0.activeFocus { return "op0" }
+        if pb.activeFocus { return "pb" }
+        if cb0.activeFocus { return "cb0" }
+        if ck0.activeFocus { return "ck0" }
+        if sl0.activeFocus { return "sl0" }
+        if tf1.activeFocus { return "tf1" }
+        if cb1.activeFocus { return "cb1" }
+        if od2.activeFocus { return "od2" }
+        if om1.activeFocus { return "om1" }
+        if x1.activeFocus { return "x1" }
+        if ck1.activeFocus { return "ck1" }
+        if tf2.activeFocus { return "tf2" }
+        if x2.activeFocus { return "x2" }
+        if xx.activeFocus { return "xx" }
+        if xb.activeFocus { return "xb" }
+        if pin.activeFocus { return "pin" }
+        if tfp.activeFocus { return "tfp" }
+        return "-"
+    }
+    function texts() -> string { return "{tf0.text}|{tf1.text}|{tf2.text}|{tfp.text}" }
+    function vals() -> string { return "cb0={cb0.currentIndex} cb1={cb1.currentIndex} ck0={ck0.checked} ck1={ck1.checked} sl0={sl0.value} i1={i1.checked}" }
+    function clear() { root.log = ""; root.order = "" }
+}
+
+// A state changing an element's height goes back to the element's own height
+// binding when it leaves, whether `anchors.horizontalCenter` is written
+// before `height:` or after it. Written after, dilc took the anchor line for
+// the height's binding (both were "h" to it) and went back to the height the
+// element was built with.
+R1115StateRest : Item {
+    id: root
+    width: 300; height: 300
+    property bool grown: false
+    property real tall: 50
+    Rectangle {
+        id: after
+        width: 100
+        height: root.tall
+        anchors.horizontalCenter: parent.horizontalCenter
+    }
+    Rectangle {
+        id: before
+        width: 100
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: root.tall
+    }
+    states: [
+        State { name: "big"; when: root.grown
+            PropertyChanges { target: after; height: 160 }
+            PropertyChanges { target: before; height: 160 }
+        }
+    ]
+    readonly property real tallAfter: after.height
+    readonly property real tallBefore: before.height
+    function grow(on: bool) { root.grown = on }
+    function setTall(v: real) { root.tall = v }
+}
+
+// Popups over each other, opened in any order: the one drawn on top at a
+// point is the one that hears a press or a hovering mouse there, and under a
+// modal one nothing does (framework_1115_dtest.cpp reads the colours).
+R1115Layers : Item {
+    id: root
+    width: 400; height: 400
+    property string log: ""
+    property string over: ""
+    Rectangle {
+        anchors.fill: parent
+        color: "#101010"
+        MouseArea { anchors.fill: parent; hoverEnabled: true
+            onPressed: { root.log = root.log + "page " }
+            onContainsMouseChanged: { if containsMouse { root.over = root.over + "page " } } }
+    }
+    Popup {
+        id: pa
+        x: 40; y: 40; padding: 0; cornerRadius: 0; dim: false; Material.elevation: 0
+        closePolicy: Popup.NoAutoClose
+        Rectangle { width: 200; height: 200; color: "#ff0000"
+            MouseArea { anchors.fill: parent; hoverEnabled: true
+                onPressed: { root.log = root.log + "a " }
+                onContainsMouseChanged: { if containsMouse { root.over = root.over + "a " } } } }
+    }
+    Popup {
+        id: pb
+        x: 140; y: 100; padding: 0; cornerRadius: 0; dim: false; Material.elevation: 0
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        Rectangle { width: 200; height: 200; color: "#00ff00"
+            MouseArea { anchors.fill: parent; hoverEnabled: true
+                onPressed: { root.log = root.log + "b " }
+                onContainsMouseChanged: { if containsMouse { root.over = root.over + "b " } } } }
+    }
+    Popup {
+        id: pc
+        x: 100; y: 180; padding: 0; cornerRadius: 0; dim: false; Material.elevation: 0
+        closePolicy: Popup.NoAutoClose
+        Rectangle { width: 220; height: 160; color: "#0000ff"
+            MouseArea { anchors.fill: parent; hoverEnabled: true
+                onPressed: { root.log = root.log + "c " }
+                onContainsMouseChanged: { if containsMouse { root.over = root.over + "c " } } } }
+    }
+    Popup {
+        id: pd
+        x: 10; y: 150; padding: 0; cornerRadius: 0; dim: false; Material.elevation: 0
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        Rectangle { width: 150; height: 120; color: "#ffff00"
+            MouseArea { anchors.fill: parent; hoverEnabled: true
+                onPressed: { root.log = root.log + "d " }
+                onContainsMouseChanged: { if containsMouse { root.over = root.over + "d " } } } }
+    }
+    function flip(k: int) {
+        if k == 0 { if pa.opened { pa.close() } else { pa.open() } }
+        if k == 1 { if pb.opened { pb.close() } else { pb.open() } }
+        if k == 2 { if pc.opened { pc.close() } else { pc.open() } }
+        if k == 3 { if pd.opened { pd.close() } else { pd.open() } }
+    }
+    function up() -> string { return "{pa.opened}{pb.opened}{pc.opened}{pd.opened}" }
+    function clear() { root.log = ""; root.over = "" }
+}

@@ -1,0 +1,3 @@
+Case : Item {
+    Button { text: "x"; contentItem: Text { id: "lbl"; text: "y" } }
+}

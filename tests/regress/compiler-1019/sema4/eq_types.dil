@@ -1,0 +1,36 @@
+// `==` / `!=` on structs, lists, maps, colors, dates, enums, handles:
+// compatible() allows a == b for any equal types; does the C++ compile and
+// do what is expected (value compare for value types)?
+struct P { x: int, y: int }
+enum Mode { A, B }
+
+Card : Item { property string title: "" }
+
+Eq : Item {
+    id: root
+    property P p1: P { x: 1, y: 2 }
+    property P p2: P { x: 1, y: 2 }
+    property list<int> l1: [1, 2]
+    property list<int> l2: [1, 2]
+    property list<P> lp1: [P { x: 1, y: 2 }]
+    property list<P> lp2: [P { x: 1, y: 2 }]
+    property map<string, int> m1: {}
+    property map<string, int> m2: {}
+    property color c1: "red"
+    property color c2: "#ff0000"
+    property date d1: Date.ymd(2026, 0, 1)
+    property date d2: Date.ymd(2026, 0, 1)
+    property Mode mo: Mode.A
+    property bool sp: p1 == p2
+    property bool sl: l1 == l2
+    property bool slp: lp1 != lp2
+    property bool sm: m1 == m2
+    property bool sc: c1 == c2
+    property bool sd: d1 == d2 && d1 <= d2
+    property bool se: mo == Mode.A
+    property bool sn: 1 == 1.0
+    property bool ss: "1" == 1
+    property bool sb: true == false
+    function handles(h1: Card, h2: Card) -> bool { return h1 == h2 }
+    Text { text: "{sp} {sl} {slp} {sm} {sc} {sd} {se} {sn} {ss} {sb}" }
+}

@@ -1,0 +1,44 @@
+// expect: ok
+// dilc review 2026-09-25: the conventions where DIL used to want more --
+// untyped function parameters (typed by the first call) and a return type read
+// from the body, `var x;` typed by its first assignment, `let a = 1, b = 2`,
+// `xs[i]++`, exponent literals, `10%3` as a remainder, the `signal
+// f(index: int)`, and quotes and braces inside an interpolation hole.
+S : Item {
+    property int n: 0
+    property real r: 1e3 + 2.5e-2
+    property int m: 10%3 + 7 % 2
+    property int pct: 0
+    property list<int> xs: [1, 2, 3]
+    property bool ok: true
+    property string a: "{ok ? 'yes' : 'no'}"
+    property string b: "{ok ? \"yes\" : \"no\"}"
+    property string c: "{ok ? '}' : '{'}"
+    property string t: `x=${xs.length > 0 ? "}" : "{"}`
+    signal picked(index: int, text: string)
+
+    Rectangle { width: 50% - pct; height: 10 }
+
+    function add(a, b) { return a + b }
+    function pick(i) { return xs[i] }
+    function label(k) {
+        if (k > 1) return "many"
+        return "one"
+    }
+    function nothing(k) { n = k }
+
+    Component.onCompleted: {
+        var x;
+        x = add(1, 2)
+        let p = 1, q = 2
+        n = x + p + q + pick(0)
+        xs[0]++
+        xs[1]--
+        n++
+        --n
+        for (var i = 0, e = xs.length; i < e; i++) n += xs[i]
+        nothing(n)
+        a = label(n)
+        picked(n, a)
+    }
+}

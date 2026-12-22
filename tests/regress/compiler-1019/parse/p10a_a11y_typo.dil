@@ -1,0 +1,5 @@
+// loader strip (6f0ae01): an Accessible name that does not exist must stay so
+// sema refuses it even without --accessibility.
+Case : Item {
+    Rectangle { width: 10; height: 10; Accessible.nmae: "a" }
+}

@@ -1,0 +1,7 @@
+// Pass 6 API gap: the attached ToolTip.show(text, timeout) from a handler.
+GapToolTipAttached : Item {
+    Button {
+        text: "Copy"
+        onClicked: { ToolTip.show("Copied", 1500) }
+    }
+}

@@ -1,0 +1,18 @@
+// expect: ok -- a module-scope initialiser that calls a function with an
+// `out` argument on another global, through a comma expression. GLES hoists
+// it into main, SPIR-V runs it in the entry wrapper, MSL in dil_run with a
+// temporary; HLSL writes `static float g = (init(t), t + 1.0);`.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float t = 0.0;
+                void init(out float r) { r = u0 * 2.0; }
+                float g = (init(t), t + 1.0);
+                void main() { fColor = vec4(g, t, 0.0, 1.0); }
+            }
+        }
+    }
+}

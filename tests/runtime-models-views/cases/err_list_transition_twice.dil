@@ -1,0 +1,10 @@
+// expect: 'remove' is given twice
+Screen : VerticalLayout {
+    ListView {
+        height: 100
+        model: 3
+        delegate: Text { text: "x" }
+        remove: Transition { NumberAnimation { property: "opacity"; duration: 100 } }
+        remove: Transition { NumberAnimation { property: "scale"; duration: 100 } }
+    }
+}

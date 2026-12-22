@@ -1,0 +1,2 @@
+P : Page { property string s: ""; property int bookId: 0 }
+Q : Page { property int n: 0 }

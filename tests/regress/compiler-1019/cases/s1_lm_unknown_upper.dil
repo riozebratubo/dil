@@ -1,0 +1,5 @@
+// expect: 'mode' is a literal: a number, a string, true or false, an enum's value
+// M10: an Upper.member the file does not declare as an enum is no enum value.
+S1LmUnknownUpper : Column {
+    ListModel { id: m; ListElement { mode: Nowhere.Thing } }
+}

@@ -1,0 +1,17 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    Rectangle {
+        id: box
+        width: 100
+        height: 50
+        color: "red"
+        // TODO(convert:2): 'Rectangle' has no property 'bogusProperty'
+        // | bogusProperty: 5
+        Text { text: "ok" }
+    }
+    // TODO(convert:1): unknown element 'VideoSurface'
+    // | VideoSurface { width: 10 }
+}

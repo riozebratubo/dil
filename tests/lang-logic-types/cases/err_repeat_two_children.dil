@@ -1,0 +1,11 @@
+// expect: a repeated block holds exactly one element
+Screen : VerticalLayout {
+    property int rows: 2
+
+    VerticalLayout {
+        for i in 0..rows {
+            Rectangle { height: 10; color: "#fff" }
+            Rectangle { height: 10; color: "#000" }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+// the number model on a control that declares model as list<string>:
+// `model: 24` becomes the strings "0".."23" (count_model).
+InstCountModel : Column {
+    id: root
+    property int hours: 24
+    ComboBox { id: c1; model: 3 }
+    ComboBox { id: c2; model: root.hours }
+    Text { text: "{c1.currentText} {c2.count}" }
+}

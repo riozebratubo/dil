@@ -1,0 +1,77 @@
+// expect: ok
+Cases : VerticalLayout {
+    id: root
+    property int taps: 0
+    property real level: 0.5
+    property string word: "a"
+    callback changed(int)
+
+    function firstOver(limit: int) -> int {
+        let n = 1
+        while n * n <= limit {
+            n += 1
+        }
+        return n
+    }
+
+    function forever() -> int {
+        let k = 0
+        while true {
+            k += 1
+            if k == 5 {
+                return k
+            }
+        }
+    }
+
+    function scan(n: int) -> int {
+        let found = -1
+        for i in 0..n {
+            if i % 7 == 6 {
+                found = i
+                break
+            }
+        }
+        return found
+    }
+
+    function clampTaps() {
+        if taps > 9 {
+            taps = 9
+        } else if taps < 0 {
+            taps = 0
+        } else {
+            taps -= 0
+        }
+        changed(taps)
+    }
+
+    function half() -> int { Math.floor(taps / 2) }
+    function wide() -> real { box.width * 2 }
+    function unused(a: int, b: string) -> int { let spare = 3; return a }
+
+    Rectangle {
+        id: box
+        width: 50% - 20
+        height: 40
+        color: taps > 3 ? "#ff0000" : "#00ff00"
+        onClicked: {
+            if taps > 100 { return }
+            clampTaps()
+            width = 100% - 10
+            radius = 4
+            color = "#0000ff"
+            border = 2
+            level *= 2
+            word = "{word}{half()}{unused(1, word)}"
+        }
+    }
+    Text {
+        text: "{firstOver(taps)} {forever()} {scan(20)} {half()} {Math.round(wide())} {Math.ceil(level)} {Math.trunc(-1.5)}"
+        onClicked: {
+            width = content
+            box.stretch = 1
+            parent.spacing = 4
+        }
+    }
+}

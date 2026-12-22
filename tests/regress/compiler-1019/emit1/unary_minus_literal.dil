@@ -1,0 +1,21 @@
+// emit1: unary minus / not / complement on literals and on nested unaries;
+// INT_MIN literal; Animation.Infinite (the one Number sema makes negative).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int a: 3
+    property int b: -(-5)
+    property int c: - -5
+    property int d: root.a - -root.b
+    property int e: -(-root.a)
+    property bool f: !(!true)
+    property int g: ~-1
+    // (-2147483648 itself is refused by sema: "too big for an int" -- see report)
+    property int h: -2147483647
+    property int i: -Animation.Infinite
+    property real j: -(-2.5)
+    property int k: 7 - - - 2
+    property list<int> l: [-2147483647, -1]
+    property int m: root.a > 0 ? -2147483647 : root.a
+    Text { text: "{root.b} {root.c} {root.d} {root.e} {root.f} {root.g} {root.h} {root.i} {root.j} {root.k} {root.l.length} {root.m}" }
+}

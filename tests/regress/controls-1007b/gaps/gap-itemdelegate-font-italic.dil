@@ -1,0 +1,4 @@
+// Pass 7 API gap: ItemDelegate has the full font group.
+GapItemDelegateFontItalic : Item {
+    ItemDelegate { text: "row"; font.italic: true; font.bold: true }
+}

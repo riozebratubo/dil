@@ -1,0 +1,12 @@
+// expect: written literally
+// Not even a choice between two of the right words.
+Screen : VerticalLayout {
+    id: root
+    property bool soft: true
+
+    Rectangle {
+        height: 40
+        layer.enabled: true
+        layer.effect: root.soft ? Layer.Blur : Layer.None
+    }
+}

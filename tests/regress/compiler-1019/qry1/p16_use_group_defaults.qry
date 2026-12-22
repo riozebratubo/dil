@@ -1,0 +1,16 @@
+// qry1 probe: `use G.P` from outside G. resolve(P) applies G's defaults
+// (table:, database:, entity:) to P first, so a block that only wanted P's
+// properties and where lines also inherits G's table and entity.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER); CREATE TABLE u(id INTEGER PRIMARY KEY, n INTEGER)" }
+}
+
+G { table: "t"  entity: native "app::T"
+    P { property int uid  where "n = {uid}" }
+    Z { kind: select } }
+
+// Meant to read u with P's where line; gets G's table t and entity app::T.
+Q { use G.P  kind: select }
+
+// Says its own table; the entity still arrives from G through P.
+R { use G.P  table: "u"  kind: select }

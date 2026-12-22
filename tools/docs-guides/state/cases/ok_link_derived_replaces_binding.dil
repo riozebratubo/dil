@@ -1,0 +1,5 @@
+LinkComputed : Item {
+    property int a: 1
+    property int b: a * 2
+    Slider { value <=> b }
+}

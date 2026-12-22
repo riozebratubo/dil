@@ -1,0 +1,8 @@
+// expect: a Behavior cannot be written inside a repeated block yet
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Rectangle { height: 20
+            Behavior on opacity { NumberAnimation { duration: 100 } }
+        }
+    }
+}

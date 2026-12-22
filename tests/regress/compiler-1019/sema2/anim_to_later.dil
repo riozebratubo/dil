@@ -1,0 +1,9 @@
+// the reference pattern: an animation whose `to` is set by the handler right before
+// start(). animation_targets() requires a `to` written on the element.
+AnimToLater : Item {
+    id: root
+    width: 300; height: 100
+    Rectangle { id: ball; x: 10; width: 40; height: 40; color: "#ff0000" }
+    NumberAnimation { id: slide; target: ball; property: "x"; duration: 300 }
+    Button { text: "go"; y: 60; onClicked: { slide.to = ball.x > 100 ? 10 : 200; slide.start() } }
+}

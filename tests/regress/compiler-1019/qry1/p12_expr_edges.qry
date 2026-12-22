@@ -1,0 +1,24 @@
+// qry1 probe: expression typing edges. `x.length == null` and `Enum.V == null`
+// pass the null check (other.kind == Member) and the emitter writes `has =
+// "true"`; `table == null`; an optional list property as a condition; an
+// optional bool on its own; a string `+` in a require; `/` and `%` by zero.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+enum E { A, B }
+
+Q { property string s: null
+    property list<int> ids: null
+    property bool f: null
+    property int n: 1
+    table: "t"
+    require s.length == null "len vs null"
+    require E.A != null "enum vs null"
+    require table != null "table vs null"
+    require ids "ids set"
+    require f "f true"
+    require s + "x" != "ax" "concat"
+    require n / 0 == 0 "idiv"
+    require n % 0 == 0 "imod"
+    query: "SELECT id FROM t WHERE n = {n}" }

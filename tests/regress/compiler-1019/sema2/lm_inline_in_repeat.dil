@@ -1,0 +1,23 @@
+// An inline ListModel as a Repeater's model inside another Repeater's delegate
+// (per copy since pass 2), and a ListView with an inline ListModel inside a
+// for block. Expect: compiles, clang clean.
+LmInlineInRepeat : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Column {
+            Text { text: "group {index}" }
+            Repeater {
+                model: ListModel { ListElement { name: "a" } ListElement { name: "b" } }
+                delegate: Text { text: model.name }
+            }
+        }
+    }
+    for k in 0..2 {
+        ListView {
+            height: 40
+            model: ListModel { ListElement { v: 1 } ListElement { v: 2 } }
+            delegate: Text { text: "{k}: {model.v}" }
+        }
+    }
+}

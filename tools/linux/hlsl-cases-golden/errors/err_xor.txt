@@ -1,0 +1,1 @@
+ShaderEffect: `^^` is outside the ShaderEffect subset: HLSL has no logical exclusive or; write `(a) != (b)`

@@ -1,0 +1,18 @@
+// A DelegateModel whose delegate is a Package with two parts, shown by two
+// views over dm.parts.<name>. Expect: compiles, clang clean.
+struct Row { name: string }
+
+DmPackages : Column {
+    id: root
+    property list<Row> rows: [{ name: "a" }, { name: "b" }]
+    DelegateModel {
+        id: dm
+        model: root.rows
+        delegate: Package {
+            Text { Package.name: "list"; text: model.name }
+            Rectangle { Package.name: "grid"; width: 30; height: 30; Text { text: model.name } }
+        }
+    }
+    ListView { height: 60; model: dm.parts.list }
+    GridView { height: 60; cellWidth: 30; cellHeight: 30; model: dm.parts.grid }
+}

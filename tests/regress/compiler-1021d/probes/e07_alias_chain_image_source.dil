@@ -1,0 +1,21 @@
+// expect: ok
+// 1021c #1: an alias of an alias of an Image's source, read in a binding and
+// written from a handler, two levels up; and an alias of an alias of an enum.
+E07Icon : Item {
+    width: 20; height: 20
+    property alias src: img.source
+    property alias fit: img.fillMode
+    Image { id: img; anchors.fill: parent }
+}
+E07Button : Item {
+    width: 40; height: 20
+    property alias icon: ic.src
+    property alias iconFit: ic.fit
+    E07Icon { id: ic }
+}
+E07AliasChainImageSource : Item {
+    width: 200; height: 100
+    E07Button { id: b; icon: "a.png"; iconFit: Image.Stretch }
+    Text { y: 30; text: b.icon + " " + b.iconFit }
+    MouseArea { anchors.fill: parent; onClicked: { b.icon = "b.png"; b.iconFit = "PreserveAspectCrop" } }
+}

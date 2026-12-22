@@ -1,0 +1,29 @@
+// probe: two-way bindings beyond the plain case: two elements on one
+// property, different types on the two sides, a global, a persisted
+// property, a struct field, a list element, a row of a repeated block, and
+// right sides that cannot be written.
+struct Row { name: string, n: int }
+global Prefs { property int volume: 3 }
+
+K01 : VerticalLayout {
+    id: root
+    property int page: 0
+    property real ratio: 0.5
+    property string name: "n"
+    persist property int kept: 1
+    property Row row
+    property list<int> xs: [1, 2]
+    property list<Row> rows: [Row { name: "a", n: 1 }]
+    readonly property int fixed: 4
+
+    TextField { id: a; text <=> root.name }
+    TextField { id: b; text <=> root.name }
+    Slider { id: s1; value <=> root.ratio }
+    Slider { id: s2; value <=> root.page }
+    Slider { id: s3; value <=> Prefs.volume }
+    Slider { id: s4; value <=> root.kept }
+    TextField { id: f1; text <=> root.row.name }
+    for r[i] in root.rows {
+        TextField { text <=> r.name }
+    }
+}

@@ -1,0 +1,90 @@
+// The DIL framework review of 2026-11-06 (whole-DIL read), driven by
+// framework_1106_dtest.cpp.
+
+// R1106Adopt: a card made by one component (a maker it created), moved into
+// another container of the root by writing its parent -- which hands it to
+// the root's own list of created instances -- and then the maker destroyed.
+R1106Card : Rectangle {
+    property int taps: 0
+    width: 20
+    height: 10 + taps
+}
+
+R1106Maker : Item {
+    width: 60
+    height: 60
+    Column { id: box }
+    function make() -> R1106Card {
+        return R1106Card.create(box, { taps: 1 })
+    }
+}
+
+R1106Adopt : Item {
+    width: 300
+    height: 200
+    property R1106Card  card
+    property R1106Maker maker
+    Column { id: holder }
+    Column { id: dest; x: 150 }
+
+    function step_make() {
+        maker = R1106Maker.create(holder)
+        card = maker.make()
+    }
+    function step_move() {
+        card.parent = dest
+    }
+    function step_drop() {
+        maker.destroy()
+    }
+    function step_bump() {
+        card.taps = card.taps + 4
+    }
+}
+
+// R1106Bar: a horizontal list laid out right to left, with a bar along it
+// whose contentItem is the handle. the reference (the reference run): at rest the view shows
+// the content's right end, the bar's position is 1 - size (0.75 here, 200 of
+// 800), and the handle is at the right end of the track.
+R1106Bar : Item {
+    width: 300
+    height: 200
+    ListView {
+        id: rl
+        width: 200
+        height: 50
+        orientation: ListView.Horizontal
+        layoutDirection: Dil.RightToLeft
+        model: 20
+        delegate: Rectangle { width: 40; height: 50 }
+        ScrollBar.horizontal: ScrollBar {
+            id: hb
+            policy: ScrollBar.AlwaysOn
+            contentItem: Rectangle { id: hh; color: "black"; implicitHeight: 6 }
+        }
+    }
+}
+
+// R1106Canvas: an ImageData whose width and height a script wrote far past
+// anything createImageData makes, put and drawn.
+R1106Canvas : Item {
+    id: croot
+    width: 100
+    height: 100
+    property bool painted: false
+    Canvas {
+        width: 50
+        height: 50
+        onPaint: {
+            let ctx = getContext("2d")
+            let d = ctx.createImageData(2, 2)
+            d.width = 1000000
+            d.height = 1000000
+            ctx.putImageData(d, 0, 0)
+            ctx.drawImage(d, 0, 0)
+            let ok = ctx.createImageData(2, 2)
+            ctx.putImageData(ok, 0, 0)
+            croot.painted = true
+        }
+    }
+}

@@ -1,0 +1,20 @@
+// probe: an inferred return type when the returns are an int and a real
+// (README: "an int and a real make a real"), in both orders, typed and
+// untyped parameters, and through a second function.
+M01 : Item {
+    id: root
+    property int n: 0
+    function intFirst(a: int) { if (a > 0) return 1; return 2.5 }
+    function realFirst(a: int) { if (a > 0) return 2.5; return 1 }
+    function untyped(a) { if (a > 0) return 1; return 2.5 }
+    function three(a: int) { if (a > 1) return 1; if (a > 0) return 2; return 0.25 }
+    function through(a: int) { if (a > 0) return a; return intFirst(a) }
+    function tern(a: int) { return a > 0 ? 1 : 2.5 }
+    property real p1: intFirst(n)
+    property real p2: realFirst(n)
+    property real p3: untyped(n)
+    property real p4: three(n)
+    property real p5: through(n)
+    property real p6: tern(n)
+    Text { text: "{p1} {p2} {p3} {p4} {p5} {p6}" }
+}

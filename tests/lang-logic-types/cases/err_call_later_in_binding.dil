@@ -1,0 +1,10 @@
+// expect: schedules 'bump' with Dil.callLater, so a binding cannot call it
+Cases : VerticalLayout {
+    property int n: 0
+    function bump() { n = 1 }
+    function ask() -> int {
+        Dil.callLater(bump)
+        return 1
+    }
+    Text { text: "{ask()}" }
+}

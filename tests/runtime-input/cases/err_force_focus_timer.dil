@@ -1,0 +1,4 @@
+// expect: which cannot take focus
+Screen : Rectangle {
+    Timer { id: tick; onTriggered: { tick.forceActiveFocus() } }
+}

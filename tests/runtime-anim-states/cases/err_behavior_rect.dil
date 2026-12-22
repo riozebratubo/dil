@@ -1,0 +1,6 @@
+// expect: holds one animation, not a Rectangle
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { Rectangle { height: 4 } }
+    }
+}

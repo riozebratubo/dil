@@ -1,0 +1,12 @@
+Units : VerticalLayout {
+    property list<string> names: ["Celsius", "Fahrenheit", "Kelvin"]
+    property int unit: 0
+
+    for name[i] in names {
+        RadioButton {
+            text: name
+            checked: unit == i
+            onClicked: { unit = i }
+        }
+    }
+}

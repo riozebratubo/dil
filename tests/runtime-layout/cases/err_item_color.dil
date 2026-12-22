@@ -1,0 +1,4 @@
+// expect: an Item paints nothing
+Screen {
+    Item { color: "#ffffff" }
+}

@@ -1,0 +1,6 @@
+// P2 control: the same arrow handler with a braced body; 'return' and '{' are
+// in regex_may_start(), so this form should compile.
+Main : Item {
+    signal picked(string s)
+    onPicked: (s) => { return /ok/.test(s) }
+}

@@ -1,0 +1,18 @@
+// expect: give each part its own Package.name
+// Two Package parts under one name: the lookup quietly kept the last, where
+// it keeps the first.
+Case : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { Package.name: "a"; text: "first" }
+            Text { Package.name: "a"; text: "second" }
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: dm.parts.a
+    }
+}

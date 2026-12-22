@@ -1,0 +1,8 @@
+// expect: create into it from inside that block
+Card : Rectangle { }
+Screen : VerticalLayout {
+    for i in 0..2 {
+        Row { id: cell }
+    }
+    Text { text: "add"; onClicked: Card.create(cell) }
+}

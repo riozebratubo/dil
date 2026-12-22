@@ -1,0 +1,7 @@
+// expect: is given twice
+// dilc review 2026-09-25: a property given twice on one element, which the reference
+// refuses too; the last write used to win at run time while the layout model
+// read the first.
+S : Item {
+    Rectangle { width: 10; height: 10; width: 20 }
+}

@@ -1,0 +1,4 @@
+// expect: 'anchors.fill' takes an element: parent, or a sibling's id
+Screen : Item {
+    Rectangle { anchors.fill: parent.left }
+}

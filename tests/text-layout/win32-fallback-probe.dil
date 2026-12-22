@@ -1,0 +1,5 @@
+// Windows' last-resort CJK faces: win32_fallback_dtest.cpp asks the font system directly;
+// dtest-run.ps1 wants a screen to build, so here is one that draws nothing.
+
+Win32FallbackProbe : Item {
+}

@@ -1,0 +1,21 @@
+// qry1 probe: whole numbers a double cannot spell, in every place the .qry
+// grammar takes an int. The .req parser refuses these since pass 2 (M9);
+// the .qry parser casts the lexer's double.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+enum Big { A = 9223372036854775808, B = 12345678901234567 }
+
+Q { property int over: 9223372036854775808
+    property int precise: 12345678901234567
+    property list<int> l: [12345678901234567]
+    property int cmp: 1
+    require cmp != 99999999999999999999 "never"
+    query: "SELECT id FROM t WHERE n = {over} LIMIT {{ 12345678901234567 }}"
+    unchecked }
+
+L { table: "t"  kind: select  limit: 12345678901234567 }
+
+M { table: "t"  kind: select  returns: list
+    map n -> n on null 12345678901234567 }

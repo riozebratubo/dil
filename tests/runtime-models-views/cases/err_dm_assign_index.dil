@@ -1,0 +1,13 @@
+// expect: a delegate assigns DelegateModel.in<Group>; 'DelegateModel.selectedIndex' cannot be
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        groups: [ DelegateModelGroup { name: "selected" } ]
+        delegate: Text { onClicked: DelegateModel.selectedIndex = 2 }
+    }
+    ListView { height: 10; model: vm }
+}

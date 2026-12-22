@@ -1,0 +1,21 @@
+// dilc review 2026-10-02 probe: constructs that pass the shared token-level
+// check (check_subset) but only the SPIR-V AST front end refuses -- so the
+// same .dil compiles for Android/Windows and fails only on a Linux build.
+// Here: assigning a vector component through an index, v[0] = x.
+DivergenceProbe : Item {
+    Rectangle {
+        id: band
+        width: 100
+        height: 100
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                void main() {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    c[0] = 0.5;
+                    fColor = c * dil_Opacity;
+                }
+            }
+        }
+    }
+}

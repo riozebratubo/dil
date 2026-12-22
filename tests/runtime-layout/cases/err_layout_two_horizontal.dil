@@ -1,0 +1,4 @@
+// expect: 'Layout.alignment' has two horizontal flags
+Screen : GridLayout {
+    Rectangle { height: 10; Layout.alignment: Dil.AlignLeft | Dil.AlignRight }
+}

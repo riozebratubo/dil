@@ -1,0 +1,7 @@
+// expect: 'relayed' cannot be emitted with what 'closed' carries: it has to take the first of its arguments, of the same types
+Card : Rectangle { signal closed(why: string) }
+Screen : VerticalLayout {
+    signal relayed(n: int)
+    Card { id: card }
+    Text { text: "x"; onClicked: card.closed.connect(relayed) }
+}

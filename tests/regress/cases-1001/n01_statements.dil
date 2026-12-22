@@ -1,0 +1,68 @@
+// probe: statements on locals: struct fields, lists of lists, maps, strings,
+// compound assignment and ++ on each, loops that end by return only, a block
+// binding that loops and returns, shadowing in nested blocks.
+struct Pt { x: int, y: real, tag: string, pts: list<int> }
+
+N01 : Item {
+    id: root
+    property list<int> xs: [3, 1, 2]
+    property string name: "n"
+    property map<string, int> counts
+
+    function locals() -> int {
+        let p = Pt { x: 1 }
+        p.x += 2
+        p.x++
+        p.y = p.y + 0.5
+        p.tag += "t"
+        p.pts.append(4)
+        p.pts[0] += 1
+        let g = [[1], [2, 3]]
+        g[0][0] = 5
+        g[1].append(4)
+        g.append([6])
+        var m: map<string, int>
+        m["a"] = 1
+        m["a"] += 2
+        m["b"]++
+        m.remove("b")
+        let s = "x"
+        s += "y" + 1
+        s = s + p.x
+        let q: list<Pt> = []
+        q.append(p)
+        q[0].x = 9
+        q[0].pts.append(1)
+        let t = 0
+        for k in m { t += m[k] }
+        for row in g { for v in row { t += v } }
+        { let t = 100; t++ }
+        return t + p.x + q[0].x + s.length + q.length
+    }
+    function forever(n: int) -> int {
+        let i = 0
+        while (true) {
+            i++
+            if (i > n) return i
+        }
+    }
+    function sorted() -> list<int> {
+        let out = xs
+        for (let i = 0; i < out.length; i++) {
+            for (let j = i + 1; j < out.length; j++) {
+                if (out[j] < out[i]) { let tmp = out[i]; out[i] = out[j]; out[j] = tmp }
+            }
+        }
+        return out
+    }
+    property int firstBig: {
+        for x in xs { if (x > 1) return x }
+        return -1
+    }
+    property string label: {
+        let name = "local"
+        if (xs.length > 2) { let name = "inner"; return name + root.name }
+        return name
+    }
+    Text { text: "{locals()} {forever(3)} {sorted().length} {firstBig} {label}" }
+}

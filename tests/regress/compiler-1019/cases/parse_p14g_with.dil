@@ -1,0 +1,5 @@
+// expect: DIL has no with
+ParseP14g : Item {
+    property int n: 0
+    function f() { with (Math) { n = 1 } }
+}

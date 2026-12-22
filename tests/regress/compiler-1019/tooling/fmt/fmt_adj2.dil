@@ -1,0 +1,9 @@
+// Formatter adjacency probe: `?.` and `??`, which the formatter keeps tight by
+// rule; a ternary beside them.
+FmtAdj2 : Item {
+    property string s: "x"
+    property string t: s ?? "none"
+    property int n: s?.length ?? 0
+    property string u: n > 0 ? s ?? "a" : "b"
+    Text { text: t }
+}

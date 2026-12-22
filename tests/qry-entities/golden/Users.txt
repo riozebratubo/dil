@@ -1,0 +1,6 @@
+query Values.Users  id=users  database=ent  checked {
+    returns: list int?
+    entity: native "ents::CamelStyle"
+    sql: SELECT user_id, title FROM people ORDER BY id
+    variant 1: SELECT user_id, title FROM people ORDER BY id
+}

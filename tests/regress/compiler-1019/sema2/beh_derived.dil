@@ -1,0 +1,11 @@
+// Behavior on a readonly property computed from another: nothing can write it
+// smoothly. What does dilc say?
+BehDerived : Item {
+    id: root
+    width: 200; height: 100
+    property real a: 10
+    readonly property real w: a * 2
+    Behavior on w { NumberAnimation { duration: 100 } }
+    Rectangle { width: root.w; height: 10; color: "#ff0000" }
+    Button { text: "go"; y: 50; onClicked: root.a = root.a + 10 }
+}

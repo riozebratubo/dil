@@ -1,0 +1,7 @@
+// Pass 8 API-gap probe: the Switch is an AbstractButton, with released(),
+// canceled() and doubleClicked().
+GapSwitchReleased : Item {
+    property int n: 0
+    Switch { text: "Wi-Fi"; onReleased: { n = n + 1 } }
+    CheckBox { text: "Wrap"; onDoubleClicked: { n = n + 1 } }
+}

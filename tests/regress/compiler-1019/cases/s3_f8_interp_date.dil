@@ -1,0 +1,6 @@
+// expect: a date cannot be interpolated; write it out with Dil.formatDate
+// S4-8: a date has no fields to interpolate.
+S3InterpDate : Item {
+    property date d: Date.ymd(2026, 0, 1)
+    property string s: "{d}"
+}

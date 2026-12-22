@@ -1,0 +1,4 @@
+// probe: one file reached by two spellings of its path (c.dil and sub/../c.dil).
+import "sub/b.dil"
+import "c.dil"
+Main : Item { B { } C { } }

@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+absent ui/main.dil parent: Overlay.overlay
+contains ui/main.dil width: true ? Screen.width - 20 : 100

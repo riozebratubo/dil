@@ -1,0 +1,8 @@
+// sema3 probe: `<=>` on a dotted element property. twoway_links() makes the
+// watch handler "on" + Upper(name) + "Changed" from the dotted name, which is
+// "onFont.pixelSizeChanged", a name classify_handler() cannot place.
+// Expected: either it works, or a diagnostic that names the dot as the reason.
+Probe : Item {
+    property int size: 14
+    Text { id: t; text: "hi"; font.pixelSize <=> size }
+}

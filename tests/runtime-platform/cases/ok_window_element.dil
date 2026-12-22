@@ -1,0 +1,60 @@
+// expect: ok
+// Probe: a second Window, as a camera window writes it,
+// and ApplicationWindow's onClosing.
+Main : ApplicationWindow {
+    id: mainWindow
+    property bool readyToClose: false
+    property bool busy: false
+    property int  closes: 0
+
+    Window {
+        id: camera
+        property string captureFilePath: ""
+        property bool m_done: false
+
+        width: 640
+        height: 520
+        title: "Take picture"
+        modality: Dil.ApplicationModal
+        flags: Dil.Window
+
+        function finish(success: bool) {
+            if (m_done) return
+            m_done = true
+            close()
+        }
+
+        onClosing: (close) => {
+            if (mainWindow.busy) {
+                close.accepted = false
+                return
+            }
+            mainWindow.closes += 1
+        }
+
+        Row {
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottomMargin: 10
+            spacing: 20
+            Button { text: "Cancel"; onClicked: camera.finish(false) }
+            Button { text: "Capture"; enabled: false }
+        }
+    }
+
+    Button {
+        text: "Take picture ({mainWindow.closes})"
+        onClicked: {
+            camera.m_done = false
+            camera.show()
+        }
+    }
+
+    onClosing: (close) => {
+        if (!readyToClose) {
+            close.accepted = false
+            readyToClose = true
+        }
+        return;
+    }
+}

@@ -1,0 +1,41 @@
+// expect: ok
+// 2026-10-01 review: properties named as the emitter's own locals used to be --
+// s_ (an interpolation's buffer), i_ (indexOf's counter, and a copy's index),
+// n_ and was_ (a global's new value), v_ (a slot's), e1_ and src1_ (a for's end
+// and the list it walks). The locals are dil_* now. What this compiles to is
+// run by tests\regress\review1001-dtest.ps1.
+global Counts {
+    property int base: 2
+    property int n: base * 2
+    property int was: n + 1
+}
+
+Screen : VerticalLayout {
+    id: root
+    property string s: "abc"
+    property int i: 2
+    property real v: 12
+    property int e1: 5
+    property list<int> src1: [7, 8]
+    property list<int> r: [1, 2, 3]
+    property list<int> b: [4]
+    property list<string> names: ["a", "b"]
+
+    readonly property string interp: "s={s} i={i}"
+    readonly property string plus: "n=" + (s.length + i)
+    readonly property string joined: r.join(s)
+    readonly property bool has: r.includes(i)
+    readonly property list<int> both: r.concat(b)
+    implicitWidth: v * 2
+
+    function loop() -> int {
+        let t = 0
+        for k in 0..3 { t += e1 }
+        for x in r { t += src1.length }
+        return t
+    }
+
+    for k in 0..4 { Text { text: "{k}:{root.r.includes(k)}:{root.r.indexOf(k)}" } }
+    for nm[at] in root.names { Text { text: "{nm}@{root.names.indexOf(nm)} {root.names.join(nm)}" } }
+    Text { text: "{interp} {plus} {joined} {has} {both.length} {loop()} {Counts.n} {Counts.was}" }
+}

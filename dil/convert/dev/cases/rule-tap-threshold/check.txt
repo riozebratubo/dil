@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil longPressThreshold: 500
+contains ui/main.dil longPressThreshold: (hold * 2) * 1000

@@ -1,0 +1,4 @@
+// expect: a Transition is written in a `transitions: [ ]` list
+Screen : Item {
+    Transition { }
+}

@@ -1,0 +1,7 @@
+// expect: is an alias; animate what it points at
+Screen : VerticalLayout {
+    id: root
+    property alias sqOpacity: sq.opacity
+    Rectangle { id: sq; height: 40 }
+    NumberAnimation { target: root; property: "sqOpacity"; to: 0 }
+}

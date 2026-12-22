@@ -1,0 +1,4 @@
+// expect: it cannot be assigned
+Screen : Rectangle {
+    Rectangle { id: box; onClicked: { box.activeFocus = true } }
+}

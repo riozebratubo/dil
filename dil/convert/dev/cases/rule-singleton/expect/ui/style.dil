@@ -1,0 +1,7 @@
+// Style (a global): converted by qt2dil from qml/Style.qml.
+
+
+global Style {
+    readonly property int size: 14
+    property color accent: "#ff8800"
+}

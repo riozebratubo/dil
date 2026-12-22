@@ -1,0 +1,33 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+    property bool wide: false
+    property bool shown: true
+    property int loads: 0
+    Component { id: small; Text { text: "small" } }
+    Component {
+        id: big
+        Rectangle {
+            property int taps: 0
+            width: 200; height: 40
+            Text { text: "big {taps}" }
+            onClicked: taps += 1
+        }
+    }
+    Loader {
+        id: panel
+        active: root.shown
+        sourceComponent: root.wide ? big : small
+        onLoaded: root.loads += 1
+    }
+    Loader {
+        width: 100
+        height: 30
+        sourceComponent: Component { Rectangle { color: "#123456" } }
+    }
+    property string st: panel.status == Loader.Ready ? "ready" : "empty"
+    Text { text: "{root.st} {root.loads}" }
+    for i in 0..2 {
+        Loader { sourceComponent: i == 0 ? small : big }
+    }
+}

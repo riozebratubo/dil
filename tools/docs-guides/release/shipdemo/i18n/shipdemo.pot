@@ -1,0 +1,20 @@
+# Extracted by dilc --extract-strings. Translate msgstr (and each
+# msgstr[N] for an entry with msgid_plural) and pass the result to
+# dilc --compile-catalog.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: tools/docs-guides/release/shipdemo/shipdemo.dil:22
+msgid "Ship demo"
+msgstr ""
+
+#: tools/docs-guides/release/shipdemo/shipdemo.dil:33
+msgid "Hello from DIL"
+msgstr ""
+
+#: tools/docs-guides/release/shipdemo/shipdemo.dil:43
+msgid "Tap me"
+msgstr ""
+

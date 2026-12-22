@@ -1,0 +1,12 @@
+native { static bool taken(const std::string& n) { return n == "x"; } }
+
+global Names {
+    signal namesChanged(name: string)
+    function nameTaken(name: string) -> bool reads(key name) notify namesChanged native { return taken(name); }
+}
+
+Form : Item {
+    property string draft: ""
+    readonly property string nameError: Names.nameTaken(draft) ? "taken" : ""
+    Text { text: nameError }
+}

@@ -1,0 +1,44 @@
+// A StackView pushed a page by its component's name, by a file
+// name, and by an inline Component's id, each made, given its properties and
+// destroyed once popped; createObject as the reference spells it, for a component and an
+// inline Component. Driven by h6-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h6-screen
+SettingsPage : Item {
+    property int tab: 0
+}
+
+H6Screen : Item {
+    id: root
+    property string log: ""
+
+    StackView {
+        id: stack
+        width: 200; height: 200
+        initialItem: home
+        Item { id: home }
+    }
+    Component { id: detail; Rectangle { property int n: 0; color: "#a33" } }
+
+    Flow { id: board; y: 210; width: 200; height: 40 }
+    Component { id: chip; Rectangle { property string tag: ""; width: 10; height: 10 } }
+
+    readonly property int tDepth: stack.depth
+    readonly property int tChips: board.count
+
+    function openSettings() {
+        let p = stack.push(SettingsPage, { tab: 2 })
+        log += "pushed:" + p.tab + ";"
+    }
+    function openFile() { stack.push("SettingsPage.dil", { tab: 5 }) }
+    function openDetail() {
+        let d = stack.push(detail, { n: 3 })
+        log += "detail:" + d.n + ";"
+    }
+    function back() { stack.pop() }
+    function makeChip() {
+        let h = chip.createObject(board, { tag: "a" })
+        log += "chip:" + h.tag + ";"
+    }
+    function makeCard() { SettingsPage.createObject(board, { tab: 9 }) }
+}

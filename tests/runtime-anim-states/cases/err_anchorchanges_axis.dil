@@ -1,0 +1,5 @@
+// expect: follows a horizontal line
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; AnchorChanges { target: r; anchors.left: parent.top } } ]
+}

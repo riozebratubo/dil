@@ -1,0 +1,3 @@
+BrokenTwo : Item {
+    property int c: nosuch
+}

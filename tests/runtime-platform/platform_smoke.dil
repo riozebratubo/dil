@@ -1,0 +1,62 @@
+// DIL v11 smoke test: Screen.*, the sp unit, `persist property`,
+// Application.state with onActivated/onSuspended, onBackPressed, the
+// clipboard and Dil.openUrlExternally -- compiled directly to check dilc's
+// own wiring in isolation.
+PlatformSmoke : Rectangle {
+    id: root
+    width: Screen.width
+    height: Screen.height
+    color: Screen.darkMode ? "#101014" : "#fafafa"
+
+    persist property int    page: 0
+    persist property bool   wide: false
+    persist property real   zoom: 1.5
+    persist property string lastUser: "nobody"
+    persist property color  tint: "#336699"
+    property int resumes: 0
+    property int suspends: 0
+    property string pasted: ""
+
+    onActivated: resumes = resumes + 1
+    onSuspended: suspends = suspends + 1
+
+    onBackPressed: {
+        if (page > 0) {
+            page = page - 1
+            return true
+        }
+        return false
+    }
+
+    VerticalLayout {
+        anchors.fill: parent
+        anchors.topMargin: Screen.safeTop
+        anchors.bottomMargin: Screen.safeBottom
+        spacing: Screen.orientation == "portrait" ? 8 : 16
+
+        Text {
+            text: "{Screen.width} x {Screen.height} dp, {Screen.orientation}, state {Application.state}"
+            pixelSize: 16sp
+        }
+        Text {
+            text: "clipboard: {Clipboard.text}"
+            pixelSize: 12sp + 2
+            visible: Application.active
+        }
+        Rectangle {
+            width: 40
+            height: 20 * Screen.fontScale
+            color: root.tint
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    Clipboard.setText(root.lastUser)
+                    root.pasted = Clipboard.text
+                    root.page = root.page + 1
+                    let ok = Dil.openUrlExternally("https://example.com")
+                    root.wide = ok
+                }
+            }
+        }
+    }
+}

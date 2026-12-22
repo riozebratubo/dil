@@ -1,0 +1,6 @@
+// expect: has no field 'nme'
+// H1: a role that is not a field of a ListModel's rows, said once.
+S1ComboListModelBad : Column {
+    ListModel { id: fruits; ListElement { name: "Apple"; value: 10 } }
+    ComboBox { model: fruits; textRole: "nme"; valueRole: "value" }
+}

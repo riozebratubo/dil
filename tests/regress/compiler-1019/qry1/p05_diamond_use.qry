@@ -1,0 +1,27 @@
+// qry1 probe: a diamond of `use`. Q uses Base and Mid, Mid uses Base. The
+// twice-guard in resolve() keys on the DIRECT uses only, so Base's where and
+// require lines arrive twice (once through Mid's resolved copy).
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Base { property int uid
+    require uid > 0 "a user"
+    where "n = {uid}" }
+
+Mid { use Base
+    order: "id" }
+
+Q { use Base
+    use Mid
+    table: "t"  kind: select }
+
+// The same through a hand-written query: the requires double too.
+Base2 { property int uid
+    require uid > 0 "a user" }
+
+Mid2 { use Base2 }
+
+R { use Base2
+    use Mid2
+    query: "SELECT id FROM t WHERE n = {uid}" }

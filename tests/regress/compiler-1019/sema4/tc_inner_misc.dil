@@ -1,0 +1,19 @@
+// testcase_inner_read edges: (1) an id inside an inline Component template
+// (never instantiated as such); (2) a Timer (no item, no accessor);
+// (3) a write through the path; (4) a binding reading the path.
+Panel : Item {
+    id: panel
+    width: 100; height: 40
+    Timer { id: tick; interval: 100 }
+    Component { id: tmpl; Text { id: inner; text: "t" } }
+    Button { id: inc; text: "inc" }
+}
+
+InnerMiscCase : TestCase {
+    id: tc
+    Panel { id: c }
+    property bool shown: c.inc.visible
+    function test_timer() { verify(!c.tick.enabled) }
+    function test_template() { verify(c.inner.visible) }
+    function test_write() { c.inc.text = "x" }
+}

@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+absent ui/shell.dil property Window
+contains ui/shell.dil true ? Screen.width < Screen.height : false

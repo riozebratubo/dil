@@ -1,0 +1,4 @@
+PotPage : Item {
+    property int itemId: 0
+    Text { text: dTr("PageTitle") }
+}

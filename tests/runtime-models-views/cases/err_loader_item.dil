@@ -1,0 +1,6 @@
+// expect: a Loader's item is a handle, which a binding cannot follow
+Screen : VerticalLayout {
+    Component { id: c; Text { } }
+    Loader { id: l; sourceComponent: c }
+    Text { text: "{l.item.width}" }
+}

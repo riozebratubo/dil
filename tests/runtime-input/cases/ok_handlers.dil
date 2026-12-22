@@ -1,0 +1,76 @@
+// expect: ok
+// Every handler, written inside the element it watches -- a Text and an Image
+// included, which hold no children of their own -- with what each reports read
+// back by a binding and its signals handled.
+Screen : VerticalLayout {
+    id: root
+
+    property int  taps:     0
+    property int  longs:    0
+    property int  doubles:  0
+    property real zoomed:   1
+    property real turned:   0
+    property bool dragging: false
+    property real notches:  0
+
+    spacing: 8
+
+    Text {
+        text: probe.pressed ? "held {Math.round(probe.timeHeld * 10) / 10}s" : "tap {root.taps}"
+        color: probe.pressed ? "#ffffff" : "#8e8e99"
+
+        TapHandler {
+            id: probe
+            gesturePolicy: TapHandler.DragThreshold
+            longPressThreshold: 600
+            onTapped:       { root.taps += 1 }
+            onDoubleTapped: { root.doubles += 1 }
+            onLongPressed:  { root.longs += 1 }
+            onPressedChanged: { root.dragging = probe.pressed }
+        }
+    }
+
+    Item {
+        height: 80
+
+    Rectangle {
+        id: card
+        height: 80
+        width: 120
+        x: 20 + pan.activeTranslation.x
+        color: pan.active ? "#7a5af0" : "#2a2a34"
+
+        DragHandler {
+            id: pan
+            yAxis.enabled: false
+            dragThreshold: 12
+            onActiveChanged: { root.dragging = pan.active }
+            onTranslationChanged: { root.zoomed = 1 }
+        }
+
+        PinchHandler {
+            id: zoom
+            minimumScale: 0.5
+            maximumScale: 4
+            onUpdated: { root.turned = zoom.activeRotation }
+        }
+    }
+    }
+
+    Rectangle {
+        height: 40
+        color: hover.hovered ? "#3a3a48" : "#1d1d26"
+
+        HoverHandler { id: hover }
+        WheelHandler {
+            id: dial
+            orientation: Dil.Vertical
+            onWheel: { root.notches += deltaY }
+        }
+    }
+
+    Text {
+        text: "{Math.round(zoom.scale * 100)}% {Math.round(dial.rotation)} deg, centroid {Math.round(pan.centroid.x)},{Math.round(pan.centroid.y)}, {zoom.pointCount} points"
+        pixelSize: 12
+    }
+}

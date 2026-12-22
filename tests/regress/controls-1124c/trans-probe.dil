@@ -1,0 +1,199 @@
+// Controls review 2026-11-24c (pass 41): every control transition recorded
+// frame by frame (trans_probe_dtest.cpp). `cmd` written from C++ starts one.
+
+Trans1124c : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property int cmd: 0
+    property bool tip: false
+    onCmdChanged: { root.run(root.cmd) }
+
+    function run(n: int) {
+        if n == 1 { sw.checked = true }
+        if n == 2 { sw.checked = false }
+        if n == 3 { cb.checked = true }
+        if n == 4 { cb.checked = false }
+        if n == 5 { rb2.checked = true }
+        if n == 6 { rb1.checked = true }
+        if n == 7 { co.open() }
+        if n == 8 { co.close() }
+        if n == 9 { menu.popup(500, 500) }
+        if n == 10 { menu.close() }
+        if n == 11 { dlg.open() }
+        if n == 12 { dlg.close() }
+        if n == 13 { drawer.open() }
+        if n == 14 { drawer.close() }
+        if n == 15 { pop.open() }
+        if n == 16 { pop.close() }
+        if n == 17 { root.tip = true }
+        if n == 18 { root.tip = false }
+        if n == 19 { tb.currentIndex = 2 }
+        if n == 20 { tb.currentIndex = 0 }
+        if n == 21 { swv.currentIndex = 1 }
+        if n == 22 { swv.currentIndex = 0 }
+        if n == 23 { stack.push(pg2) }
+        if n == 24 { stack.pop() }
+        if n == 25 { pb.value = 0.9 }
+        if n == 26 { pb.value = 0.1 }
+        if n == 27 { sl.value = 0.9 }
+        if n == 28 { sl.value = 0.1 }
+        if n == 29 { tu.currentIndex = 3 }
+        if n == 30 { tu.currentIndex = 0 }
+        if n == 31 { pi.currentIndex = 3 }
+        if n == 32 { pi.currentIndex = 0 }
+        if n == 33 { tf.forceActiveFocus() }
+        if n == 34 { bt.forceActiveFocus() }
+        if n == 35 { sd.swipeOpen(false) }
+        if n == 36 { sd.swipeClose() }
+        if n == 37 { btc.checked = true }
+        if n == 38 { btc.checked = false }
+        if n == 39 { bi.running = true }
+        if n == 40 { bi.running = false }
+        if n == 41 { dial.value = 0.8 }
+        if n == 42 { dial.value = 0.1 }
+        if n == 43 { msg.open() }
+        if n == 44 { msg.close() }
+        if n == 45 { lv.contentY = 300 }
+        if n == 46 { lv.contentY = 0 }
+        if n == 47 { cbt.checkState = Dil.PartiallyChecked }
+        if n == 48 { cbt.checkState = Dil.Checked }
+        if n == 49 { cbt.checkState = Dil.Unchecked }
+        if n == 50 { rs.second.value = 0.9 }
+        if n == 51 { rs.second.value = 0.6 }
+        if n == 52 { bt.enabled = false }
+        if n == 53 { bt.enabled = true }
+        if n == 54 { cdl.checked = true }
+        if n == 55 { cdl.checked = false }
+        if n == 56 { db.checked = true }
+        if n == 57 { db.checked = false }
+        if n == 58 { pbi.indeterminate = true }
+        if n == 59 { pbi.indeterminate = false }
+        if n == 60 { sp.value = 43 }
+        if n == 61 { tfl.text = "typed" }
+        if n == 62 { tfl.text = "" }
+        if n == 63 { Theme.dark = true }
+        if n == 64 { Theme.dark = false }
+        if n == 65 { stack.replace(pg3) }
+        if n == 66 { stack.replace(pg1) }
+        if n == 67 { gb.enabled = false }
+        if n == 68 { gb.enabled = true }
+        if n == 69 { swo.checked = true }
+        if n == 70 { swo.checked = false }
+        if n == 71 { stack.push(pg3) }
+        if n == 72 { stack.push(pg2) }
+        if n == 73 { stack.pop() }
+        if n == 74 { stack.pop() }
+    }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    ToolTip { shared: true }
+
+    Button       { id: bt;   x: 10;  y: 10;  text: "Button" }
+    Button       { id: btc;  x: 150; y: 10;  text: "Chk"; checkable: true }
+    Button       { id: bth;  x: 10;  y: 70;  text: "High"; highlighted: true }
+    Button       { id: btf;  x: 150; y: 70;  text: "Flat"; flat: true }
+    CheckBox     { id: cb;   x: 10;  y: 130; text: "Check" }
+    CheckBox     { id: cbt;  x: 150; y: 130; text: "Tri"; tristate: true }
+    RadioButton  { id: rb1;  x: 10;  y: 190; text: "One"; checked: true }
+    RadioButton  { id: rb2;  x: 150; y: 190; text: "Two" }
+    Switch       { id: sw;   x: 10;  y: 250; text: "Sw" }
+    Switch       { id: swo;  x: 150; y: 250 }
+    ToolButton   { id: tbn;  x: 10;  y: 310; text: "Tool" }
+    RoundButton  { id: rbn;  x: 150; y: 310; text: "R" }
+    DelayButton  { id: db;   x: 10;  y: 370; text: "Delay" }
+    Button {
+        id: tipb
+        x: 150; y: 370
+        text: "Tip"
+        ToolTip.visible: root.tip
+        ToolTip.delay: 0
+        ToolTip.text: "A tooltip"
+    }
+    Slider       { id: sl;   x: 10;  y: 430; value: 0.1 }
+    RangeSlider  { id: rs;   x: 10;  y: 490; first.value: 0.2; second.value: 0.6 }
+    ProgressBar  { id: pb;   x: 10;  y: 550; value: 0.1; width: 200 }
+    ProgressBar  { id: pbi;  x: 10;  y: 580; value: 0.4; width: 200 }
+    Dial         { id: dial; x: 10;  y: 610; value: 0.1; width: 110; height: 110 }
+    SpinBox      { id: sp;   x: 140; y: 620; value: 42 }
+    BusyIndicator{ id: bi;   x: 140; y: 680; running: false }
+    TextField    { id: tf;   x: 10;  y: 740; text: "Text"; width: 200 }
+    TextField    { id: tfl;  x: 10;  y: 810; placeholderText: "Place"; width: 200 }
+
+    ComboBox     { id: co;   x: 320; y: 10;  model: ["Alpha", "Beta", "Gamma", "Delta"] }
+    TabBar {
+        id: tb; x: 320; y: 80; width: 300
+        TabButton { text: "One" }
+        TabButton { text: "Two" }
+        TabButton { text: "Three" }
+    }
+    SwipeView {
+        id: swv; x: 320; y: 140; width: 300; height: 60
+        Rectangle { color: "#c04040"; Label { text: "p0" } }
+        Rectangle { color: "#40c040"; Label { text: "p1" } }
+        Rectangle { color: "#4040c0"; Label { text: "p2" } }
+    }
+    PageIndicator{ id: pi;   x: 320; y: 205; count: 5; currentIndex: 0 }
+    StackView {
+        id: stack; x: 320; y: 240; width: 300; height: 100
+        initialItem: pg1
+        Page { id: pg1; Label { anchors.centerIn: parent; text: "Page one" } }
+        Page { id: pg2; Rectangle { anchors.fill: parent; color: "#c0c040" } Label { anchors.centerIn: parent; text: "Page two" } }
+        Page { id: pg3; Rectangle { anchors.fill: parent; color: "#40c0c0" } Label { anchors.centerIn: parent; text: "Page three" } }
+    }
+    SwipeDelegate{ id: sd;   x: 320; y: 350; text: "Swipe"; width: 300; swipe.right: Label { text: "Delete" } }
+    CheckDelegate{ id: cdl;  x: 320; y: 420; text: "CheckDel"; width: 300 }
+    Tumbler      { id: tu;   x: 320; y: 490; model: ["a", "b", "c", "d", "e", "f", "g"]; height: 150 }
+    GroupBox {
+        id: gb; x: 420; y: 490; title: "Group"
+        Column { CheckBox { text: "in" } Button { text: "go" } }
+    }
+    Pane {
+        id: sc; x: 320; y: 660; width: 200; height: 200
+        ListView {
+            id: lv
+            anchors.fill: parent
+            clip: true
+            model: 40
+            delegate: ItemDelegate { text: "Row " + index; width: 180 }
+            ScrollBar.vertical: ScrollBar { }
+        }
+    }
+    MenuBar {
+        id: mb; x: 660; y: 10
+        Menu { title: "File"; MenuItem { text: "Open" } MenuItem { text: "Save" } }
+        Menu { title: "Edit"; MenuItem { text: "Copy" } }
+    }
+
+    Menu {
+        id: menu
+        MenuItem { text: "First" }
+        MenuItem { text: "Second"; checkable: true; checked: true }
+        MenuSeparator {}
+        MenuItem { text: "Fourth" }
+    }
+    Dialog {
+        id: dlg
+        title: "Dialog"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        modal: true
+        Label { text: "Body" }
+    }
+    Popup {
+        id: pop
+        x: 650; y: 300; width: 200; height: 120
+        Label { text: "popup" }
+    }
+    Drawer {
+        id: drawer
+        width: 300
+        height: root.height
+        Label { text: "drawer" }
+    }
+    MessageDialog {
+        id: msg
+        title: "Message"
+        text: "A message."
+    }
+}

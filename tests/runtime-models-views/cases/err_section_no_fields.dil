@@ -1,0 +1,4 @@
+// expect: and these rows have no fields
+Screen : VerticalLayout {
+    ListView { height: 100; model: 10; section.property: "team"; delegate: Text { text: "x" } }
+}

@@ -1,0 +1,7 @@
+// Comparing an enum with an int literal, as the reference freely does.
+enum Fruit { Apple, Banana }
+SexprEnumIntCompare : Item {
+    property Fruit f: Fruit.Apple
+    property bool z: f == 0
+    Text { text: z + "" }
+}

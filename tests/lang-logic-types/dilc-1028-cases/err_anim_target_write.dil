@@ -1,0 +1,13 @@
+// expect: 'an.target' only takes a literal, written on the element itself
+// dilc review 2026-11-14 (every numeric property written a number from a
+// handler): what an animation runs on is an element, which a handler has no
+// way to say, but `an.target = v` was accepted with any value and written as
+// "n_an_. = p_v;" -- C2059, syntax error: '='.
+AnimTargetWrite : Item {
+    id: root
+    width: 100; height: 100
+    Rectangle { id: box; width: 20; height: 20
+        NumberAnimation { id: an; target: box; property: "x"; to: 5 }
+    }
+    function f(v: real) { an.target = v }
+}

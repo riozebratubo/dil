@@ -1,0 +1,12 @@
+// expect: a WheelHandler cannot be the thing a block makes
+// Controls review 2026-11-15: a handler written straight in an `if` was taken,
+// and the generated block returned it where an Item is wanted -- C++ that did
+// not compile. Inside an Item in the block it is that Item's.
+Page : Item {
+    id: root
+    property bool on: false
+    property int n: 0
+    if root.on {
+        WheelHandler { onWheel: { root.n += 1 } }
+    }
+}

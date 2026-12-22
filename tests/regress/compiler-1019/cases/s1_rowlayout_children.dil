@@ -1,0 +1,20 @@
+// expect: ok
+// S1-5: RowLayout's default Layout.alignment only on what it lays out --
+// not on a Component, a Timer, a Shortcut, a FontLoader or an animation; a
+// block's copies take it.
+S1RowLayoutChildren : Item {
+    id: root
+    width: 300; height: 300
+    property int ticks: 0
+    RowLayout {
+        anchors.fill: parent
+        Component { id: card; Rectangle { width: 10; height: 10 } }
+        Loader { sourceComponent: card }
+        Timer { interval: 100; running: true; repeat: true; onTriggered: ticks += 1 }
+        Shortcut { sequence: "Ctrl+K"; onActivated: ticks = 0 }
+        FontLoader { id: fl; source: "fonts/x.ttf" }
+        NumberAnimation { id: na; target: r; property: "opacity"; to: 0; duration: 100 }
+        for i in 0..3 { Rectangle { width: 10; height: 10 } }
+        Rectangle { id: r; width: 10; height: 10 }
+    }
+}

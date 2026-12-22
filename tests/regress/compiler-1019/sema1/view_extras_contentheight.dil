@@ -1,0 +1,22 @@
+// sema1 probe: view_extras() (dil_sema.cpp ~6740) wraps a ListView that holds
+// an ordinary child in an Item box and MOVES the view's placing properties
+// (width, height, x, y, anchors.*, Layout.*, visible) onto the box. A very
+// common the reference shape is `height: contentHeight` on the view: moved to the box,
+// the bare `contentHeight` is read on an Item that has none.
+// Expect: the list is as tall as its rows, the Text shows when empty.
+Main : Item {
+    width: 300; height: 400
+    property list<string> names: ["a", "b", "c"]
+    Column {
+        anchors.fill: parent
+        ListView {
+            id: lv
+            width: parent.width
+            height: contentHeight
+            model: names
+            delegate: Text { text: modelData }
+            Text { anchors.centerIn: parent; visible: lv.count === 0; text: "nothing here" }
+        }
+        Text { text: "below the list" }
+    }
+}

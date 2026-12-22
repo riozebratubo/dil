@@ -1,0 +1,24 @@
+// expect: ok
+// pass 2 probe: redefining a built-in with its exact signature. GLSL 3.30 and
+// ES 3.00 both say user code may overload but NOT redefine a built-in;
+// the front end accepts it, HLSL renames mix->lerp (fxc user lerp overload),
+// SPIR-V/MSL call the user function -- only the GL backend hits the
+// redefinition error, at app start.
+// FIXED 2026-10-19: the re-emitted GL text (glsl_to_gles) renames the user
+// function dil_mix, call sites with it.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                highp vec3 mix(highp vec3 a, highp vec3 b, highp float k) { return a; }
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    fColor = vec4(mix(t.rgb, vec3(u0), 0.5), t.a);
+                }
+            }
+        }
+    }
+}

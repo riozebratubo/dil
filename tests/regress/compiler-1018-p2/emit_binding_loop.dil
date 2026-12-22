@@ -1,0 +1,8 @@
+// A direct binding loop: a depends on b depends on a.
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property int a: root.b + 1
+    property int b: root.a + 1
+    Text { text: "{root.a}" }
+}

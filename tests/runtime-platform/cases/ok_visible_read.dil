@@ -1,0 +1,30 @@
+// expect: ok
+// v11 stage 4: `visible` is inherited when it is read, so a read of one is
+// polled after tick() the way `enabled` is -- here from a page of a
+// StackLayout, which is what a control uses to stop animating while the page
+// it is on is not showing.
+S : Item {
+    id: root
+    property int page: 0
+
+    StackLayout {
+        currentIndex: root.page
+
+        Item {
+            id: first
+            Rectangle {
+                id: box
+                width: 40
+                height: 40
+                visible: root.page == 0
+                color: "#336699"
+            }
+            // Reading another element's `visible`, and its own.
+            Text { text: box.visible ? "box is up" : "box is away"; color: first.visible ? "#fff" : "#888" }
+        }
+
+        Item {
+            Rectangle { width: 10; height: 10; color: "#993366" }
+        }
+    }
+}

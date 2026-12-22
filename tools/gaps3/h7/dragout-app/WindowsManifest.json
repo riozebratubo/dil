@@ -1,0 +1,14 @@
+{
+  "name": "DragOut",
+  "id": "dragout",
+  "publisher": "DIL",
+  "description": "the third gaps round drag-out test",
+  "min_size": [
+    320,
+    300
+  ],
+  "default_size": [
+    480,
+    360
+  ]
+}

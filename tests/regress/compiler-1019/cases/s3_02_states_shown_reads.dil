@@ -1,0 +1,12 @@
+// expect: ok
+// S3-2: a PropertyChanges value reading another element's `visible` depends on
+// that element being shown (own_change copies shown_reads).
+S3ShownReads : Item {
+    id: root
+    property bool vis: true
+    width: 300; height: 300
+    Rectangle { id: other; width: 10; height: 10; visible: root.vis }
+    Rectangle { id: band;  width: 50; height: 20 }
+    states: [ State { name: "s"; PropertyChanges { target: band; width: other.visible ? 100 : 50 } } ]
+    MouseArea { width: 10; height: 10; onClicked: { state = "s"; vis = !vis } }
+}

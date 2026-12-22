@@ -1,0 +1,249 @@
+// v9 stage 2's windowless test screen: blocks inside blocks, and if/else,
+// driven by blocks-test.cpp.
+//
+// The root's children, in order:
+//   0 status  Text: what handlers inside copies wrote
+//   1 groups  Column: a copy per group, each a Column of
+//               [title Text, a Row per 0..size of Texts per tag, a Repeater of people]
+//   2 cond    Column: an if / else if / else chain, and an if inside a for
+//   3 flags   Column: a list of bools, each copy holding an if
+//   4 loaders Column: a Loader choosing between two Components, a sized Loader,
+//             and a Text of what they reported
+//   5 cards   Column: a Repeater whose delegate is a Component with its own
+//             properties, one of them required and filled from the row
+//   6 counts  Text: what the Instantiator's Timers and the blocks' handlers counted
+//   7 dots    Row: a Repeater over an int, with added and removed handlers
+//   8 height  Text: the cards column's height, which a card's own property changes
+
+struct Group { title: string, size: int }
+struct P { name: string }
+
+BlocksTest : VerticalLayout {
+    id: root
+    property model<Group> groups
+    property model<P>     people
+    property list<string> tags: ["a", "b"]
+    property int          picked: -1
+    property int          mode: 0
+    property list<bool>   flags: [true, false, true]
+    property bool         wide: false
+    property bool         shown: true
+    property int          loads: 0
+    property int          alarms: 2
+    property bool         armed: false
+    property int          rings: 0
+    property int          made: 0
+    property int          added: 0
+    property int          removed: 0
+    property int          dots: 3
+    property string       loaderState: small.status == Loader.Ready ? "ready" : "empty"
+
+    spacing: 0
+
+    Text { text: "picked {picked}" }
+
+    Column {
+        id: groupCol
+        for g[gi] in groups {
+            Column {
+                id: groupBox
+                Text {
+                    text: "{gi}:{g.title}"
+                    onClicked: root.picked = gi
+                }
+                for k in 0..g.size {
+                    Row {
+                        for t[ti] in root.tags {
+                            Text {
+                                text: "{gi}{k}{t}{ti}"
+                                onClicked: root.picked = gi * 100 + k * 10 + ti
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model: people
+                    delegate: Text {
+                        text: "{g.title}/{index}/{model.name}"
+                        onClicked: native {
+                            self.set_picked(1000 + gi * 10 + index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Column {
+        if root.mode == 0 {
+            Text { text: "zero" }
+        } else if root.mode == 1 {
+            Text { text: "one" }
+        } else {
+            Text { text: "many {root.mode}" }
+        }
+        Text { text: "after" }
+        if root.mode > 1 {
+            Rectangle { width: 10; height: root.mode * 2 }
+        }
+    }
+
+    Component { id: smallCard; Text { text: "small" } }
+    Component {
+        id: bigCard
+        Rectangle {
+            property int taps: 0
+            width: 50
+            height: 20
+            Text { text: "big {taps}" }
+            onClicked: taps += 1
+        }
+    }
+    Component {
+        id: personCard
+        Rectangle {
+            required property string name
+            required property int index
+            property bool open: false
+            width: 100
+            height: open ? 40 : 20
+            Text { text: "{index}:{name}:{open}" }
+            onClicked: open = !open
+        }
+    }
+
+    Column {
+        for f[fi] in root.flags {
+            Row {
+                Text { text: "{fi}" }
+                if f {
+                    Text { text: "on" }
+                } else {
+                    Text { text: "off" }
+                }
+            }
+        }
+    }
+
+    Column {
+        Loader {
+            id: small
+            active: root.shown
+            sourceComponent: root.wide ? bigCard : smallCard
+            onLoaded: root.loads += 1
+        }
+        Loader {
+            width: 120
+            height: 30
+            sourceComponent: Component { Rectangle { width: 5; height: 5 } }
+        }
+        Text { text: "{root.loaderState} {root.loads}" }
+    }
+
+    Column {
+        id: cardCol
+        Repeater { model: people; delegate: personCard }
+    }
+
+    Text { text: "{root.rings} {root.made} {root.added} {root.removed}" }
+
+    Instantiator {
+        model: root.alarms
+        active: root.armed
+        delegate: Timer {
+            interval: 50 + index * 20
+            running: true
+            repeat: true
+            onTriggered: root.rings += 1
+        }
+        onObjectAdded: root.made += 1
+        onObjectRemoved: root.made -= 1
+    }
+
+    Row {
+        Repeater {
+            model: root.dots
+            Rectangle { width: 2; height: 2 }
+            onItemAdded: root.added += index + 1
+            onItemRemoved: root.removed += 1
+        }
+    }
+
+    Text { text: "cards {cardCol.height}" }
+}
+
+// A Connections on a global inside a block's copies (dilc review 2026-10-22):
+// each copy hears the change and runs its handler as itself. dilc used to hang
+// the copy's handler on the component's own poll of the global, where no such
+// handler is, and the C++ did not compile. Driven by blocks_dtest.cpp's
+// GlobalInCopies tests.
+global BlocksStation
+{
+    property int channel: 0
+}
+
+// A component instance as the delegate, as an app's channel MenuItem was.
+BlocksChip : Item
+{
+    property int  slot: 0
+    property bool lit: false
+    width: 20
+    height: 20
+}
+
+BlocksGlobalTest : Column
+{
+    id: groot
+    property int    count: 3
+    property int    heardChips: 0
+    property int    heardTimers: 0
+    property int    heardRows: 0
+    property int    litChips: 0
+    property string lastLit: ""
+
+    // An Instantiator's copies of a component.
+    Instantiator {
+        model: groot.count
+        delegate: BlocksChip {
+            id: chip
+            required property int index
+            slot: index + 1
+            Connections {
+                target: BlocksStation
+                function onChannelChanged() {
+                    groot.heardChips += 1
+                    chip.lit = BlocksStation.channel === chip.slot
+                    if (chip.lit) {
+                        groot.litChips += 1
+                        groot.lastLit = "chip " + chip.slot
+                    }
+                }
+            }
+        }
+    }
+
+    // A built-in element as the delegate.
+    Instantiator {
+        model: groot.count
+        delegate: Timer {
+            interval: 1000
+            Connections {
+                target: BlocksStation
+                function onChannelChanged() { groot.heardTimers += 1 }
+            }
+        }
+    }
+
+    // A Repeater's drawn copies.
+    Repeater {
+        model: groot.count
+        delegate: Rectangle {
+            width: 10
+            height: 10
+            Connections {
+                target: BlocksStation
+                function onChannelChanged() { groot.heardRows += 1 }
+            }
+        }
+    }
+}

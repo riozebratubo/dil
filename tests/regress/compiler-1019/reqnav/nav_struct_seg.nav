@@ -1,0 +1,6 @@
+// A struct parameter in a path SEGMENT: nav_check cannot tell a struct from an
+// enum (both are Named), so only the runtime header's static_assert says no.
+routes Nav
+import "types.dil"
+route a(f: Filter) -> P path "a/{f}"
+route b(s: Sort)   -> P path "b/{s}"

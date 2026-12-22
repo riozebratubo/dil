@@ -1,0 +1,9 @@
+// expect: ok
+// P-9 (medium): a template literal nested in another's hole interpolates its
+// own holes (parse/fix/extra.ps1 checks the C++ reads `a`).
+ParseP09 : Item {
+    property string a: "x"
+    property bool ok: true
+    property string s3: `${`inner ${a}`}`
+    property string s4: `${ok ? `y ${a}` : 'n'}!`
+}

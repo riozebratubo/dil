@@ -1,0 +1,7 @@
+// parse: a property declaration left mid-edit (the LSP parses every keystroke).
+// property_decl() takes the next identifier -- the Rectangle on the next line --
+// as the property's name, and the element's body then arrives as a stray '{'.
+Case : Item {
+    property int
+    Rectangle { width: 10; height: 10 }
+}

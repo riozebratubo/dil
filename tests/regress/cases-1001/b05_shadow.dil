@@ -1,0 +1,34 @@
+// probe: shadowing: a local, a parameter, a for variable and a handler
+// parameter named as a property, an id, a function, a global or an enum is.
+enum Mood { Calm, Busy }
+global Theme { property int pad: 4 }
+
+B05 : Item {
+    id: root
+    property int count: 1
+    property list<int> xs: [1, 2]
+    signal picked(int count)
+    signal moved(x: real, y: real)
+
+    function f(count: int) -> int { return count + root.count }
+    function g() -> int {
+        let count = 5
+        let root = 2
+        let Theme = 3
+        let Mood = 4
+        let f = 6
+        let xs = 7
+        return count + root + Theme + Mood + f + xs
+    }
+    function h() -> int {
+        let t = 0
+        for count in 0..3 { t += count }
+        for xs in xs { t += xs }
+        for i in 0..2 { for i in 0..2 { t += i } }
+        { let t = 100; t += 1 }
+        return t
+    }
+    function k(Theme: int, Mood: int, width: int, parent: int) -> int { return Theme + Mood + width + parent }
+    Rectangle { id: box; width: 10; onClicked: { let box = 3; let width = 4; root.count = box + width } }
+    Text { text: "{f(1)} {g()} {h()} {k(1, 2, 3, 4)}" }
+}

@@ -1,0 +1,8 @@
+// expect: a ListView has one delegate
+Screen : VerticalLayout {
+    ListView {
+        model: 3
+        delegate: Text { text: "a" }
+        for i in 0..2 { Text { text: "b" } }
+    }
+}

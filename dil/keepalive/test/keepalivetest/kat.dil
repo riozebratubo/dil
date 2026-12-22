@@ -1,0 +1,14 @@
+// keepalivetest's screen: only something to look at while the script runs.
+
+Kat : Item {
+    Rectangle {
+        anchors.fill: parent
+        color: "#202124"
+
+        Text {
+            anchors.centerIn: parent
+            color: "#e8eaed"
+            text: "dil::keepalive test: see logcat, tag kat"
+        }
+    }
+}

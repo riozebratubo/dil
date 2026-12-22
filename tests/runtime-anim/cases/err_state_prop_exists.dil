@@ -1,0 +1,6 @@
+// expect: has a `state` of its own
+Screen : VerticalLayout {
+    property int state: 0
+    states [ open : { dot.height: 20 } ]
+    Rectangle { id: dot; height: 4 }
+}

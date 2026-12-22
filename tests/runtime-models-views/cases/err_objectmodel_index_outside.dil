@@ -1,0 +1,8 @@
+// expect: 'ObjectModel.index' is read in one of an ObjectModel's items
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    Text { text: "{ObjectModel.index}" }
+}

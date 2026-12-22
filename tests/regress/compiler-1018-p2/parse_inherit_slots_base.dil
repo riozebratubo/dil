@@ -1,0 +1,14 @@
+CardBase : Item {
+    slot header: hdr
+    slot footer: ftr
+    property alias title: t.text
+    default property alias content: inner.children
+    property int pad: 4
+    signal tapped()
+    onTapped: pad = pad + 1
+    Item { id: hdr
+        Text { id: t; text: "h" }
+    }
+    Item { id: inner }
+    Item { id: ftr }
+}

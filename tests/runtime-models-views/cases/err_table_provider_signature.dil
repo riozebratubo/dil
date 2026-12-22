@@ -1,0 +1,16 @@
+// expect: 'widthOf' gives a column's width: it takes one, as in function widthOf(column: int) -> real
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    function widthOf(c: string) -> real { return 1 }
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        columnWidthProvider: widthOf
+        delegate: Text { text: display }
+    }
+}

@@ -1,0 +1,15 @@
+// expect: ok
+// Reading a built-in element's enum-backed property, a string in DIL and an
+// enum field in C++. Before the 1021b fix: accepted, and the C++ compared an
+// enum with a string literal. Now an enum with a mapping reads as its word.
+W12EnumSinkReads : Item {
+    width: 300; height: 300
+    Text { id: t; text: "a"; elide: Text.ElideRight; style: Text.Outline }
+    Image { id: img; fillMode: Image.PreserveAspectFit }
+    Text {
+        y: 40
+        text: (t.elide == "ElideRight" ? "e " : "- ")
+              + (t.style == "Outline" ? "s " : "- ")
+              + (img.fillMode == "PreserveAspectFit" ? "f" : "-")
+    }
+}

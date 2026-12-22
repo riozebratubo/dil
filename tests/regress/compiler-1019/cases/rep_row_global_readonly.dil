@@ -1,0 +1,12 @@
+// expect: is readonly, so no part of it can be changed here
+// fix rep (2026-10-19, lead's follow-up): an instance's readonly list is not
+// written through a path.
+RepROPanel : Column {
+    id: top
+    readonly property list<string> tags: ["a"]
+}
+
+RepRowGlobalReadonly : Column {
+    RepROPanel { id: panel }
+    Button { text: "i"; onClicked: panel.tags.append("b") }
+}

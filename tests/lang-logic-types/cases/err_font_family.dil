@@ -1,0 +1,6 @@
+// expect: has no property 'font.slant'
+// v7 gave Text font.family, font.weight, font.italic and font.bold; anything
+// else under `font.` is still nothing.
+Cases : VerticalLayout {
+    Text { text: "x"; font.slant: "italic" }
+}

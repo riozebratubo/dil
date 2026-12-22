@@ -1,0 +1,9 @@
+// emit1: a property named like a component used in the tree -- the getter
+// `int Button() const` hides the class name `Button` inside the generated
+// class, so the member `Button n3_;` below it no longer names a type.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int Button: 0
+    Button { text: "x" }
+}

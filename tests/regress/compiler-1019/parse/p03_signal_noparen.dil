@@ -1,0 +1,7 @@
+// parse: `signal changed` without a parameter list, followed by a child.
+// callback_decl() expects '(' and then reads the next tokens as parameter
+// types, so the Rectangle below is eaten as a type and its body as a stray.
+Case : Item {
+    signal changed
+    Rectangle { width: 10; height: 10 }
+}

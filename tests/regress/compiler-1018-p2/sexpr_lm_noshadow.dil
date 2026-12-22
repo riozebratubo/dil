@@ -1,0 +1,14 @@
+// Control for sexpr_lm_shadow_else: identical append, no shadowing let.
+SexprLmNoshadow : Item {
+    ListModel { id: lm }
+    TapHandler {
+        onTapped: {
+            if (false) {
+                console.log("quiet")
+            } else {
+                lm.append({ name: "a" })
+            }
+        }
+    }
+    Text { text: lm.count + "" }
+}

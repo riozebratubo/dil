@@ -1,0 +1,693 @@
+enum Level { Low = 0, Mid = 5, High = 9 }
+enum Dir { ASC = 0, DESC = 1 }
+
+Database shop {
+    versions: user_version
+    migration 1: CREATE TABLE posts( id INTEGER PRIMARY KEY, text TEXT NOT NULL, user_id INTEGER, kind TEXT NOT NULL DEFAULT 'Post', created TEXT DEFAULT 'never', score REAL, data BLOB, level INTEGER NOT NULL DEFAULT 0, tags TEXT )
+    migration 2: CREATE UNIQUE INDEX posts_text ON posts(text)
+    migration 3: CREATE TABLE tags( post_id INTEGER NOT NULL, name TEXT NOT NULL, weight INTEGER, PRIMARY KEY (post_id, name) )
+    migration 4: CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID
+    table notes
+        column int id key
+        column string body
+        column int stars null default
+}
+
+group Posts { table: "posts" }
+
+group Tags { table: "tags" }
+
+group Pairs { table: "kv" }
+
+group Notes { table: "notes" }
+
+group Plain { table: "posts" }
+
+fragment ByUserOrdered {
+    property int userId  (required)
+    where "user_id = {userId}"
+    order: "id"
+}
+
+query Posts.AllPosts  id=allPosts  database=shop  table=posts  checked {
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    order: "id"
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" ORDER BY id
+}
+
+query Posts.PostsOfUser  id=postsOfUser  database=shop  table=posts  checked {
+    property int userId  (required)
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    where "user_id = {userId}"
+    order: "id"
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE (user_id = ?1) ORDER BY id
+}
+
+query Posts.GetPost  id=getPost  database=shop  table=posts  checked {
+    property int postId  (required)
+    returns: one
+    entity: native "app::Post"
+    kind: select
+    where "id = {postId}"
+    rows: one of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE (id = ?1) LIMIT 1
+}
+
+query Posts.PostExists  id=postExists  database=shop  table=posts  checked {
+    property int userId  (required)
+    returns: exists
+    entity: native "app::Post"
+    kind: select
+    where "user_id = {userId}"
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE (user_id = ?1) LIMIT 1
+}
+
+query Posts.Search  id=search  database=shop  table=posts  checked {
+    property int userId : null
+    property string pattern : ""
+    property Dir dir : Dir.ASC
+    property int count : 100
+    property int skip : null
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    where "user_id = {userId}" when (userId != null)
+    where "text LIKE {pattern}" when (pattern != "")
+    order: "id {{dir}}"
+    limit: count
+    offset: skip
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    holes: 4
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) AND (text LIKE ?2) ORDER BY id ASC LIMIT ?3 OFFSET ?4
+    variant 2: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) AND (text LIKE ?2) ORDER BY id ASC LIMIT ?3
+    variant 3: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) AND (text LIKE ?2) ORDER BY id DESC LIMIT ?3 OFFSET ?4
+    variant 4: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) AND (text LIKE ?2) ORDER BY id DESC LIMIT ?3
+    variant 5: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) ORDER BY id ASC LIMIT ?2 OFFSET ?3
+    variant 6: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) ORDER BY id ASC LIMIT ?2
+    variant 7: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) ORDER BY id DESC LIMIT ?2 OFFSET ?3
+    variant 8: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (user_id = ?1) ORDER BY id DESC LIMIT ?2
+    variant 9: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (text LIKE ?1) ORDER BY id ASC LIMIT ?2 OFFSET ?3
+    variant 10: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (text LIKE ?1) ORDER BY id ASC LIMIT ?2
+    variant 11: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (text LIKE ?1) ORDER BY id DESC LIMIT ?2 OFFSET ?3
+    variant 12: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 AND (text LIKE ?1) ORDER BY id DESC LIMIT ?2
+    variant 13: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 ORDER BY id ASC LIMIT ?1 OFFSET ?2
+    variant 14: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 ORDER BY id ASC LIMIT ?1
+    variant 15: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 ORDER BY id DESC LIMIT ?1 OFFSET ?2
+    variant 16: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE 1 ORDER BY id DESC LIMIT ?1
+}
+
+query Posts.Newest  id=newest  database=shop  table=posts  checked {
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    order: "id DESC"
+    limit: 2
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" ORDER BY id DESC LIMIT 2
+}
+
+query Posts.SkipFirst  id=skipFirst  database=shop  table=posts  checked {
+    property int skip : 1
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    order: "id"
+    offset: skip
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" ORDER BY id LIMIT -1 OFFSET ?1
+}
+
+query Posts.UsesShared  id=usesShared  database=shop  table=posts  checked {
+    property int userId  (required)  [from ByUserOrdered]
+    returns: list
+    entity: native "app::Post"
+    kind: select
+    where "user_id = {userId}"  [from ByUserOrdered]
+    order: "id"
+    rows: list of app::Post, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" WHERE (user_id = ?1) ORDER BY id
+}
+
+query Posts.AddPost  id=addPost  database=shop  table=posts  checked {
+    require (post.text != "") "a post needs text"
+    entity: native "app::Post"
+    kind: insert
+    instance: post
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    variant 1: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 3: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 4: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 5: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 6: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.AddPosts  id=addPosts  database=shop  table=posts  checked {
+    require (post.text != "") "a post needs text"
+    entity: native "app::Post"
+    kind: insert
+    instances: post
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    variant 1: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 3: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 4: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 5: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 6: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.AddTextOnly  id=addTextOnly  database=shop  table=posts  checked {
+    entity: native "app::TextOnly"
+    kind: insert
+    instance: post
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    variant 1: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 3: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 4: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 5: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 6: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.AddCamel  id=addCamel  database=shop  table=posts  checked {
+    entity: native "app::PostCls"
+    kind: insert
+    instance: post
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.userId  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    map natural camel
+    variant 1: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 3: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 4: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 5: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 6: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.AddMapped  id=addMapped  database=shop  table=posts  checked {
+    entity: native "app::PostMapped"
+    kind: insert
+    instance: post
+    statement: column write into posts
+    column id <- post.key  omit-when-default  writeback
+    column text <- post.body  text-enum
+    column user_id <- post.owner  on-null
+    column tags <- post.tags  text-enum  via app::TagsCodec
+    map id -> key
+    map text -> body
+    map user_id -> owner on null 0
+    map tags -> tags via "app::TagsCodec"
+    variant 1: INSERT INTO "posts" ("id", "text", "user_id", "tags") VALUES (?1, ?2, ?3, ?4)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "tags") VALUES (?1, ?2, ?3)
+}
+
+query Posts.AddPostProps  id=addPostProps  database=shop  table=posts  checked {
+    property string text  (required)
+    property int userId : null
+    property string kind : ""
+    property Level level : Level.Low
+    property real score : null
+    entity: native "app::Post"
+    kind: insert
+    statement: column write into posts
+    column text <- text  text-enum
+    column user_id <- userId
+    column kind <- kind  omit-when-default  text-enum
+    column score <- score
+    column level <- level  omit-when-default
+    map natural camel
+    variant 1: INSERT INTO "posts" ("text", "user_id", "kind", "score", "level") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 2: INSERT INTO "posts" ("text", "user_id", "score") VALUES (?1, ?2, ?3)
+    variant 3: INSERT INTO "posts" ("text", "user_id", "score", "level") VALUES (?1, ?2, ?3, ?4)
+    variant 4: INSERT INTO "posts" ("text", "user_id", "kind", "score") VALUES (?1, ?2, ?3, ?4)
+}
+
+query Posts.SavePostById  id=savePostById  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: upsert
+    instance: post
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    conflict column id
+    variant 1: UPDATE "posts" SET "text" = ?2, "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "level" = ?8, "tags" = ?9 WHERE "id" = ?1
+    variant 2: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 3: UPDATE "posts" SET "text" = ?1, "user_id" = ?2, "score" = ?3, "data" = ?4, "tags" = ?5 WHERE "id" = NULL
+    variant 4: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 5: UPDATE "posts" SET "text" = ?1, "user_id" = ?2, "kind" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "id" = NULL
+    variant 6: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 7: UPDATE "posts" SET "text" = ?2, "user_id" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "id" = ?1
+    variant 8: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 9: UPDATE "posts" SET "text" = ?2, "user_id" = ?3, "kind" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "id" = ?1
+    variant 10: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 11: UPDATE "posts" SET "text" = ?2, "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "tags" = ?8 WHERE "id" = ?1
+    variant 12: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.SavePost  id=savePost  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: upsert
+    instance: post
+    conflict: "text"
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    conflict column text
+    variant 1: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "level" = ?8, "tags" = ?9 WHERE "text" = ?2
+    variant 2: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 3: UPDATE "posts" SET "user_id" = ?2, "score" = ?3, "data" = ?4, "tags" = ?5 WHERE "text" = ?1
+    variant 4: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 5: UPDATE "posts" SET "user_id" = ?2, "kind" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?1
+    variant 6: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 7: UPDATE "posts" SET "user_id" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 8: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 9: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 10: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 11: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 12: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.SavePosts  id=savePosts  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: upsert
+    instances: post
+    conflict: "text"
+    statement: column write into posts
+    column id <- post.id  omit-when-default  writeback  natural
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  omit-when-default  natural  text-enum
+    column created <- post.created  omit-when-default  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  omit-when-default  natural
+    column tags <- post.tags  natural  text-enum
+    conflict column text
+    variant 1: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "level" = ?8, "tags" = ?9 WHERE "text" = ?2
+    variant 2: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    variant 3: UPDATE "posts" SET "user_id" = ?2, "score" = ?3, "data" = ?4, "tags" = ?5 WHERE "text" = ?1
+    variant 4: INSERT INTO "posts" ("text", "user_id", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 5: UPDATE "posts" SET "user_id" = ?2, "kind" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?1
+    variant 6: INSERT INTO "posts" ("text", "user_id", "kind", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 7: UPDATE "posts" SET "user_id" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 8: INSERT INTO "posts" ("id", "text", "user_id", "created", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 9: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 10: INSERT INTO "posts" ("id", "text", "user_id", "kind", "score", "data", "level", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    variant 11: UPDATE "posts" SET "user_id" = ?3, "kind" = ?4, "created" = ?5, "score" = ?6, "data" = ?7, "tags" = ?8 WHERE "text" = ?2
+    variant 12: INSERT INTO "posts" ("id", "text", "user_id", "kind", "created", "score", "data", "tags") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+}
+
+query Posts.UpdatePost  id=updatePost  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: update
+    instance: post
+    statement: column write into posts
+    column id <- post.id  key
+    column text <- post.text  natural  text-enum
+    column user_id <- post.user_id  natural
+    column kind <- post.kind  natural  text-enum
+    column created <- post.created  natural  text-enum
+    column score <- post.score  natural
+    column data <- post.data  natural
+    column level <- post.level  natural
+    column tags <- post.tags  natural  text-enum
+    variant 1: UPDATE "posts" SET "text" = ?1, "user_id" = ?2, "kind" = ?3, "created" = ?4, "score" = ?5, "data" = ?6, "level" = ?7, "tags" = ?8 WHERE "id" = ?9
+}
+
+query Posts.RenamePost  id=renamePost  database=shop  table=posts  checked {
+    property int id  (required)
+    property string text  (required)
+    entity: native "app::Post"
+    kind: update
+    statement: column write into posts
+    column id <- id  key
+    column text <- text  text-enum
+    variant 1: UPDATE "posts" SET "text" = ?1 WHERE "id" = ?2
+}
+
+query Posts.UpdateText  id=updateText  database=shop  table=posts  checked {
+    property int postId  (required)
+    property string text  (required)
+    entity: native "app::Post"
+    kind: update
+    where "id = {postId}"
+    set "text = {text}"
+    variant 1: UPDATE "posts" SET text = ?1 WHERE (id = ?2)
+}
+
+query Posts.BumpScores  id=bumpScores  database=shop  table=posts  checked {
+    property real by  (required)
+    entity: native "app::Post"
+    kind: update
+    where all
+    set "score = COALESCE(score, 0) + {by}"
+    variant 1: UPDATE "posts" SET score = COALESCE(score, 0) + ?1
+}
+
+query Posts.DeletePost  id=deletePost  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: delete
+    instance: post
+    statement: column write into posts
+    column id <- post.id  key
+    variant 1: DELETE FROM "posts" WHERE "id" = ?1
+}
+
+query Posts.DeleteById  id=deleteById  database=shop  table=posts  checked {
+    property int id  (required)
+    entity: native "app::Post"
+    kind: delete
+    statement: column write into posts
+    column id <- id  key
+    variant 1: DELETE FROM "posts" WHERE "id" = ?1
+}
+
+query Posts.RemoveUser  id=removeUser  database=shop  table=posts  checked {
+    property int userId  (required)
+    entity: native "app::Post"
+    kind: delete
+    where "user_id = {userId}"
+    variant 1: DELETE FROM "posts" WHERE (user_id = ?1)
+}
+
+query Posts.TrimOld  id=trimOld  database=shop  table=posts  checked {
+    property int userId  (required)
+    property int count : 2
+    entity: native "app::Post"
+    kind: delete
+    where "user_id = {userId}"
+    order: "id"
+    limit: count
+    variant 1: DELETE FROM "posts" WHERE rowid IN (SELECT rowid FROM "posts" WHERE (user_id = ?1) ORDER BY id LIMIT ?2)
+}
+
+query Posts.DeleteAll  id=deleteAll  database=shop  table=posts  checked {
+    entity: native "app::Post"
+    kind: delete
+    where all
+    variant 1: DELETE FROM "posts"
+}
+
+query Tags.AddTag  id=addTag  database=shop  table=tags  checked {
+    property int postId  (required)
+    property string name  (required)
+    property int weight : null
+    kind: insert
+    statement: column write into tags
+    column post_id <- postId
+    column name <- name  text-enum
+    column weight <- weight
+    map natural
+    map post_id -> postId
+    variant 1: INSERT INTO "tags" ("post_id", "name", "weight") VALUES (?1, ?2, ?3)
+}
+
+query Tags.SetWeight  id=setWeight  database=shop  table=tags  checked {
+    property int postId  (required)
+    property string name  (required)
+    property int weight  (required)
+    kind: update
+    statement: column write into tags
+    column post_id <- postId  key
+    column name <- name  key  text-enum
+    column weight <- weight
+    map natural
+    map post_id -> postId
+    variant 1: UPDATE "tags" SET "weight" = ?1 WHERE "post_id" = ?2 AND "name" = ?3
+}
+
+query Tags.DeleteTag  id=deleteTag  database=shop  table=tags  checked {
+    property int postId  (required)
+    property string name  (required)
+    kind: delete
+    statement: column write into tags
+    column post_id <- postId  key
+    column name <- name  key  text-enum
+    map natural
+    map post_id -> postId
+    variant 1: DELETE FROM "tags" WHERE "post_id" = ?1 AND "name" = ?2
+}
+
+query Pairs.SaveKv  id=saveKv  database=shop  table=kv  checked {
+    property string k  (required)
+    property string v  (required)
+    kind: upsert
+    statement: column write into kv
+    column k <- k  text-enum
+    column v <- v  text-enum
+    conflict column k
+    variant 1: UPDATE "kv" SET "v" = ?2 WHERE "k" = ?1
+    variant 2: INSERT INTO "kv" ("k", "v") VALUES (?1, ?2)
+}
+
+query Pairs.TrimKv  id=trimKv  database=shop  table=kv  checked {
+    property string prefix  (required)
+    kind: delete
+    where "k LIKE {prefix}"
+    limit: 1
+    variant 1: DELETE FROM "kv" WHERE "k" IN (SELECT "k" FROM "kv" WHERE (k LIKE ?1) LIMIT 1)
+}
+
+query Notes.AddNote  id=addNote  database=shop  table=notes  checked {
+    property string body  (required)
+    property int stars : null
+    kind: insert
+    statement: column write into notes
+    column body <- body  text-enum
+    column stars <- stars  omit-when-default
+    variant 1: INSERT INTO "notes" ("body", "stars") VALUES (?1, ?2)
+    variant 2: INSERT INTO "notes" ("body") VALUES (?1)
+}
+
+query Notes.NoteRows  id=noteRows  database=shop  table=notes  checked {
+    returns: list
+    kind: select
+    order: "id"
+    rows: list of a generated struct, columns by position
+    column 1: id int
+    column 2: body string
+    column 3: stars int?
+    member id: int
+    member body: string
+    member stars: int?
+    rule column 1 -> id  (natural)
+    rule column 2 -> body  (natural)
+    rule column 3 -> stars  (natural)
+    variant 1: SELECT "id", "body", "stars" FROM "notes" ORDER BY id
+}
+
+query Plain.PostSummaries  id=postSummaries  database=shop  table=posts  checked {
+    returns: list
+    kind: select
+    order: "id"
+    rows: list of a generated struct, columns by position
+    column 1: id int
+    column 2: text string
+    column 3: user_id int?
+    column 4: kind string
+    column 5: created string?
+    column 6: score real?
+    column 7: data bytes?
+    column 8: level int
+    column 9: tags string?
+    member id: int
+    member text: string
+    member user_id: int?
+    member kind: string
+    member created: string?
+    member score: real?
+    member data: bytes?
+    member level: int
+    member tags: string?
+    rule column 1 -> id  (natural)
+    rule column 2 -> text  (natural)
+    rule column 3 -> user_id  (natural)
+    rule column 4 -> kind  (natural)
+    rule column 5 -> created  (natural)
+    rule column 6 -> score  (natural)
+    rule column 7 -> data  (natural)
+    rule column 8 -> level  (natural)
+    rule column 9 -> tags  (natural)
+    variant 1: SELECT "id", "text", "user_id", "kind", "created", "score", "data", "level", "tags" FROM "posts" ORDER BY id
+}

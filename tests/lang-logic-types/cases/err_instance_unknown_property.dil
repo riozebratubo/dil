@@ -1,0 +1,9 @@
+// expect: has no property 'subtitle'
+Card : VerticalLayout {
+    property string title: "x"
+    Text { text: title }
+}
+
+Screen : VerticalLayout {
+    Card { title: "a"; subtitle: "b" }
+}

@@ -1,0 +1,12 @@
+// expect: unknown name 'Image'
+// GAP (not a bug): a clear refusal today, kept as the record of a gap; see README.
+// it keeps an enum in an int property and binds it on: `property int fm:
+// Image.PreserveAspectFit; fillMode: fm`. 1021b turns Image.<fill word> into a
+// string literal (text_enum_as_string's new Image arm). Whatever DIL did with
+// an int-typed enum before, an Image word stored in an int must not now become
+// a string-to-int error.
+E06EnumIntProperty : Item {
+    width: 300; height: 300
+    property int fm: Image.PreserveAspectFit
+    Image { fillMode: fm }
+}

@@ -1,0 +1,4 @@
+// expect: a model's row is a struct or a single value
+Screen : VerticalLayout {
+    property model<list<int>> m
+}

@@ -1,0 +1,3 @@
+// A parameter named `dil`: the generated native bodies call dil::nav_text(dil).
+routes Nav
+route a(dil: string) -> P path "a/{dil}"

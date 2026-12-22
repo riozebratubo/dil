@@ -1,0 +1,4 @@
+Api {
+    url "https://example.com/x"
+    param list<string> "tags": ["a", "b"]
+}

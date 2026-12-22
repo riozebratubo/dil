@@ -1,0 +1,9 @@
+// expect: ok
+// A list, a struct and an enum persist, kept as JSON text.
+enum Mood { Calm, Busy }
+struct Pair { a: int, b: string }
+S : Item {
+    persist property list<int> xs: []
+    persist property Pair best
+    persist property Mood mood: Mood.Calm
+}

@@ -1,0 +1,4 @@
+// expect: is not a signal of Shortcut
+Screen : Rectangle {
+    Shortcut { sequence: "F5"; onClicked: { } }
+}

@@ -1,0 +1,23 @@
+// expect: ok
+// v10: an enum that is not written out is worked out while running, from the
+// name as a string. Both spellings of the same thing, and the generated file
+// carries the mapping from the names to the values.
+Screen : VerticalLayout {
+    id: root
+    property bool wide: false
+
+    Image {
+        source: "images/photo.jpg"
+        fillMode: root.wide ? "PreserveAspectCrop" : "PreserveAspectFit"
+    }
+    Image {
+        source: "images/photo.jpg"
+        fillMode: Image.PreserveAspectFit
+    }
+    Text {
+        text: "x"
+        width: 40
+        wrapMode: root.wide ? "WordWrap" : "NoWrap"
+        elide: "ElideRight"
+    }
+}

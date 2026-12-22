@@ -1,0 +1,13 @@
+// expect: sourceComponent names 'smal', which is no Component written in this component
+// dilc review 2026-11-12: in a choice between Components only the names that
+// matched one were looked at, so a misspelt one was taken without a word and
+// the Loader showed nothing whenever the choice came to it.
+LoaderChoice : Item {
+    id: root
+    property bool big: false
+    Component { id: small; Rectangle { width: 20; height: 20 } }
+    Component { id: wide;  Rectangle { width: 80; height: 80 } }
+    Loader { sourceComponent: root.big ? wide : smal }
+    Loader { sourceComponent: root.big ? wide : small }
+    Loader { sourceComponent: root.big ? wide : undefined }
+}

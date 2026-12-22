@@ -1,0 +1,16 @@
+// Probe: a view with model: dm.parts.a AND its own delegate.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { Package.name: "a"; text: model.name }
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: dm.parts.a
+        delegate: Text { text: "own" }
+    }
+}

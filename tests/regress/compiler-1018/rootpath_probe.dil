@@ -1,0 +1,15 @@
+struct N { name: string, kids: list<N> }
+
+RootPath : Item {
+    id: root
+    property list<N> nodes: [{ name: "a", kids: [] }]
+    property int first: tree.rootPath[0]
+    TreeView {
+        id: tree
+        width: 300
+        height: 200
+        model: root.nodes
+        columns: ["name"]
+        delegate: Text { text: model.name }
+    }
+}

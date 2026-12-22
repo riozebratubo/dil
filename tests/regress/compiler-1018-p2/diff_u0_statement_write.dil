@@ -1,0 +1,17 @@
+// Pass-2 probe: sema refuses u0..u7 PROPERTIES beside a shader that declares
+// its own uniforms. Does a statement write (eff.u0 = ...) slip past the check
+// and silently overwrite the custom uniform's slot?
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            id: eff
+            strength: 0.25
+            fragment {
+uniform float strength;
+void main() { fColor = vec4(strength, 0.0, 0.0, 1.0); }
+            }
+        }
+        onClicked: { eff.u0 = 0.5 }
+    }
+}

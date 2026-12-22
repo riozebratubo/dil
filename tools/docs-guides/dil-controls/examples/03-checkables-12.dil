@@ -1,0 +1,38 @@
+NotificationSettings : Pane {
+    persist property bool notify: true
+    persist property int  frequency: 0
+    persist property bool mentions: true
+    persist property bool replies: true
+    persist property bool digests: false
+
+    VerticalLayout {
+        width: fill
+        spacing: 4
+
+        Switch {
+            width: fill
+            text: "Notifications"
+            checked: notify
+            onToggled: { notify = checked }
+        }
+
+        Label { text: "How often"; color: Theme.onSurfaceVariant; fontSize: Theme.smallFontSize }
+        RadioButton { text: "As they happen"; enabled: notify; checked: frequency == 0; onClicked: { frequency = 0 } }
+        RadioButton { text: "Every hour";     enabled: notify; checked: frequency == 1; onClicked: { frequency = 1 } }
+        RadioButton { text: "Once a day";     enabled: notify; checked: frequency == 2; onClicked: { frequency = 2 } }
+
+        ButtonGroup { id: kinds; exclusive: false }
+        HorizontalLayout {
+            Label { text: "What"; stretch: 1; color: Theme.onSurfaceVariant; fontSize: Theme.smallFontSize }
+            Button {
+                text: kinds.checkState == 2 ? "None" : "All"
+                flat: true
+                enabled: notify
+                onClicked: { if kinds.checkState == 2 { kinds.uncheckAll() } else { kinds.checkAll() } }
+            }
+        }
+        CheckBox { text: "Mentions"; enabled: notify; checked: mentions; group: kinds; onCheckedChanged: { mentions = checked } }
+        CheckBox { text: "Replies";  enabled: notify; checked: replies;  group: kinds; onCheckedChanged: { replies = checked } }
+        CheckBox { text: "Digests";  enabled: notify; checked: digests;  group: kinds; onCheckedChanged: { digests = checked } }
+    }
+}

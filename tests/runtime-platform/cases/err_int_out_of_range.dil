@@ -1,0 +1,6 @@
+// expect: too big for an int
+// dilc review 2026-09-25: a whole number past int range used to be written
+// into the C++ as it was, and wrap.
+S : Item {
+    property int n: 3000000000
+}

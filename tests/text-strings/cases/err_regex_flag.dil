@@ -1,0 +1,4 @@
+// expect: 'q' is not a flag
+Screen : Item {
+    readonly property bool hit: /a/q.test("a")
+}

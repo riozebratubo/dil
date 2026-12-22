@@ -1,0 +1,11 @@
+// expect: 'area.drag.target' only takes a literal, written on the element itself
+// dilc review 2026-11-14: the element a MouseArea drags, assigned in a
+// handler. An element cannot be named there, a number could -- written as
+// "drag_target = p_v;", C2440, cannot convert from 'double' to 'dil::Item *'.
+DragTargetWrite : Item {
+    id: root
+    width: 100; height: 100
+    Rectangle { id: box; width: 20; height: 20 }
+    MouseArea { id: area; width: 100; height: 100; drag.target: box }
+    function f(v: real) { area.drag.target = v }
+}

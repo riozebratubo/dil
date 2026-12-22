@@ -1,0 +1,16 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-k d c": ["task::Spawn", { "task_name": "DIL: check this file" }],
+      "ctrl-k d a": ["task::Spawn", { "task_name": "DIL: check whole app" }],
+      "ctrl-k d p": ["task::Spawn", { "task_name": "DIL: desktop preview (hot reload on save)" }],
+      "ctrl-k d s": ["task::Spawn", { "task_name": "DIL: preview screenshot" }],
+      "ctrl-k d b": ["task::Spawn", { "task_name": "DIL: build APK (this app)" }],
+      "ctrl-k d i": ["task::Spawn", { "task_name": "DIL: build + install on phone" }],
+      "ctrl-k d l": ["task::Spawn", { "task_name": "DIL: phone log (this app)" }],
+      "ctrl-k d k": ["task::Spawn", { "task_name": "DIL: phone log (all apps)" }],
+      "ctrl-k d d": ["task::Spawn", { "task_name": "DIL: build debug preview (for the debugger)" }]
+    }
+  }
+]

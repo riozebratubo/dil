@@ -1,0 +1,93 @@
+// The DIL framework review of 2026-11-03c, as the generated code runs it: one
+// component per finding, driven by framework_1103c_dtest.cpp.
+//
+//   .\tests\regress\framework-1103c\framework-1103c-dtest.ps1
+
+// A RichText measured what it parsed in tick(), which runs after layout: its
+// first layout was of the raw markup, and every later one of the text before.
+// `ref` is the same words as plain bold text, which the rich one must match.
+RichLag : Item {
+    id: root
+    width: 600; height: 200
+    property string body: "<b>Hi</b>"
+    property string words: "Hi"
+    readonly property real richW: rich.width
+    readonly property real refW: ref.width
+    Text { id: rich; text: root.body; textFormat: Text.RichText }
+    Text { id: ref; y: 60; text: root.words; font.bold: true }
+}
+
+// The same for Markdown.
+MdLag : Item {
+    id: root
+    width: 600; height: 200
+    property string body: "**Hi**"
+    property string words: "Hi"
+    readonly property real mdW: md.width
+    readonly property real refW: ref.width
+    Text { id: md; text: root.body; textFormat: Text.MarkdownText }
+    Text { id: ref; y: 60; text: root.words; font.bold: true }
+}
+
+// `&nbsp;` is U+00A0, which a line does not break at, as the reference reads it: it was a
+// plain space. The width holds "aaaa" and not "aaaa bbbb".
+RichNbsp : Item {
+    id: root
+    width: 600; height: 200
+    readonly property real oneW: one.width
+    readonly property int lines: rich.lineCount
+    Text { id: one; text: "aaaa"; visible: false }
+    Text {
+        id: rich
+        width: root.oneW + 4
+        wrapMode: Text.WordWrap
+        textFormat: Text.RichText
+        text: "aaaa&nbsp;bbbb"
+    }
+}
+
+// Where a wheel turned, in dp from the corner of the MouseArea, or of the item
+// a WheelHandler is on: it was screen pixels (and the WheelHandler's not even
+// from its item's corner).
+WheelDp : Item {
+    id: root
+    width: 300; height: 300
+    property real maX: -1
+    property real maY: -1
+    property real whX: -1
+    property real whY: -1
+    MouseArea {
+        y: 100; width: 300; height: 80
+        onWheel: { root.maX = x; root.maY = y }
+    }
+    Item {
+        x: 50; y: 200; width: 200; height: 80
+        WheelHandler { onWheel: { root.whX = x; root.whY = y } }
+    }
+}
+
+// Where a drag entered and dropped, in dp from the DropArea's corner: it was
+// pixels. The chip's hot spot, (60, 130) + (10, 10), is (30, 40) into the area.
+DropDp : Item {
+    id: root
+    width: 300; height: 300
+    property bool dragging: false
+    property real enX: -1
+    property real enY: -1
+    property real drX: -1
+    property real drY: -1
+    Rectangle {
+        id: chip
+        x: 60; y: 130; width: 20; height: 20
+        color: "#3a6"
+        Drag.active: root.dragging
+        Drag.hotSpot.x: 10
+        Drag.hotSpot.y: 10
+    }
+    DropArea {
+        x: 40; y: 100; width: 200; height: 100
+        onEntered: { root.enX = x; root.enY = y }
+        onDropped: { root.drX = x; root.drY = y }
+    }
+    function drop() { chip.Drag.drop() }
+}

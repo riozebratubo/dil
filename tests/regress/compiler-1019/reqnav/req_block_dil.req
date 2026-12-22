@@ -1,0 +1,9 @@
+// A block named `dil`: the emitter writes ::dil:: global-qualified; does any
+// unqualified dil:: survive?
+dil {
+    url "https://example.com/d"
+    result json object {
+        type "Thing"
+        member int "id"
+    }
+}

@@ -1,0 +1,15 @@
+StatusChip : Rectangle {
+    property bool ok: true
+    property string label: ok ? "Online" : "Offline"
+    color: ok ? Theme.primaryContainer : Theme.error
+    radius: height / 2
+    implicitWidth: chipText.implicitWidth + 2 * Theme.padding
+    implicitHeight: Theme.controlHeight * 0.75
+    Text {
+        id: chipText
+        anchors.centerIn: parent
+        text: label
+        color: ok ? Theme.onPrimaryContainer : Theme.onError
+        font.pixelSize: Theme.smallFontSize
+    }
+}

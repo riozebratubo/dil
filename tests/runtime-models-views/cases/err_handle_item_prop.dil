@@ -1,0 +1,7 @@
+// expect: an Item handle has valid; cast it to read 'title'
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    property Item any
+    property string seen
+    Text { text: seen; onClicked: seen = any.title }
+}

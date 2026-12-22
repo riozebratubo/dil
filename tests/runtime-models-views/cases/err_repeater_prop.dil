@@ -1,0 +1,4 @@
+// expect: a Repeater takes a model and a delegate; 'spacing' is not one of them
+Screen : VerticalLayout {
+    Repeater { model: 3; spacing: 4; Text { text: "a" } }
+}

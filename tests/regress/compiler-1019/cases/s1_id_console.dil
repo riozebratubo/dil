@@ -1,0 +1,5 @@
+// expect: 'console' is reserved and cannot be an id
+// S1-11: the lowercase namespace console.
+S1IdConsole : Item {
+    Rectangle { id: console; width: 10; height: 10 }
+}

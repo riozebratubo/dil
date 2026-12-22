@@ -1,0 +1,21 @@
+Player : VerticalLayout {
+    Audio {
+        id: music
+        source: "music/theme.ogg"
+        loops: Audio.Infinite
+        volume: 0.8
+    }
+    SoundEffect { id: click; source: "sounds/click.wav" }
+
+    Button {
+        text: music.playing ? "Pause" : "Play"
+        onClicked: { click.play(); music.toggle() }
+    }
+    Slider {
+        width: fill
+        from: 0
+        to: music.duration
+        value: music.position
+        onMoved: { music.seek(value) }
+    }
+}

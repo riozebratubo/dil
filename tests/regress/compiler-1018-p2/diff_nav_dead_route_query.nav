@@ -1,0 +1,7 @@
+// Pass-2 probe: the dead-route check ignores query parts. Route `detail`
+// requires ?tab= (no default), so a link `item/5` fails its query parse and
+// falls through to `item` -- `item` IS reachable. Does nav_check refuse it?
+routes Nav
+
+route detail(id: string, tab: string) -> DetailPage path "item/{id}?tab={tab}"
+route item(id: string)                -> ItemPage   path "item/{id}"

@@ -1,0 +1,12 @@
+Contact : Item {
+    property string name: "Ada"
+    property bool menuShown: false
+
+    function call() { }
+
+    Button {
+        text: name
+        onClicked: { call() }
+        onPressAndHold: { menuShown = true }      // now a hold is not a call
+    }
+}

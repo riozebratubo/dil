@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#123456">
+  <g opacity="0.5">
+    <path d="M0 0h10v10H0z" fill="#000" style="fill:#fff; fill-opacity: 50%; stroke: currentColor; stroke-width:2px"/>
+    <path d="M0 0h10v10H0z" style="fill:none;display:none"/>
+    <g visibility="hidden"><path d="M0 0h10v10H0z"/></g>
+    <path d="M12 0h10v10H12z" fill="rgb(10%, 50%, 100%)" fill-rule="evenodd" stroke="rgba(0,0,0,.5)" stroke-linejoin="miter-clip" stroke-linecap="round"/>
+    <path d="M12 12h10v10H12z" fill="#f0f8" stroke="#11223344" stroke-miterlimit="0.5"/>
+    <path d="M0 12h10v10H0z" fill="transparent" stroke="GREY" stroke-width="0"/>
+    <path d="M0 12h10v10H0z" fill="darkgray"/>
+  </g>
+</svg>

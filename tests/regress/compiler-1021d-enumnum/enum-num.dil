@@ -1,0 +1,20 @@
+// 1021d fix #1, at run time: the numbers for enum words, worked out while
+// running -- an int property bound to an enum, a real, a number that stands
+// for no word, a word still -- and read back as the word. Driven by
+// enum_num_dtest.cpp.
+EnumNum : Item {
+    id: root
+    width: 300
+    height: 200
+
+    property int    k: 1
+    property real   f: 2.0
+    property int    fit: 1
+    property string elideWord: t.elide
+    property string elideF: u.elide
+    property string fillWord: img.fillMode
+
+    Text { id: t; text: "abcdefghij"; width: 30; elide: root.k }
+    Text { id: u; y: 20; text: "abcdefghij"; width: 30; elide: root.f }
+    Image { id: img; y: 60; width: 20; height: 20; fillMode: root.fit }
+}

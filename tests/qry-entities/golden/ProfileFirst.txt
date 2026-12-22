@@ -1,0 +1,18 @@
+query Order.ProfileFirst  id=profileFirst  database=ent  checked {
+    returns: list
+    entity: native "ents::ProfileLike"
+    map natural camel
+    map time_stop -> timeStop
+    map energy -> energy
+    rows: list of ents::ProfileLike, columns by position
+    column 1: id int
+    column 2: time_stop int?
+    column 3: energy real?
+    column 4: profile string?
+    rule column 1 -> id  (natural)  set 1  [set_id() | setId() | .id]
+    rule column 4 -> profile  (natural)  set 2  [set_profile() | setProfile() | .profile]
+    rule column 2 -> timeStop  set 3  [set_timeStop() | setTimeStop() | .timeStop]
+    rule column 3 -> energy  set 4  [set_energy() | setEnergy() | .energy]
+    sql: SELECT id, time_stop, energy, profile FROM profiles ORDER BY id
+    variant 1: SELECT id, time_stop, energy, profile FROM profiles ORDER BY id
+}

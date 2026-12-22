@@ -1,0 +1,14 @@
+// `box.children.length` is a polled created-slot read; `parent.children.length`
+// from inside box is the same read through `parent`, which creations()'s
+// pre-pass (dil_sema.cpp ~30536 named()) cannot resolve, so created_read()
+// says "dilc did not see this read ... before checking".
+Kids : Item {
+    id: root
+    width: 100; height: 100
+    Item {
+        id: box
+        Item { id: kid; property int n: parent.children.length }
+    }
+    property int viaId: box.children.length
+    Text { text: "{viaId} {kid.n}" }
+}

@@ -1,0 +1,30 @@
+// expect: ok
+// emits: int Twice::fn_by() const
+// emits: int Thrice::fn_by() const
+// Controls review 2026-11-15: `override function` on a component based on
+// another takes the place of the base's function of that name -- for the
+// base's own calls of it too, so `step()` below adds what Twice says. One
+// press handling is shared by every button this way (button_base.dil), each
+// saying only what its click does.
+Base : Item {
+    id: b
+    property int n: 0
+    function step() { b.n += b.by() }
+    function by() -> int { return 1 }
+    function seen(x: real) { }
+}
+Twice : Base {
+    id: t
+    property real last: 0
+    override function by() -> int { return 2 }
+    override function seen(x: real) { t.last = x }
+}
+// Based on the one that overrode it: overridden again, by saying so again.
+Thrice : Twice {
+    override function by() -> int { return 3 }
+}
+Page : Item {
+    Twice { id: two }
+    Thrice { id: three }
+    function go() { two.step(); two.seen(4); three.step() }
+}

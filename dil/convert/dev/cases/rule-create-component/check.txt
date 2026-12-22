@@ -1,0 +1,2 @@
+compiles ui/main.dil
+contains ui/main.dil Badge.create(holder, {})

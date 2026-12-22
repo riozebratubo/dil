@@ -1,0 +1,31 @@
+// qry1 probe (control for p10c): the docs' own examples (07-generated-statements.md,
+// "An instance can sit beside where, set, order: and limit:") with the entity
+// as the GROUP default -- and the same statements with the entity brought by
+// `use` (an app's `use BookRow` shape) or written in the block.
+native {
+namespace app {
+struct Note { int64_t id = 0; std::string owner; int64_t stars = 0; bool pinned = false; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, stars INTEGER, pinned INTEGER)" }
+}
+
+// 1. entity on the group: the documented form.
+Notes { table: "notes"  entity: native "app::Note"
+    StarOwners { kind: update  instance: note  set "stars = stars + 1"  where "owner = {note.owner}" }
+    PinIt      { kind: update  instance: note  set "pinned = {note.pinned}" }
+    SameOwner  { kind: select  instance: probe  where "owner = {probe.owner}"  where "id <> {probe.id}"  order: "id" }
+    DropOldest { kind: delete  instances: notes as note  where "owner = {note.owner}"  order: "id"  limit: 1 }
+    UpdCols    { kind: update  instance: note }
+}
+
+// 2. entity brought by `use`.
+Shape { entity: native "app::Note" }
+StarOwnersUse { use Shape  table: "notes"  kind: update  instance: note
+    set "stars = stars + 1"  where "owner = {note.owner}" }
+
+// 3. entity in the block itself.
+StarOwnersOwn { table: "notes"  kind: update  entity: native "app::Note"  instance: note
+    set "stars = stars + 1"  where "owner = {note.owner}" }

@@ -1,0 +1,17 @@
+// HEAD never carries a body: a mapped result can only ever fail at run time.
+A {
+    url "https://example.com/a"
+    verb head
+    result json object {
+        type "Thing"
+        member int "id"
+    }
+}
+// A declared Content-Type header beside `body json`, which sets its own.
+B {
+    url "https://example.com/b"
+    verb post
+    header string "Content-Type": "application/vnd.api+json"
+    param post int "n": 1
+    body json
+}

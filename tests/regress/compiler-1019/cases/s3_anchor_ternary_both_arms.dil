@@ -1,0 +1,8 @@
+// expect: 'nope' 
+// Improvement: both arms of a ternary anchor are checked, so the second arm's
+// error shows beside the first's.
+S3AnchorArms : Item {
+    property bool wide: false
+    width: 100; height: 100
+    Rectangle { width: 10; height: 10; anchors.left: wide ? bogus.left : nope.right }
+}

@@ -1,0 +1,101 @@
+// v8 stage 3's runtime test screen: tests\runtime-anim-states\states-test.ps1 compiles it
+// with dilc and drives it frame by frame. No Text, so no font is needed.
+//
+// The buttons along the bottom are 40 px squares at y 700: open, base, lit,
+// write band.width, busy, calm, write card.level.
+
+Card : Rectangle {
+    property real level: 0
+    width: 20
+    height: 20
+}
+
+StatesTest : Item {
+    id: root
+    property real glow:    0
+    property real wide:    120
+    property bool alarm:   false
+    property int  entered: 0
+    property int  counted: 0
+    property int  bumps:   0
+
+    states: [
+        State {
+            name: "lit"
+            PropertyChanges { target: band; color: "#7a5af0" }
+            PropertyChanges { target: root; glow: 1 }
+            PropertyChanges { target: other; visible: false }
+        },
+        State {
+            name: "open"
+            extend: "lit"
+            PropertyChanges { target: band; width: root.wide }
+            PropertyChanges { target: band; height: root.wide; explicit: true }
+            PropertyChanges { target: slab; width: 90; restoreEntryValues: false }
+            PropertyChanges { target: card; level: 0.5 }
+            AnchorChanges { target: tag; anchors.left: undefined; anchors.right: parent.right }
+            ParentChange { target: chip; parent: dock }
+            ParentChange { target: pin; parent: dock; x: 5; y: 6 }
+            StateChangeScript { name: "count"; script: { root.counted += 1 } }
+            StateChangeScript { script: { root.entered += 1 } }
+        },
+        State {
+            name: "ringing"
+            when: root.alarm
+            PropertyChanges { target: band; opacity: 0.25 }
+        }
+    ]
+
+    transitions: [
+        Transition {
+            from: "*"
+            to: "open"
+            reversible: true
+            SequentialAnimation {
+                NumberAnimation { properties: "width"; duration: 100; easing.type: Easing.InCubic }
+                ScriptAction { scriptName: "count" }
+                PropertyAction { target: other; property: "visible" }
+                ColorAnimation { duration: 100 }
+            }
+        }
+    ]
+
+    StateGroup {
+        id: mood
+        states: [
+            State { name: "busy"; PropertyChanges { target: other; opacity: 0.5 } }
+        ]
+    }
+
+    Rectangle { x: 0;   y: 700; width: 40; height: 40; onClicked: { root.state = "open" } }
+    Rectangle { x: 50;  y: 700; width: 40; height: 40; onClicked: { root.state = "" } }
+    Rectangle { x: 100; y: 700; width: 40; height: 40; onClicked: { root.state = "lit" } }
+    Rectangle { x: 150; y: 700; width: 40; height: 40; onClicked: { band.width = 70 } }
+    Rectangle { x: 200; y: 700; width: 40; height: 40; onClicked: { mood.state = "busy" } }
+    Rectangle { x: 250; y: 700; width: 40; height: 40; onClicked: { mood.state = "" } }
+    Rectangle { x: 300; y: 700; width: 40; height: 40; onClicked: { card.level = 0.75 } }
+
+    Rectangle { id: band;  x: 10;  y: 10;  width: 50; height: 30; color: "#202020" }
+    Rectangle { id: slab;  x: 10;  y: 60;  width: 40 + root.bumps; height: 10 }
+    Card      { id: card;  x: 10;  y: 80;  level: root.glow }
+    Rectangle { id: tag;   y: 100; width: 30; height: 10; anchors.left: parent.left }
+    Rectangle { id: dock;  x: 200; y: 200; width: 100; height: 100 }
+    Rectangle { id: chip;  x: 20;  y: 250; width: 10; height: 10 }
+    Rectangle { id: pin;   x: 30;  y: 260; width: 10; height: 10 }
+    Rectangle { id: other; x: 300; y: 10;  width: 10; height: 10 }
+}
+
+// Where it starts: `state: "lit"`.
+InitTest : Item {
+    id: root
+    property int entered: 0
+    state: "lit"
+    states: [
+        State {
+            name: "lit"
+            PropertyChanges { target: box; opacity: 0.5 }
+            StateChangeScript { script: { root.entered += 1 } }
+        }
+    ]
+    Rectangle { id: box; width: 10; height: 10 }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Video probe",
+  "id": "org.dil.videoprobe",
+  "bundle_id": "org.dil.videoprobe",
+  "description": "Video probe",
+  "category": "public.app-category.video",
+  "copyright": "© Video probe",
+  "devices": "both"
+}

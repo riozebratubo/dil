@@ -1,0 +1,13 @@
+// Probe: dm.parts read outside a model: position -- message quality.
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { Package.name: "a"; text: model.name }
+        }
+    }
+    ListView { width: 100; height: 100; model: dm.parts.a }
+    Text { text: "" + dm.parts.a }
+}

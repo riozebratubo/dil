@@ -1,0 +1,20 @@
+// emit1: Ref::Inner from a test function that WRITES (so fn_test_a is not
+// const): does `c.inc.enabled` / `c.box.visible` then compile?
+Counter : Column {
+    id: top
+    property int n: 0
+    Button { id: inc; text: "+"; onClicked: top.n = top.n + 1 }
+    Rectangle { id: box; width: 10; height: 10; Text { id: inner; text: "x" } }
+}
+
+InnerTest2 : TestCase {
+    id: tc
+    property int seen: 0
+    Counter { id: c }
+    function test_a() {
+        tc.seen += 1
+        compare(c.inc.text, "+")
+        verify(c.inc.enabled)
+        verify(c.box.visible)
+    }
+}

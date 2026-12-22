@@ -1,0 +1,11 @@
+// expect: warning: Accessible
+// Neighbour of e09: without --accessibility, a handler's write of
+// Accessible.role and a binding's read of it (1021b/1021c made both work with
+// accessibility). Expected: dropped/neutral with the warning, C++ compiles.
+E11RoleReadWriteWithoutA11y : Item {
+    id: r
+    width: 200; height: 200
+    Rectangle { id: rc; width: 20; height: 20; Accessible.role: Accessible.Button }
+    Text { y: 30; text: rc.Accessible.role === Accessible.Button ? "button" : "other" }
+    MouseArea { anchors.fill: parent; onClicked: rc.Accessible.role = Accessible.CheckBox }
+}

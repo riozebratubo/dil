@@ -1,0 +1,9 @@
+// expect: the function given to 'f' does not return a int on every path
+// S3-5: the lambda would fall off its end.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    Text { text: "{f(2)}" }
+}
+S3OverrideNoRet : Item {
+    Calc { f: (x) => { if (x > 0) { return 1 } } }
+}

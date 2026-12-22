@@ -1,0 +1,14 @@
+// expect: ok
+// Layout.* on instances, and on the copies of a repeated block.
+Screen : ColumnLayout {
+    property int count: 3
+    RowLayout {
+        Button { text: "A"; Layout.fillWidth: true }
+        Button { text: "B"; Layout.fillWidth: true; Layout.maximumWidth: 90 }
+    }
+    ColumnLayout {
+        for i in 0..count {
+            Rectangle { height: 10; color: "#ffffff"; Layout.fillWidth: false; Layout.preferredWidth: 20 + i * 10 }
+        }
+    }
+}

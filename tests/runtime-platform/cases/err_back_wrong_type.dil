@@ -1,0 +1,2 @@
+// expect: onBackPressed
+S : Item { onBackPressed: { return Dil.point(1, 2) } }

@@ -1,0 +1,48 @@
+            Text { text: "MultiEffect: in layer.effect, and as an item over a source"; color: "#e8e4f0"; pixelSize: 16 }
+            Row {
+                spacing: 12
+                Image {
+                    id: g6pic
+                    width: 80; height: 80; source: "stripes.png"
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 0.25
+                        blurMax: 32
+                        saturation: -0.6
+                        colorization: 0.4
+                        colorizationColor: "#00a0ff"
+                        shadowEnabled: true
+                        shadowColor: "#000000c0"
+                        shadowHorizontalOffset: 6
+                        shadowVerticalOffset: 6
+                    }
+                }
+                Image {
+                    width: 80; height: 80; source: "stripes.png"
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: g6dot
+                        maskThresholdMin: 0.4
+                        maskSpreadAtMin: 0.2
+                        brightness: 0.3
+                    }
+                }
+                MultiEffect {
+                    source: g6pic
+                    width: 120; height: 80
+                    contrast: 0.6
+                    saturation: 1
+                }
+                Rectangle {
+                    width: 80; height: 80; color: "teal"
+                    layer.enabled: true
+                    layer.effect: ShaderEffect {
+                        fragment {
+                            void main() { fColor = texture(source, dil_TexCoord0).bgra; }
+                        }
+                    }
+                    Text { anchors.centerIn: parent; text: "bgra"; color: "white"; pixelSize: 16 }
+                }
+            }

@@ -1,0 +1,5 @@
+// Two components in one file, each with a Navigator for the same table, one
+// with reload: true -- a Navigator per window.
+import "pages.dil"
+ShellA : Item { StackView { id: sa; Page { } BookPage { } } Navigator { routes: Nav; stack: sa } }
+ShellB : Item { StackView { id: sb; Page { } BookPage { } } Navigator { routes: Nav; stack: sb; reload: true } }

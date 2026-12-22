@@ -1,0 +1,4 @@
+// expect: follows a horizontal line: left, right or horizontalCenter, not 'top'
+Screen : Item {
+    Rectangle { width: 10; height: 10; anchors.left: parent.top }
+}

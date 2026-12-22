@@ -1,0 +1,15 @@
+Board : Item {
+    property int pasted: 0
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        onPressAndHold: { context.popup(area.mouseX, area.mouseY) }
+
+        Menu {
+            id: context
+            MenuItem { text: "Paste"; onTriggered: { pasted += 1 } }
+            MenuItem { text: "Select all" }
+        }
+    }
+}

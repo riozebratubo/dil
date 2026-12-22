@@ -1,0 +1,24 @@
+// probe: a component based on another: a two-way binding written on the
+// derived root for a property the base declares, a required property the
+// derived one gives, a handler both write with differently named parameters.
+Base : Item {
+    id: base
+    property int page: 0
+    property string label
+    signal picked(int which)
+    Text { text: "{base.page} {base.label}"; onClicked: { base.page = base.page + 1; base.picked(2) } }
+}
+
+Derived : Base {
+    id: me
+    property int mine: 3
+    page <=> me.mine
+    label: "given"
+}
+
+E01 : Item {
+    id: root
+    property int shown: 1
+    Derived { }
+    Base { label: "b"; page <=> root.shown }
+}

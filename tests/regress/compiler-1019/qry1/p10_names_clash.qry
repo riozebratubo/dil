@@ -1,0 +1,18 @@
+// qry1 probe: names that are identifiers but collide with what the emitter
+// writes around them: a block named Row or Result (the class gets a nested
+// struct of that name), an enum named Result, an instance named like a
+// property's member (`x_`), a property named like the enum used as its type.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+enum Result { Ok, Bad }
+
+Row { returns: list  query: "SELECT id, name FROM t" }
+
+Res { property Result r: Result.Ok
+    query: "SELECT id FROM t WHERE n = {r:int}" }
+
+Shadow { table: "t"  kind: insert  entity: native "app::P"  instance: name_
+    property int name
+    require name_.n > 0 "n" }

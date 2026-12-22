@@ -1,0 +1,13 @@
+// probe: map key types the parser says sema restricts (int/string/bool), and
+// a binding that reads a map written through m[k] = v in place.
+
+P03 : Item {
+    id: root
+    property map<real, int> byReal
+    property map<color, int> byColor
+    property map<list<int>, int> byList
+    property map<int, int> m
+    readonly property int first: m[1]
+
+    function poke() { m[1] = 5 }
+}

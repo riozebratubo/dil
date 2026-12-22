@@ -1,0 +1,51 @@
+// Probe for the guide: a chip whose looks are the reference states with transitions,
+// rather than ternaries and a Behavior.
+
+StateChip : AbstractButton {
+    id: chip
+
+    checkable: true
+    padding: 12
+    verticalPadding: 6
+
+    background: Rectangle {
+        id: face
+        radius: height / 2
+        color: Theme.surfaceContainerHigh
+        border.width: 1
+        border.color: Theme.outline
+    }
+    contentItem: Text {
+        id: words
+        text: chip.text
+        color: Theme.onSurface
+        verticalAlignment: Text.AlignVCenter
+    }
+
+    states: [
+        State {
+            name: "on"
+            when: chip.checked
+            PropertyChanges { target: face; color: Theme.primary; border.width: 0 }
+            PropertyChanges { target: words; color: Theme.onPrimary }
+        },
+        State {
+            name: "off"
+            when: !chip.enabled
+            PropertyChanges { target: chip; opacity: 0.38 }
+        }
+    ]
+    transitions: [
+        Transition {
+            from: "*"; to: "*"
+            ColorAnimation { duration: 150 }
+        }
+    ]
+}
+
+StatesProbe : Row {
+    spacing: 8
+    StateChip { text: "one" }
+    StateChip { text: "two"; checked: true }
+    StateChip { text: "three"; enabled: false }
+}

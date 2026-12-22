@@ -1,0 +1,14 @@
+// A ListModel written inside a Component that is a Repeater's delegate by id
+// (the reference allows a ListModel anywhere in a Component). The parser copies the
+// Component's content to where it is used, so the ListModel exists twice.
+LmInComponent : Column {
+    id: root
+    Component {
+        id: card
+        Column {
+            ListModel { id: inner; ListElement { v: 1 } }
+            Repeater { model: inner; delegate: Text { text: "{model.v}" } }
+        }
+    }
+    Repeater { model: 2; delegate: card }
+}

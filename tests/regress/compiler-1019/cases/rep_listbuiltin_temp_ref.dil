@@ -1,0 +1,27 @@
+// expect: ok
+// fix rep (2026-10-19 E1-4 list builtins on f()[0]); from emit1/listbuiltin_temp_ref.dil.
+// emit1: list/map builtins bind `const auto&` to their receiver/argument
+// (ListIndexOf/ListIncludes/ListConcat/MapContains/MapKeys/Join in builtin()):
+// with `f()[0]` as the receiver that is dil::at(<temporary>, 0) -- a reference
+// into a vector destroyed at the end of the declaration.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property list<int> xs: [1, 2]
+    property int a: 0
+    property bool b: false
+    property string j: ""
+    property int n: 0
+    function rows() -> list<list<int>> { return [[1, 2, 3], [4]] }
+    function maps() -> list<map<string, int>> { return [{ "a": 1 }] }
+    function go() {
+        a = rows()[0].indexOf(2)
+        b = rows()[0].includes(3)
+        j = rows()[0].join(",")
+        n = xs.concat(rows()[1]).length
+        b = maps()[0].contains("a")
+        n = maps()[0].keys().length
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.a} {root.b} {root.j} {root.n}" }
+}

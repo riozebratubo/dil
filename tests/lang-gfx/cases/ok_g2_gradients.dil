@@ -1,0 +1,71 @@
+// expect: ok
+// A ShapePath filled with each of the three ShapeGradients, the
+// spreads, and three gradient items.
+Screen : VerticalLayout {
+    id: root
+    property real t: 0.3
+
+    Shape {
+        height: 120
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 100; y2: 0
+                spread: ShapeGradient.ReflectSpread
+                GradientStop { position: 0; color: "#7a5af0" }
+                GradientStop { position: root.t; color: "#f0c05a" }
+                GradientStop { position: 1; color: "#f05a7a" }
+            }
+            PathRectangle { x: 0; y: 0; width: 200; height: 50; radius: 10 }
+        }
+        ShapePath {
+            fillGradient: RadialGradient {
+                centerX: 260; centerY: 40; centerRadius: 40
+                focalX: 250; focalY: 30; focalRadius: 5
+                GradientStop { position: 0; color: "white" }
+                GradientStop { position: 1; color: "#2f7fd6" }
+            }
+            PathAngleArc { centerX: 260; centerY: 40; radiusX: 40; radiusY: 40; startAngle: 0; sweepAngle: 360 }
+        }
+        ShapePath {
+            fillGradient: ConicalGradient {
+                centerX: 360; centerY: 40; angle: 90
+                spread: ShapeGradient.RepeatSpread
+                GradientStop { position: 0; color: "red" }
+                GradientStop { position: 0.5; color: "lime" }
+                GradientStop { position: 1; color: "red" }
+            }
+            PathAngleArc { centerX: 360; centerY: 40; radiusX: 40; radiusY: 40; startAngle: 0; sweepAngle: 360 }
+        }
+    }
+
+    Row {
+        spacing: 8
+        LinearGradient {
+            width: 80; height: 60
+            start: Dil.point(0, 0)
+            end: Dil.point(80, 60)
+            gradient: Gradient {
+                GradientStop { position: 0; color: "black" }
+                GradientStop { position: 1; color: "white" }
+            }
+        }
+        RadialGradient {
+            width: 80; height: 60
+            horizontalRadius: 40; verticalRadius: 20; angle: 30
+            cached: true
+            gradient: Gradient {
+                GradientStop { position: 0; color: "white" }
+                GradientStop { position: 1; color: "transparent" }
+            }
+        }
+        ConicalGradient {
+            width: 80; height: 60
+            angle: root.t * 360
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#7a5af0" }
+                GradientStop { position: 1; color: "#5af0c0" }
+            }
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// emit1: `Card.create(box, { n: 1 })` on a readonly property -- call() writes
+// `dil_t_->set_n(1)`, and a readonly property's setter is private.
+Card : Rectangle {
+    readonly property int n: 0
+    property string title: ""
+    width: 10; height: 10
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 200
+    Item { id: board; width: 100; height: 100 }
+    function go() {
+        Card.create(board, { n: 1, title: "x" })
+    }
+    Button { text: "go"; onClicked: root.go() }
+}

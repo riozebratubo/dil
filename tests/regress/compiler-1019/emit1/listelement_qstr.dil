@@ -1,0 +1,18 @@
+// emit1: ListElement values are written into a function-local `static const
+// Row k[]` (list_model_rows): a dTr() there is evaluated once, at the first
+// build of the first instance, and never again.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    ListModel {
+        id: fruit
+        ListElement { name: dTr("Apple"); n: 1 }
+        ListElement { name: dTr("Pear"); n: 2 }
+    }
+    Column {
+        Repeater {
+            model: fruit
+            delegate: Text { text: model.name }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// expect: it can only be read from inside that block
+Screen : VerticalLayout {
+    for i in 0..2 {
+        Row { id: cell }
+    }
+    Text { text: "{cell.count}" }
+}

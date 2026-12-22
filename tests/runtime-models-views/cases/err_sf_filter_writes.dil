@@ -1,0 +1,9 @@
+// expect: so it cannot filter; a filter only reads
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property int seen
+    function keep(p: Person) -> bool { seen = seen + 1; return true }
+    SortFilterModel { id: s; model: root.people; filter: keep }
+}

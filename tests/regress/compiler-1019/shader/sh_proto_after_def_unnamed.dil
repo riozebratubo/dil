@@ -1,0 +1,15 @@
+// expect: ok -- the same as sh_proto_after_def.dil with an UNNAMED parameter
+// in the trailing prototype (`float f(float);`), the most natural spelling.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x) { return x * 2.0; }
+                float f(float);
+                void main() { fColor = vec4(f(u0)); }
+            }
+        }
+    }
+}

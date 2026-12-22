@@ -1,0 +1,5 @@
+# The Mac's known failures beside tools/linux/dtest-known.txt's: reported as `known`, not re-blessed.
+# t4's gallery against the Windows goldens: 4 px in the light one (Linux shows the same 4), 1 px in the dark one, on
+# Apple's software GL renderer (this build machine has no GPU).
+Pictures::controls_gallery_light
+Pictures::controls_gallery_dark

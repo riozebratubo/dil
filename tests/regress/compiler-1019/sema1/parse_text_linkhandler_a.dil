@@ -1,0 +1,7 @@
+// sema1 probe (parser, found while writing signals_all.dil): `onLinkActivated`
+// written after `textFormat: Text.RichText;` on one line is refused with
+// "expected a property, a handler, or a child element". Variant A: handler first.
+Main : Item {
+    property string s: ""
+    Text { onLinkActivated: { s = link }; text: "<a href='x'>l</a>"; textFormat: Text.RichText }
+}

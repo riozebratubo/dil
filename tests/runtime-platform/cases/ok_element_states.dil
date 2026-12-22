@@ -1,0 +1,16 @@
+// expect: ok
+// Probe: states on any element, as the reference allows them.
+S : Item {
+    property int mode: 0
+    Text {
+        id: icon
+        text: ""
+        states: [
+            State { name: "a"; when: mode === 1; PropertyChanges { target: icon; text: "A" } },
+            State { name: "b"; when: mode === 2; PropertyChanges { icon.text: "B" } }
+        ]
+    }
+    Text {
+        states: [ State { name: "x"; when: mode === 3 } ]
+    }
+}

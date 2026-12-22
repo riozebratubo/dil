@@ -1,0 +1,4 @@
+// expect: is what TapHandler reports
+Screen : Rectangle {
+    TapHandler { id: tap; pressed: true }
+}

@@ -1,0 +1,7 @@
+// A file part's `type` with a CRLF: it becomes the part's Content-Type line.
+A {
+    url "https://example.com/a"
+    verb post
+    body multipart
+    param post file "photo" type "image/png\r\nX-Injected: yes"
+}

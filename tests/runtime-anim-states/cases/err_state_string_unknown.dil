@@ -1,0 +1,5 @@
+// expect: "nope" is not one of these states
+Screen : Item {
+    property bool odd: state == "nope"
+    states: [ State { name: "a" } ]
+}

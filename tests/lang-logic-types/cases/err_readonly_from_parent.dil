@@ -1,0 +1,9 @@
+// expect: 'hits' is readonly
+Gauge : VerticalLayout {
+    readonly property int hits: 0
+    Text { text: "{hits}" }
+}
+
+Screen : VerticalLayout {
+    Gauge { hits: 3 }
+}

@@ -1,0 +1,4 @@
+// expect: 'x' has no effect inside Grid
+Screen : Item {
+    Grid { Rectangle { x: 4; width: 10; height: 10 } }
+}

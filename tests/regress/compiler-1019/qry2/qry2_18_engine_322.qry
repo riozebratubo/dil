@@ -1,0 +1,19 @@
+// qry2 probe 18 (--sqlite android): syntax the bundled 3.51 has and Android 9's
+// 3.22 lacks, one query each, so every refusal (or acceptance) shows. All of
+// these should be refused with the engine note; a silent acceptance would ship
+// a statement that fails on the phone.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER, flag INTEGER, j TEXT)" }
+}
+Returning  { property int n  query: "UPDATE t SET n = {n} WHERE id = 1 RETURNING id"  returns: list int }
+Window     { query: "SELECT id, row_number() OVER (ORDER BY id) FROM t"  returns: list }
+Iif        { query: "SELECT iif(n > 0, 1, 0) FROM t"  returns: list int }
+JsonArrow  { query: "SELECT j -> '$.a' FROM t"  returns: list string }
+UpdateFrom { query: "UPDATE t SET n = s.n FROM (SELECT id, n FROM t) AS s WHERE s.id = t.id" }
+TrueLit    { query: "SELECT id FROM t WHERE flag = true"  returns: list int }
+NullsLast  { query: "SELECT id FROM t ORDER BY n NULLS LAST"  returns: list int }
+Filter     { query: "SELECT count(*) FILTER (WHERE n > 0) FROM t"  returns: scalar int }
+IsDistinct { query: "SELECT id FROM t WHERE n IS DISTINCT FROM 0"  returns: list int }
+Format     { query: "SELECT format('%d', n) FROM t"  returns: list string }
+Math       { query: "SELECT sqrt(n) FROM t"  returns: list real }
+Upsert0    { property int id  query: "INSERT INTO t(id) VALUES ({id}) ON CONFLICT DO NOTHING" }

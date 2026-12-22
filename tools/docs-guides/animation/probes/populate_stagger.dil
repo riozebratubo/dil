@@ -1,0 +1,40 @@
+// FIXED 2026-10-19 (tests/guide-fixes/runtime/populate/): the
+// rows were replaced by a move run when the preview's fitted zoom moved them
+// by a fraction of a pixel, and moves did not carry the fade on.
+//
+// Probe (needs a preview run, not just dilc): a staggered populate. Each row
+// should stay invisible until its turn, then fade in. In the preview
+// (2026-10-19) rows 3..6 are drawn fully opaque, piled near the top, while
+// they wait -- whether the wait is a PauseAnimation, a PropertyAction
+// { opacity: 0 } in front of it, or a NumberAnimation from 0 to 0. The
+// generated PropertyAction does write ViewTransitioner slot 2 (opacity), and
+// moves[Populate] includes opacity, so the gap is in the runtime
+// (dil_view_transition.cpp play()/swap()), not in dilc.
+//
+// Narrowed further: it is not the wait. A populate holding only
+//     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 400 }
+// fades rows 1 and 2 and draws rows 3..6 opaque from the first frame, while a
+// `y` animation in the same transition moves all six. Not the paint cache:
+// the same with --no-dynamic-paint-cache, and --check-paint reports 0
+// mismatches.
+//
+// To see it: put this body in samples/animationguide/list_motion.dil's Column
+// and run tools/docs-guides/animation/shots.py lists.
+
+PopulateStagger : Item {
+    Column {
+        width: 300
+        spacing: 10
+        populate: Transition {
+            SequentialAnimation {
+                PropertyAction { property: "opacity"; value: 0 }
+                PauseAnimation { duration: ViewTransition.index * 40 }
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 300 }
+                    NumberAnimation { properties: "y"; from: -20; duration: 300; easing.type: Easing.OutCubic }
+                }
+            }
+        }
+        for i in 0..6 { Rectangle { width: 300; height: 64; color: "#2b2540" } }
+    }
+}

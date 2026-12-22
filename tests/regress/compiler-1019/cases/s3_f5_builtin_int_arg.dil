@@ -1,0 +1,9 @@
+// expect: takes an int, not a real; convert it with Math.floor
+// S4-5: a real is cut where a value is given, but a builtin's int is not
+// converted; the message says how.
+S3RealInt : Item {
+    property int a: 3.7
+    property real r: 2.5
+    property string s: "abc"
+    property string c: s.charAt(r)
+}

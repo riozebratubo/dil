@@ -1,0 +1,66 @@
+// expect: ok
+// What the Canvas Painter does on the GPU, done DIL's way: a
+// RectangularShadow, bound and per corner; a Rectangle's Layer.Shadow and a
+// shadow-only MultiEffect (drawn without their layer); distance-field text;
+// and fills by stencil and cover, a Shape's and a Canvas's.
+Screen : VerticalLayout {
+    id: root
+    property real lift: 8
+    property bool round: true
+
+    RectangularShadow {
+        width: 120; height: 60
+        offset.x: 0; offset.y: root.lift / 2
+        blur: root.lift * 2
+        spread: 2
+        radius: root.round ? 12 : 0
+        topLeftRadius: 4
+        color: "#40000000"
+        antialiasing: false
+        cached: true
+    }
+    Rectangle {
+        width: 120; height: 60; radius: 12; color: "white"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: root.lift
+        layer.offsetY: 4
+        layer.color: "#00000080"
+        Text { anchors.centerIn: parent; text: "card" }
+    }
+    Rectangle {
+        width: 120; height: 60; color: "white"
+        layer.enabled: true
+        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.4; shadowVerticalOffset: 3 }
+    }
+    Text {
+        text: "sharp at any scale"
+        renderType: Text.DilRendering
+        scale: root.lift / 4
+    }
+    Text { text: "as before"; renderType: Text.NativeRendering }
+    Shape {
+        width: 100; height: 100
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "red"
+            PathSvg { path: "M 50 5 L 79 95 L 2 38 L 98 38 L 21 95 Z" }
+        }
+    }
+    Shape {
+        width: 100; height: 100
+        preferredRendererType: Shape.GeometryRenderer
+        ShapePath { fillColor: "black"; PathLine { x: 100; y: 100 } }
+    }
+    Canvas {
+        width: 100; height: 100
+        renderTarget: Canvas.FramebufferObject
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.shadowBlur = 4
+            ctx.shadowColor = "black"
+            ctx.fillRect(10, 10, 40, 40)
+        }
+    }
+    Canvas { width: 10; height: 10; renderTarget: Canvas.Image }
+}

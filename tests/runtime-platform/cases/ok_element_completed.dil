@@ -1,0 +1,9 @@
+// expect: ok
+// Probe: Component.onCompleted on any element, each run once, in order.
+S : Item {
+    property int n: 0
+    Component.onCompleted: { n = n + 1 }
+    Switch { id: sw; Component.onCompleted: { sw.checked = true } }
+    Text { id: t; Component.onCompleted: { t.text = "ready" } }
+    Item { Component.onDestruction: { } }
+}

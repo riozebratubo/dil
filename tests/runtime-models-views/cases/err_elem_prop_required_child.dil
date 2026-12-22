@@ -1,0 +1,4 @@
+// expect: is required, but nothing gives this
+Screen : VerticalLayout {
+    Text { required property int x2 }
+}

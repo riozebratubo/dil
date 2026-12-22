@@ -1,0 +1,2 @@
+// expect: 'Screen.width' is read-only: the platform sets it
+S : Item { onActivated: Screen.width = 3 }

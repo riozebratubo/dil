@@ -1,0 +1,7 @@
+// expect: is its own model
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: vm }
+}

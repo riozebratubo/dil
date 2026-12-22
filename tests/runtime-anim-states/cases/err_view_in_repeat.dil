@@ -1,0 +1,9 @@
+// expect: an animation cannot be written inside a repeated block yet
+Screen : Column {
+    for i in 0..3 {
+        Row {
+            add: Transition { NumberAnimation { duration: 100 } }
+            Rectangle { width: 10; height: 10 }
+        }
+    }
+}

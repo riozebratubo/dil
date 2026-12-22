@@ -1,0 +1,17 @@
+// qry1 probe: skip_item() steps past "whatever is at the cursor" before it
+// looks for the next item keyword. When the error is detected with the cursor
+// already ON the next item's keyword (a `property int x:` with no default,
+// the next line being `query:`), that item is eaten, so Q silently becomes
+// a fragment block and a second independent mistake in it is never reported.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Q { property int x:
+    query: "SELECT nope FROM t"
+}
+
+// Control: the same two mistakes with the default present.
+R { property int x: 1
+    query: "SELECT nope FROM t"
+}

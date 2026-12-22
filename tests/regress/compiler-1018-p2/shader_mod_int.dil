@@ -1,0 +1,20 @@
+// expect: ok
+// pass 2 probe: mod() with int arguments. The AST floats them (Convert
+// nodes) for SPIR-V/MSL; the HLSL text keeps `dil_mod(3, 2)` and fxc must
+// pick an overload from (float,float)/(float2,float)/... -- ambiguity?
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp float m = mod(3, 2);
+                    fColor = vec4(t.rgb * m, t.a);
+                }
+            }
+        }
+    }
+}

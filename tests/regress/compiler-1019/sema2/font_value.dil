@@ -1,0 +1,10 @@
+// `font: x.font` (font_value_pass): from a Text, from a control, onto a Text
+// and onto a control.
+FontValue : Column {
+    id: root
+    Text { id: src; text: "src"; font.pixelSize: 18; font.weight: Font.Bold; font.italic: true; font.family: "Serif" }
+    Text { text: "copy"; font: src.font }
+    Button { id: b; text: "btn" }
+    Label { text: "lbl"; font: b.font }
+    TextField { text: "tf"; font: src.font }
+}

@@ -1,0 +1,4 @@
+// expect: a validator belongs to a TextInput
+Screen : VerticalLayout {
+    TextEdit { validator: IntValidator { } }
+}

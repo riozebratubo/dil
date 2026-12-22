@@ -1,0 +1,15 @@
+// expect: a TableView has no sections
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        section.property: "name"
+        delegate: Text { text: display }
+    }
+}

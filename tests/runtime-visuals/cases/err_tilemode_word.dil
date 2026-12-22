@@ -1,0 +1,9 @@
+// expect: BorderImage.Stretch, BorderImage.Repeat or BorderImage.Round
+// A tile mode belongs to BorderImage; Image has no such word.
+Screen : VerticalLayout {
+    BorderImage {
+        source: "images/panel9.png"
+        border.left: 16
+        horizontalTileMode: Image.Repeat
+    }
+}

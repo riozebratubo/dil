@@ -1,0 +1,10 @@
+// expect: ok
+// A delegate's own (inlined) function called with the handler's let: the
+// arguments are checked in the caller's scope.
+S1DelegateLetArg : Column {
+    property int n: 0
+    Repeater { model: 3; delegate: MouseArea { width: 10; height: 10
+        function f(v: int, w: string) { n = v + w.length }
+        onPressAndHold: { let q = 3; let s = "ab"; f(q, s); f(q + 1, s) }
+    } }
+}

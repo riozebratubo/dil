@@ -1,0 +1,105 @@
+// expect: ok
+native {
+[[maybe_unused]] static int modeSource = 1;
+}
+
+enum Mode { Idle, Run = 5, Stop }
+
+struct Entry {
+    name: string
+    count: int
+    tags: list<string>
+    mode: Mode
+    at: point
+}
+
+struct Node {
+    label: string
+    kids: list<Node>
+}
+
+struct Holder {
+    first: Entry
+    items: list<Entry>
+    area: rect
+    face: font
+    icon: image
+}
+
+Cases : VerticalLayout {
+    id: root
+    property Mode mode: Mode.Run bind "(Mode)modeSource"
+    property Mode other
+    property Entry item: Entry { name: "a", count: 2, tags: ["x", "y"] }
+    property Holder holder: Holder { area: rect { x: 1, y: 2, width: 3, height: 4 }, icon: "icons/a.png" }
+    property list<int> xs: [1, 2, 3]
+    property list<real> rs: [1, 2.5]
+    property list<Mode> modes: [Mode.Idle, Mode.Stop]
+    property list<list<int>> grid: [[1, 2], [3]]
+    property Node tree: Node { label: "root", kids: [Node { label: "leaf" }] }
+    callback picked(Entry)
+
+    function sum(values: list<int>) -> int {
+        let total = 0
+        for v in values {
+            total += v
+        }
+        return total
+    }
+
+    function firstTag(it: Entry) -> string {
+        if it.tags.length == 0 {
+            return ""
+        }
+        return it.tags[0]
+    }
+
+    function build(n: int) -> list<int> {
+        let out: list<int> = []
+        for i in 0..n {
+            out.append(i * 2)
+        }
+        out[0] = 7
+        out.removeAt(1)
+        return out
+    }
+
+    function edit() {
+        item.count += 1
+        item.tags.append("z")
+        item.at.x = 3
+        holder.items.append(item)
+        holder.items[0].tags[0] = "first"
+        holder.area.width *= 2
+        grid[0].append(9)
+        xs.clear()
+        modes[1] = Mode.Run
+        root.xs.append(4)
+        xs.removeAt(0)
+        for m in modes {
+            if m == Mode.Stop {
+                other = m
+            }
+        }
+        picked(item)
+    }
+
+    Rectangle {
+        height: 20
+        width: holder.area.width
+        color: mode == Mode.Run ? "#ff0000" : "#00ff00"
+        visible: item == Entry { name: "a", count: 2, tags: ["x", "y"] } || xs != []
+        onClicked: edit()
+    }
+    Text {
+        text: "{mode} {other} {modes[5]} {item.name} {firstTag(item)} {sum(xs)} {build(3).length} {rs[1]} {grid[0][1]} {tree.kids[0].label} {holder.face.weight} {holder.icon.source} {item.at.y}"
+        onClicked: {
+            if item == (Entry { name: "b" }) {
+                return
+            }
+            let copy = item
+            copy.name = "c"
+            item = copy
+        }
+    }
+}

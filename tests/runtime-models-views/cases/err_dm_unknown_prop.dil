@@ -1,0 +1,7 @@
+// expect: a DelegateModel takes model, delegate, groups, filterOnGroup and rootIndex; not 'count'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; count: 3 }
+}

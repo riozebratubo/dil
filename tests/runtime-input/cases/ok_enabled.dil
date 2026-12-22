@@ -1,0 +1,31 @@
+// expect: ok
+// `enabled` written, bound, assigned from a handler and read as the reference reads it:
+// on the element itself, on another by id, and through an instance's root.
+Card : Rectangle {
+    property bool lit: enabled
+    color: lit ? "#7a5af0" : "#3a3a48"
+    height: 40
+}
+
+Screen : VerticalLayout {
+    id: root
+    property bool on:   true
+    property int  taps: 0
+
+    RowLayout {
+        id: gate
+        enabled: root.on
+        Rectangle {
+            id: inside
+            height: 32
+            color: enabled ? "#ffffff" : "#000000"
+            onClicked: { root.taps += 1 }
+        }
+        Card { id: card; onClicked: { root.on = false } }
+    }
+    Text { text: "{gate.enabled} {inside.enabled} {card.enabled}" }
+    Rectangle {
+        height: 20
+        onClicked: { gate.enabled = !gate.enabled }
+    }
+}

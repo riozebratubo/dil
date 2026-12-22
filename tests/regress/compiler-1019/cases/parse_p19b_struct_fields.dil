@@ -1,0 +1,8 @@
+// expect: expected ',' or a new line between fields
+// P-19 (low): struct fields too; one per line needs none.
+struct ParsePair {
+    a: int
+    b: string
+}
+struct ParseBad { a: int b: string }
+ParseP19b : Item { }

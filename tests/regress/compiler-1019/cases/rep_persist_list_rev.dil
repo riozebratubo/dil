@@ -1,0 +1,12 @@
+// expect: ok
+// fix rep (2026-10-19 I4): a persisted list<struct> is compared only when its
+// slot is dirty or its revision moved, not element by element every frame.
+struct RepItem { name: string, n: int }
+
+RepPersistList : Column {
+    id: root
+    persist property list<RepItem> items: []
+    persist property int plain: 0
+    Button { text: "add"; onClicked: { root.items.append(RepItem { name: "x", n: 1 }); root.plain += 1 } }
+    Button { text: "bump"; onClicked: if (root.items.length > 0) { root.items[0].n = root.items[0].n + 1 } }
+}

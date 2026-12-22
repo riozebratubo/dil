@@ -1,0 +1,6 @@
+// expect: anchor cycle in state 'a'
+Screen : Item {
+    Rectangle { id: p; width: 10; height: 10; anchors.left: q.right }
+    Rectangle { id: q; width: 10; height: 10 }
+    states: [ State { name: "a"; AnchorChanges { target: q; anchors.left: p.right } } ]
+}

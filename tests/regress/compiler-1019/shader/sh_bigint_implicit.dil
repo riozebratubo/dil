@@ -1,0 +1,19 @@
+// expect: ok -- the IMPLICIT form of sh_bigint_float.dil: `float f =
+// 0xFFFFFFFF;` is a Convert node over the literal, and the GLES writer's
+// Convert-of-literal shortcut (rv(), Ek::Convert) formats the UNWRAPPED
+// value, where lit() would have wrapped it to int32 (-1).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    float f = 0xFFFFFFFF;
+                    float g = 4294967295;
+                    fColor = vec4(f, g, 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

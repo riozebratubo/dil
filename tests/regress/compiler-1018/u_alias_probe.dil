@@ -1,0 +1,20 @@
+// Probe (compiler review 2026-10-18): a ShaderEffect that declares its own
+// uniforms while the element also sets u0/u1. Both are accepted today and
+// write the same u[] slots: u0 aliases `extra` (offset 0), u1 aliases `beta`
+// (offset 1). Expected per the graphics work intent ("u0..u7 or uniforms of its
+// own, not both"): refused.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.25
+            u1: 0.75
+            extra: 0.5
+            fragment {
+                uniform float extra;
+                uniform float beta;
+                void main() { fColor = vec4(extra, beta, 0.0, 1.0); }
+            }
+        }
+    }
+}

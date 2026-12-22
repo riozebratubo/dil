@@ -1,0 +1,11 @@
+// expect: an empty list needs its type from where it goes
+Cases : VerticalLayout {
+    property int n: 0
+    Text {
+        text: "{n}"
+        onClicked: {
+            let xs = []
+            n = xs.length
+        }
+    }
+}

@@ -1,0 +1,34 @@
+// expect: ok
+// dilc review 2026-09-30: a keyed read (reads(key ...)) whose key only a
+// delegate copy, a block's local or a function's parameter can say. The
+// component polls its keyed reads at component scope, so these depend on
+// every firing of the notify signal instead of on their own key.
+
+native {
+inline float probe_pv(int id) { return (float)id; }
+}
+
+global Synth {
+    signal paramChanged(id: int)
+
+    function paramValue(id: int) -> real reads(key id) notify paramChanged native {
+        return probe_pv(id);
+    }
+}
+
+KeyedScopes : Item {
+    id: root
+    property int base: 2
+
+    function valueOf(k: int) -> real { return Synth.paramValue(k) }
+
+    Column {
+        Text { text: "{Synth.paramValue(root.base)}" }
+        Text { text: { let k = root.base + 1; return "" + Synth.paramValue(k) } }
+        Text { text: "{root.valueOf(5)}" }
+        Repeater {
+            model: [1, 2, 3]
+            Text { text: "{Synth.paramValue(modelData)}" }
+        }
+    }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DIL Test's dil_android_test_apk() proof: apk_smoke_test.cpp has no DIL
+     screen, so this needs no permissions beyond GLES (dil_android_test_apk()
+     always links EGL/GLESv3). See dil/test/android/AndroidManifest.example.xml. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.dil.test.apksmoke">
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <application
+        android:label="dil-test-apk-smoke"
+        android:hasCode="false"
+        android:extractNativeLibs="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode|fontScale">
+
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

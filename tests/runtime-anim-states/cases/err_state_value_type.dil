@@ -1,0 +1,5 @@
+// expect: 'r.opacity'
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: r; opacity: Dil.point(1, 1) } } ]
+}

@@ -1,0 +1,18 @@
+ThemePicker : HorizontalLayout {
+    property list<string> names: ["Ocean", "Forest", "Sunset"]
+    property list<color> swatches: ["#1e88e5", "#2e7d32", "#ef6c00"]
+
+    ComboBox {
+        id: theme
+        model: names
+        delegate: ItemDelegate {
+            highlighted: theme.highlightedIndex == index
+            contentItem: HorizontalLayout {
+                stretch: 1
+                spacing: 12
+                Rectangle { width: 16; height: 16; radius: 8; color: swatches[index]; alignment: "center" }
+                Label { stretch: 1; text: names[index] }
+            }
+        }
+    }
+}

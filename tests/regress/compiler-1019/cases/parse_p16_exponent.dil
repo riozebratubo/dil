@@ -1,0 +1,7 @@
+// expect: ok
+// P-16 (low): `1.e5` reads as 100000, as JavaScript reads it.
+ParseP16 : Item {
+    property real a: 1.e5
+    property real b: 2.E-1
+    property real c: 3.e+2
+}

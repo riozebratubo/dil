@@ -1,0 +1,4 @@
+// expect: enum value 99999999999999999999 is out of range
+// P-18 (low): an enum value past an int is refused before the cast.
+enum ParseWide { Small = 1, Huge = 99999999999999999999 }
+ParseP18b : Item { }

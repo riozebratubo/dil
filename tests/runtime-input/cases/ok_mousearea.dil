@@ -1,0 +1,42 @@
+// expect: ok
+// MouseArea is an Item: it is placed and sized like one, holds children like
+// one, and its signals carry where the pointer was.
+Screen : Rectangle {
+    id: root
+    property int  clicks: 0
+    property int  holds:  0
+    property real lastX:  0
+    property bool over:   false
+    height: 200
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Dil.LeftButton | Dil.RightButton
+        preventStealing: true
+        pressAndHoldInterval: 500
+
+        onClicked:      { root.clicks += 1; root.lastX = x }
+        onPressAndHold: { root.holds += 1 }
+        onEntered:      { root.over = true }
+        onExited:       { root.over = false }
+        onPositionChanged: { root.lastX = x }
+        onWheel:        { root.lastX = deltaY }
+
+        Rectangle {
+            x: 8
+            y: 8
+            width: 40
+            height: 40
+            color: area.pressed ? "#7a5af0" : "#2a2a34"
+        }
+    }
+
+    Text {
+        x: 60
+        y: 20
+        text: "{root.clicks} at {Math.round(area.mouseX)},{Math.round(area.mouseY)} {area.containsMouse} {area.pressedButtons}"
+        pixelSize: 12
+    }
+}

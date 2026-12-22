@@ -1,0 +1,11 @@
+// TreeView expandKey: a good field, a field of a type that cannot key, a
+// field that is not there.
+struct Node { name: string, children: list<Node>, kids: list<int> }
+
+TreeExpandKey : Column {
+    id: root
+    property list<Node> tree: [{ name: "root", children: [], kids: [] }]
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "name"; delegate: Text { text: model.name } }
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "kids"; delegate: Text { text: model.name } }
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "nope"; delegate: Text { text: model.name } }
+}

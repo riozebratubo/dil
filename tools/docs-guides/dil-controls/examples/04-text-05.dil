@@ -1,0 +1,15 @@
+Pin : VerticalLayout {
+    property int pin: -1
+    spacing: 8
+
+    TextField {
+        id: pinField
+        placeholderText: "4-digit PIN"
+        inputMethodHints: Dil.ImhDigitsOnly
+        maximumLength: 4
+        validator: RegularExpressionValidator { regularExpression: /[0-9]{4}/ }
+        color: pinField.acceptableInput || pinField.text == "" ? Theme.onSurface : Theme.error
+        onAccepted: { pin = parseInt(pinField.text) }
+    }
+    Label { text: pin < 0 ? "No PIN yet" : "PIN set" }
+}

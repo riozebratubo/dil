@@ -1,0 +1,7 @@
+// expect: inside a repeated block, and there is one of it per copy
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Rectangle { id: cell; height: 20 }
+    }
+    NumberAnimation { target: cell; property: "opacity"; to: 0 }
+}

@@ -1,0 +1,11 @@
+// expect: the block comment opened at line 6 is never closed
+// shader report: an unterminated /* inside fragment { } is said once, not as
+// the native block swallowing the file (extra.ps1: one error).
+ParseIShader : Item {
+    ShaderEffect { width: 10; height: 10
+        fragment { /* open
+            void main() { fragColor = vec4(1.0); }
+        }
+    }
+    Rectangle { width: 1 }
+}

@@ -1,0 +1,26 @@
+// expect: ok
+// fix rep (2026-10-19 S2-5/S4-10 row.done = v statements); from sema2/rt_writeback_statement.dil.
+// Row writes as statements rather than <=>: `row.done = checked` in a for-in
+// block, `model.done = true` in a Repeater delegate, and the same from inside
+// an inner range block. What is accepted, and does the generated C++ compile?
+struct Todo { title: string, done: bool }
+
+WritebackStatement : Column {
+    id: root
+    property list<Todo> todos: [{ title: "a", done: false }, { title: "b", done: true }]
+
+    for row in todos {
+        CheckBox { text: row.title; checked: row.done; onToggled: row.done = checked }
+    }
+    Repeater {
+        model: root.todos
+        delegate: Button { text: model.title; onClicked: model.done = true }
+    }
+    for t in todos {
+        Row {
+            for k in 0..2 {
+                Button { text: "{t.title} {k}"; onClicked: t.done = !t.done }
+            }
+        }
+    }
+}

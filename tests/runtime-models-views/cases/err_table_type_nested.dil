@@ -1,0 +1,8 @@
+// expect: a table's cell is a struct or a single value, not a list<int>
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property table<list<int>> sheet
+}

@@ -1,0 +1,26 @@
+// expect: ok
+// v9 stage 5: SortFilterModels over each kind of source, and read every way.
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property model<Person> book
+    property string key: "name"
+    property int bar: 18
+    function adult(p: Person) -> bool { return p.age >= bar }
+    SortFilterModel { id: a; model: root.people; sortBy: "age"; ascending: false; filter: adult }
+    SortFilterModel { id: b; model: root.book; sortBy: root.key }
+    SortFilterModel { id: c; model: a; sortBy: "name" }
+    ListModel { id: lm; ListElement { name: "x"; age: 3 } }
+    SortFilterModel { id: d; model: lm }
+    Text { text: "{a.count} {a.get(0).name} {a.mapToSource(0)} {c.mapFromSource(1)} {d.count}" }
+    ListView {
+        height: 100
+        model: b
+        delegate: Text { text: model.name }
+    }
+    for p in c {
+        Text { text: p.name }
+    }
+    Repeater { model: d; delegate: Text { text: model.name } }
+}

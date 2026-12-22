@@ -1,0 +1,6 @@
+// expect: no function or callback named 'bumb'; did you mean 'bump'?
+S : Item {
+    property int n: 0
+    function bump() { n += 1 }
+    Rectangle { onClicked: { bumb() } }
+}

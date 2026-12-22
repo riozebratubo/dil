@@ -1,0 +1,13 @@
+// expect: a delegate of 'vm' reads inItems, itemsIndex, inPersistedItems, persistedItemsIndex, inSelected, selectedIndex; not 'inChosen'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        groups: [ DelegateModelGroup { name: "selected" } ]
+        delegate: Text { text: "{DelegateModel.inChosen}" }
+    }
+    ListView { height: 10; model: vm }
+}

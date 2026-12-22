@@ -1,0 +1,48 @@
+// expect: ok
+// dilc review 2026-11-13b: a property declared on a built-in element that has
+// signals of its own -- a Canvas, a MouseArea, a TextInput, a Loader, a
+// TableView, a DropArea, a pointer handler, a Shortcut, a Process -- had no
+// on<Name>Changed: "'onVChanged' is not a signal of Canvas; it has onPaint,
+// onPainted and onImageLoaded", where an Item, a Rectangle or a ListView took
+// it. On the root of a component based on one too, and inside blocks.
+OwnPropertyWatches : Item {
+    id: root
+    width: 200; height: 300
+    property int n: 0
+    property int hits: 0
+    Canvas { property int v: root.n; onVChanged: { root.hits += 1 } }
+    MouseArea { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TextInput { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TextEdit { property int v: root.n; onVChanged: { root.hits += 1 } }
+    Loader { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TableView { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TreeView { property int v: root.n; onVChanged: { root.hits += 1 } }
+    DropArea { property int v: root.n; onVChanged: { root.hits += 1 } }
+    TapHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    DragHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    HoverHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    WheelHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    PinchHandler { property int v: root.n; onVChanged: { root.hits += 1 } }
+    Shortcut { property int v: root.n; onVChanged: { root.hits += 1 } }
+    Process { property int v: root.n; onVChanged: { root.hits += 1 } }
+    for k in 0..2 {
+        Item {
+            Canvas { property int v: root.n + k; onVChanged: { root.hits += 1 } }
+            MouseArea { property int v: root.n + k; onVChanged: { root.hits += 1 } }
+            TextInput { property int v: root.n + k; onVChanged: { root.hits += 1 } }
+        }
+    }
+    if root.n >= 0 {
+        MouseArea { property int v: root.n; onVChanged: { root.hits += 1 } }
+    }
+    for k in 0..2 {
+        Canvas { property int v: root.n + k; onVChanged: { root.hits += 1 } }
+    }
+}
+OwnPropertyWatchRoot : MouseArea {
+    id: root
+    property int v: 0
+    property int hits: 0
+    onVChanged: { root.hits += 1 }
+    onPressed: { root.v += 1 }
+}

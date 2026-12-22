@@ -1,0 +1,4 @@
+// expect: 'textFormat' takes Text.PlainText
+S : Item {
+    TextEdit { textFormat: Label.MarkdownText }
+}

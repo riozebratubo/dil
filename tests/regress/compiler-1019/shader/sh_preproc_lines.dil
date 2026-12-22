@@ -1,0 +1,23 @@
+// expect: ok -- the lines a reference shader carries that the front end drops:
+// #version, #extension, precision statements (float and int), texture2D,
+// and a derivative. The GL text must still compile under both dialects.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+#version 300 es
+#extension GL_OES_standard_derivatives : enable
+precision mediump float;
+precision highp int;
+void main()
+{
+    lowp vec4 c = texture2D(source, dil_TexCoord0);
+    mediump int n = 3;
+    fColor = vec4(dFdx(c.r) * float(n), c.gba);
+}
+            }
+        }
+    }
+}

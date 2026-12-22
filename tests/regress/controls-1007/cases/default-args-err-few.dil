@@ -1,0 +1,5 @@
+// Pass 6 default arguments: ERROR -- too few arguments for the parameters without defaults.
+DefaultArgsTooFew : Item {
+    function f(a: int, b: real = 1) { }
+    Component.onCompleted: { f() }
+}

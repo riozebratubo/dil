@@ -1,0 +1,74 @@
+// Review 2026-11-20 U1: a delegate copy's layout-level bindings are worked out
+// once before its view lays it out (dil_flush_new_). Does a handler on one of
+// them hear a value from before the layout -- a size of 0 -- first?
+//
+// Each row records the first value its watchers heard and how many times they
+// changed; the dtest compares those with the laid-out values.
+
+FlushNew1120 : Item {
+    id: root
+    width: 300
+    height: 400
+
+    property int  rows: 3
+    // The first value each watcher heard, summed over the rows, and how many
+    // changes they heard in all.
+    property real ownFirst: 0
+    property int  ownChanges: 0
+    property real textFirst: 0
+    property int  textChanges: 0
+    property real listFirst: 0
+    property int  listChanges: 0
+
+    function grow() { root.rows = root.rows + 2 }
+    function narrow() { list.width = 200 }
+
+    ListView {
+        id: list
+        width: 300
+        height: 400
+        model: root.rows
+        delegate: Item {
+            id: row
+            width: list.width
+            height: 30
+
+            // Its own width, as laid out.
+            property real ownW: row.width
+            property bool ownSeen: false
+            onOwnWChanged: {
+                root.ownChanges = root.ownChanges + 1
+                if !row.ownSeen {
+                    row.ownSeen = true
+                    root.ownFirst = root.ownFirst + row.ownW
+                }
+            }
+
+            // A child's width, which only the layout gives it (implicit).
+            Text {
+                id: label
+                text: "row {index}"
+                property real tw: label.width
+                property bool seen: false
+                onTwChanged: {
+                    root.textChanges = root.textChanges + 1
+                    if !label.seen {
+                        label.seen = true
+                        root.textFirst = root.textFirst + label.tw
+                    }
+                }
+            }
+
+            // The view's geometry (the header case of an app review 23).
+            property real listW: list.width
+            property bool listSeen: false
+            onListWChanged: {
+                root.listChanges = root.listChanges + 1
+                if !row.listSeen {
+                    row.listSeen = true
+                    root.listFirst = root.listFirst + row.listW
+                }
+            }
+        }
+    }
+}

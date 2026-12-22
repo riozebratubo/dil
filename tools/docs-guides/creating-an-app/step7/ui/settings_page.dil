@@ -1,0 +1,48 @@
+// Settings: how the app looks. The page owns its own settings -- `persist`
+// keeps them across restarts -- and the shell reads them by the page's id, so
+// nothing else has to carry them.
+
+SettingsPage : Page {
+    id: page
+
+    persist property int themeMode: 0      // 0 follow the system, 1 light, 2 dark
+
+    header: ToolBar {
+        ToolButton {
+            text: dTr("Back")
+            onClicked: { Nav.back() }
+        }
+        Label {
+            stretch: 1
+            text: dTr("Settings")
+            fontSize: Theme.titleFontSize
+        }
+    }
+
+    VerticalLayout {
+        anchors.fill: parent
+        padding: 16
+        spacing: 4
+
+        Label {
+            text: dTr("Theme")
+            fontSize: Theme.largeFontSize
+        }
+        RadioButton {
+            text: dTr("Follow the system")
+            checked: page.themeMode == 0
+            onClicked: { page.themeMode = 0 }
+        }
+        RadioButton {
+            text: dTr("Light")
+            checked: page.themeMode == 1
+            onClicked: { page.themeMode = 1 }
+        }
+        RadioButton {
+            text: dTr("Dark")
+            checked: page.themeMode == 2
+            onClicked: { page.themeMode = 2 }
+        }
+        Item { height: fill }
+    }
+}

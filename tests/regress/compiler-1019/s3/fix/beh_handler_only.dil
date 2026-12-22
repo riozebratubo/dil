@@ -1,0 +1,10 @@
+// s3 fix probe: a Behavior on an instance's property that only a handler
+// writes; the holder's `seen` reads it while it moves.
+Gauge : Item {
+    property real value: 0
+}
+BehHandlerOnly : Item {
+    Gauge { id: g; Behavior on value { NumberAnimation { duration: 200 } } }
+    property real seen: g.value
+    MouseArea { width: 10; height: 10; onClicked: { g.value = 1 } }
+}

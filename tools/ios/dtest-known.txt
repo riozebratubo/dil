@@ -1,0 +1,8 @@
+# The simulator's known failures beside tools/linux/dtest-known.txt's and tools/macos/dtest-known.txt's: reported as
+# `known`, not re-blessed.
+# The simulator's own limits: a program in it has no `sh` or `sleep` to spawn, no CoreMIDI client, and no FSEvents.
+Process::find_program
+Sock::a_child_process_does_not_inherit_a_listener
+Server::files_added_by_hand_are_the_servers_and_deleted_ones_are_noticed
+Server::a_download_cut_short_resumes_and_totals_leave_out_hand_added_files
+SynthController::discovery_registers_master_volume

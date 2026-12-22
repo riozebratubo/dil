@@ -1,0 +1,15 @@
+// sema3 probe: anchors on a child of a ColumnLayout, alone. The README
+// ("Where.") says anchors inside a layout are a compile error, as it says
+// they should be. Expected: refused. (s3_anchor_in_layout.dil had this
+// beside a Layout.fillWidth error, and only the latter was reported.)
+Probe : Item {
+    width: 300; height: 300
+    ColumnLayout {
+        anchors.fill: parent
+        Rectangle { id: a; width: 40; height: 40; color: "red"; anchors.left: parent.left; anchors.right: parent.right }
+        Rectangle { id: b; width: 40; height: 40; color: "blue"; anchors.horizontalCenter: a.horizontalCenter }
+    }
+    Column {
+        Rectangle { id: c; width: 40; height: 40; color: "gray"; anchors.left: parent.left }
+    }
+}

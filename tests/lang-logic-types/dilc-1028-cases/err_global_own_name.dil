@@ -1,0 +1,15 @@
+// expect: 'Style' cannot be the name of a property of the global 'Style'
+// has: 'Shown' cannot be the name of a signal of the global 'Shown'
+// Review 2026-11-15: a global's property (its getter) or signal named as the
+// global is a member called as its class is called -- the constructor, to
+// C++. A component's was refused; a global's was taken and did not compile.
+global Style {
+    property int Style: 0
+}
+global Shown {
+    property int n: 0
+    signal Shown()
+}
+Page : Item {
+    Text { text: "{Style.Style}{Shown.n}" }
+}

@@ -1,0 +1,2 @@
+// expect: write it with Clipboard.setText()
+S : Item { onActivated: Clipboard.text = "x" }

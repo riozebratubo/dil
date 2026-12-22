@@ -1,0 +1,15 @@
+// The app's own controls gallery, in a region the size of the test device's
+// safe area, so the host can check what the device shows: the page has to
+// scroll far enough to reveal its last row.
+import "../../ui/controls_gallery.dil"
+
+GalleryProbe : Item {
+    id: root
+    width: fill
+    height: fill
+
+    ControlsGallery {
+        id: page
+        anchors.fill: parent
+    }
+}

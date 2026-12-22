@@ -1,0 +1,16 @@
+Plan : HorizontalLayout {
+    spacing: 24
+
+    ButtonGroup { id: plan }
+
+    VerticalLayout {
+        Label { text: "Personal" }
+        RadioButton { text: "Free"; checked: true; ButtonGroup.group: plan }
+        RadioButton { text: "Plus"; ButtonGroup.group: plan }
+    }
+    VerticalLayout {
+        Label { text: "Business" }
+        RadioButton { text: "Team"; ButtonGroup.group: plan }
+        RadioButton { text: "Enterprise"; ButtonGroup.group: plan }
+    }
+}

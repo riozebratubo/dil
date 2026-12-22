@@ -1,0 +1,10 @@
+// loader: two imports with one stem from two directories. The header list is
+// de-duplicated by "<stem>.dil.h", so the generated .cpp includes util.dil.h
+// once and the second file's component has no declaration.
+import "p15a/util.dil"
+import "p15b/util.dil"
+
+Case : Item {
+    P15A { }
+    P15B { }
+}

@@ -1,0 +1,8 @@
+// expect: a TreeView's list is a property of this component
+struct Node { name: string, size: int, children: list<Node> }
+struct File { name: string }
+Screen : VerticalLayout {
+    id: root
+    property list<Node> nodes
+    TreeView { height: 10; model: [ Node { name: "a", size: 1, children: [] } ]; columns: ["name"]; delegate: Text { } }
+}

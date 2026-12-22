@@ -1,0 +1,22 @@
+// expect: ok in GLSL -- a multi-argument vector constructor whose LAST
+// argument is only partly consumed: vec3(vec2, vec2) and vec4(float, vec4).
+// GLSL ES 3.00 / 3.30 section 5.4.2: arguments are consumed left to right and
+// only an argument that is not used AT ALL is an error. make_ctor() demands
+// the component total equal the vector size.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec2 a = vec2(u0, 0.25);
+                    vec3 v = vec3(a, a);
+                    vec4 w = vec4(1.0, texture(source, dil_TexCoord0));
+                    fColor = vec4(v, 1.0) * w;
+                }
+            }
+        }
+    }
+}

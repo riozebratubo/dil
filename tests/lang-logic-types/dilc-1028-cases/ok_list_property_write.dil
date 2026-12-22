@@ -1,0 +1,20 @@
+// expect: ok
+// emits: n_drop_.accept_keys = p_ls;
+// emits: n_sp_.dash_pattern = dil::floats(p_lr);
+// dilc review 2026-11-14: a property that is a list, assigned in a handler.
+// The check asked for the bare kind, a list of nothing, so every list was
+// refused: "'keys' expects list<?>, got list<string>".
+ListPropertyWrite : Item {
+    id: root
+    width: 100; height: 100
+    DropArea { id: drop; width: 10; height: 10; keys: ["x"] }
+    Shape { ShapePath { id: sp; dashPattern: [1, 2]; PathLine { x: 5; y: 5 } } }
+    Item { id: it; Drag.keys: ["k"] }
+    function f(ls: list<string>, lr: list<real>) {
+        drop.keys = ls
+        drop.keys = ["a", "b"]
+        sp.dashPattern = lr
+        sp.dashPattern = [1.5, 2]
+        it.Drag.keys = ls
+    }
+}

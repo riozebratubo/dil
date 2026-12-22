@@ -1,0 +1,77 @@
+// v8 stage 4's runtime test screen: tests\runtime-anim-states\view-test.ps1 compiles it
+// with dilc and drives it frame by frame. No Text, so no font is needed.
+//
+// The buttons along the bottom are 40 px squares at y 700: one more item in
+// the row, and the state switch.
+
+ViewTest : Item {
+    id: root
+    property int  count: 2
+    property real lastX: last.x
+
+    Row {
+        id: row
+        x: 10
+        y: 10
+        spacing: 10
+        add: Transition {
+            SequentialAnimation {
+                PauseAnimation { duration: ViewTransition.index * 20 }
+                NumberAnimation {
+                    properties: "x"
+                    from: ViewTransition.destination.x + 100
+                    duration: 100
+                }
+            }
+        }
+        move: Transition {
+            NumberAnimation { properties: "x,y"; duration: 100; easing.type: Easing.InOutQuad }
+        }
+        for i in 0..root.count {
+            Rectangle { width: 40; height: 20 }
+        }
+        Rectangle { id: last; width: 20; height: 20 }
+    }
+
+    Rectangle { id: stage; x: 0; y: 300; width: 10; height: 10 }
+    Rectangle {
+        id: home
+        x: 20
+        y: 400
+        width: 100
+        height: 100
+        Rectangle { id: chip; x: 10; y: 10; width: 20; height: 20 }
+    }
+    Rectangle { id: dock; x: 300; y: 400; width: 100; height: 100 }
+    Rectangle { id: tag; y: 200; width: 40; height: 10; anchors.left: parent.left }
+    Rectangle { id: rider; y: 220; width: 10; height: 10; anchors.left: tag.right }
+
+    states: [
+        State {
+            name: "moved"
+            AnchorChanges { target: tag; anchors.left: undefined; anchors.right: parent.right }
+            ParentChange { target: chip; parent: dock; x: 5; y: 5 }
+        }
+    ]
+    transitions: [
+        Transition {
+            from: ""
+            to: "moved"
+            reversible: true
+            AnchorAnimation { duration: 100; easing.type: Easing.InCubic }
+            ParentAnimation {
+                via: stage
+                NumberAnimation { properties: "x,y"; duration: 100 }
+            }
+        }
+    ]
+
+    Rectangle { x: 0; y: 700; width: 40; height: 40; onClicked: { root.count += 1 } }
+    Rectangle {
+        x: 50
+        y: 700
+        width: 40
+        height: 40
+        onClicked: { if root.state == "moved" { root.state = "" } else { root.state = "moved" } }
+    }
+}

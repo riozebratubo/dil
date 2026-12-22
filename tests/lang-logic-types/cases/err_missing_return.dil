@@ -1,0 +1,10 @@
+// expect: does not return a string on every path
+Cases : VerticalLayout {
+    property int n: 1
+    function name(k: int) -> string {
+        if k > 0 {
+            return "some"
+        }
+    }
+    Text { text: name(n) }
+}

@@ -1,0 +1,3 @@
+AfterHang : Item {
+    property int a: nosuch
+}

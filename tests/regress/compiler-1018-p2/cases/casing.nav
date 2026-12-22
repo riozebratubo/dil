@@ -1,0 +1,2 @@
+routes NavC
+route home() -> HomePage

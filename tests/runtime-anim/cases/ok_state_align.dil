@@ -1,0 +1,6 @@
+// expect: ok
+// A state can change a Text's horizontalAlignment, written as the word.
+Screen : VerticalLayout {
+    states [ open : { label.horizontalAlignment: "center" } ]
+    Text { id: label; text: "x" }
+}

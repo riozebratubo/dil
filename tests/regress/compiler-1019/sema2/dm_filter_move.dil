@@ -1,0 +1,40 @@
+// DelegateModel groups: includeByDefault, filterOnGroup, items moving between
+// groups from a delegate and from outside (addGroups/removeGroups/setGroups),
+// a group's get(i).model / inSelected / selectedIndex, persistedItems,
+// create(), insert of an unresolved row, resolve. Expect: compiles, clang clean.
+struct Row { name: string, n: int }
+
+DmFilterMove : Column {
+    id: root
+    property list<Row> rows: [{ name: "a", n: 1 }, { name: "b", n: 2 }, { name: "c", n: 3 }]
+    property string filter: "visible"
+
+    DelegateModel {
+        id: dm
+        model: root.rows
+        filterOnGroup: root.filter
+        groups: [
+            DelegateModelGroup { id: visible;  name: "visible"; includeByDefault: true },
+            DelegateModelGroup { id: selected; name: "selected" }
+        ]
+        delegate: Rectangle {
+            height: 30; width: 200
+            color: DelegateModel.inSelected ? "#ffaa00" : "#eeeeee"
+            Text { text: "{model.name} v={DelegateModel.visibleIndex} s={DelegateModel.selectedIndex} p={DelegateModel.inPersistedItems}" }
+            onClicked: {
+                if (DelegateModel.inSelected)
+                    selected.removeGroups(DelegateModel.selectedIndex, 1, "selected")
+                else
+                    DelegateModel.inSelected = true
+            }
+        }
+    }
+    ListView { id: view; height: 120; model: dm }
+    Button { text: "hide first"; onClicked: visible.removeGroups(0, 1, "visible") }
+    Button { text: "select all"; onClicked: dm.items.addGroups(0, dm.items.count, ["selected"]) }
+    Button { text: "reset"; onClicked: dm.items.setGroups(0, dm.items.count, ["items", "visible"]) }
+    Button { text: "insert"; onClicked: { selected.insert({ name: "new", n: 9 }, ["visible", "selected"]); selected.resolve(0, 1) } }
+    Button { text: "keep"; onClicked: { let h = dm.items.create(0); dm.persistedItems.remove(0, 1) } }
+    Text { text: "{visible.count} shown, {selected.count} selected, first {selected.get(0).model.name} in {selected.get(0).groups.length} groups {dm.items.get(0).visibleIndex}" }
+    Button { text: "move"; onClicked: visible.move(0, 1) }
+}

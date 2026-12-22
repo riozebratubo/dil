@@ -1,0 +1,14 @@
+// expect: a group's name starts with a lowercase letter; not 'Selected'
+// L1: DelegateModelGroup name rule.
+struct S1Row { name: string }
+S1DmGroupUpper : Column {
+    id: root
+    property list<S1Row> rows: [{ name: "a" }]
+    DelegateModel {
+        id: dm
+        model: root.rows
+        groups: [ DelegateModelGroup { id: sel; name: "Selected" } ]
+        delegate: Text { text: model.name }
+    }
+    ListView { height: 100; model: dm }
+}

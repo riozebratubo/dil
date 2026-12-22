@@ -1,0 +1,7 @@
+// expect: the condition of '?:' must be a bool
+// Improvement: the lowered state ternary's condition is worded as the ternary.
+S3StateTernaryCond : Item {
+    property date d: Date.ymd(2026, 0, 1)
+    states: [ State { name: "a" } ]
+    MouseArea { onClicked: { state = d ? "a" : "" } }
+}

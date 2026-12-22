@@ -1,0 +1,11 @@
+// qry2 probe 05: C++ keywords as block, group, Database and enum-value names.
+// .nav refuses them; .req was fixed in pass 2 (M7). Does .qry?
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER)" }
+}
+
+enum Mode { default, int }
+
+new    { query: "SELECT id FROM t"  returns: list int }
+delete { query: "SELECT n FROM t"  returns: list int }
+class  { Q { query: "SELECT 1"  returns: scalar int } }

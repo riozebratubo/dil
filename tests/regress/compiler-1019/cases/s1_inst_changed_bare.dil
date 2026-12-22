@@ -1,0 +1,22 @@
+// expect: ok
+// S1-3: an instance's onWidthChanged runs on the root, but its bare Item names
+// (height, opacity) are the instance's, as the scope object is.
+// A `let` in an inner block shadows only there (qualify_names per block).
+S1Card : Rectangle {
+    property int n: 0
+    color: "red"
+}
+S1InstChangedBare : Item {
+    id: root
+    width: 300; height: 400
+    S1Card {
+        id: card
+        width: 100
+        onWidthChanged: {
+            if (width > 50) { let height = 3; n = height }
+            height = width / 2
+            opacity = 0.5
+            n = 3
+        }
+    }
+}

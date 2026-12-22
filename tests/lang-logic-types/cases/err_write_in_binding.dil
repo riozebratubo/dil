@@ -1,0 +1,9 @@
+// expect: so a binding cannot call it
+Cases : VerticalLayout {
+    property int taps: 0
+    function bump() -> int {
+        taps = taps + 1
+        return taps
+    }
+    Text { text: "{bump()}" }
+}

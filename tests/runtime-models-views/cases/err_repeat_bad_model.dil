@@ -1,0 +1,5 @@
+// expect: a repeated block runs over a model: an int, a list, a ListModel or a model<T>, not bool
+Screen : VerticalLayout {
+    property bool flag: true
+    for x in flag { Text { text: "a" } }
+}

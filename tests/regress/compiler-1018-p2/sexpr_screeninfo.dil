@@ -1,0 +1,7 @@
+// screeninfo struct reads: Screen.dil_screen whole and via Application.screens[i].
+SexprScreeninfo : Item {
+    property string sname: Screen.dil_screen.name
+    property int nscreens: Dil.application.screens.length
+    property string first: Dil.application.screens.length > 0 ? Dil.application.screens[0].name : ""
+    Text { text: sname + nscreens + first }
+}

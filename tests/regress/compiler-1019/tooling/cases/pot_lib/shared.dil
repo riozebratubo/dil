@@ -1,0 +1,6 @@
+// Imported by pot_shared_a.dil AND pot_shared_b.dil: the second input of one
+// --extract-strings run must still see it.
+SharedCard : Rectangle {
+    property string title: dTr("SharedTitle")
+    Text { text: title }
+}

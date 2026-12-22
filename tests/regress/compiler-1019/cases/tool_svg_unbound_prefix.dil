@@ -1,0 +1,5 @@
+// expect: is not bound to SVG's namespace
+// Improvement: a root in another namespace says so (it said "nothing in the file is drawn").
+ToolSvgUnboundPrefix : Item {
+    Image { source: "lib/tool_svg/unbound_prefix.svg" }
+}

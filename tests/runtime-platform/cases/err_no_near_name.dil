@@ -1,0 +1,5 @@
+// expect: unknown name 'xyz'
+// Nothing near enough to suggest: the message is the plain one.
+S : Item {
+    property int abc: xyz
+}

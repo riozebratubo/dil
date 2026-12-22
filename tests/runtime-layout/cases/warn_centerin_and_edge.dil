@@ -1,0 +1,4 @@
+// expect: warning: 'anchors.top' is ignored: anchors.centerIn decides both centres
+Screen : Item {
+    Rectangle { width: 10; height: 10; anchors.centerIn: parent; anchors.top: parent.top }
+}

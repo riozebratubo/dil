@@ -1,0 +1,7 @@
+// expect: ok
+// S3-15: what a const list holds may still change, as in JavaScript.
+S3ConstPush : Item {
+    property int n: 0
+    function f() { const xs: list<int> = [1]; xs.append(2); n = xs.length }
+    MouseArea { onClicked: { f() } }
+}

@@ -1,0 +1,69 @@
+// Every string, number, list, map, date and Math/the reference builtin sema's tables
+// accept (dil_sema.cpp builtin_table/string_table/date_builtin), called once
+// each, so clang on the generated C++ says whether the runtime has each one
+// with the type sema gave it.
+Builtins : Item {
+    id: root
+    property string s: "  Hello, Wörld 123  "
+    property int    n: 42
+    property real   r: 3.14159
+    property list<int> xs: [3, 1, 2]
+    property list<string> ss: ["b", "a"]
+    property map<string, int> m: {}
+    property date d: Date.ymd(2026, 8, 21, 10, 30, 5, 250)
+    property regexp re: /(?<w>\w+)/g
+    function strings() -> string {
+        let a = s.toUpperCase() + s.toLowerCase() + s.trim() + s.trimStart() + s.trimEnd()
+        let b = s.startsWith("H") && s.endsWith("3") && s.includes("ö")
+        let c = s.slice(1) + s.slice(1, 3) + s.substring(2) + s.substring(2, 4) + s.charAt(0) + s.at(-1)
+        let cp = s.codePointAt(2) + s.indexOf("l") + s.indexOf("l", 4) + s.lastIndexOf("l") + s.lastIndexOf("l", 3)
+        let sp = s.split(",").join("|") + s.split(",", 1).join("") + s.split(/\s+/).length
+        let rp = s.replace("l", "L") + s.replaceAll("l", "L") + s.replace(/l/g, "$&") + s.replaceAll(/o/, "0")
+        let pd = s.padStart(30) + s.padStart(30, "*") + s.padEnd(30) + s.padEnd(30, "-") + "ab".repeat(3)
+        let nm = s.toFloat() + s.toInt() + (s.isFloat() ? 1 : 0) + (s.isInt() ? 1 : 0)
+        let cs = (s.equalsIgnoreCase("x") ? 1 : 0) + s.compareIgnoreCase("x") + s.localeCompare("x") +
+                 s.localeCompare("x", "de") + s.localeCompare("x", "de", "numeric")
+        let nf = s.normalize() + s.normalize("NFD") + s.toLocaleUpperCase() + s.toLocaleUpperCase("tr") +
+                 s.toLocaleLowerCase() + s.toLocaleLowerCase("tr")
+        let mt = s.match(/\d+/).length + s.search(/\d/) + s.matchAll(/\d/g).length
+        let ag = "%1 of %2".arg(n).arg(s)
+        let ln = s.length + (s.isEmpty ? 1 : 0) + s.characterCount
+        let enc = encodeURIComponent(s) + decodeURIComponent(s) + Dil.btoa(s) + Dil.atob(s) + String.fromCodePoint(65, 0x1F600)
+        let num = r.toFixed(2) + n.toString() + n.toString(16) + r.toString() + r.toLocaleString() + n.toLocaleString()
+        let gm = /(?<w>\w+)/g.exec(s)
+        let rx = (re.test(s) ? 1 : 0) + re.exec(s).index + gm.groups.w.length + re.exec(s).group("w").length
+        let rx2 = RegExp("a+", "i").test(s) ? "y" : "n"
+        return a + b + c + cp + sp + rp + pd + nm + cs + nf + mt + ag + ln + enc + num + rx + rx2
+    }
+    function lists() -> string {
+        let a = xs.indexOf(2) + (xs.includes(3) ? 1 : 0) + xs.concat(xs).length + xs.join() + ss.join("-")
+        let b = (m.contains("k") ? 1 : 0) + m.keys().length + m.length
+        return a + b
+    }
+    function dates() -> string {
+        let a = d.getFullYear() + d.getMonth() + d.getDate() + d.getDay() + d.getHours() + d.getMinutes() +
+                d.getSeconds() + d.getMilliseconds()
+        let b = (d.isValid() ? 1 : 0) + d.startOfDay().getHours() + d.addDays(1).daysTo(d) +
+                d.addMonths(1).getMonth() + (d.sameDay(Date.now()) ? 1 : 0)
+        let c = Date.monthName(3) + Date.monthName(3, Locale.ShortFormat) + Date.dayName(0) +
+                Date.dayName(0, Locale.NarrowFormat) + Date.firstDayOfWeek()
+        let f = Dil.formatDate(d, Locale.LongFormat) + Dil.formatDate(d, "d MMM yyyy") +
+                Dil.formatTime(d, Locale.ShortFormat) + Dil.formatTime(d, "HH:mm:ss") +
+                Dil.locale().timeFormat(Locale.ShortFormat)
+        let cal = Calendar.days(2026, 8).length + Calendar.weekdays().length
+        return a + b + c + f + cal
+    }
+    function maths() -> string {
+        let a = Math.min(1, 2, 3) + Math.max(1.5, 2) + Math.abs(-3) + Math.abs(-2.5) + Math.floor(r) +
+                Math.ceil(r) + Math.round(r) + Math.trunc(r) + Math.sqrt(r) + Math.pow(2, 10) + Math.sin(r) +
+                Math.cos(r) + Math.atan2(1, 2) + Math.log(r) + Math.exp(1) + Math.PI
+        let c = Dil.rgba(1, 0, 0, 1).r + Dil.hsla(0.5, 1, 0.5, 1).g + Dil.darker("red").b + Dil.darker("red", 1.5).a +
+                Dil.lighter("red").r + Dil.tint("red", "#8000ff00").g + Dil.alpha("red", 0.5).a
+        let p = Dil.point(1, 2).x + Dil.size(3, 4).width + Dil.rect(1, 2, 3, 4).height + Dil.vector2d(1, 2).x +
+                Dil.vector3d(1, 2, 3).z + Dil.vector4d(1, 2, 3, 4).w
+        let nn = Number("3.5") + parseInt("42") + parseFloat("2.5") + Number.fromLocaleString("de", "3,5") +
+                 String(n).length + (Infinity > 1 ? 1 : 0)
+        return a + c + p + nn
+    }
+    Text { text: strings() + lists() + dates() + maths() }
+}

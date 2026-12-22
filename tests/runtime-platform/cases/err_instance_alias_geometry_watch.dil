@@ -1,0 +1,11 @@
+// expect: which the layout decides
+// An alias onto geometry inside an instance is the layout's, not a value the
+// instance holds, so it has no change handler of its own.
+Box : Item {
+    property alias inner: r.width
+    Rectangle { id: r; width: 10; height: 10 }
+}
+
+S : Item {
+    Box { onInnerChanged: { } }
+}

@@ -1,0 +1,9 @@
+// A block named after the file: the owned structs go in `namespace reqns`,
+// and the block is `class reqns`, in the same namespace req.
+reqns {
+    url "https://example.com/r"
+    result json object {
+        type "Thing"
+        member int "id"
+    }
+}

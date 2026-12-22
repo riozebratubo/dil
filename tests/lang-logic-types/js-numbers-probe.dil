@@ -1,0 +1,80 @@
+// Numbers written as JavaScript writes them (DIL review 2026-10-24):
+// toFixed() takes a tie up, a number turned into text keeps JavaScript's
+// spelling, and Dil.tint() composes the alpha too. js_numbers_probe_dtest.cpp
+// reads each property.
+
+JsNumbersProbe : Item {
+    width: 200; height: 100
+
+    property real half: 2.5
+    property real nhalf: -2.5
+    property real eighth: 0.125
+    property real third: 0.3333333
+    property real tiny: 0.00005
+    property real tinier: 0.00000015
+    property real zero: 0
+    property color clear: "transparent"
+    property color halfRed: "#ff000080"   // CSS order: red at alpha 0x80
+
+    readonly property string fixed0: half.toFixed(0)
+    readonly property string fixedNeg: nhalf.toFixed(0)
+    readonly property string fixed2: eighth.toFixed(2)
+    readonly property string fixed3: third.toFixed(3)
+    readonly property string fixedCarry: (9.5).toFixed(0)
+
+    readonly property string text1: "" + tiny
+    readonly property string text2: "" + tinier
+    readonly property string text3: "" + (1 / zero)
+    readonly property string text4: "" + (zero / zero)
+    readonly property string text5: "" + third
+
+    readonly property color tinted: Dil.tint(clear, halfRed)
+
+    // parseInt and parseFloat read the number a string starts with.
+    property string px: "12px"
+    property string hex: "ff"
+    property string hexPrefixed: "  -0x1F"
+    property string dec: "3.7"
+    property string none: "abc"
+    property string em: "3.5em"
+    property string expo: "1.5e3x"
+    property string halfExp: "2e"
+    property string huge: "99999999999"
+    readonly property int int1: parseInt(px)
+    readonly property int int2: parseInt(hex, 16)
+    readonly property int int3: parseInt(hexPrefixed)
+    readonly property int int4: parseInt(dec)
+    readonly property int int5: parseInt(none)
+    readonly property int int6: parseInt("101", 2)
+    readonly property int int7: parseInt(px, 1)
+    readonly property int int8: parseInt(huge)
+    readonly property real float1: parseFloat(em)
+    readonly property real float2: parseFloat(expo)
+    readonly property real float3: parseFloat(halfExp)
+    readonly property string float4: "" + parseFloat(none)
+    readonly property real float5: parseFloat(".5")
+
+    // Review 2026-11-01b: .arg() of a number as the reference writes it (arg():
+    // an int as an int, a real %g with six digits, a half up), and a colour as
+    // text as name() does (lowercase, #aarrggbb when not opaque).
+    property real r1: 1234.5678
+    property real r2: 123456789.5
+    property real r3: 0.1
+    property real r4: 0.2
+    property real r5: 123456.5
+    property real r6: 1234567
+    property real r7: 0.000001234
+    readonly property string arg1: "%1".arg(r3 + r4)
+    readonly property string arg2: "%1".arg(r1)
+    readonly property string arg3: "%L1".arg(r1)
+    readonly property string arg4: "%1".arg(r2)
+    readonly property string arg5: "%1|%L1".arg(r5)
+    readonly property string arg6: "%1|%L1".arg(r6)
+    readonly property string arg7: "%1".arg(r7)
+    readonly property string arg8: "%1".arg(nhalf)
+    property color solid: "#ABCDEF"
+    readonly property string color1: "" + solid
+    readonly property string color2: "" + halfRed
+    readonly property string color3: "" + clear
+    readonly property string color4: "" + Dil.rgba(1, 0, 0, 0.5)
+}

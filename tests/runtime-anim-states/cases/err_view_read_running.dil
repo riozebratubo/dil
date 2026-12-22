@@ -1,0 +1,5 @@
+// expect: is played again for each item its positioner moves, so there is nothing in it to read
+Screen : Row {
+    add: Transition { id: slide; NumberAnimation { duration: 100 } }
+    Text { text: "{slide.running}" }
+}

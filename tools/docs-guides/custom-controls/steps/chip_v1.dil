@@ -1,0 +1,36 @@
+// Step 1 of the guide: the smallest chip -- a rounded box with a word in it.
+
+TagChip : Rectangle {
+    id: chip
+
+    property string text: ""
+    property bool   selected: false
+
+    width: label.implicitWidth + 24
+    height: 32
+    radius: 16
+    color: chip.selected ? Theme.primary : Theme.surfaceContainerHigh
+    border.width: chip.selected ? 0 : 1
+    border.color: Theme.outline
+
+    Text {
+        id: label
+        anchors.centerIn: parent
+        text: chip.text
+        color: chip.selected ? Theme.onPrimary : Theme.onSurface
+        font.pixelSize: Theme.labelFontSize
+    }
+
+    onClicked: { chip.selected = !chip.selected }
+}
+
+ChipStep1 : Item {
+    Row {
+        x: 16
+        y: 16
+        spacing: 8
+        TagChip { text: "work" }
+        TagChip { text: "home"; selected: true }
+        TagChip { text: "errands" }
+    }
+}

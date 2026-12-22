@@ -1,0 +1,11 @@
+// expect: 'TapHandler' has no property 'layer.enabled'
+// A handler is not in the picture: there is nothing to draw into a texture,
+// and nothing on it for `layer.*` to mean.
+Screen : VerticalLayout {
+    Rectangle {
+        height: 40
+        TapHandler {
+            layer.enabled: true
+        }
+    }
+}

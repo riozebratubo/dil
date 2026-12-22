@@ -1,0 +1,12 @@
+// expect: is a loop variable and cannot be assigned
+Cases : VerticalLayout {
+    function f() -> int {
+        let t = 0
+        for i in 0..3 {
+            i = 2
+            t += i
+        }
+        return t
+    }
+    Text { text: "{f()}" }
+}

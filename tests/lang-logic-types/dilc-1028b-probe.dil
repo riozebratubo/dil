@@ -1,0 +1,92 @@
+// The second dilc review of 2026-10-28, as the generated code runs it.
+// dilc_1028b_probe_dtest.cpp calls run() and reads the properties.
+
+Dilc1028bProbe : Item {
+    id: root
+    width: 200; height: 100
+
+    // Operands and arguments are evaluated left to right, as JavaScript
+    // evaluates them (MSVC went right to left), and an indexed assignment
+    // reads its index before its value.
+    property string log: ""
+    property list<int> xs: [0, 0, 0]
+    property int k: 0
+    property int counter: 0
+    function f(tag: string, v: int) -> int { log = log + tag; return v }
+    function two(a: int, b: int) -> int { return a * 10 + b }
+    function s(tag: string) -> string { log = log + tag; return tag }
+    function nx() -> int { k = k + 1; return k }
+    function bump() -> int { counter = counter + 1; return counter }
+
+    function order() -> string {
+        let out = ""
+        log = ""
+        let a = f("a", 1) + f("b", 2)
+        out = out + log + ";"
+        log = ""
+        let b = two(f("a", 1), f("b", 2))
+        out = out + log + ";"
+        log = ""
+        let c = s("a") + s("b") + s("c")
+        out = out + log + ";"
+        log = ""
+        let d = f("a", 1) * f("b", 2) - f("c", 3)
+        out = out + log + ";"
+        log = ""
+        let h = f("a", 1) < f("b", 2)
+        out = out + log + ";"
+        log = ""
+        let m = Math.max(f("a", 1), f("b", 2))
+        out = out + log + ";"
+        log = ""
+        let p = s("a").length + s("b").length
+        out = out + log + ";"
+        counter = 0
+        let q = counter + bump()
+        out = out + q + ";"
+        k = 0
+        xs[nx()] = nx()
+        out = out + xs[1] + xs[2] + ";"
+        return out
+    }
+
+    // A real's truth: NaN is false.
+    property real zero: 0
+    readonly property bool nanTrue: (zero / zero) ? true : false
+    readonly property bool halfTrue: (zero + 0.5) ? true : false
+
+    // Math.PI is a double; a constant divided by zero is NaN or Infinity
+    // rather than C++ the compiler refuses.
+    readonly property string pi: "" + Math.PI
+    readonly property string divs: "" + (0 / 0) + " " + (1 / (2 - 2)) + " " + (-1 / 0)
+
+    // `a || b` over two strings or two numbers is one of the values.
+    property string name: ""
+    property string nick: "Bo"
+    readonly property string greet: "Hi " + (name || "you") + ", " + (nick || "you")
+    readonly property string nameOr: name || "Unnamed"
+    readonly property string both: nick && "set"
+    property int none: 0
+    readonly property int numOr: none || 5
+    readonly property bool asBool: name || nick
+
+    // Interpolation holes holding strings with escaped quotes or backslashes.
+    property int n: 3
+    readonly property string hole1: `x${'\\'}y`
+    readonly property string hole2: `${n > 1 ? "\"" : "}"}`
+    readonly property string hole3: "{n > 1 ? \"\\\"\" : \"}\"}"
+    readonly property string hole4: "{n > 1 ? '\\'' : '}'}"
+
+    // `%` before what only a value starts with is a remainder.
+    readonly property real rem: 10%.5 + 7%2.5
+
+    // Number(text), toFixed(), a whole number past 2^53, Math.max with NaN,
+    // parseFloat as a double.
+    readonly property string numbers: Number("0x1f") + " " + Number("") + " " + Number("12px") + " " +
+        Number(" 2.5 ") + " " + Number("-Infinity") + " " + Number("0b101")
+    property real tenth: 0.1
+    readonly property string fixed: tenth.toFixed(20) + " " + (1e21).toFixed(2)
+    readonly property string big: "" + 1e21 / 3 + " " + 2 ** 60
+    readonly property string maxNan: "" + Math.max(zero / zero, 1) + " " + Math.min(1, zero / zero)
+    readonly property string parsed: "" + parseFloat("0.1")
+}

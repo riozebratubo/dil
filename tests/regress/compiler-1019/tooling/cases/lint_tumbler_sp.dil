@@ -1,0 +1,8 @@
+// font-size-dp fires on `fontSize: 24` of a Tumbler
+// and advises `24sp`; the control declares `property real fontSize`. Does the
+// advice compile, and does the sp survive into the control's font.pixelSize?
+LintTumblerSp : Item {
+    property list<string> hours: ["0", "1", "2"]
+    Tumbler { id: a; model: hours; fontSize: 24; width: 64 }
+    Tumbler { id: b; model: hours; fontSize: 24sp; width: 64 }
+}

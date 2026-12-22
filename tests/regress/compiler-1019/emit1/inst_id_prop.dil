@@ -1,0 +1,9 @@
+// emit1: an instance whose id is also a property name -- component_decl writes
+// `Button& card()` / `const Button& card() const` beside `int card() const`
+// (no `taken` check for instance accessors, unlike containers).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int card: 0
+    Button { id: card; text: "x"; onClicked: root.card = root.card + 1 }
+}

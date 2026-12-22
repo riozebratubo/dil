@@ -1,0 +1,17 @@
+// expect: ok -- parameter qualifier spellings GLSL allows: `const in float`,
+// `in const float`, a `const` parameter without `in`. The HLSL rewrite
+// passes them as written; fxc's parameter grammar decides.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float a(const in float x) { return x * 2.0; }
+                float b(in const float x) { return x * 3.0; }
+                float c(const float x) { return x * 4.0; }
+                void main() { fColor = vec4(a(u0), b(u0), c(u0), 1.0); }
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+// Compound assignment typing: int += real, string += number, real *= string.
+SexprCompoundOps : Item {
+    id: root
+    property int n: 1
+    property string s: "x"
+    property real r: 2
+    TapHandler {
+        onTapped: {
+            root.n += 1.5
+            root.s += 1
+            root.r *= "3"
+        }
+    }
+    Text { text: root.n + root.s + root.r }
+}

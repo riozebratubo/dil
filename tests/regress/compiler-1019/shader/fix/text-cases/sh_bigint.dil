@@ -1,0 +1,23 @@
+// expect: ok
+// SH-17
+// gl: has float f = -1.0
+// gl: lacks 4.29
+// hlsl: has float f = (-1);
+// hlsl: lacks 0xFFFFFFFF
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    float f = 0xFFFFFFFF;
+                    float g = 4294967295;
+                    int i = 0xFFFFFFFF;
+                    fColor = vec4(f + 2.0, g + 2.0, float(i) + 2.0, 1.0);
+                }
+            }
+        }
+    }
+}

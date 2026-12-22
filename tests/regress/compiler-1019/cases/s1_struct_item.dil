@@ -1,0 +1,4 @@
+// expect: 'Item' is already the name of a type
+// S1-10: struct Item would replace the handle type.
+struct Item { a: int }
+S1StructItem : Item { width: 10 }

@@ -1,0 +1,13 @@
+native {
+#include "dil/runtime/dil_log.h"
+}
+
+Trace : Item {
+    property int n: 0
+    function trace(s: string) native { dil::log_info("app", "%s", s.c_str()); }
+    function bump() {
+        n += 1
+        trace("bump {n}")
+    }
+    Text { text: "x"; onClicked: { bump() } }
+}

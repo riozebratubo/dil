@@ -1,0 +1,7 @@
+// <=> on a grouped property: the synthesized watch handler would be
+// "onFont.pixelSizeChanged".
+SexprTwowayGroup : Item {
+    id: root
+    property real size: 20
+    Text { id: t; text: "x"; font.pixelSize <=> root.size }
+}

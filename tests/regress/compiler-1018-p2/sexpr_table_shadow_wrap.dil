@@ -1,0 +1,18 @@
+// Pass-1 fix edge: `property bool selected` on the DELEGATE ROOT, read from an
+// element nested two deep inside it -- block_prop_owner must find it, and the
+// table's cell-state intercept must yield.
+SexprTableShadowWrap : Item {
+    id: root
+    property list<string> rows: ["a", "b"]
+    TableView {
+        width: 200
+        height: 100
+        model: root.rows
+        delegate: Rectangle {
+            property bool selected: false
+            Item {
+                Text { text: selected ? "mine" : "theirs" }
+            }
+        }
+    }
+}

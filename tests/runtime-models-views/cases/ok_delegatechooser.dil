@@ -1,0 +1,57 @@
+// expect: ok
+// v9 stage 5: DelegateChoosers in every view, by role, index, row and column.
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    property model<Msg> more
+    Component { id: noteCard; Text { text: "card {model.text}" } }
+    ListView {
+        height: 100
+        model: root.msgs
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "note"; Text { text: "{model.text} {ListView.isCurrentItem}" } }
+            DelegateChoice { roleValue: "card"; delegate: noteCard }
+            DelegateChoice { roleValue: "boxed"; delegate: Component { Rectangle { height: 20 } } }
+            DelegateChoice { index: 0; Text { text: "first" } }
+            DelegateChoice { Text { text: "else" } }
+        }
+    }
+    GridView {
+        height: 100
+        model: root.words
+        delegate: DelegateChooser {
+            DelegateChoice { roleValue: "x"; Text { text: modelData } }
+            DelegateChoice { Rectangle { } }
+        }
+    }
+    Repeater {
+        model: root.more
+        delegate: DelegateChooser {
+            role: "n"
+            DelegateChoice { roleValue: 1; Text { text: "one" } }
+            DelegateChoice { Text { text: "{model.n}" } }
+        }
+    }
+    TableView {
+        height: 100
+        model: root.msgs
+        columns: ["kind", "n"]
+        delegate: DelegateChooser {
+            DelegateChoice { column: 1; row: 0; Text { text: "head {display}" } }
+            DelegateChoice { column: 1; Text { text: "n {display}" } }
+            DelegateChoice { Text { text: display } }
+        }
+    }
+    PathView {
+        height: 100
+        model: root.msgs
+        path: Path { startX: 0; startY: 0; PathLine { x: 100; y: 0 } }
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "note"; Text { text: "{PathView.isCurrentItem}" } }
+        }
+    }
+}

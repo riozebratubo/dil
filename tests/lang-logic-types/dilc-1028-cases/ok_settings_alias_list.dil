@@ -1,0 +1,15 @@
+// expect: ok
+// emits: dil_pj_l_i(dil_j_, dil_v_); } set_dil_dilSettings1_nums(dil_v_); }
+// A Settings alias of a list: the watcher saves it as JSON text, and the
+// load at completion handed that text, get_string()'s answer, straight to
+// the list's setter -- C++ that did not compile (dilc review 2026-11-04h).
+Inner : Item {
+    property list<int> nums: [1, 2]
+}
+Screen : Item {
+    Inner { id: inner }
+    Settings {
+        category: "c"
+        property alias nums: inner.nums
+    }
+}

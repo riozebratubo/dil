@@ -1,0 +1,5 @@
+// expect: is geometry, and a TapHandler has none
+Screen : Rectangle {
+    property real w: tap.width
+    TapHandler { id: tap }
+}

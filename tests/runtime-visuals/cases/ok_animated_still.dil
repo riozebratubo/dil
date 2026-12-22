@@ -1,0 +1,9 @@
+// expect: ok
+// A still picture in an AnimatedImage is one frame that never advances, which
+// is a thin thing to draw but not a mistake dilc can see.
+Screen : VerticalLayout {
+    AnimatedImage {
+        source: "images/photo.jpg"
+        playing: true
+    }
+}

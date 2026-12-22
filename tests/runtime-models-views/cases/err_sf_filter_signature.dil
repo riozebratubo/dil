@@ -1,0 +1,8 @@
+// expect: 'young' filters rows of Person: it takes one
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    function young(a: int) -> bool { return a < 3 }
+    SortFilterModel { id: s; model: root.people; filter: young }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "MultiWin",
+  "id": "org.dil.multiwin",
+  "bundle_id": "org.dil.multiwin",
+  "description": "MultiWin",
+  "category": "public.app-category.utilities",
+  "copyright": "© MultiWin",
+  "devices": "both"
+}

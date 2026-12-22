@@ -1,0 +1,70 @@
+// expect: ok
+Card : VerticalLayout {
+    id: card
+    property string label: "card"
+    signal picked(string which)
+    signal closed()
+
+    Text {
+        text: card.label
+        font.pixelSize: 12
+        onClicked: {
+            picked(label)
+            closed()
+        }
+    }
+}
+
+Screen : VerticalLayout {
+    id: root
+
+    property string last:  "none"
+    property int    shut:  0
+    property bool   alarm: false
+    property color  accent: "#7a5af0"
+
+    spacing: 6
+
+    Card { id: left;  label: "left" }
+    Card { id: right; label: "right" }
+
+    // One place for what several instances say, rather than a handler on each.
+    Connections {
+        target: left
+        onPicked: { root.last = which }
+        onClosed: { root.shut += 1 }
+    }
+    Connections {
+        target: right
+        onPicked: root.last = which
+    }
+
+    Rectangle {
+        id: band
+        height: 24
+        radius: 4
+        // Its own value, which is what `when` going false goes back to.
+        color: root.accent
+    }
+
+    // While `alarm` holds, the band is red; when it stops, the binding above
+    // takes over again in the same frame.
+    Binding {
+        on:    band.color
+        value: "#ff0000"
+        when:  root.alarm
+    }
+
+    // A length, so the value is scaled the same way the element's own is.
+    Binding {
+        on:    band.radius
+        value: 12
+        when:  root.alarm
+    }
+
+    Text {
+        text: "{root.last} {root.shut}"
+        font.pixelSize: 12
+        onClicked: root.alarm = !root.alarm
+    }
+}

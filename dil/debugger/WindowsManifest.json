@@ -1,0 +1,8 @@
+{
+  "name": "DILdbg",
+  "id": "dildbg",
+  "publisher": "",
+  "description": "DILdbg",
+  "min_size": [900, 560],
+  "default_size": [1440, 900]
+}

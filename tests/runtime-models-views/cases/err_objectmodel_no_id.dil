@@ -1,0 +1,8 @@
+// expect: an ObjectModel needs an id
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel { Text { } }
+}

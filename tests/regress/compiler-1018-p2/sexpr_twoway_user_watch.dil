@@ -1,0 +1,12 @@
+// <=> synthesizes an on<W>Changed watch handler; the user also wrote one.
+// Two handlers with the same name on the element: merged, refused, or broken?
+SexprTwowayUserWatch : Item {
+    id: root
+    property string name: "n"
+    TextInput {
+        id: a
+        text <=> root.name
+        onTextChanged: console.log("user saw " + a.text)
+    }
+    Text { text: root.name }
+}

@@ -1,0 +1,73 @@
+// Review 2026-11-14d: a StackLayout's page shown for the first time, with
+// nothing else on the screen changing in that frame. stack_page_probe_dtest.cpp.
+// A page with a size of its own, which changes while it is shown.
+SizedCard : Rectangle {
+    property bool big: false
+    width: big ? 200 : 60
+    height: big ? 90 : 10
+    color: "#00ffff"
+}
+
+StackPageProbe : Item {
+    id: root
+    property int page: 0
+    property bool big: false
+    property bool tall: true
+    // Out of range to begin with: no page shows until it names one.
+    property int late: 7
+
+    StackLayout {
+        id: byBinding
+        x: 0; y: 0; width: 100; height: 60
+        currentIndex: root.page
+        Rectangle { color: "#ff0000" }
+        Rectangle { color: "#00ff00" }
+        Rectangle { color: "#0000ff"; Rectangle { x: 10; y: 10; width: 20; height: 20; color: "#ffffff" } }
+    }
+
+    StackLayout {
+        id: byHandler
+        x: 120; y: 0; width: 100; height: 60
+        Rectangle { color: "#ff0000" }
+        Rectangle { color: "#00ff00" }
+        Rectangle { color: "#0000ff" }
+    }
+
+    StackLayout {
+        id: byLate
+        x: 240; y: 0; width: 100; height: 60
+        currentIndex: root.late
+        Rectangle { color: "#ff0000" }
+        Rectangle { color: "#00ff00" }
+    }
+
+    // A pager gives each page its size, whatever the page says for itself.
+    SwipeView {
+        id: swipe
+        x: 0; y: 130; width: 100; height: root.tall ? 40 : 20
+        currentIndex: 1
+        SizedCard { big: root.big }
+        Rectangle { color: "#ffff00" }
+    }
+
+    // A pager that changes size inside what is sized by it.
+    property real boxed: 33
+    property int boxedPage: 0
+    GroupBox {
+        x: 200; y: 70
+        title: "pages"
+        SwipeView {
+            currentIndex: root.boxedPage
+            width: 10 + root.boxedPage * 9; height: root.boxed
+            Rectangle { color: "#7b2e55" }
+            Rectangle { color: "#2e7b55" }
+        }
+    }
+
+    Rectangle {
+        id: next
+        x: 0; y: 80; width: 60; height: 40
+        color: "#808080"
+        TapHandler { onTapped: { byHandler.currentIndex = byHandler.currentIndex + 1 } }
+    }
+}

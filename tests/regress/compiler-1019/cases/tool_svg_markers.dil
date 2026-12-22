@@ -1,0 +1,5 @@
+// expect: marker-end is not supported in an icon
+// T-11: marker-end arrowheads vanished silently.
+ToolSvgMarkers : Item {
+    Image { source: "lib/tool_svg/markers.svg" }
+}

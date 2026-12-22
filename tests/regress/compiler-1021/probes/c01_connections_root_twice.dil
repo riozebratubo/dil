@@ -1,0 +1,16 @@
+// expect: ok
+// Connections { target: root } moves its handlers onto the root. The root
+// already has the same handler: both must run.
+C01ConnectionsRootTwice : Item {
+    id: root
+    width: 300; height: 300
+    property int count: 0
+    property int a: 0
+    property int b: 0
+    onCountChanged: a += 1
+    Connections {
+        target: root
+        function onCountChanged() { b += 1 }
+    }
+    MouseArea { anchors.fill: parent; onClicked: count += 1 }
+}

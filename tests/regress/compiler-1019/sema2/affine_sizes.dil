@@ -1,0 +1,18 @@
+// Affine width/height forms: constant percent, percent plus offset, ternary
+// with percent on one side only, percent times a property, percent divided by
+// a property, negated percent, percent inside a nested ternary. Inspect the
+// generated _frac/_off code afterwards.
+AffineSizes : Item {
+    id: root
+    width: 400; height: 300
+    property bool wide: false
+    property real k: 2
+    Rectangle { width: 50%; height: 10 }
+    Rectangle { width: 50% + 10; height: 10; y: 12 }
+    Rectangle { width: root.wide ? 50% : 100; height: 10; y: 24 }
+    Rectangle { width: 25% * root.k; height: 10; y: 36 }
+    Rectangle { width: 50% / root.k; height: 10; y: 48 }
+    Rectangle { width: 100% - 25%; height: 10; y: 60 }
+    Rectangle { width: root.wide ? (root.k > 1 ? 75% : 50%) : 30% + 5; height: 10; y: 72 }
+    Rectangle { width: (50% + 10) * root.k; height: 10; y: 84 }
+}

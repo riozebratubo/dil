@@ -1,0 +1,4 @@
+// expect: cannot be a state's name
+Screen : Item {
+    states: [ State { name: "new" } ]
+}

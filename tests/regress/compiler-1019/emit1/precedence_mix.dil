@@ -1,0 +1,39 @@
+// emit1: precedence / chain-unwrapping in ex()'s Binary and Ternary cases,
+// int division by zero, % on reals, shifts past 31, >>> on negatives.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int a: 7
+    property int b: 3
+    property int c: 2
+    property real r: 2.5
+    property bool on: true
+    property bool off: false
+    property int p1: (root.a - root.b) - root.c
+    property int p2: root.a - (root.b - root.c)
+    property int p3: (root.a + root.b) * root.c
+    property int p4: root.a * (root.b + root.c)
+    property bool p5: (root.on || root.off) && root.on
+    property bool p6: root.on || (root.off && root.on)
+    property int p7: (root.a | root.b) & root.c
+    property int p8: root.a & (root.b | root.c)
+    property int p9: (root.a - root.b) + root.c - (root.a + root.b)
+    property int p10: root.a % 0
+    property real p11: root.r % 2.5
+    property int p12: 1 << 33
+    property int p13: -1 >> 1
+    property int p14: -1 >>> 1
+    property real p15: root.a / 0
+    property bool p16: !root.a
+    property int p17: root.on ? root.a : root.on ? root.b : root.c
+    property int p18: (root.on ? root.a : root.b) + 1
+    property int p19: (root.on ? root.off : root.on) ? 1 : 2
+    property real p20: root.a + root.r * 2 - -root.r
+    property int p21: root.a - root.b - root.c - root.a - root.b - root.c
+    property int p22: root.a / root.b * root.c
+    property real p23: (root.a + root.b) / (root.c - root.b)
+    property bool p24: root.a < root.b == root.on
+    property bool p25: !(root.a < root.b)
+    property int p26: root.a ^ root.b ^ root.c
+    Text { text: "{root.p1} {root.p2} {root.p3} {root.p4} {root.p5} {root.p6} {root.p7} {root.p8} {root.p9} {root.p10} {root.p11} {root.p12} {root.p13} {root.p14} {root.p15} {root.p16} {root.p17} {root.p18} {root.p19} {root.p20} {root.p21} {root.p22} {root.p23} {root.p24} {root.p25} {root.p26}" }
+}

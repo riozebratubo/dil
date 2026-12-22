@@ -1,0 +1,13 @@
+// expect: ok
+// Probe: MouseArea's drag group, and Drag.onActiveChanged.
+S : Item {
+    property int n: 0
+    Rectangle {
+        id: dot
+        width: 10; height: 10
+        Drag.active: ma.drag.active
+        Drag.onActiveChanged: { n = n + 1 }
+        MouseArea { id: ma; anchors.fill: parent; drag.target: dot; drag.axis: Drag.XAxis; drag.minimumX: 0; drag.maximumX: 200 }
+    }
+    Text { text: dot.Drag.active ? "on" : "off" }
+}

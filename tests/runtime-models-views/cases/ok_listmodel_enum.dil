@@ -1,0 +1,20 @@
+// expect: ok
+enum Kind { Fruit, Nut }
+Screen : VerticalLayout {
+    ListModel {
+        id: m
+        ListElement { name: "Apple"; kind: Kind.Fruit; price: -1; ok: true }
+        ListElement { name: "Pecan"; kind: Kind.Nut; price: 2.5 }
+    }
+    Repeater {
+        model: m
+        Text { text: "{model.name} {model.kind} {model.price} {model.ok}"; color: model.kind == Kind.Nut ? "#aa8844" : "#44aa44" }
+    }
+    Text {
+        text: "{m.get(1).price}"
+        onClicked: {
+            m.append({ name: "Fig", kind: Kind.Fruit })
+            m.set(0, Screen_mRow { name: "Plum", price: 3 })
+        }
+    }
+}

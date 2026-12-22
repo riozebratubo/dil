@@ -1,0 +1,8 @@
+// qry2 probe 07b: Baseline proof blind spot -- a CHECK constraint. The chain
+// has CHECK (n > 0), the Baseline none. Does the proof pass?
+Database { id: d
+    versions: table "schema_version" column "version"
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER CHECK (n > 0))" }
+    Baseline  { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER)" }
+}
+Q { query: "SELECT id, n FROM t"  returns: list }

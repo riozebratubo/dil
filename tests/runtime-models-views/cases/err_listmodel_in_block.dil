@@ -1,0 +1,8 @@
+// expect: a ListModel inside a repeated block would be one per copy
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Column {
+            ListModel { id: m; ListElement { a: 1 } }
+        }
+    }
+}

@@ -1,0 +1,53 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+
+    property int  seconds: 0
+    property int  blinks:  0
+    property bool armed:   true
+
+    spacing: 4
+
+    // Driven by the frame clock. It takes no room and paints nothing, so the
+    // spacing above and below is as if it were not there.
+    Timer {
+        id: tick
+        interval: 1000
+        repeat: true
+        running: root.armed
+        onTriggered: {
+            seconds += 1
+            if seconds >= 10 {
+                seconds = 0
+            }
+        }
+    }
+
+    // One shot, fired as soon as it starts as well.
+    Timer {
+        id: blink
+        interval: 250
+        repeat: false
+        triggeredOnStart: true
+        onTriggered: blinks += 1
+    }
+
+    Text {
+        text: "{root.seconds}s, {root.blinks} blinks"
+        font.pixelSize: 13
+    }
+
+    Text {
+        text: root.armed ? "stop" : "start"
+        font.pixelSize: 12
+        onClicked: {
+            armed = !armed
+            if armed {
+                tick.restart()
+            } else {
+                tick.stop()
+            }
+            blink.start()
+        }
+    }
+}

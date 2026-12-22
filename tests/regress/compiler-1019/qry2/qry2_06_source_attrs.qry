@@ -1,0 +1,24 @@
+// qry2 probe 06: a described table WITH a source. docs/qry/03: "For a migrated
+// table, or one with a source, dilc reads `key`, `null`, `default` and
+// `readonly` from the real schema. A bare description has to spell them."
+// The description below spells none of null/default. What does the read side
+// (the generated struct's members) and the write side (omit-when-default) get?
+Database { id: d
+    table things {
+        source: "qry2_fx.sql"
+        column int    id key
+        column string name
+        column real   score
+        column string slug
+        column string created
+    }
+}
+
+Read { query: "SELECT id, name, score, created FROM things"  returns: list }
+Add  { table: "things"  kind: insert
+       property string name  property real score  property string slug  property string created: "" }
+// The source says name TEXT NOT NULL with no default; nothing here pairs with it.
+// docs/qry/07: "Warns when an insert leaves out a NOT NULL column with no default".
+AddNoName { table: "things"  kind: insert  property real score  property string slug }
+// `returning "*"` on a described table: docs/qry/06 say a `*` reads by name.
+AddStar   { table: "things"  kind: insert  property string name  property string slug  returning "*"  returns: one }

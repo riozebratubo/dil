@@ -1,0 +1,9 @@
+// expect: 'f' returns a int, so the function given to it has to return one here
+// S3-9: the override's `return` is worded by the function it replaces.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    Text { text: "{f(1)}" }
+}
+S3OverrideRet : Item {
+    Calc { f: (x) => { return } }
+}

@@ -1,0 +1,4 @@
+// expect: a Component holds exactly one element
+Screen : VerticalLayout {
+    Component { id: c; Text { } Text { } }
+}

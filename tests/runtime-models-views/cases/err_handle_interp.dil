@@ -1,0 +1,7 @@
+// expect: a handle cannot be interpolated
+Card : Rectangle { }
+Screen : VerticalLayout {
+    property Card last
+    property string s
+    Text { text: s; onClicked: s = "{last}" }
+}

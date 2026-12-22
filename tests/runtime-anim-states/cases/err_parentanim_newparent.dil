@@ -1,0 +1,7 @@
+// expect: 'newParent' is for a ParentAnimation run on its own
+Screen : Item {
+    Rectangle { id: dock; width: 50; height: 50 }
+    Rectangle { id: chip; width: 10; height: 10 }
+    states: [ State { name: "a"; ParentChange { target: chip; parent: dock } } ]
+    transitions: [ Transition { ParentAnimation { newParent: dock } } ]
+}

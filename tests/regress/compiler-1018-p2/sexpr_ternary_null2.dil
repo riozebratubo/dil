@@ -1,0 +1,8 @@
+// Ternary with a null branch, id not colliding with the rect type.
+SexprTernaryNull2 : Item {
+    id: root
+    property bool flag: true
+    Rectangle { id: box; width: 10; height: 10 }
+    property Item pick: flag ? box : null
+    Text { text: root.pick == null ? "none" : "one" }
+}

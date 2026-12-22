@@ -1,0 +1,28 @@
+// View attached properties in delegates: ListView.view.width, isCurrentItem,
+// section, ListView.onRemove with delayRemove, GridView.view / isCurrentItem.
+ViewAttached : Column {
+    id: root
+    property bool busy: false
+    ListModel { id: cities; ListElement { name: "Lisbon"; country: "PT" } ListElement { name: "Madrid"; country: "ES" } }
+    ListView {
+        id: list
+        height: 200
+        model: cities
+        currentIndex: 0
+        section.property: "country"
+        section.delegate: Rectangle { height: 20; Text { text: section } }
+        delegate: Item {
+            height: 30
+            width: ListView.view.width
+            Text { text: "{model.name} {ListView.section}"; color: ListView.isCurrentItem ? "#f0c040" : "#e8e8ee" }
+            onClicked: list.currentIndex = index
+            ListView.onRemove: { ListView.delayRemove = root.busy }
+        }
+    }
+    GridView {
+        height: 100; cellWidth: 40; cellHeight: 20
+        model: cities
+        delegate: Text { text: model.name; width: GridView.view.cellWidth; color: GridView.isCurrentItem ? "#ff0000" : "#000000" }
+    }
+    Button { text: "drop"; onClicked: cities.remove(0) }
+}

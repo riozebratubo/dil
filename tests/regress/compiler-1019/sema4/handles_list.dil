@@ -1,0 +1,40 @@
+// Handles in lists and through creation: typed properties at creation, a list
+// of handles, reading/destroying through an element of the list, destroying
+// a handle that another handle variable still names, parent moves.
+Card : Rectangle {
+    id: card
+    property string title: ""
+    property int n: 0
+    required property int key
+    readonly property int twice: n * 2
+    signal closed(why: string)
+    width: 40; height: 40
+    function bump() { n = n + 1 }
+}
+
+Board : Item {
+    id: root
+    property list<Card> cards: []
+    property Card last
+    Column { id: box }
+    Column { id: other }
+    function make() {
+        let h = Card.createObject(box, { title: "t", n: 1.5, key: 2 })
+        let j = Card.create(box, { title: 3, key: 1 })
+        cards.append(h)
+        cards.append(j)
+        last = h
+        cards[0].title = "x"
+        cards[0].bump()
+        let t = cards[1].twice
+        let v = cards[0].valid
+        for c in cards { c.n = c.n + 1 }
+        h.parent = other
+        h.destroy()
+        let dead = last.title          // last names what h named
+        cards[0].destroy()
+        j.closed.connect(onClosed)
+    }
+    function onClosed(sender: Card, why: string) { }
+    Text { text: "{cards.length} {box.count} {box.children.length}" }
+}

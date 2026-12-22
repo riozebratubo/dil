@@ -1,0 +1,4 @@
+compiles ui/main.dil
+contains ui/main.dil volume: 0.5; muted: root.quiet
+absent ui/main.dil AudioOutput
+contains CMakeLists.txt AUDIO     mp3 ogg flac record

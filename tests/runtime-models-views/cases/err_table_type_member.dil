@@ -1,0 +1,9 @@
+// expect: a table<T> is read through the TableView that shows it
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property table<int> sheet
+    Text { text: "{root.sheet.count}" }
+}

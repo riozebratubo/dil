@@ -1,0 +1,12 @@
+// expect: ok
+// A handler written inside a ScrollView is not a second child.
+Screen : VerticalLayout {
+    property int taps: 0
+    ScrollView {
+        height: 120
+        TapHandler { onTapped: { taps += 1 } }
+        VerticalLayout {
+            for i in 0..20 { Rectangle { height: 30 } }
+        }
+    }
+}

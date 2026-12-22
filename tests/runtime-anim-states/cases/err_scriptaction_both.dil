@@ -1,0 +1,6 @@
+// expect: not both
+Screen : Item {
+    property int n: 0
+    states: [ State { name: "a"; StateChangeScript { name: "count"; script: { n += 1 } } } ]
+    transitions: [ Transition { ScriptAction { scriptName: "count"; script: { n += 2 } } } ]
+}

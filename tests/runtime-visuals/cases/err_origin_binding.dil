@@ -1,0 +1,9 @@
+// expect: written literally
+Screen : VerticalLayout {
+    property bool top: true
+    Rectangle {
+        width: 10
+        height: 10
+        transformOrigin: top ? Item.TopLeft : Item.Center
+    }
+}

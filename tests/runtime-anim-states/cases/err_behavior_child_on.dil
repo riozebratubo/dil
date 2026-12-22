@@ -1,0 +1,6 @@
+// expect: is not written `on` one of its own
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { NumberAnimation on scale { duration: 100 } }
+    }
+}

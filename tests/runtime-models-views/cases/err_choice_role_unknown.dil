@@ -1,0 +1,17 @@
+// expect: has no field 'kind'
+struct Other { name: string }
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    property list<Other> others
+    ListView {
+        height: 10
+        model: root.others
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "a"; Text { } }
+        }
+    }
+}

@@ -1,0 +1,35 @@
+// expect: ok
+// Two different delegates persist `open` over the SAME model with a row `key`
+// field. The MADE row-key default now carries each block's identity
+// ("Case.lva.open[k1]" vs "Case.lvb.open[k1]"), so row k1's state in one list
+// stays out of the other list's (dilc review pass 2, 2026-10-19). A key the
+// user WRITES is still taken as written.
+struct P { key: string, name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { key: "k1", name: "a" }, P { key: "k2", name: "b" }]
+    ListView {
+        id: lva
+        width: 300; height: 140
+        model: root.people
+        delegate: Item {
+            width: 300; height: 40
+            persist property bool open: false
+            Text { text: model.name + (open ? " +" : " -") }
+            TapHandler { onTapped: open = !open }
+        }
+    }
+    ListView {
+        id: lvb
+        y: 150
+        width: 300; height: 140
+        model: root.people
+        delegate: Item {
+            width: 300; height: 40
+            persist property bool open: true
+            Text { text: open ? model.key : model.name }
+        }
+    }
+}

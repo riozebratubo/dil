@@ -1,0 +1,59 @@
+// What running random path elements through and DIL found (review
+// 2026-11-12: the same elements as a ShapePath here and as a reference Path whose
+// pointAtPercent() was sampled, the outlines compared).
+// path_1112_probe_dtest.cpp reads each ShapePath's flattened contours.
+
+// #1: a PathAngleArc swept more than a turn is one turn (arcTo),
+// so what follows starts where the arc began. It went on by the leftover
+// angle: after a sweep of 400 the line left from 40 degrees further round.
+Path1112Sweep : Item {
+    width: 300; height: 300
+    Shape {
+        width: 300; height: 300
+        ShapePath {
+            strokeColor: "white"; fillColor: "transparent"
+            PathAngleArc { centerX: 100; centerY: 100; radiusX: 50; radiusY: 50; startAngle: 0; sweepAngle: 400 }
+            PathLine { x: 250; y: 250 }
+        }
+        ShapePath {
+            strokeColor: "white"; fillColor: "transparent"
+            PathAngleArc { centerX: 100; centerY: 100; radiusX: 50; radiusY: 50; startAngle: 90; sweepAngle: -720 }
+            PathLine { x: 250; y: 250 }
+        }
+    }
+}
+
+// #2: a PathRectangle with a round (or bevelled) top-left corner leaves the
+// path where its outline began, at the end of that corner on the top side.
+// It left it at the box's corner, so a PathLine after it started 10 px off.
+Path1112Rect : Item {
+    width: 300; height: 300
+    Shape {
+        width: 300; height: 300
+        ShapePath {
+            strokeColor: "white"; fillColor: "transparent"
+            PathRectangle { x: 20; y: 20; width: 100; height: 60; radius: 10 }
+            PathLine { x: 200; y: 200 }
+        }
+        ShapePath {
+            strokeColor: "white"; fillColor: "transparent"
+            PathRectangle { x: 20; y: 20; width: 100; height: 60; radius: 10; topLeftRadius: 0 }
+            PathLine { x: 200; y: 200 }
+        }
+    }
+}
+
+// #3: what is written after a PathSvg ending in "z" starts a contour of its
+// own from where the closed one began. It was added to the closed contour: the
+// triangle below became a four-sided shape through (200, 200).
+Path1112SvgClosed : Item {
+    width: 300; height: 300
+    Shape {
+        width: 300; height: 300
+        ShapePath {
+            strokeColor: "white"; fillColor: "transparent"
+            PathSvg { path: "M10 10 L50 10 L50 50 z" }
+            PathLine { x: 200; y: 200 }
+        }
+    }
+}

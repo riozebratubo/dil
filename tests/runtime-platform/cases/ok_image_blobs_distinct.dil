@@ -1,0 +1,8 @@
+// expect: ok
+// dilc review 2026-09-25: two pictures whose paths differ only in a character
+// the emitter used to sanitise away shared one blob, and the second picture was
+// lost. Blobs are numbered now.
+S : Item {
+    Image { source: "review_a-b.png"; width: 10; height: 10 }
+    Image { source: "review_a_b.png"; width: 10; height: 10 }
+}

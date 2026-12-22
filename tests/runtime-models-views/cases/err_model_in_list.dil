@@ -1,0 +1,5 @@
+// expect: a list cannot hold models
+struct P { name: string }
+Screen : VerticalLayout {
+    property list<model<P>> groups
+}

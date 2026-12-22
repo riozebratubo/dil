@@ -1,0 +1,11 @@
+// probe: a map written in place (m[k] = v, m.remove(k)) from a function, read by a binding.
+
+P08 : Item {
+    id: root
+    property map<int, int> m
+    readonly property int first: m[1]
+    readonly property int n: m.length
+
+    function poke() { m[1] = 5 }
+    function drop() { m.remove(1) }
+}

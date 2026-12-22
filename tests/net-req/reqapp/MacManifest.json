@@ -1,0 +1,16 @@
+{
+  "name": "reqapp",
+  "id": "org.dil.reqapp",
+  "bundle_id": "org.dil.reqapp",
+  "description": "reqapp",
+  "category": "public.app-category.utilities",
+  "copyright": "© reqapp",
+  "min_size": [
+    320,
+    400
+  ],
+  "default_size": [
+    800,
+    600
+  ]
+}

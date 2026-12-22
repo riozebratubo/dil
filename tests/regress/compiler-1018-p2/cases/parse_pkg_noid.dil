@@ -1,0 +1,15 @@
+// expect: a Package goes on the delegate of a DelegateModel with an id
+// A Package delegate on a DelegateModel without an id: split_packages only
+// serves id'd ones, so the Package fell through to sema's "unknown element".
+Case : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    ListView {
+        width: 100; height: 100
+        model: DelegateModel {
+            model: lm
+            delegate: Package {
+                Text { Package.name: "list"; text: model.name }
+            }
+        }
+    }
+}

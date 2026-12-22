@@ -1,0 +1,7 @@
+// control for p07: the derived uses Mid's parameter name and compiles
+import "p07_base.dil"
+
+Case : P07Mid {
+    property int last: -1
+    onPicked: (w) => { last = w }
+}

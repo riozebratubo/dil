@@ -1,0 +1,7 @@
+// Helper for selem_lm_shadow_handlerparam2: a child with a callback whose
+// argument is a list of S.
+struct S { name: int }
+
+Kid : Item {
+    callback poke(rows: list<S>)
+}

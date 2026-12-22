@@ -1,0 +1,10 @@
+// expect: ok
+// dilc-args: --accessibility
+// Accessible.role worked out while running naming AlertMessage, the 15th
+// word: the family's count was left at 14, so the mapper never knew it and
+// gave None. Check the C++: dil_enum_role_ must have an AlertMessage case.
+R10RoleAlertDynamic : Item {
+    width: 300; height: 300
+    property bool alert: true
+    Text { text: "x"; Accessible.role: alert ? "AlertMessage" : "StaticText" }
+}

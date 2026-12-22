@@ -1,0 +1,10 @@
+// Pass 7: Component.onCompleted on a CheckBox instance -- the base control
+// has its own plain Component.onCompleted (dil_joinGroup) plus a native
+// Component.onDestruction.
+GapCompletedCheckBox : Item {
+    property bool ready: false
+    CheckBox {
+        text: "Wrap"
+        Component.onCompleted: { ready = true }
+    }
+}

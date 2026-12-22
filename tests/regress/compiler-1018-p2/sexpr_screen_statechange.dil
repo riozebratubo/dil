@@ -1,0 +1,17 @@
+// Screen.* inside a State's PropertyChanges: PropertyChanges is not in
+// item_backed()'s exclusion set -- what does $ITEM splice to?
+SexprScreenStatechange : Item {
+    id: root
+    property bool wide: false
+    Text {
+        id: label
+        text: "x"
+    }
+    states: [
+        State {
+            name: "s"
+            when: root.wide
+            PropertyChanges { target: label; text: Screen.name }
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+// expect: is native C++ with no reads(...), so a binding cannot call it
+Cases : VerticalLayout {
+    property string title: "x"
+    function size() -> int native { return (int)self.title().size(); }
+    Text { text: "{size()}" }
+}

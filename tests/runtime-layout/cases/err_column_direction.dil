@@ -1,0 +1,4 @@
+// expect: a Column has no layoutDirection
+Screen : Item {
+    Column { layoutDirection: Dil.RightToLeft }
+}

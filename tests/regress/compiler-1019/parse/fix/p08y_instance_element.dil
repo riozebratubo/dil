@@ -1,0 +1,5 @@
+P08y : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; onTextChanged: n = 1 } }
+    Button { text: "x"; contentItem: Text { text: "y"; Rectangle { }; onTextChanged: {} } }
+}

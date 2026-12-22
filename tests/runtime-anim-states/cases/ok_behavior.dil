@@ -1,0 +1,78 @@
+// expect: ok
+// v8 stage 2: Behavior as a plain curve and as a tree, springs, smoothing, and
+// animate with delay, iteration-count, direction and every way to name a curve.
+Screen : VerticalLayout {
+    id: root
+    property bool  wide:   false
+    property real  aim:    0
+    property real  level:  0
+    property color tone:   "#334455"
+    property bool  smooth: true
+
+    Behavior on level { SmoothedAnimation { velocity: 120; maximumEasingTime: 200; reversingMode: SmoothedAnimation.Immediate } }
+    Behavior on tone { ColorAnimation { duration: 300; onStarted: { root.aim = 1 } } }
+
+    Rectangle {
+        id: bar
+        height: 40
+        width: root.wide ? 300 : 100
+        color: root.wide ? "#7a5af0" : "#2a2a34"
+        opacity: root.wide ? 1 : 0.5
+        Behavior on width { NumberAnimation { duration: 250ms; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        Behavior on color { ColorAnimation { duration: 400 } }
+        Behavior on opacity {
+            enabled: root.smooth
+            SequentialAnimation {
+                PauseAnimation { duration: 100 }
+                NumberAnimation { duration: 200; easing.type: Easing.InQuad }
+            }
+        }
+        onClicked: { root.wide = !root.wide }
+    }
+
+    Item {
+        id: field
+        height: 120
+        Rectangle {
+            id: ball
+            width: 20
+            height: 20
+            x: root.aim * 200
+            y: root.level
+            Behavior on x { SpringAnimation { spring: 2; damping: 0.2; epsilon: 0.25 } }
+        }
+        Rectangle {
+            id: tail
+            width: root.wide ? 50% : 20%
+            height: 10
+            y: 60
+            Behavior on width { SpringAnimation { spring: 3; damping: 0.3; mass: 1.5; velocity: 500 } }
+        }
+    }
+
+    Rectangle {
+        id: pulse
+        height: 30
+        width: 80
+        rotation: root.aim * 90
+        radius: root.aim * 10
+        border.width: root.aim * 4
+        animate rotation { duration: 600ms; delay: 100ms; iteration-count: 3; direction: alternate; easing: ease-in-out-back }
+        animate radius { duration: 300ms; easing: cubic-bezier(0.68, -0.55, 0.27, 1.55) }
+        animate border.width { duration: 1s; iteration-count: -1; direction: alternate-reverse; easing: Easing.OutBounce }
+    }
+
+    SpringAnimation {
+        id: fling
+        target: ball
+        property: "y"
+        to: 80
+        spring: 4
+        damping: 0.15
+    }
+
+    Rectangle {
+        height: 20
+        onClicked: { root.aim = 1 - root.aim; root.level = root.level + 30; root.tone = "#aa3344"; fling.start() }
+    }
+}

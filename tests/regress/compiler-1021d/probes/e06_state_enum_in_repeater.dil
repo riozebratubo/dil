@@ -1,0 +1,19 @@
+// expect: states on an element inside a repeated block are not supported
+// GAP (clear refusal): 1021c #6 enum states, inside a repeated block.
+// (a state there would need per-copy dil_restN_ storage).
+E06StateEnumInRepeater : Item {
+    width: 200; height: 200
+    Column {
+        Repeater {
+            model: 3
+            Item {
+                id: cell
+                width: 100; height: 20
+                property bool tight: index === 1
+                Text { id: t; text: "abcdef"; width: 30 }
+                states: State { name: "narrow"; when: cell.tight; PropertyChanges { target: t; elide: Text.ElideMiddle } }
+                MouseArea { anchors.fill: parent; onClicked: { cell.tight = !cell.tight; t.elide = Text.ElideLeft } }
+            }
+        }
+    }
+}

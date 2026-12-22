@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/style.dil global Style
+contains ui/main.dil import "style.dil"

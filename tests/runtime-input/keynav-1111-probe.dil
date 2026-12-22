@@ -1,0 +1,169 @@
+// What running random focus trees through and DIL found in the keys
+// (review 2026-11-11d: the same keys and focus writes through both, every
+// element's focus and what each Keys handler heard compared after each).
+// keynav_1111_probe_dtest.cpp presses the keys and reads the properties.
+
+// #1: the order a key is heard in. Keys first, then the element itself, then
+// KeyNavigation (KeyNavigation.priority is AfterItem): a text field with
+// KeyNavigation.left moves its cursor with Left, and focus moves on only once
+// the cursor has nowhere left to go. KeyNavigation used to come before the
+// element, so Left never reached the text.
+KeyNav1111Field : Item {
+    id: root
+    width: 300; height: 200
+    TextInput {
+        id: field
+        width: 100; height: 20
+        text: "abc"
+        focus: true
+        KeyNavigation.left: before
+        KeyNavigation.right: after
+        KeyNavigation.down: after
+    }
+    Item { id: before; width: 10; height: 10 }
+    Item { id: after; width: 10; height: 10 }
+    readonly property bool fieldFocus: field.activeFocus
+    readonly property bool beforeFocus: before.activeFocus
+    readonly property bool afterFocus: after.activeFocus
+    readonly property int  cursor: field.cursorPosition
+    function at(pos: int) { field.forceActiveFocus(); field.cursorPosition = pos }
+}
+
+// #2: Keys hears a key before KeyNavigation whichever is written first (it
+// was KeyNavigation when written after Keys). With Keys.priority:
+// Keys.AfterItem both come after the element, and the one written first
+// hears the key first.
+KeyNav1111Order : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    Item { id: to; width: 10; height: 10 }
+    Item {
+        id: keysThenNav
+        width: 10; height: 10
+        Keys.onRightPressed: { root.log = root.log + "a "; accepted = false }
+        KeyNavigation.right: to
+    }
+    Item {
+        id: navThenKeys
+        width: 10; height: 10
+        KeyNavigation.right: to
+        Keys.onRightPressed: { root.log = root.log + "b " }
+    }
+    Item {
+        id: afterKeysFirst
+        width: 10; height: 10
+        Keys.priority: Keys.AfterItem
+        Keys.onRightPressed: { root.log = root.log + "c " }
+        KeyNavigation.right: to
+    }
+    Item {
+        id: afterNavFirst
+        width: 10; height: 10
+        KeyNavigation.right: to
+        Keys.priority: Keys.AfterItem
+        Keys.onRightPressed: { root.log = root.log + "d " }
+    }
+    readonly property bool toFocus: to.activeFocus
+    function go(k: int) {
+        root.log = ""
+        if (k == 0) { keysThenNav.forceActiveFocus() }
+        else if (k == 1) { navThenKeys.forceActiveFocus() }
+        else if (k == 2) { afterKeysFirst.forceActiveFocus() }
+        else { afterNavFirst.forceActiveFocus() }
+    }
+}
+
+// #3: the way back. `KeyNavigation.right: b` on `a` makes Left on `b` go to
+// `a` -- and tab pairs with backtab, down with up -- unless `b` says where
+// that key goes itself. Of several naming one element the same way, the one
+// inside another wins, and of two side by side the one written first.
+KeyNav1111Back : Item {
+    id: root
+    width: 300; height: 200
+    Item { id: a; width: 10; height: 10; KeyNavigation.right: b; KeyNavigation.tab: b; KeyNavigation.down: b }
+    Item { id: b; width: 10; height: 10 }
+
+    Item { id: c; width: 10; height: 10; KeyNavigation.right: d }
+    Item { id: d; width: 10; height: 10; KeyNavigation.left: e }
+    Item { id: e; width: 10; height: 10 }
+
+    Item {
+        id: outer
+        width: 40; height: 40
+        KeyNavigation.right: shared
+        Item { id: inner; width: 10; height: 10; KeyNavigation.right: shared }
+    }
+    Item { id: shared; width: 10; height: 10 }
+
+    Item { id: first; width: 10; height: 10; KeyNavigation.right: both }
+    Item { id: second; width: 10; height: 10; KeyNavigation.right: both }
+    Item { id: both; width: 10; height: 10 }
+
+    readonly property bool aFocus: a.activeFocus
+    readonly property bool eFocus: e.activeFocus
+    readonly property bool cFocus: c.activeFocus
+    readonly property bool innerFocus: inner.activeFocus
+    readonly property bool firstFocus: first.activeFocus
+    function go(k: int) {
+        if (k == 0) { b.forceActiveFocus() }
+        else if (k == 1) { d.forceActiveFocus() }
+        else if (k == 2) { shared.forceActiveFocus() }
+        else { both.forceActiveFocus() }
+    }
+}
+
+// #4: Keys.forwardTo. The items it names hear a key before the handlers
+// written beside it (the handlers came first, so one that accepted every key
+// kept the forwards from hearing any), and a Tab forwarded to a stop of the
+// tab chain moves along the chain from there.
+KeyNav1111Forward : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    Item {
+        id: host
+        width: 10; height: 10
+        Keys.forwardTo: [heard]
+        Keys.onPressed: { root.log = root.log + "host "; accepted = true }
+    }
+    Item {
+        id: heard
+        width: 10; height: 10
+        Keys.onPressed: { root.log = root.log + "heard "; accepted = false }
+    }
+    Item { id: sender; width: 10; height: 10; Keys.forwardTo: [stopA] }
+    Item { id: stopA; width: 10; height: 10; activeFocusOnTab: true }
+    Item { id: stopB; width: 10; height: 10; activeFocusOnTab: true }
+    readonly property bool stopBFocus: stopB.activeFocus
+    function go(k: int) {
+        root.log = ""
+        if (k == 0) { host.forceActiveFocus() }
+        else { sender.forceActiveFocus() }
+    }
+}
+
+// #5: the same order on a TextField, which in the reference is its editor: the
+// control's Keys, then the editor, then the control's KeyNavigation. Offered
+// with the Keys, before the editor, KeyNavigation.left took Left at once.
+KeyNav1111Control : Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    TextField {
+        id: field
+        width: 140; height: 56
+        text: "abc"
+        focus: true
+        Keys.onLeftPressed: { root.log = root.log + "left "; accepted = false }
+        KeyNavigation.left: before
+        KeyNavigation.right: after
+    }
+    Item { id: before; width: 10; height: 10 }
+    Item { id: after; width: 10; height: 10 }
+    readonly property bool fieldFocus: field.activeFocus
+    readonly property bool beforeFocus: before.activeFocus
+    readonly property bool afterFocus: after.activeFocus
+    readonly property int  cursor: field.cursorPosition
+    function at(pos: int) { field.forceActiveFocus(); field.cursorPosition = pos }
+}

@@ -1,0 +1,23 @@
+// A delegate that is a component with required properties filled from the
+// row (name, index), over a ListModel and over a list property; the same
+// component used outside a block with its requireds given.
+struct Contact { name: string, phone: string }
+
+Card : Rectangle {
+    id: card
+    required property string name
+    required property int    index
+    property string phone: ""
+    height: 30; width: 200
+    Text { text: "{card.index}: {card.name} {card.phone}" }
+}
+
+RepRequired : Column {
+    id: root
+    property list<Contact> people: [{ name: "Ada", phone: "1" }]
+    ListModel { id: lm; ListElement { name: "x"; phone: "9" } }
+    Repeater { model: lm;          delegate: Card { phone: model.phone } }
+    Repeater { model: root.people; delegate: Card { } }
+    ListView { height: 60; model: root.people; delegate: Card { phone: model.phone } }
+    Card { name: "fixed"; index: 99 }
+}

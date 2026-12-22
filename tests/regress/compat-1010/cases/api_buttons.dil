@@ -1,0 +1,125 @@
+// the reference API probe (2026-10-10): the AbstractButton family, every property,
+// signal and method documents. Each error dilc prints is a name a
+// the reference screen can write that DIL does not accept.
+ApiButtons : Item {
+    id: root
+
+    Button {
+        id: b1
+        text: "a"
+        padding: 4; horizontalPadding: 4; verticalPadding: 4
+        leftPadding: 1; rightPadding: 1; topPadding: 1; bottomPadding: 1
+        topInset: 0; bottomInset: 0; leftInset: 0; rightInset: 0
+        spacing: 2
+        flat: true; highlighted: true; checkable: true; checked: true
+        autoRepeat: true; autoRepeatDelay: 1; autoRepeatInterval: 1
+        autoExclusive: true
+        display: AbstractButton.IconOnly
+        icon.source: "x.png"; icon.name: "edit"; icon.color: "red"; icon.width: 1; icon.height: 1
+        icon.cache: false
+        font.pointSize: 10; font.family: "x"; font.bold: true; font.italic: true
+        font.weight: Font.Bold; font.capitalization: Font.AllUppercase; font.letterSpacing: 1
+        font.underline: true; font.strikeout: true
+        hoverEnabled: true
+        focusPolicy: Dil.StrongFocus
+        wheelEnabled: true
+        locale: Dil.locale("de")
+        palette.button: "red"
+        down: true
+        onPressed: { console.log("p") }
+        onReleased: { console.log("r") }
+        onClicked: { console.log("c") }
+        onToggled: { console.log("t") }
+        onPressAndHold: { console.log("h") }
+        onDoubleClicked: { console.log("d") }
+        onCanceled: { console.log("x") }
+        onPressedChanged: { console.log("pc") }
+        onHoveredChanged: { console.log("hc") }
+        onDownChanged: { console.log("dc") }
+    }
+    Label { text: b1.implicitContentWidth + b1.implicitContentHeight + b1.implicitBackgroundWidth + b1.implicitBackgroundHeight }
+    Label { text: b1.availableWidth + b1.availableHeight + b1.pressX + b1.pressY }
+    Label { text: b1.mirrored + " " + b1.visualFocus + " " + b1.hovered + b1.focusReason }
+    Label { text: b1.implicitIndicatorWidth + b1.implicitIndicatorHeight }
+    Label { text: b1.font.pixelSize + b1.contentItem.width + b1.background.width }
+    Button { onClicked: { b1.click(); b1.toggle(); b1.animateClick() } }
+    Button { action: Action { } }
+
+    ToolButton {
+        id: tb
+        text: "t"; padding: 0; checkable: true; autoRepeat: true; display: AbstractButton.TextUnderIcon
+        icon.source: "x.png"; flat: false; highlighted: true; down: true
+        onPressed: { console.log("p") }
+        onClicked: { tb.click(); tb.toggle() }
+    }
+
+    RoundButton {
+        id: rb
+        text: "r"; radius: 4; padding: 0; flat: true; highlighted: true; checkable: true
+        autoRepeat: true; autoRepeatDelay: 1; autoRepeatInterval: 1; spacing: 1
+        icon.source: "x.png"; icon.name: "a"; display: AbstractButton.IconOnly
+        topInset: 0; leftInset: 0
+        font.pixelSize: 3; font.weight: Font.Bold
+        down: true
+        onPressed: { console.log("p") }
+        onClicked: { rb.click(); rb.toggle() }
+        contentItem: Text { text: rb.text }
+        background: Rectangle { radius: rb.radius }
+    }
+
+    DelayButton {
+        id: dbt
+        text: "d"; delay: 300; checkable: true; checked: true; padding: 0
+        icon.source: "x.png"; icon.color: "red"; display: AbstractButton.IconOnly
+        transition: Transition { NumberAnimation { duration: 10 } }
+        font.weight: Font.Bold
+        autoExclusive: true; spacing: 2
+        onActivated: { console.log("a") }
+        onToggled: { console.log("t") }
+        onPressed: { console.log("p") }
+        onProgressChanged: { console.log("pc") }
+        onClicked: { dbt.click(); dbt.toggle() }
+        contentItem: Text { text: dbt.text }
+        background: Rectangle { color: "red" }
+    }
+
+    CheckBox {
+        id: cb
+        text: "c"; tristate: true; checkState: Dil.PartiallyChecked
+        padding: 0; horizontalPadding: 0; verticalPadding: 0; spacing: 2
+        icon.source: "x.png"; display: AbstractButton.TextOnly
+        autoRepeat: true; checkable: true
+        nextCheckState: function() { return Dil.Checked }
+        onPressed: { console.log("p") }
+        onCheckStateChanged: { console.log("s") }
+        onClicked: { cb.click(); cb.toggle() }
+        indicator: Rectangle { implicitWidth: 26; implicitHeight: 26 }
+        contentItem: Text { text: cb.text; leftPadding: cb.indicator.width + cb.spacing }
+    }
+
+    RadioButton {
+        id: rdb
+        text: "r"; padding: 0; spacing: 2; checked: true; autoExclusive: false
+        icon.source: "x.png"
+        onPressed: { console.log("p") }
+        onClicked: { rdb.click(); rdb.toggle() }
+        indicator: Rectangle { implicitWidth: 26; implicitHeight: 26 }
+        contentItem: Text { text: rdb.text; leftPadding: rdb.indicator.width + rdb.spacing }
+    }
+
+    Switch {
+        id: sw
+        text: "s"; padding: 0; spacing: 2; checked: true
+        icon.source: "x.png"
+        onPressed: { console.log("p") }
+        onPositionChanged: { console.log(sw.position + sw.visualPosition) }
+        onClicked: { sw.click(); sw.toggle() }
+        indicator: Rectangle { implicitWidth: 48; implicitHeight: 26; x: sw.visualPosition * 10 }
+        contentItem: Text { text: sw.text; leftPadding: sw.indicator.width + sw.spacing }
+    }
+
+    ButtonGroup { id: grp; exclusive: false; onClicked: { console.log(button.text) } }
+    ButtonGroup { id: grp2; buttons: [b1, tb]; checkState: Dil.Checked }
+    Button { ButtonGroup.group: grp; text: grp.checkedButton.text }
+    Button { onClicked: { grp.addButton(b1); grp.removeButton(b1) } }
+}

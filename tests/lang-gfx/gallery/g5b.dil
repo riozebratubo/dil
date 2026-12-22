@@ -1,0 +1,32 @@
+            // A vertex stage over a GridMesh: the rows wave by `phase`.
+            Rectangle {
+                width: 300; height: 70
+                color: "#7a5af0"
+                Text { x: 20; y: 20; text: "vertex shader + GridMesh"; color: "white"; pixelSize: 18 }
+                ShaderEffect {
+                    phase: 1.2
+                    amp: 6
+                    mesh: GridMesh { resolution: Dil.size(30, 4) }
+                    vertex {
+                        uniform highp mat4 dil_Matrix;
+                        attribute highp vec4 dil_Vertex;
+                        attribute highp vec2 dil_MultiTexCoord0;
+                        varying highp vec2 dil_TexCoord0;
+                        uniform float phase;
+                        uniform float amp;
+                        void main()
+                        {
+                            dil_TexCoord0 = dil_MultiTexCoord0;
+                            highp vec4 p = dil_Vertex;
+                            p.y += sin(p.x * 0.05 + phase) * amp * (0.5 - abs(dil_MultiTexCoord0.y - 0.5));
+                            gl_Position = dil_Matrix * p;
+                        }
+                    }
+                    fragment {
+                        void main()
+                        {
+                            fColor = texture(source, dil_TexCoord0);
+                        }
+                    }
+                }
+            }

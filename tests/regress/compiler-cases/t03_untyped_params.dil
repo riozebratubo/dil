@@ -1,0 +1,6 @@
+// probe: the reference function with untyped parameters
+S : Item {
+    property int n: 0
+    function add(a, b) { return a + b }
+    Component.onCompleted: { n = add(1, 2) }
+}

@@ -1,0 +1,25 @@
+// qry2 probe 09: an upsert on a DESCRIBED table whose conflict target is a
+// UNIQUE index the source has (things_slug) but a description cannot say.
+// dilc builds the described table as CREATE TABLE of the columns + PRIMARY KEY
+// only, so ON CONFLICT(slug) has no index to match at build time.
+native {
+#include "qry2_entities.h"
+}
+Database { id: d
+    table things {
+        source: "qry2_fx.sql"
+        column int    id key
+        column string name
+        column real   score null
+        column string slug
+        column string created default
+    }
+}
+
+Things {
+    table: "things"
+    entity: native "probe::Post"
+    Save { kind: upsert; instance: p; conflict: "slug" }
+    Hand { property string name  property string slug
+           query: "INSERT INTO things(name, slug) VALUES ({name}, {slug}) ON CONFLICT(slug) DO UPDATE SET name = excluded.name" }
+}

@@ -1,0 +1,7 @@
+metric todos = 0
+metric elements = 3
+metric elements_ok = 3
+compiles ui/main.dil
+contains CMakeLists.txt project(demo VERSION 1.2.3 LANGUAGES CXX C)
+contains main.cpp app.run<ui::Main>()
+contains AndroidManifest.xml android:label="Demo App"

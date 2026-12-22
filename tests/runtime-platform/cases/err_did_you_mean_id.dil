@@ -1,0 +1,5 @@
+// expect: unknown name 'boxx'; did you mean 'box'?
+S : Item {
+    Rectangle { id: box }
+    Text { text: "{boxx.width}" }
+}

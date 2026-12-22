@@ -1,0 +1,5 @@
+// expect: it cannot be assigned
+Screen : VerticalLayout {
+    TextInput { id: field }
+    Rectangle { height: 10; onClicked: { field.displayText = "x" } }
+}

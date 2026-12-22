@@ -1,0 +1,28 @@
+#!/bin/sh
+# Probe: every generated .dil.cpp of the apps already built under build/*/gen,
+# through the NDK clang with -Wshadow only. A local the emitter wrote that
+# shadows a member (a property's storage, a copy's index) shows up as
+# "declaration shadows a field". Prints one line per distinct hit.
+#
+#   sh tests/regress/cases-1001/sweep_shadow.sh [gen-dir...]
+set -u
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}}
+NDK=$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)
+CLANG="$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin/clang++.exe"
+OUT=$ROOT/build/dil-review-1001/shadow
+mkdir -p "$OUT"
+cd "$ROOT"
+
+DIRS=${*:-$(ls -d build/arm64-v8a-*/gen 2>/dev/null)}
+for d in $DIRS; do
+    app=$(basename "$(dirname "$d")")
+    src=converted/${app#arm64-v8a-}
+    log="$OUT/$app.txt"
+    ls "$d"/*.dil.cpp 2>/dev/null | xargs -P 8 -I{} sh -c \
+        "\"$CLANG\" --target=aarch64-linux-android24 -fsyntax-only -std=c++17 -fno-exceptions -fno-rtti \
+         -Wno-everything -Wshadow -ferror-limit=0 -I. -I$d -I$src -I$src/src -I$src/app {} 2>&1 | grep -A2 'shadows a field'" \
+        > "$log" 2>/dev/null
+    n=$(grep -c "shadows a field" "$log")
+    echo "$app: $(ls "$d"/*.dil.cpp 2>/dev/null | wc -l) files, $n shadowing declarations -> $log"
+done

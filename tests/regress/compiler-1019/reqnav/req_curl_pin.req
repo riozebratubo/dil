@@ -1,0 +1,9 @@
+// tls pins in the curl preview: curl spells a key pin "sha256//<base64>".
+A {
+    url "https://example.com/a"
+    tls pin "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+}
+B {
+    url "https://example.com/b"
+    tls pin "cert-sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+}

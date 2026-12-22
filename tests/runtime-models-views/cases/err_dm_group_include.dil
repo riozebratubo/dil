@@ -1,0 +1,8 @@
+// expect: includeByDefault is a literal: true or false
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property bool on
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { name: "a"; includeByDefault: root.on } ] }
+}

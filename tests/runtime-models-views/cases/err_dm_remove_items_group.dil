@@ -1,0 +1,8 @@
+// expect: every row is in items; it cannot be removed from it
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; groups: [ DelegateModelGroup { id: g; name: "a" } ] }
+    Text { onClicked: g.removeGroups(0, 1, "items") }
+}

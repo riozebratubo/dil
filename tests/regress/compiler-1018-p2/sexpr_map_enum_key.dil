@@ -1,0 +1,9 @@
+// index_expr checks a map's key by TypeKind only: a map<Fruit,...> indexed
+// with another enum entirely should be refused.
+enum Fruit { Apple, Banana }
+enum Tool { Hammer, Saw }
+SexprMapEnumKey : Item {
+    property map<Fruit, int> stock: { }
+    property int n: stock[Tool.Hammer]
+    Text { text: n + "" }
+}

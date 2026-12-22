@@ -1,0 +1,5 @@
+// expect: a TextInput has no method 'selectWord'
+Screen : VerticalLayout {
+    TextInput { id: field }
+    Rectangle { height: 10; onClicked: { field.selectWord() } }
+}

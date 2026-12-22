@@ -1,0 +1,32 @@
+// `<=>` with the controls DIL ships: a TabBar and a SwipeView kept on the
+// same page, a TextField editing a property, and a declared link onto a
+// Slider. The README's example, run. Driven by controls-link.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name controls-link
+ControlsLink : Column {
+    id: root
+    width: 300
+    property int page: 0
+    property string title: "hello"
+    property real level <=> slider.value
+
+    TabBar {
+        id: tabs
+        width: 300
+        currentIndex <=> root.page
+        TabButton { text: "One" }
+        TabButton { text: "Two" }
+        TabButton { text: "Three" }
+    }
+    SwipeView {
+        id: pages
+        width: 300
+        height: 100
+        currentIndex <=> tabs.currentIndex
+        Item { }
+        Item { }
+        Item { }
+    }
+    TextField { id: field; width: 300; text <=> root.title }
+    Slider { id: slider; width: 300; value: 0.4 }
+}

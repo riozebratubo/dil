@@ -1,0 +1,8 @@
+// ok_windows_macro_names_in_source.dil's component: properties named as
+// <windows.h> names macros.
+MacroCard : Rectangle {
+    property int near: 3
+    property int far: 4
+    property int small: 1
+    width: 10; height: 10
+}

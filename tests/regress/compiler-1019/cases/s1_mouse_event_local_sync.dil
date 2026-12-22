@@ -1,0 +1,11 @@
+// expect: ok
+// S1-7 in a delegate: an inlined function's write of accepted is copied back to
+// the handler's local event, which a later component function then reads.
+S1MouseEventLocalSync : Column {
+    property int n: 0
+    function seen(m: MouseEvent) { if (!m.accepted) n += 1 }
+    Repeater { model: 2; delegate: MouseArea { width: 10; height: 10
+        function pick(ev: MouseEvent) { ev.accepted = false }
+        onPressed: (mouse) => { pick(mouse); seen(mouse) }
+    } }
+}

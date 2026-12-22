@@ -1,0 +1,9 @@
+// `color: pressed ? "#333" : theme.base` -- one branch a colour name,
+// the other a colour value. Does the ternary unify them?
+SexprTernaryColorMix : Item {
+    property bool flag: true
+    property color base: "#112233"
+    property color c2: flag ? "red" : base
+    property color c3: flag ? base : "red"
+    Rectangle { width: 10; height: 10; color: c2 }
+}

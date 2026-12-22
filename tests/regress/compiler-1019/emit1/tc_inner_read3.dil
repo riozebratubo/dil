@@ -1,0 +1,17 @@
+// emit1: Ref::Inner on a LEAF element (a Text has no accessor in the held
+// component's class): `c.label.visible` -> n_c_.label().visible.
+Counter : Column {
+    id: top
+    property int n: 0
+    Text { id: label; text: "{top.n}" }
+}
+
+InnerTest3 : TestCase {
+    id: tc
+    property int seen: 0
+    Counter { id: c }
+    function test_a() {
+        tc.seen += 1
+        verify(c.label.visible)
+    }
+}

@@ -1,0 +1,19 @@
+// testcase_inner_read: a path through a plain container element,
+// `c.panel.inc.text`: panel's accessor is `dil::Item& panel()`, which has no
+// `inc()`.
+Card : Item {
+    id: card
+    width: 100; height: 40
+    Item {
+        id: panel
+        Button { id: inc; text: "inc" }
+    }
+}
+
+InnerNestedCase : TestCase {
+    id: tc
+    Card { id: c }
+    function test_reads() {
+        compare(c.panel.inc.text, "inc")
+    }
+}

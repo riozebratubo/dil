@@ -1,0 +1,39 @@
+// expect: ok
+// `animate` on an element's own properties, geometry included, and on a
+// component's own real and color properties.
+Screen : VerticalLayout {
+    id: root
+
+    property bool  open: false
+    property real  glow: open ? 1 : 0
+    property color tint: open ? "#7a5af0" : "#2a2a34"
+
+    animate glow { duration: 400ms }
+    animate tint { duration: 0.3s; easing: ease-in-out }
+
+    spacing: 8
+
+    Rectangle {
+        id: band
+        width: root.open ? 240 : 64
+        height: 24
+        color: root.tint
+        radius: root.open ? 12 : 4
+        border.width: 1px
+        border.color: "#ffffff"
+        animate width, radius { duration: 250ms; easing: ease-out }
+        animate border.width { duration: 100ms }
+        onClicked: { root.open = !root.open }
+    }
+
+    // Written only by a handler: its first change animates from the default.
+    Rectangle {
+        id: shade
+        height: 12
+        animate color { duration: 200ms; easing: ease-in }
+        onClicked: { shade.color = "#ff0000" }
+    }
+
+    // Reads see the value on its way.
+    Text { text: "{Math.round(band.width)} {Math.round(root.glow * 100)}"; font.pixelSize: 12 }
+}

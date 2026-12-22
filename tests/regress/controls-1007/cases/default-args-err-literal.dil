@@ -1,0 +1,5 @@
+// Pass 6 default arguments: ERROR -- a default that is not a literal.
+DefaultArgsNotLiteral : Item {
+    property real k: 2
+    function f(a: real = k) { }
+}

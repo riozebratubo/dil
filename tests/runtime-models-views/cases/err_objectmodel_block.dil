@@ -1,0 +1,14 @@
+// expect: an ObjectModel holds items, each one row; a block is not one
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel {
+        id: pages
+        for i in 0..3 {
+            Text { }
+        }
+    }
+    ListView { height: 10; model: pages }
+}

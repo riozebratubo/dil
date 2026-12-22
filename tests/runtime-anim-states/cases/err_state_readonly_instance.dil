@@ -1,0 +1,8 @@
+// expect: it is readonly
+Card : Rectangle {
+    readonly property real level: 0
+}
+Screen : Item {
+    Card { id: card; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: card; level: 1 } } ]
+}

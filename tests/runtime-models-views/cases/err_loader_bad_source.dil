@@ -1,0 +1,4 @@
+// expect: sourceComponent names a Component written in this component, by its id
+Screen : VerticalLayout {
+    Loader { sourceComponent: nothing }
+}

@@ -1,0 +1,31 @@
+// probe: the notify/work builtins: a download's id kept in a property (a
+// DIL real is a C++ float; the id is a 40-bit number), an absolute time in
+// milliseconds for schedule(), and each builtin in a binding.
+D01 : Item {
+    id: root
+    property real dl: 0
+    property int note: 0
+    property real at: 1760000000000
+    property bool ok: false
+
+    Text {
+        text: "{dl} {Notification.permitted} {Notification.lastTap} {Notification.tapCount}"
+        onClicked: {
+            dl = Work.download("https://example.com/a.bin", "a.bin", "A")
+            Work.cancelDownload(dl)
+            let id = Work.systemDownload("https://example.com/a.bin", "a.bin")
+            Work.cancelDownload(id)
+            note = Notification.schedule("t", "b", at)
+            note = Notification.scheduleIn("t", "b", 3600000, "p")
+            note = Notification.show("t", "b")
+            Notification.cancel(note)
+            Notification.cancelAll()
+            Notification.requestPermission()
+            ok = Work.schedule("task", "data")
+            ok = Work.schedulePeriodic("task", "data", 900000)
+            Work.cancel("task")
+            SystemToast.show("x", SystemToast.Long)
+            Toast.show("x")
+        }
+    }
+}

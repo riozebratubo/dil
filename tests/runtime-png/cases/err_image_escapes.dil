@@ -1,0 +1,4 @@
+// expect: has to be a path under the .dil's own directory
+Screen : VerticalLayout {
+    Image { source: "../secrets.png" }
+}

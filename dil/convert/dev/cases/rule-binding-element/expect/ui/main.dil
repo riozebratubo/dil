@@ -1,0 +1,9 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    property bool wide: true
+    Rectangle { id: box; width: 10; height: 10; color: "white" }
+    Binding { on: box.color; value: wide ? "red" : "blue"; when: true }
+}

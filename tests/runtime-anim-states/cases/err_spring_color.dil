@@ -1,0 +1,5 @@
+// expect: is a colour; move it with a ColorAnimation
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    SpringAnimation { target: sq; property: "color"; to: 1; spring: 2 }
+}

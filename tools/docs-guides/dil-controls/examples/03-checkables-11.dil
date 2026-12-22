@@ -1,0 +1,9 @@
+ButtonGroup { id: kinds; exclusive: false }
+CheckBox {
+    id: all
+    text: "All kinds"
+    checkState: kinds.checkState
+    onClicked: { kinds.checkState = all.checkState }
+}
+CheckBox { text: "Arabica"; ButtonGroup.group: kinds }
+CheckBox { text: "Robusta"; ButtonGroup.group: kinds }

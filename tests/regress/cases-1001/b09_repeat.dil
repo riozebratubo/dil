@@ -1,0 +1,32 @@
+// probe: repeated blocks: nested with one variable name, a row written
+// from a handler, a negative count, a model changed by its own delegate, an
+// index named as a property is, a `for` inside an `if` inside a `for`.
+struct Row { name: string, n: int }
+
+B09 : VerticalLayout {
+    id: root
+    property int count: -2
+    property int index: 7
+    property list<Row> rows: [Row { name: "a", n: 1 }]
+    property list<list<int>> grid: [[1, 2], [3]]
+
+    for i in 0..root.count { Text { text: "{i}" } }
+    for i in 0..3 {
+        HorizontalLayout {
+            for i in 0..2 { Text { text: "{i}" } }
+        }
+    }
+    for r[index] in root.rows {
+        Text {
+            text: "{index}: {r.name} {r.n} {root.index}"
+            onClicked: { r.n += 1; r.name = "x"; root.rows.removeAt(index) }
+        }
+    }
+    for line[y] in root.grid {
+        HorizontalLayout {
+            for cell[x] in line {
+                Text { visible: cell > 1; text: "{x},{y}={cell}"; onClicked: { root.grid[y][x] = 0 } }
+            }
+        }
+    }
+}

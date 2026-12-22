@@ -1,0 +1,18 @@
+// expect: refused -- a CONSTANT index past the end of a vector (v[3] on a
+// vec3, v[-1]). GLSL makes a constant out-of-range index a compile-time
+// error; the parser checks the index's type only.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec3 v = vec3(u0, 0.0, 1.0);
+                    fColor = vec4(v[3], v[-1], 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

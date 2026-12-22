@@ -1,0 +1,33 @@
+// DelegateModel mistakes, each with its own message: a delegate given to two
+// views, a DM with a delegate under a view that has its own, a group named
+// "items", a non-literal group name, a duplicate group, filterOnGroup of an
+// unknown group, rootIndex over a list, a group's remove on items, create()
+// without a view, insert naming an unknown group, a non-word group name.
+struct Row { name: string }
+
+DmErrors : Column {
+    id: root
+    property list<Row> rows: [{ name: "a" }]
+    property string gname: "x"
+    DelegateModel { id: shared; model: root.rows; delegate: Text { text: model.name } }
+    ListView { height: 40; model: shared }
+    ListView { height: 40; model: shared }
+    DelegateModel { id: twice; model: root.rows; delegate: Text { text: model.name } }
+    ListView { height: 40; model: twice; delegate: Text { text: "own" } }
+    DelegateModel {
+        id: groups
+        model: root.rows
+        rootIndex: [0]
+        filterOnGroup: "ghost"
+        groups: [
+            DelegateModelGroup { id: g1; name: "items" },
+            DelegateModelGroup { id: g2; name: root.gname },
+            DelegateModelGroup { id: g3; name: "sel" },
+            DelegateModelGroup { id: g4; name: "sel" },
+            DelegateModelGroup { id: g5; name: "two words" }
+        ]
+    }
+    DelegateModel { id: orphan; model: root.rows; delegate: Text { text: model.name } }
+    Button { text: "x"; onClicked: { groups.items.remove(0, 1); g3.insert({ name: "n" }, ["nope"]); let h = g3.create(0) } }
+    Text { text: "{g3.count}" }
+}

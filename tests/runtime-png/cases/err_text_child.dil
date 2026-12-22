@@ -1,0 +1,7 @@
+// expect: cannot contain child elements
+Screen : VerticalLayout {
+    Text {
+        text: "x"
+        Text { text: "inside" }
+    }
+}

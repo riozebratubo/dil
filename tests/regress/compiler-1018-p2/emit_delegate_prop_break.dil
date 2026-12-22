@@ -1,0 +1,19 @@
+// A delegate property WITH a binding, written imperatively: the reference breaks the
+// binding at the write; does the copy's recompute clobber the written value?
+struct P { name: string, done: bool }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { name: "a", done: true }, P { name: "b", done: false }]
+    ListView {
+        width: 300; height: 200
+        model: root.people
+        delegate: Item {
+            width: 300; height: 40
+            property bool sel: model.done
+            Text { text: model.name + (sel ? " +" : " -") }
+            TapHandler { onTapped: sel = !sel }
+        }
+    }
+}

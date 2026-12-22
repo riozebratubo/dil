@@ -1,0 +1,5 @@
+// expect: DIL has no 'in' operator
+ParseP14f : Item {
+    property string s: "a"
+    function f() -> bool { return "a" in s }
+}

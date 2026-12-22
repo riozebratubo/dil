@@ -1,0 +1,30 @@
+// expect: ok
+// SH-2 in a vertex stage: a local vUV no longer makes `dil_TexCoord0 = vUV` a
+// self-assignment.
+// gl: has vec2 dil_aPos = dil_vUV;
+// gl: has vUV = dil_aPos;
+// gl: lacks vUV = vUV;
+// spv: 2
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    vec2 vUV = dil_MultiTexCoord0;
+                    vec2 aPos = vUV;
+                    dil_TexCoord0 = aPos;
+                    gl_Position = dil_Matrix * dil_Vertex;
+                }
+            }
+            fragment {
+                void main() { fColor = texture(source, dil_TexCoord0); }
+            }
+        }
+    }
+}

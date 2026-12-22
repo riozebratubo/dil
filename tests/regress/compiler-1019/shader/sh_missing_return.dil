@@ -1,0 +1,16 @@
+// expect: ? -- a non-void function that does not return on every path. GLSL
+// compiles it (the value is undefined); fxc refuses with X3507 ("not all
+// control paths return a value"), so a Windows build fails where GL and
+// Vulkan builds pass.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                float f(float x) { if (x > 0.5) return 1.0; }
+                void main() { fColor = vec4(f(u0)); }
+            }
+        }
+    }
+}

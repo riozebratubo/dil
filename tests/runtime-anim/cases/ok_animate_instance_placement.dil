@@ -1,0 +1,7 @@
+// expect: ok
+// Where an instance is placed -- its width, anchors, x -- is its holder's to
+// animate, as a reference Behavior on it is (2026-09-24).
+Pill : Rectangle { height: 10 }
+Screen : VerticalLayout {
+    Pill { animate width { duration: 1s } }
+}

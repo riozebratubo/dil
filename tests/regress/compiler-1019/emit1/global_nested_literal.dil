@@ -1,0 +1,17 @@
+// emit1: a global's initialiser at namespace scope -- global_defs() rewrites
+// only a LEADING `[&]` to `[]`; a struct literal nested in a list literal (or
+// any other nested IIFE) keeps `[&]`, which a non-local lambda may not have.
+struct Pt { x: real, y: real }
+
+global Shapes {
+    property list<Pt> pts: [{ x: 1, y: 2 }, { x: 3, y: 4 }]
+    property Pt one: { x: 5, y: 6 }
+    property string label: "n=" + 3
+    property list<string> names: ["a" + "b", "c"]
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Text { text: "{Shapes.pts.length} {Shapes.one.x} {Shapes.label} {Shapes.names.length}" }
+}

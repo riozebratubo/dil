@@ -1,0 +1,13 @@
+// qry1 probe: enum value names and an enum name that are C++ keywords. Sema
+// checks only is_identifier(); the emitter writes `enum class Mode : int64_t {
+// auto = 0, ... }`.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER, state TEXT)" }
+}
+
+enum Mode { auto, manual }
+enum Kind { default = 1, custom }
+enum class { A }
+
+Q { property Mode m: Mode.auto
+    query: "SELECT id FROM t WHERE n = {m:int}" }

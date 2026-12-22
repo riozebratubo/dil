@@ -1,0 +1,23 @@
+// emit1: Ref::Inner (new in 6f0ae01): a TestCase reading `c.<id>.<prop>` inside
+// an instance it holds, emitted as `n_c_.<id>().<prop>()` through the
+// accessors component_decl writes -- which exist only for instances and for
+// containers (holds_children, not `taken`), not for a leaf such as a Text.
+Counter : Column {
+    id: top
+    property int n: 0
+    Button { id: inc; text: "+"; onClicked: top.n = top.n + 1 }
+    Text { id: label; text: "{top.n}" }
+    Rectangle { id: box; width: 10; height: 10; Text { id: inner; text: "x" } }
+}
+
+InnerTest : TestCase {
+    id: tc
+    Counter { id: c }
+    function test_a() {
+        compare(c.inc.text, "+")
+        verify(c.inc.enabled)
+        verify(c.box.visible)
+        verify(c.label.visible)
+        // (c.box.inner.visible is refused by sema: the path walks instances only)
+    }
+}

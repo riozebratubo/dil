@@ -1,0 +1,9 @@
+// qry2 probe 07d: Baseline proof blind spot -- STRICT. The Baseline makes the
+// table STRICT, the chain does not. facts_of() compares WITHOUT ROWID but not
+// STRICT. Does the proof pass? (An INSERT of text into n fails only on fresh files.)
+Database { id: d
+    versions: table "schema_version" column "version"
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER)" }
+    Baseline  { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER) STRICT" }
+}
+Q { query: "SELECT id, n FROM t"  returns: list }

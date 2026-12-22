@@ -1,0 +1,4 @@
+// expect: with a property needs a target too
+Screen : VerticalLayout {
+    NumberAnimation { property: "opacity"; to: 1 }
+}

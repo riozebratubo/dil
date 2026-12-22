@@ -1,0 +1,5 @@
+// expect: this ScriptAction is not in one
+Screen : Item {
+    property int n: 0
+    SequentialAnimation { ScriptAction { scriptName: "count" } }
+}

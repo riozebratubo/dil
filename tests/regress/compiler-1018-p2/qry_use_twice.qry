@@ -1,0 +1,17 @@
+// `use` of the same fragment twice: are its where/require lines duplicated?
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER, user_id INTEGER)" }
+}
+Mine {
+  property int userId
+  where "user_id = {userId}"
+  require userId > 0 "userId must be positive"
+}
+Q1 {
+  database: d
+  table: "t"
+  kind: select
+  use Mine
+  use Mine
+  returns: list
+}

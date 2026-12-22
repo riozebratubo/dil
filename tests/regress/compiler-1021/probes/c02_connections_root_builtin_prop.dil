@@ -1,0 +1,29 @@
+// expect: ok
+// Connections { target: root } hearing a change of the root's BUILT-IN
+// property (width), at the top level and inside a Repeater's delegate. the reference
+// runs both. root_connections_in_blocks() only takes the component's own
+// signals and declared properties, so inside the block the handler is left
+// for connections(), which refuses it as "names no signal ... and no
+// property's change".
+C02ConnectionsRootBuiltinProp : Item {
+    id: root
+    width: 300; height: 300
+    property int seen: 0
+    Connections {
+        target: root
+        function onWidthChanged() { seen += 1 }
+    }
+    Column {
+        Repeater {
+            model: 3
+            delegate: Text {
+                property int mine: 0
+                text: "w " + mine
+                Connections {
+                    target: root
+                    function onWidthChanged() { mine += 1 }
+                }
+            }
+        }
+    }
+}

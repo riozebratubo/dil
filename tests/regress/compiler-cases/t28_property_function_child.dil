@@ -1,0 +1,6 @@
+// probe: `property function` on a child element (only the root accepts it)
+S : Item {
+    Item {
+        property function f() -> int { return 1 }
+    }
+}

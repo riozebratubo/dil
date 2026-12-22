@@ -1,0 +1,31 @@
+// expect: ok
+// A delegate reading a sibling's `visible` (found porting an app P6: a row
+// sized its text beside a curve that hides itself). The delegate copy's poll
+// wrote `moved = true` where its flag is `moved_`, and the C++ did not compile.
+S : Item {
+    id: root
+    property list<string> rows: ["a", "", "c"]
+
+    ListView {
+        id: list
+        width: 300
+        height: 200
+        model: root.rows
+
+        delegate: Item {
+            id: row
+            width: list.width
+            height: 40
+            readonly property real textWidth: list.width - (mark.visible ? mark.width + 8 : 0)
+
+            Rectangle {
+                id: mark
+                width: 20
+                height: 20
+                visible: modelData !== ""
+                color: "#336699"
+            }
+            Text { x: 28; width: row.textWidth; text: modelData }
+        }
+    }
+}

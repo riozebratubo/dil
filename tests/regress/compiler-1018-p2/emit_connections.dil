@@ -1,0 +1,19 @@
+// A Connections element targeting another element's signal, element-style.
+Inner : Item {
+    id: inner
+    signal fired(n: int)
+    width: 100; height: 40
+    TapHandler { onTapped: inner.fired(4) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int got: 0
+    Inner { id: a }
+    Connections {
+        target: a
+        onFired: (n) => { root.got = n }
+    }
+    Text { text: "{root.got}" }
+}

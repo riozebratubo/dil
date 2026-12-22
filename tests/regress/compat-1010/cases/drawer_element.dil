@@ -1,0 +1,7 @@
+DrawerElement : Item {
+    id: root
+    Drawer { id: d1; width: 0.66 * root.width; height: root.height }
+    Drawer { id: d2; edge: Dil.RightEdge }
+    Drawer { id: d3; edge: "right"; dragMargin: 0 }
+    Label { text: d1.position + " " + d1.opened }
+}

@@ -1,0 +1,14 @@
+// expect: ok
+// An element-level if/else-if chain well under the new 400 cap still lowers.
+Case : Item {
+    property int n: 0
+    if n == 0 { Item { width: 1 } }
+    else if n == 1 { Item { width: 2 } }
+    else if n == 2 { Item { width: 3 } }
+    else if n == 3 { Item { width: 4 } }
+    else if n == 4 { Item { width: 5 } }
+    else if n == 5 { Item { width: 6 } }
+    else if n == 6 { Item { width: 7 } }
+    else if n == 7 { Item { width: 8 } }
+    else { Item { width: 9 } }
+}

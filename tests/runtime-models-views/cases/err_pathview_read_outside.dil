@@ -1,0 +1,7 @@
+// expect: 'PathView.onPath' is read in a PathView's delegate
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    Text { text: "{PathView.onPath}" }
+}

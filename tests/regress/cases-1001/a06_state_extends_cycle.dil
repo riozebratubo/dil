@@ -1,0 +1,10 @@
+// probe: states that extend each other, and one that extends itself.
+A06 : Rectangle {
+    id: root
+    property bool on: false
+    states [
+        a extends b when root.on : { root.width: 10 }
+        b extends a : { root.height: 10 }
+        c extends c : { root.radius: 3 }
+    ]
+}

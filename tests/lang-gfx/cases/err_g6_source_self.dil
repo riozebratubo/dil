@@ -1,0 +1,8 @@
+// expect: holds this effect, which would then draw itself
+Screen : VerticalLayout {
+    Item {
+        id: outer
+        width: 100; height: 100
+        MultiEffect { source: outer; anchors.fill: parent; saturation: -1 }
+    }
+}

@@ -1,0 +1,9 @@
+// A declared int return given a real: refused, converted, or silent?
+SexprFnReturn : Item {
+    function f() -> int { return 1.5 }
+    function g() -> int {
+        if (true) { return 2 }
+        return "3"
+    }
+    Text { text: f() + g() + "" }
+}

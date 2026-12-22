@@ -1,0 +1,60 @@
+=== ELF sections (stripped view) ===
+.note.android.ident             152
+.dynsym                       5,496
+.gnu.version                    458
+.gnu.version_r                   96
+.gnu.hash                        32
+.dynstr                       3,362
+.rela.dyn                   105,480
+.rela.plt                     5,400
+.gcc_except_table             3,640
+.rodata                     148,620
+.eh_frame_hdr                 3,260
+.eh_frame                    23,400
+.text                     1,015,852
+.plt                          3,632
+.data.rel.ro                 39,408
+.fini_array                      16
+.init_array                      48
+.dynamic                        496
+.got                            216
+.got.plt                      1,824
+.relro_padding                2,488
+.data                         4,728
+.bss                          7,624
+.comment                        360
+.debug_loc                1,941,364
+.debug_abbrev                 9,426
+.debug_info               4,341,892
+.debug_ranges               534,048
+.debug_str                4,293,249
+.debug_frame                215,760
+.debug_line                 955,722
+
+=== Per-feature size (symbol bytes, by defining source file) ===
+generated: screen main_screen                         232,752
+third_party/imgui                                     201,024
+generated: controls library                           151,682
+C++ runtime: exceptions, unwinder, demangler          147,798
+other: ld-temp                                         68,872
+app host (src/)                                        52,059
+libc++ templates (instantiated here)                   50,052
+generated: screen controls_gallery                     45,406
+views and models                                       38,888
+runtime core (items, bindings, timers, loaders)        31,272
+text, rich text and text input                         22,020
+platform support (Android glue, embedded dex)          21,960
+images and decoders                                    21,917
+input and pointer handlers                             18,410
+renderer: fonts and atlas                              15,228
+libc++ compiled (string.cpp, ...)                      14,969
+animation                                              13,920
+shapes                                                 10,092
+generated: screen platform_page                         7,525
+renderer: draw list                                     7,220
+scrolling                                               6,504
+controls runtime (popups, nav, swipe, groups)           5,244
+layouts (Row/Column/Grid/Flow/Stack)                    3,712
+renderer: GL backend                                    3,244
+renderer: paths                                         2,944
+NDK glue                                                2,616

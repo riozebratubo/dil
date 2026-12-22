@@ -1,0 +1,51 @@
+Shell : ApplicationWindow {
+    id: app
+    readonly property bool wide: app.width > 700
+    property int selected: 0
+    property list<string> folders: ["Inbox", "Sent", "Drafts", "Trash"]
+
+    header: ToolBar {
+        Label { text: folders[selected]; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    SplitView {
+        visible: wide
+        Pane {
+            implicitWidth: 220
+            minWidth: 160
+            VerticalLayout {
+                width: fill
+                for name[i] in folders {
+                    ItemDelegate {
+                        text: name
+                        highlighted: i == selected
+                        onClicked: { app.selected = i }
+                    }
+                }
+            }
+        }
+        Pane {
+            Label { text: "Messages in {folders[selected]}" }
+        }
+    }
+
+    VerticalLayout {
+        visible: !wide
+        width: fill
+        padding: 16
+        spacing: 12
+        Frame {
+            padding: Theme.frameOutlineWidth
+            VerticalLayout {
+                width: fill
+                for name[i] in folders {
+                    ItemDelegate {
+                        text: name
+                        highlighted: i == selected
+                        onClicked: { app.selected = i }
+                    }
+                }
+            }
+        }
+    }
+}

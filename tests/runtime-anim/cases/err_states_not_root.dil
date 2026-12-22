@@ -1,0 +1,4 @@
+// expect: `states` belong to the component
+Screen : VerticalLayout {
+    Rectangle { id: dot; height: 4; states [ open : { dot.height: 20 } ] }
+}

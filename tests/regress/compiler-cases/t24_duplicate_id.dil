@@ -1,0 +1,6 @@
+// probe: two elements with the same id
+S : Item {
+    property int w: a.width
+    Rectangle { id: a; width: 10; height: 10 }
+    Rectangle { id: a; width: 20; height: 20 }
+}

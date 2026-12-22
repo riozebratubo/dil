@@ -1,0 +1,19 @@
+// Variant: states WITHOUT transitions on a non-root element.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool hot: false
+    Rectangle {
+        id: box
+        width: 50; height: 50
+        color: "#333333"
+        states: [
+            State {
+                name: "warm"
+                when: root.hot
+                PropertyChanges { target: box; color: "#ff0000"; width: 80 }
+            }
+        ]
+    }
+    Button { y: 200; text: "hot"; onClicked: root.hot = !root.hot }
+}

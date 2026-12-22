@@ -1,0 +1,6 @@
+// expect: a row of this model is a P, which has no field 'nope'
+struct P { name: string }
+Screen : VerticalLayout {
+    property model<P> people
+    for p in people { Text { text: p.nope } }
+}

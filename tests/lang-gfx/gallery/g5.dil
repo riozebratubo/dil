@@ -1,0 +1,44 @@
+            // ---- G5: ShaderEffect inputs -------------------------------------
+            Text { text: "ShaderEffect: own uniforms, an Image and a hidden item as textures"; color: "#e8e4f0"; pixelSize: 16 }
+
+            Row {
+                spacing: 12
+                // The texture a ShaderEffect samples: drawn here as itself too.
+                Image { id: g5pic; width: 70; height: 70; source: "pixel.png"; smooth: false }
+
+                // An item only the effect sees.
+                Item {
+                    id: g5mask
+                    width: 120; height: 70
+                    Rectangle { x: 10; y: 5; width: 100; height: 60; radius: 30; color: "white" }
+                    Text { x: 30; y: 24; text: "MASK"; color: "black"; pixelSize: 16 }
+                }
+                ShaderEffectSource { id: g5maskSrc; sourceItem: g5mask; hideSource: true }
+
+                Rectangle {
+                    width: 120; height: 70
+                    color: "#2f2a3a"
+                    ShaderEffect {
+                        tint: "#5af0c0"
+                        center: Dil.point(0.5, 0.5)
+                        strength: 0.8
+                        pic: g5pic
+                        mask: g5maskSrc
+                        fragment {
+                            uniform lowp vec4 tint;
+                            uniform vec2 center;
+                            uniform float strength;
+                            uniform sampler2D pic;
+                            uniform sampler2D mask;
+                            void main()
+                            {
+                                highp vec4 base = texture(source, dil_TexCoord0);
+                                highp vec4 p    = texture(pic, (dil_TexCoord0 - center) * 2.0 + center);
+                                highp float m   = texture(mask, dil_TexCoord0).r;
+                                highp vec4 lit  = vec4(p.rgb * tint.rgb, 1.0);
+                                fColor = mix(base, lit, m * strength);
+                            }
+                        }
+                    }
+                }
+            }

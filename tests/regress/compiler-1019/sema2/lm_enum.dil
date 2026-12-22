@@ -1,0 +1,10 @@
+// A role written as Dil.AlignLeft (an int flag in the reference): inferred as enum `the reference`.
+Cells : Column {
+    id: root
+    ListModel { id: cells }
+    Button { text: "add"; onClicked: cells.append({ label: "a", align: Dil.AlignLeft }) }
+    Repeater {
+        model: cells
+        delegate: Text { text: model.label; horizontalAlignment: model.align }
+    }
+}

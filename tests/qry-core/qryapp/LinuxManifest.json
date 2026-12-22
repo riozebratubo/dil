@@ -1,0 +1,14 @@
+{
+  "name": "qryapp",
+  "id": "org.dil.qryapp",
+  "description": "qryapp",
+  "categories": "Utility;",
+  "min_size": [
+    320,
+    400
+  ],
+  "default_size": [
+    800,
+    600
+  ]
+}

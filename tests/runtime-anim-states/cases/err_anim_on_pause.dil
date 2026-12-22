@@ -1,0 +1,6 @@
+// expect: moves nothing, so it is not written `on`
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        PauseAnimation on opacity { duration: 100 }
+    }
+}

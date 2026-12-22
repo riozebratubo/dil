@@ -1,0 +1,14 @@
+// expect: ok
+// emits: n2_.layout->row = 1;
+// Layout.row on a child written in an instance whose default container is a
+// GridLayout: the grid places it. Checked against the instance's own kind,
+// it was refused -- "has no effect inside Board" (dilc review 2026-11-04h).
+Board : Item {
+    default property alias content: grid.children
+    GridLayout { id: grid; columns: 2 }
+}
+Screen : Item {
+    Board {
+        Rectangle { Layout.row: 1; Layout.column: 0; width: 5; height: 5 }
+    }
+}

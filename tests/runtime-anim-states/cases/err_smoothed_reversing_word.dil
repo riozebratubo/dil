@@ -1,0 +1,6 @@
+// expect: SmoothedAnimation.Sync, written literally
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { SmoothedAnimation { reversingMode: "sync" } }
+    }
+}

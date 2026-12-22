@@ -1,0 +1,68 @@
+// A DragHandler moving its target (the item it is in by
+// default) and replacing its binding; `target: null` moving nothing; axis
+// limits; a MouseArea's drag.filterChildren taking a child's press over, and
+// smoothed; a PinchHandler scaling its target, and following three fingers.
+// Driven by h4-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h4-screen
+H4Screen : Item {
+    id: root
+    property real base: 10
+    property int canceled: 0
+    property int clicks: 0
+
+    Rectangle {
+        id: dragged
+        x: root.base; y: 10; width: 40; height: 40
+        DragHandler { id: dh }
+    }
+    readonly property real tDx: dragged.x
+    readonly property bool tActive: dh.active
+
+    Rectangle {
+        id: fixedBox
+        x: 100; y: 10; width: 40; height: 40
+        DragHandler { id: dn; target: null }
+    }
+    readonly property real tFx: fixedBox.x
+    readonly property real tTrans: dn.translation.x
+
+    Rectangle {
+        id: clamped
+        x: 10; y: 100; width: 40; height: 40
+        DragHandler { xAxis.minimum: 0; xAxis.maximum: 50; yAxis.enabled: false }
+    }
+    readonly property real tCx: clamped.x
+    readonly property real tCy: clamped.y
+
+    Rectangle { id: box; x: 200; y: 10; width: 60; height: 60 }
+    MouseArea {
+        id: outer
+        x: 200; y: 100; width: 100; height: 100
+        drag.target: box
+        drag.filterChildren: true
+        MouseArea {
+            id: inner
+            anchors.fill: parent
+            onClicked: { root.clicks += 1 }
+            onCanceled: { root.canceled += 1 }
+        }
+    }
+    readonly property real tBoxX: box.x
+
+    Rectangle {
+        id: pic
+        x: 100; y: 250; width: 100; height: 100
+        PinchHandler { id: ph }
+    }
+    readonly property real tScale: pic.scale
+    readonly property real tPicX: pic.x
+
+    Rectangle {
+        id: pic3
+        x: 250; y: 250; width: 120; height: 120
+        PinchHandler { id: ph3; minimumPointCount: 2; maximumPointCount: 3; target: null }
+    }
+    readonly property real tScale3: ph3.scale
+    readonly property int tCount3: ph3.pointCount
+}

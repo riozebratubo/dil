@@ -1,0 +1,6 @@
+// expect: only used by Easing.Bezier
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        NumberAnimation on opacity { to: 0; easing.bezierCurve: [0.2, 0, 0.8, 1, 1, 1] }
+    }
+}

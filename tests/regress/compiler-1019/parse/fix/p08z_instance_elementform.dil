@@ -1,0 +1,4 @@
+P08z : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; font.bold: true; onTextChanged: { n = 1 } } }
+}

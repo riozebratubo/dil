@@ -1,0 +1,5 @@
+// expect: 'parent' is not in scope in a function
+Cases : VerticalLayout {
+    function w() -> real { return parent.width }
+    Text { text: "{w()}" }
+}

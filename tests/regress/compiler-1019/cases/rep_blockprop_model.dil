@@ -1,0 +1,19 @@
+// expect: ok
+// fix rep (2026-10-19 S2-12 a delegate list appended to); from sema2/rt_blockprop_model.dil.
+// An inner Repeater whose model is the DELEGATE's own list property (a block
+// property, one per copy), appended to from a handler in the same copy.
+// model_of_block() treats only a component list property as 'l' (followed
+// exactly); a block property is 'v' (copied, restarted on change) -- does the
+// inner block's count hear the append?
+BlockPropModel : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Column {
+            property list<string> tags: ["x", "y"]
+            Button { text: "add {index}"; onClicked: tags.append("z") }
+            Repeater { model: tags; delegate: Text { text: modelData } }
+            Text { text: "{tags.length}" }
+        }
+    }
+}

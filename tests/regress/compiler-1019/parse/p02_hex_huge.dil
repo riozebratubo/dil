@@ -1,0 +1,8 @@
+// parse: a hex literal of more than 16 digits. number() reads it with
+// strtoull, which saturates at ULLONG_MAX without a word, while a decimal
+// 1e999 is refused ("number is too large").
+Case : Item {
+    property int  x: 0xFFFFFFFFFFFFFFFFFFFF
+    property real r: 0x1FFFFFFFFFFFFFFFF
+    property int  y: 0xFFFFFFFFFFFFFFFF
+}

@@ -1,0 +1,6 @@
+// expect: more than the 65535 a shape may hold
+// dilc review 2026-10-19 tooling T-2: an SVG with 300 000 path commands in one
+// shape wrote C++ that does not compile (uint16_t n_ops); now refused.
+ToolSvgHuge : Item {
+    Image { source: "lib/tool_svg/huge.svg" }
+}

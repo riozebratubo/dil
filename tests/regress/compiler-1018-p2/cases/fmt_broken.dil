@@ -1,0 +1,3 @@
+BrokenProbe : Item {
+    property string s: "unterminated
+}

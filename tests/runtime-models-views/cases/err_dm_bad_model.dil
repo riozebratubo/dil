@@ -1,0 +1,7 @@
+// expect: a DelegateModel's model is a model<T>, a tree<T>, a ListModel, a list property or a SortFilterModel, not string
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: "x" }
+}

@@ -1,0 +1,16 @@
+FormatMenu : Item {
+    ToolButton {
+        text: "Format"
+        onClicked: { fmt.open() }
+        Menu {
+            id: fmt
+            MenuItem { text: "Bold" }
+            MenuItem { text: "Italic" }
+            Menu {
+                title: "Size"
+                MenuItem { text: "Small" }
+                MenuItem { text: "Large" }
+            }
+        }
+    }
+}

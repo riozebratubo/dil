@@ -1,0 +1,15 @@
+node_modules/
+.grammar-repo/
+bin/
+extension/target/
+extension/Cargo.lock
+extension/extension.toml
+*/.corpus-files.txt
+
+# what `tree-sitter generate` writes (install.ps1 runs it); scanner.c is written by hand
+tree-sitter-*/src/parser.c
+tree-sitter-*/src/grammar.json
+tree-sitter-*/src/node-types.json
+tree-sitter-*/src/tree_sitter/
+# a parser built for a check
+tree-sitter-*/parser.lib

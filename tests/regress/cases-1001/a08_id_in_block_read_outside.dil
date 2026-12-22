@@ -1,0 +1,15 @@
+// probe: an id inside an `if` / `for` block, a Component and a Loader's
+// sourceComponent, read from outside the block (the element may not exist).
+A08 : Item {
+    id: root
+    property bool on: false
+    property int n: 3
+
+    if root.on { Rectangle { id: maybe; width: 10 } }
+    for i in 0..root.n { Rectangle { id: each; width: 10 } }
+    Component { id: tmpl; Rectangle { id: inTmpl; width: 5 } }
+    Loader { id: ld; sourceComponent: tmpl }
+
+    Text { text: "{maybe.width} {each.width} {inTmpl.width}" }
+    function poke() { maybe.width = 20; each.width = 30; inTmpl.width = 4 }
+}

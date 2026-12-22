@@ -1,0 +1,9 @@
+// ensure column whose declaration holds a CHECK with the word NOT in it:
+// SQLite accepts `ALTER TABLE t ADD COLUMN c TEXT CHECK(c NOT LIKE 'x%')`
+// even on a table with rows (NULL fails no CHECK), but the textual NOT-scan
+// may read it as NOT NULL with no default and refuse it.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a INTEGER)" }
+  Migration { version: 2; ensure column t.c "TEXT CHECK(c NOT LIKE 'x%')" }
+}
+Q1 { database: d; query: "SELECT c FROM t"; returns: list string }

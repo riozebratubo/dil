@@ -1,0 +1,6 @@
+metric todos = 0
+compiles ui/main.dil
+absent ui/main.dil import QtQuick
+contains ui/main.dil import "badge.dil"
+contains ui/badge.dil Badge : Rectangle
+contains ui/badge.dil // A badge.

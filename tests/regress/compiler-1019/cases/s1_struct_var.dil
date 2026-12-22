@@ -1,0 +1,4 @@
+// expect: 'var' is already the name of a type
+// S1-10: a struct or an enum named like a builtin type is refused.
+struct var { c: int }
+S1StructVar : Item { property int v: 3 }

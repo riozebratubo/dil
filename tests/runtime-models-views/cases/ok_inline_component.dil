@@ -1,0 +1,40 @@
+// expect: ok
+struct P { name: string }
+Screen : VerticalLayout {
+    id: root
+    property model<P> people
+    property int taps: 0
+    Component {
+        id: card
+        Rectangle {
+            id: box
+            required property string name
+            property bool open: false
+            height: open ? 40 : 20
+            Text { id: label; text: name; color: box.open ? "#fff" : "#888" }
+            onClicked: { open = !open; root.taps += 1 }
+        }
+    }
+    Component {
+        id: dot
+        Rectangle { width: 4; height: 4 }
+    }
+    Column {
+        Repeater { model: people; delegate: card }
+    }
+    Row {
+        Repeater { model: people; delegate: card }
+        Repeater { model: 3; delegate: dot }
+        Repeater {
+            model: 2
+            delegate: Component { Text { text: "{index}" } }
+        }
+    }
+    Column {
+        for i in 0..2 {
+            Column {
+                Repeater { model: people; delegate: card }
+            }
+        }
+    }
+}

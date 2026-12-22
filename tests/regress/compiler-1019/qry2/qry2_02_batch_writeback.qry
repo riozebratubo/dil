@@ -1,0 +1,20 @@
+// qry2 probe 02: `kind: upsert; instances:` with the rowid key left out and a
+// conflict on another unique column. The batch writes the new rowid back into
+// each row whose key was left out -- from batch.last_rowid(), which keeps the
+// LAST NON-ZERO rowid of the batch. A later row whose upsert took the UPDATE
+// branch inserted nothing (last_rowid 0), so it is handed the previous row's id.
+native {
+#include "qry2_entities.h"
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE posts(id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, text TEXT)" }
+}
+
+Posts {
+    table: "posts"
+    entity: native "probe::Post"
+    SaveAll  { kind: upsert; instances: posts; conflict: "slug" }
+    SaveOne  { kind: upsert; instance: post; conflict: "slug" }
+    All      { kind: select; order: "id" }
+}

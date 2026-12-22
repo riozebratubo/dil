@@ -1,0 +1,8 @@
+// expect: only the animation at the top is written `on`
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        SequentialAnimation {
+            NumberAnimation on opacity { to: 0 }
+        }
+    }
+}

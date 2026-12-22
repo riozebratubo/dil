@@ -1,0 +1,9 @@
+// Binding on an alias: `on: root.bandColor` where bandColor aliases band.color.
+BindRootAlias : Column {
+    id: root
+    property alias bandColor: band.color
+    property bool  alarm: false
+    Rectangle { id: band; width: 100; height: 20; color: "#00ff00" }
+    Binding { on: root.bandColor; value: "#ff0000"; when: root.alarm }
+    Button { text: "toggle"; onClicked: root.alarm = !root.alarm }
+}

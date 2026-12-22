@@ -1,0 +1,24 @@
+// Probe: DelegateModelGroup.onChanged with removed/inserted.
+Probe : Item {
+    property int tally: 0
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        groups: [
+            DelegateModelGroup {
+                name: "selected"
+                onChanged: (removed, inserted) => {
+                    for r in removed {
+                        tally = tally - r.count
+                    }
+                    for a in inserted {
+                        tally = tally + a.count
+                    }
+                }
+            }
+        ]
+        delegate: Text { text: model.name }
+    }
+    ListView { width: 100; height: 100; model: dm }
+}

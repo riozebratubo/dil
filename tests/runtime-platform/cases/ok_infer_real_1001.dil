@@ -1,0 +1,16 @@
+// expect: ok
+// 2026-10-01 review: an inferred return type and an untyped list literal take
+// every value into account -- an int and a real make a real, whichever comes
+// first. They used to take the first and cut the rest down to it.
+Screen : Item {
+    property int n: 3
+    function intFirst(x) { if (x < 0) return 0; return x * 0.5 }
+    function realFirst(x) { if (x < 0) return 0.5; return 1 }
+    function three(x) { if (x > 1) return 1; if (x > 0) return 2; return 0.25 }
+    function second() -> real { let xs = [1, 2.5, 3.75]; return xs[1] }
+    readonly property real a: intFirst(n)
+    readonly property real b: realFirst(n)
+    readonly property real c: three(n)
+    readonly property list<real> d: [1, 2.5]
+    Text { text: "{a} {b} {c} {second()} {d.length}" }
+}

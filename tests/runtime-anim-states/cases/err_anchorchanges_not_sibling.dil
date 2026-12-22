@@ -1,0 +1,6 @@
+// expect: anchors follow the parent or a sibling
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    Item { Rectangle { id: deep; width: 5; height: 5 } }
+    states: [ State { name: "a"; AnchorChanges { target: r; anchors.left: deep.right } } ]
+}

@@ -1,0 +1,4 @@
+// expect: takes Dil.LeftToRight or Dil.RightToLeft
+Screen : Item {
+    Row { layoutDirection: Dil.TopToBottom }
+}

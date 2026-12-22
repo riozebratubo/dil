@@ -1,0 +1,6 @@
+// expect: only takes a literal, written on the element itself
+// Wired once, in the constructor: a handler cannot move it.
+Screen : Rectangle {
+    Rectangle { id: a }
+    Rectangle { id: b; KeyNavigation.left: a; onClicked: { b.KeyNavigation.left = b } }
+}

@@ -1,0 +1,8 @@
+// expect: cannot be written inside a repeated block yet
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Rectangle { height: 20
+            NumberAnimation on opacity { to: 0 }
+        }
+    }
+}

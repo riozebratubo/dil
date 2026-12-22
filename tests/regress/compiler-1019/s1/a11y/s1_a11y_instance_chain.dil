@@ -1,0 +1,11 @@
+// S1-2 (a11y build): a component whose root's Accessible.* only a state writes,
+// used as an instance that writes one too: one attached, the component's.
+S1A11yStateful : Item {
+    id: s
+    width: 10; height: 10
+    property bool on: false
+    states: [ State { name: "lit"; when: s.on; PropertyChanges { target: s; Accessible.name: "lit" } } ]
+}
+S1A11yChain : Item {
+    S1A11yStateful { Accessible.name: "S" }
+}

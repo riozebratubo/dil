@@ -1,0 +1,12 @@
+// A role first written as `Math.PI` in an append: kind_of_lit() takes any
+// `Upper.member` as an enum value of enum `Upper`, so the role's type becomes
+// the (non-existent) enum `Math`. What does the user see?
+Circles : Column {
+    id: root
+    ListModel { id: circles }
+    Button { text: "add"; onClicked: circles.append({ label: "unit", ratio: Math.PI }) }
+    Repeater {
+        model: circles
+        delegate: Text { text: "{model.label} {model.ratio}" }
+    }
+}

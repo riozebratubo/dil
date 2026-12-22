@@ -1,0 +1,36 @@
+// expect: binding cycle: total -> total
+// has: binding cycle: box.k -> box.k
+// has: binding cycle: box.opacity -> box.opacity
+// has: binding cycle: box.width -> box.width
+// has: binding cycle: flip.visible -> flip.visible
+// has: binding cycle: k of each copy of for i -> k of each copy of for i
+// has: binding cycle: part.u -> part.u (a bare name in an instance's binding is the instance's own property; name the outer one through its id)
+// dilc review 2026-11-13c: a binding that reads the very property it gives was
+// taken (a cycle of two properties was not) and ran as `total = total + n`
+// each time n changed, and once more whenever everything was worked out again
+// -- an opacity halved by a resize. In an instance's binding a bare name is the
+// instance's own property, so `SelfPart { u: u + 1 }` is one too.
+SelfPart : Item {
+    property int u: 0
+}
+SelfRead : Item {
+    id: root
+    property int n: 1
+    property int u: 9
+    property int total: total + n
+    Rectangle {
+        id: box
+        property int k: k + 1
+        opacity: opacity * 0.5
+        width: box.width + root.n
+        // Not itself: another property of the same element.
+        x: parent.width - width
+        height: width
+    }
+    // What the item came out as, flipped: on and off every frame.
+    Text { id: flip; visible: !visible }
+    Column { for i in 0..2 { Rectangle { property int k: k + i } } }
+    SelfPart { id: part; u: u + 1 }
+    // The outer one, named: fine.
+    SelfPart { id: other; u: root.u + 1 }
+}

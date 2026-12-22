@@ -1,0 +1,55 @@
+// emit2 probe: every Connections form inside a repeated block, each the ONLY
+// handler of its signal in the copy, so no inline handler installs a
+// dispatcher for it:
+//   (a) target: an instance outside the block (bell)
+//   (b) target: an instance inside the block (inner), no inline onFired
+//   (c) target: a global (Bus)
+// rep_defs()'s constructor loop skips every pseudo element (dil_emit.cpp
+// ~10032), and a Connections is pseudo, so none of the three is hooked:
+// grep the Rep0 constructor for set_on_rang / set_on_fired / gsl.
+global Bus {
+    signal tick(n: int)
+}
+
+Bell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int heardOuter: 0
+    property int heardInner: 0
+    property int heardGlobal: 0
+    Bell { id: bell }
+    Column {
+        Repeater {
+            model: 3
+            delegate: Item {
+                id: row
+                width: 300; height: 30
+                Bell { id: inner }
+                Connections {
+                    target: bell
+                    onRang: (n) => { root.heardOuter = root.heardOuter + n }
+                }
+                Connections {
+                    target: inner
+                    onRang: (n) => { root.heardInner = root.heardInner + n }
+                }
+                Connections {
+                    target: Bus
+                    function onTick(n: int) { root.heardGlobal = root.heardGlobal + n }
+                }
+                TapHandler { onTapped: inner.ring(1) }
+                Text { text: "{index}" }
+            }
+        }
+    }
+    Button { y: 200; text: "ring"; onClicked: bell.ring(1) }
+    Button { y: 240; text: "bus"; onClicked: Bus.tick(1) }
+    Text { y: 280; text: "{root.heardOuter} {root.heardInner} {root.heardGlobal}" }
+}

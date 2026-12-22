@@ -1,0 +1,17 @@
+// StackView pushEnter/pushExit/popEnter/popExit transitions, lowered by
+// lower_stack_transitions() into the role's property/from/to/duration/easing.
+StackTransitions : Item {
+    id: root
+    width: 300; height: 300
+    StackView {
+        id: stack
+        anchors.fill: parent
+        initialItem: home
+        pushEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic } }
+        pushExit:  Transition { NumberAnimation { property: "x"; from: 0; to: -300; duration: 0.2s } }
+        popEnter:  Transition { PropertyAnimation { property: "scale"; from: 0.8; to: 1; duration: 150 } }
+        popExit:   Transition { NumberAnimation { property: "rotation"; from: 0; to: 10; duration: 150; easing.type: Easing.InOutQuad } }
+        Page { id: home;   Button { text: "Open"; onClicked: { stack.push(detail) } } }
+        Page { id: detail; Button { text: "Back"; onClicked: { stack.pop() } } }
+    }
+}

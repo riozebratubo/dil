@@ -1,0 +1,34 @@
+// BoxLayout::order_fn (2026-11-21): a layout's children
+// laid out in the order the app wants, again after a Repeater in it rebuilds
+// the children in the written order. Driven by layout_order_1121_probe_dtest.cpp.
+native {
+#include <algorithm>
+}
+
+LayoutOrder1121 : Item {
+    id: root
+    width: 400
+    height: 100
+    property int n: 2
+
+    HorizontalLayout {
+        id: row
+        spacing: 0
+        Rectangle { id: a; width: 10; height: 10 }
+        Rectangle { id: b; width: 20; height: 10 }
+        Repeater { model: root.n; delegate: Rectangle { width: 5; height: 10 } }
+        Rectangle { id: cc; width: 30; height: 10 }
+    }
+
+    function reverse() native {
+        self.n_row_.order_fn = +[](void*, std::vector<dil::Item*>& k_) { std::reverse(k_.begin(), k_.end()); };
+        self.n_row_.reorder();
+    }
+    function plain() native {
+        self.n_row_.order_fn = nullptr;
+    }
+    function ax() -> real native { return self.n_a_.frame.x; }
+    function bx() -> real native { return self.n_b_.frame.x; }
+    function cx() -> real native { return self.n_cc_.frame.x; }
+    function kids() -> int native { return (int)self.n_row_.children.size(); }
+}

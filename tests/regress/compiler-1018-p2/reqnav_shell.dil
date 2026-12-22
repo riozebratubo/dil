@@ -1,0 +1,7 @@
+import "reqnav_pages.dil"
+Shell : Item {
+    StackView { id: stack; Page { } }
+    Navigator { routes: Nav; stack: stack; persist: true }
+    function f() { Nav.go(); Nav.book(3) }
+    property string u: Nav.goUrl("hi/there")
+}

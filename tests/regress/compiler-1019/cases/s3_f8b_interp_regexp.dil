@@ -1,0 +1,5 @@
+// expect: a regexp cannot be interpolated; interpolate its source
+S3InterpRe : Item {
+    property regexp re: /a+/g
+    property string s: "{re}"
+}

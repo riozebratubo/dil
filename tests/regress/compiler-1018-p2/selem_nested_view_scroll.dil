@@ -1,0 +1,27 @@
+// Probe: a ListView inside a delegate (one view per copy), with its scroll
+// position read and written from inside the copy -- the seen_<view> scroll
+// field was made component-level only for !owning_repeat (pass 1); the
+// per-copy view's reads must still compile.
+Probe : Item {
+    ListView {
+        id: outer
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            property real innerAt: inner.contentY
+            ListView {
+                id: inner
+                width: 200; height: 80
+                model: 10
+                delegate: Text { text: "r" + index }
+            }
+            Button {
+                y: 80
+                text: "top " + innerAt
+                onClicked: { inner.positionViewAtIndex(0, ListView.Beginning) }
+            }
+        }
+    }
+    Text { text: "outer " + outer.contentY }
+}

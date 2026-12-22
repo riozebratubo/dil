@@ -1,0 +1,3 @@
+// A parameter named `std`.
+routes Nav
+route a(std: string) -> P path "a/{std}"

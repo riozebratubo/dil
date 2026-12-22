@@ -1,0 +1,18 @@
+// expect: ok
+// dilc review 2026-11-14 (every property assigned a value of every type):
+// Keys.* on a DropArea. Its list of drag keys was a C++ member called `keys`,
+// the name of every Item's Keys.* -- "n_drop_.keys = &n_drop_keys_;", C2679,
+// and `Keys.enabled` C2039, 'enabled' is not a member of std::vector.
+DropAreaKeys : Item {
+    id: root
+    width: 100; height: 100
+    property int hits: 0
+    DropArea {
+        id: drop
+        width: 100; height: 100
+        keys: ["text/plain"]
+        focus: true
+        Keys.onPressed: { root.hits += 1 }
+    }
+    function f(b: bool) { drop.Keys.enabled = b; drop.keys = ["a", "b"] }
+}

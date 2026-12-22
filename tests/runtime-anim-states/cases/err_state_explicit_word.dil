@@ -1,0 +1,5 @@
+// expect: 'explicit' is true or false, written literally
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: r; opacity: 0; explicit: 1 } } ]
+}

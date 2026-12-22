@@ -1,0 +1,22 @@
+// Math.round halves "round up, as in JavaScript" (README): -2.5 -> -2 in JS,
+// -3 under C++ roundf. Math.floor/ceil/trunc/round answer an int: what does a
+// real past int range become? Also Math.min/max of mixed int/real.
+Round : Item {
+    id: root
+    property real neg: -2.5
+    property real pos: 2.5
+    property real big: 1e10
+    property int  n: 3
+    property int  r1: Math.round(neg)
+    property int  r2: Math.round(pos)
+    property int  f1: Math.floor(big)
+    property int  c1: Math.ceil(-0.5)
+    property int  t1: Math.trunc(-2.7)
+    property real m1: Math.max(n, 2.5)
+    property int  m2: Math.max(n, 2)
+    property int  a1: Math.abs(n)
+    property real a2: Math.abs(neg)
+    property int  md: n % 0
+    property real mr: pos % 2
+    Text { text: "{r1} {r2} {f1} {c1} {t1} {m1} {m2} {a1} {a2} {md} {mr}" }
+}

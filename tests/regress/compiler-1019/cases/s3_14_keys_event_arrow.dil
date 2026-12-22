@@ -1,0 +1,9 @@
+// expect: ok
+// S3-14: `(event) => { event.accepted = true }`.
+S3KeysEvent : Item {
+    width: 100; height: 100
+    property int last: 0
+    Text { id: t; text: "x"; focus: true
+        Keys.onPressed: (event) => { last = event.key; if (event.text == "q") { event.accepted = true } }
+    }
+}

@@ -1,0 +1,20 @@
+// expect: ok
+// emit1 improvement: setColumnWidth/setRowHeight work their width out once.
+struct S1Person { name: string, age: int }
+S1TableSetWidth : VerticalLayout {
+    id: root
+    property list<S1Person> people: [{ name: "a", age: 1 }]
+    property int calls: 0
+    function wide() -> real { root.calls += 1; return 90 }
+    TableView {
+        id: grid
+        height: 200
+        model: root.people
+        columns: ["name", "age"]
+        delegate: Rectangle {
+            implicitWidth: 60; implicitHeight: 20
+            Text { text: display }
+            TapHandler { onTapped: { grid.setColumnWidth(1, root.wide()); grid.setRowHeight(0, root.wide() - 60) } }
+        }
+    }
+}

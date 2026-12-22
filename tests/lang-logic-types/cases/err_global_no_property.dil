@@ -1,0 +1,5 @@
+// expect: global 'Theme' has no property 'missing'
+global Theme { property color accent: "#fff" }
+Cases : VerticalLayout {
+    Rectangle { height: 10; color: Theme.missing }
+}

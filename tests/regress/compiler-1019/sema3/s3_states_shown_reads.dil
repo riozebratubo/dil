@@ -1,0 +1,23 @@
+// sema3 probe: a PropertyChanges value that reads another element's
+// `visible` (Ref::Shown -> Slot::shown_reads). own_change() copies every
+// read list of the checked value into the override's slot EXCEPT
+// shown_reads, so the override never depends on `other`'s shown slot.
+// Compare the generated deps of the override slot (band.width in state "s")
+// with those of the ordinary binding `w2`, which reads the same thing.
+// Expected: both depend on other's shown slot.
+Probe : Item {
+    id: root
+    property bool vis: true
+    property int  w2: other.visible ? 100 : 50
+    width: 300; height: 300
+    Rectangle { id: other; width: 10; height: 10; color: "gray"; visible: root.vis }
+    Rectangle { id: band;  width: 50; height: 20; color: "red" }
+    states: [
+        State { name: "s"
+            PropertyChanges { target: band; width: other.visible ? 100 : 50 }
+        }
+    ]
+    MouseArea { id: m1; width: 10; height: 10; onClicked: { state = "s" } }
+    MouseArea { id: m2; x: 20; width: 10; height: 10; onClicked: { vis = !vis } }
+    Text { text: "{w2}" }
+}

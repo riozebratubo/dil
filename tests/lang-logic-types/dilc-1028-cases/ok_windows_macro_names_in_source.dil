@@ -1,0 +1,35 @@
+// expect: ok
+// also: imports/macro_card.dil
+// lines: exact
+// emits: #pragma push_macro("near")
+// order: #pragma pop_macro("near") | return a + b; | #pragma push_macro("near")
+// dilc review 2026-11-14d: the generated header puts <windows.h>'s macros
+// aside around itself; the .cpp did not, so an instance's `near` read here --
+// `n_card_.near()`, after this file's own native block has included
+// <windows.h> -- was a call of nothing and did not compile. The macros are
+// aside over what dilc writes and back over a pasted native block, which may
+// mean them (the function below writes `near` and `far` as the macros they are).
+import "imports/macro_card.dil"
+
+native {
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+}
+
+WindowsMacroNamesInSource : Item {
+    id: root
+    property int got: card.near + card.far + card.small
+    property int seen: 0
+    function both() -> int native {
+        #if defined(_WIN32)
+        int a near = 1;   // the macros are back here: each is nothing
+        int b far = 2;
+        #else
+        int a = 1, b = 2;
+        #endif
+        return a + b;
+    }
+    MacroCard { id: card; near: root.seen + 1 }
+    Button { text: "go"; onClicked: { root.seen = card.near + root.both(); card.far = card.small } }
+}

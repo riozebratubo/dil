@@ -1,0 +1,12 @@
+// sema3 probe: Drag.onActiveChanged on a Timer, which is no item and can
+// never be dragged. builtin_watches() rewrites it into a hidden property
+// bound to `t.Drag.active`; classify_handler() never asks whether the
+// element can carry a Drag. Expected: refused ("belongs on an item").
+// s3_hnd_misc_err.dil let it through beside seven other errors.
+Probe : Item {
+    id: root
+    property int n: 0
+    width: 100; height: 100
+    Timer { id: t3; interval: 10; Drag.onActiveChanged: { n = 1 } }
+    Text { text: "{n}" }
+}

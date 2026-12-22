@@ -1,0 +1,9 @@
+{
+  "name": "Canvas Probe",
+  "id": "org.dil.canvas-probe",
+  "bundle_id": "org.dil.canvas-probe",
+  "description": "Canvas Probe",
+  "category": "public.app-category.utilities",
+  "copyright": "© Canvas Probe",
+  "devices": "both"
+}

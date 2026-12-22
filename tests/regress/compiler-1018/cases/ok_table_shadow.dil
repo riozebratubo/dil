@@ -1,0 +1,24 @@
+// expect: ok
+// A delegate declaring `property bool selected` of its own, read by an inner
+// element: the TableView cell-state intercept used to shadow it, so the same
+// name meant two different things in one delegate.
+struct P { name: string, done: bool }
+
+Case : Item {
+    id: root
+    property list<P> people: [P { name: "a", done: true }, P { name: "b", done: false }]
+
+    TableView {
+        id: table
+        width: 300
+        height: 200
+        model: root.people
+        columns: ["name", "done"]
+        delegate: Rectangle {
+            property bool selected: model.done
+            implicitWidth: 100
+            implicitHeight: 30
+            Text { text: selected ? "X" : "-" }
+        }
+    }
+}

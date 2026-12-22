@@ -1,0 +1,21 @@
+// probe: string literals where C++ sees `const char*` rather than a
+// std::string: compared with each other, ordered, picked by ?: and then
+// compared or used as a map key, passed to templates.
+N03 : Item {
+    id: root
+    property bool on: true
+    property string name: "b"
+    property map<string, int> m
+    property bool t1: (on ? "a" : "b") == "a"
+    property bool t2: "abc" == "abc"
+    property bool t3: "a" < "b"
+    property bool t4: (on ? "a" : "b") < (on ? "c" : "d")
+    property bool t5: (on ? "a" : "b") != "a"
+    property int t6: m[on ? "a" : "b"]
+    property string t7: on ? "a" : name
+    property int t8: (on ? "abc" : "de").length
+    property string t9: (on ? "a" : "b") + "c"
+    property bool t10: ["a", "b"].includes(on ? "a" : "c")
+    property string t11: Math.max(1, 2) > 1 ? "x" : "y"
+    Text { text: "{t1}{t2}{t3}{t4}{t5}{t6}{t7}{t8}{t9}{t10}{t11}" }
+}

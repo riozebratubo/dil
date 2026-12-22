@@ -1,0 +1,22 @@
+// expect: ok
+// dilc-args: --accessibility
+// 1021c #6: every enum family a state may change, on its usual element.
+E05StateEveryFamily : Item {
+    id: r
+    width: 200; height: 200
+    property bool lit: false
+    Text { id: t; text: "abc"; width: 30 }
+    TextInput { id: ti; y: 30; width: 60; height: 20 }
+    TextEdit { id: te; y: 120; width: 60; height: 20 }
+    Image { id: im; y: 60; width: 20; height: 20 }
+    Rectangle { id: rc; y: 90; width: 20; height: 20 }
+    states: State {
+        name: "shown"; when: r.lit
+        PropertyChanges { target: t; wrapMode: Text.WordWrap; style: Text.Outline; font.capitalization: Font.AllUppercase; horizontalAlignment: Text.AlignRight }
+        PropertyChanges { target: ti; echoMode: TextInput.Password; font.capitalization: Font.AllLowercase }
+        PropertyChanges { target: te; wrapMode: TextEdit.Wrap }
+        PropertyChanges { target: im; fillMode: Image.PreserveAspectFit }
+        PropertyChanges { target: rc; Accessible.role: Accessible.Button }
+    }
+    MouseArea { anchors.fill: parent; onClicked: r.lit = !r.lit }
+}

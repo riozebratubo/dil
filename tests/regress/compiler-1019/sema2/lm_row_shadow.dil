@@ -1,0 +1,24 @@
+// The ListModel role scan's shadow guards cover `let`, `for` statements and
+// handler/function parameters, but not a repeated block's row variable: here
+// `for items in grid` names each row `items`, the same as the ListModel's id,
+// and `items.append({ name: 5 })` is a list append on the row. The scan takes
+// it as a write to the ListModel: `name` is then "written as a number here and
+// as something else elsewhere" -- a false error pointing at a list append.
+struct P { name: int }
+
+RowShadow : Column {
+    id: root
+    property list<list<P>> grid: [[{ name: 1 }], [{ name: 2 }]]
+
+    ListModel {
+        id: items
+        ListElement { name: "a" }
+    }
+    for items in grid {
+        Button { text: "add"; onClicked: items.append({ name: 5 }) }
+    }
+    Repeater {
+        model: items
+        delegate: Text { text: model.name }
+    }
+}

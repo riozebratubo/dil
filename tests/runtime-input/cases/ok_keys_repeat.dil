@@ -1,0 +1,20 @@
+// expect: ok
+// Keys and KeyNavigation on the copies of a repeated block: a target outside
+// the block, and focus moved from inside a copy.
+Screen : Column {
+    id: root
+    property int count:  3
+    property int picked: -1
+    Rectangle { id: head; width: 20; height: 20; focus: true; KeyNavigation.down: root }
+    for i in 0..count {
+        Rectangle {
+            width: 40
+            height: 20
+            activeFocusOnTab: true
+            color: activeFocus ? "#ffffff" : "#222222"
+            KeyNavigation.up: head
+            Keys.onReturnPressed: { root.picked = i }
+            onClicked: { forceActiveFocus() }
+        }
+    }
+}

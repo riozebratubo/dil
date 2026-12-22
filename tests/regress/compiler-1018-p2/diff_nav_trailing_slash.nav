@@ -1,0 +1,6 @@
+// Pass-2 probe: generated open(url) now appends an empty segment for a
+// trailing '/', so "myapp:settings/" no longer matches route "settings"
+// (it did before the 10-18 fix, because nav_strip_link trims the slash).
+routes Nav
+
+route settings() -> SettingsPage path "settings"

@@ -1,0 +1,6 @@
+// expect: 'twice' is computed inside Card, so it cannot be assigned here
+Card : Rectangle { property int taps: 0; property int twice: taps * 2 }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: "x"; onClicked: last.twice = 3 }
+}

@@ -1,0 +1,10 @@
+// expect: a canvas context has no function 'fillCircle'
+Screen : VerticalLayout {
+    Canvas {
+        width: 10; height: 10
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillCircle(1, 2, 3)
+        }
+    }
+}

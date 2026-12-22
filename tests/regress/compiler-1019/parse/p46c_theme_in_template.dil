@@ -1,0 +1,4 @@
+// p46 in the template-literal spelling
+Case : Item {
+    Text { text: `accent is ${Theme.accent}` }
+}

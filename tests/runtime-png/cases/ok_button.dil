@@ -1,0 +1,36 @@
+// expect: ok
+// Button arrives without an import: dilc reads dil/controls/button.dil because
+// this file wrote the name.
+Screen : VerticalLayout {
+    id: root
+
+    property int  n:  0
+    property bool go: true
+
+    spacing: 8
+    padding: 12
+
+    Button {
+        text: "Save"
+        onClicked: { root.n = root.n + 1 }
+    }
+
+    // Themed by setting properties, which is all v10 will have to do.
+    Button {
+        id: danger
+        text: "Delete"
+        enabled: root.go
+        background: "#c0392b"
+        cornerRadius: 20
+        fontSize: 16
+        outline: "#ffffff"
+        outlineWidth: 1px
+        onClicked: { root.go = false }
+    }
+
+    // A component's property read from outside, and its width read back.
+    Text {
+        text: "{danger.text} {Math.round(danger.width)} {root.n}"
+        font.pixelSize: 12
+    }
+}

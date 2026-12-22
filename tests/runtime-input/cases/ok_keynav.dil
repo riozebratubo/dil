@@ -1,0 +1,30 @@
+// expect: ok
+// KeyNavigation between siblings, out of a FocusScope and to the root, on
+// instances as well as on built-in elements, and written after Keys.
+Cell : Rectangle {
+    width: 40
+    height: 40
+    color: activeFocus ? "#ffffff" : "#333333"
+}
+
+Screen : Row {
+    id: root
+    FocusScope {
+        id: scope
+        width: 100
+        height: 40
+        focus: true
+        Row {
+            Cell { id: a; focus: true; KeyNavigation.right: b; KeyNavigation.tab: b }
+            Cell {
+                id: b
+                Keys.onUpPressed: { accepted = false }
+                KeyNavigation.left: a
+                KeyNavigation.backtab: a
+                KeyNavigation.down: c
+            }
+        }
+    }
+    Cell { id: c; activeFocusOnTab: true; KeyNavigation.up: root }
+    Text { text: "{scope.activeFocus} {a.focus}" }
+}

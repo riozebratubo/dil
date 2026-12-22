@@ -1,0 +1,21 @@
+// Probe: pass 1 made list_model_struct skip bodies where a let/for variable
+// or a FUNCTION parameter shadows the model's id -- but a HANDLER'S own
+// parameter list was not checked. The callback parameter `lm` shadows the
+// model; the append through it must not add roles to the model's struct.
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+    }
+    callback poke(lm: string)
+    onPoke: (lm) => {
+        // `lm` here is the string parameter, not the model.
+        if (lm == "x") {
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Text { text: model.name }
+    }
+}

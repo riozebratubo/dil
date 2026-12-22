@@ -1,0 +1,116 @@
+// v9 stage 5's PathView test screen, driven by pathview-test.cpp.
+//
+// The root's children, in order:
+//   0 status   Text: what handlers reported
+//   1 carousel PathView over the list property `cards`, five rows on a 600 px
+//              line, the current one in the middle, scaled and raised by
+//              attributes, with a highlight
+//   2 summary  Text: the carousel's currentIndex and count
+//   3 buttons  Row: 0 next, 1 previous, 2 make row 4 current, 3 add a card,
+//              4 the row under the middle, 5 position row 2 at the beginning
+//   4 dial     PathView over an int, a `for` block inside it, on a closed square,
+//              with no highlight range
+
+// PathCard, not Card: created-test.dil has a Card of its own, and the two
+// screens link into one exe (models-views-bundle.ps1).
+struct PathCard { title: string, hue: int }
+
+PathViewTest : VerticalLayout {
+    id: root
+    property list<PathCard> cards: [
+        PathCard { title: "a", hue: 0 },
+        PathCard { title: "b", hue: 1 },
+        PathCard { title: "c", hue: 2 },
+        PathCard { title: "d", hue: 3 },
+        PathCard { title: "e", hue: 4 },
+        PathCard { title: "f", hue: 5 }
+    ]
+    property string status: ""
+    spacing: 0
+
+    Text { text: status }
+
+    PathView {
+        id: carousel
+        height: 200
+        model: root.cards
+        pathItemCount: 5
+        preferredHighlightBegin: 0.5
+        preferredHighlightEnd: 0.5
+        highlightRangeMode: PathView.StrictlyEnforceRange
+        highlight: Rectangle { width: 70; height: 90; color: "#333333" }
+        path: Path {
+            startX: 0
+            startY: 100
+            PathAttribute { name: "itemScale"; value: 0.5 }
+            PathAttribute { name: "itemZ"; value: 0 }
+            PathLine { x: 300; y: 100 }
+            PathAttribute { name: "itemScale"; value: 1.0 }
+            PathAttribute { name: "itemZ"; value: 10 }
+            PathLine { x: 600; y: 100 }
+            PathAttribute { name: "itemScale"; value: 0.5 }
+            PathAttribute { name: "itemZ"; value: 0 }
+        }
+        delegate: Rectangle {
+            property string mark: PathView.isCurrentItem ? "*" : ""
+            width: 60
+            height: 80
+            scale: PathView.itemScale
+            z: PathView.itemZ
+            Text { text: "{model.title}{mark}" }
+            onClicked: {
+                root.status = "tapped {model.title} at {index}, {PathView.view.count} cards"
+                carousel.currentIndex = index
+            }
+        }
+    }
+
+    Text { text: "{carousel.currentIndex}/{carousel.count}" }
+
+    Row {
+        Text {
+            text: "next"
+            onClicked: carousel.incrementCurrentIndex()
+        }
+        Text {
+            text: "prev"
+            onClicked: carousel.decrementCurrentIndex()
+        }
+        Text {
+            text: "four"
+            onClicked: carousel.currentIndex = 4
+        }
+        Text {
+            text: "add"
+            onClicked: root.cards.append(PathCard { title: "g", hue: 6 })
+        }
+        Text {
+            text: "at"
+            onClicked: root.status = "middle {carousel.indexAt(300, 100)}"
+        }
+        Text {
+            text: "two"
+            onClicked: carousel.positionViewAtIndex(2, PathView.Center)
+        }
+    }
+
+    PathView {
+        id: dial
+        height: 120
+        highlightRangeMode: PathView.NoHighlightRange
+        path: Path {
+            startX: 10
+            startY: 10
+            PathLine { x: 110; y: 10 }
+            PathLine { x: 110; y: 110 }
+            PathLine { x: 10; y: 110 }
+            PathLine { x: 10; y: 10 }
+        }
+        for i in 0..4 {
+            Text {
+                property string on: PathView.onPath ? "+" : "-"
+                text: "{i}{on}"
+            }
+        }
+    }
+}

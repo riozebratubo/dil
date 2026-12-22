@@ -1,0 +1,5 @@
+// expect: ok
+// An editor's own self-closing element (<inkscape:foo/>) is skipped.
+ToolSvgInkscape : Item {
+    Image { source: "lib/tool_svg/inkscape_selfclose.svg" }
+}

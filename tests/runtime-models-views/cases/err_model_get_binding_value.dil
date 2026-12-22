@@ -1,0 +1,10 @@
+// expect: get(i) reads a model<T> property or a ListModel of this component
+struct P { name: string }
+Card : Rectangle {
+    property model<P> people
+    height: 20
+}
+Screen : VerticalLayout {
+    Card { id: card }
+    Text { text: card.people.get(0).name }
+}

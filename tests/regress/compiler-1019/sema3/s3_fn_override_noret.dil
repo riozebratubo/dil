@@ -1,0 +1,13 @@
+// sema3 probe: a `property function` given a body at the instance whose end
+// can be reached without returning. handler() checks the body with block()
+// but ignores the Flow it returns; function() would have reported it.
+// Expected: dilc error "does not return ... on every path". Suspected: exit 0
+// and the generated lambda falls off its end (-Wreturn-type / UB).
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: 0
+    Text { text: "{v}" }
+}
+Probe : Item {
+    Calc { id: c1; f: (x) => { if x > 0 { return 1 } } }
+}

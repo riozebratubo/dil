@@ -1,0 +1,129 @@
+// What running random ListViews through and DIL found (review
+// 2026-11-11g: the same keys, currentIndex writes and positionViewAtIndex
+// calls through both; the current row, where it stands and the rows at the
+// view's ends compared after each). listnav_1111_probe_dtest.cpp drives it.
+
+// #1: StrictlyEnforceRange with a range one row tall -- the own example,
+// `preferredHighlightEnd: begin + rowHeight`. The room after the last row let
+// its start reach the range's END, so the last row stopped a row short of
+// where the current row stands, and a wider range further.
+ListNav1111Strict : Item {
+    id: root
+    width: 400; height: 400
+    readonly property int ci: lv.currentIndex
+    readonly property real pos: lv.contentX
+    function to(k: int) { lv.currentIndex = k }
+    function rowAtBegin() -> int { return lv.indexAt(lv.contentX + 5, 5) }
+    ListView {
+        id: lv
+        width: 400; height: 300
+        orientation: ListView.Horizontal
+        model: 8
+        spacing: 10
+        highlightMoveDuration: 0
+        highlightRangeMode: ListView.StrictlyEnforceRange
+        preferredHighlightBegin: 0
+        preferredHighlightEnd: 40
+        delegate: Item { width: 40; height: 300 }
+    }
+}
+
+// #2: the first row brings the header into view with it, and the last row
+// the footer (the showHeaderForIndex and showFooterForIndex).
+ListNav1111Ends : Item {
+    id: root
+    width: 400; height: 400
+    readonly property int ci: lv.currentIndex
+    readonly property real pos: lv.contentY
+    readonly property bool atEnd: lv.atYEnd
+    function to(k: int) { lv.currentIndex = k }
+    ListView {
+        id: lv
+        width: 300; height: 400
+        focus: true
+        model: 40
+        highlightMoveDuration: 0
+        header: Item { width: 300; height: 40 }
+        footer: Item { width: 300; height: 25 }
+        delegate: Item { width: 300; height: 55 }
+    }
+}
+
+// #3: with no current row, Up and decrementCurrentIndex() pick none;
+// Down picks the first.
+ListNav1111None : Item {
+    id: root
+    width: 400; height: 400
+    readonly property int ci: lv.currentIndex
+    function back() { lv.decrementCurrentIndex() }
+    ListView {
+        id: lv
+        width: 300; height: 400
+        focus: true
+        model: 5
+        currentIndex: -1
+        delegate: Item { width: 300; height: 40 }
+    }
+    ListView {
+        id: round
+        y: 200; width: 300; height: 200
+        model: 5
+        currentIndex: -1
+        keyNavigationWraps: true
+        delegate: Item { width: 300; height: 40 }
+    }
+    readonly property int roundCi: round.currentIndex
+    function roundBack() { round.decrementCurrentIndex() }
+}
+
+// #4 (review 2026-11-13: a view after any history of changes and scrolling
+// against a fresh one of the same rows). Rows of several heights, most of them
+// not measured yet: the ones not seen count as the average of the ones seen,
+// and with an average of 23.33 a view taken straight to its end stood a third
+// of a pixel off -- every row drawn soft until something scrolled it. the reference
+// rounds its average.
+// #5: `currentIndex = 40` and then positionViewAtBeginning() (or a finger
+// taking the list) while the view was still gliding to row 40: the glide went
+// on and took the view back to the current row from where it had been put.
+ListNav1113Far : Item {
+    id: root
+    width: 400; height: 400
+    readonly property real pos: lv.contentY
+    readonly property int ci: lv.currentIndex
+    function end() { lv.positionViewAtEnd() }
+    function pickThenBegin(k: int) { lv.currentIndex = k; lv.positionViewAtBeginning() }
+    function pick(k: int) { lv.currentIndex = k }
+    function pickThenTop(k: int) { lv.currentIndex = k; lv.contentY = 0 }
+    function topThenPick(k: int) { lv.contentY = 0; lv.currentIndex = k }
+    ListView {
+        id: lv
+        width: 300; height: 400
+        model: 200
+        delegate: Item { width: 300; height: index % 3 == 0 ? 30 : 20 }
+    }
+}
+
+// #6 (review 2026-11-13, the same check on a TableView): a column sized by its
+// cells kept the width of the rows it first showed. A row appended later with
+// wider cells was cut off in it -- and the same rows given to a new table were
+// not -- until forceLayout(). the reference sizes its columns again by the cells on show
+// whenever rows come or go. (A cell that changes its own size where it stands
+// still waits for forceLayout().)
+struct ListNav1113Cell { v: int, w: int }
+
+ListNav1113Table : Item {
+    id: root
+    width: 400; height: 400
+    property list<ListNav1113Cell> rows: [ ListNav1113Cell { v: 1, w: 40 }, ListNav1113Cell { v: 2, w: 40 } ]
+    readonly property real wide: tb.contentWidth
+    function add(w: int) { rows.append(ListNav1113Cell { v: 3, w: w }) }
+    function drop() { rows.removeAt(rows.length - 1) }
+    function fresh(w: int) { rows = [ ListNav1113Cell { v: 9, w: w } ] }
+    TableView {
+        id: tb
+        width: 400; height: 300
+        model: root.rows
+        columns: ["v", "w"]
+        delegate: Item { implicitWidth: model.w; implicitHeight: 20 }
+    }
+}

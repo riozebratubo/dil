@@ -1,0 +1,8 @@
+// expect: only takes a literal
+// An enum with no run-time mapping (a BorderImage tile mode) assigned in a
+// handler: refused clearly, not written as a string into an enum field.
+W14EnumNoFamilyWrite : Item {
+    width: 300; height: 300
+    BorderImage { id: b }
+    MouseArea { anchors.fill: parent; onClicked: { b.horizontalTileMode = "Repeat" } }
+}

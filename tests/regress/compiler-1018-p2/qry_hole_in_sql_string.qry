@@ -1,0 +1,23 @@
+// A hole whose text lands inside a SQL string literal: each variant is one
+// statement and prepares; the hole's text is quoted away by the SQL quotes.
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT)" }
+}
+H3 {
+  database: d
+  property bool x
+  query: "SELECT a FROM t WHERE a = '{{ x ? \"yes\" : \"no\" }}'"
+  returns: list string
+}
+H4 {
+  database: d
+  property bool x
+  query: "SELECT a FROM t {{ x ? \"WHERE a = 'it''s'\" : \"\" }}"
+  returns: list string
+}
+H5 {
+  database: d
+  property bool up
+  query: "WITH c AS (SELECT a FROM t) SELECT a FROM c LIMIT {{ up ? \"10\" : \"20\" }}"
+  returns: list string
+}

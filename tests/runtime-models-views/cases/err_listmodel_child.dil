@@ -1,0 +1,4 @@
+// expect: a ListModel holds ListElements, not a Rectangle
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } Rectangle { } }
+}

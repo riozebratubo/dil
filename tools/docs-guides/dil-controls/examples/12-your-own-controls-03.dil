@@ -1,0 +1,40 @@
+Card : Rectangle {
+    id: card
+    slot header: headerHolder
+    default property alias content: body.children
+    property string title: ""
+
+    width: fill
+    height: content
+    color: Theme.surfaceContainer
+    radius: Theme.radius
+
+    VerticalLayout {
+        width: fill
+        padding: Theme.padding
+        spacing: Theme.spacing
+        StackLayout {
+            id: headerHolder
+            width: fill
+            height: content
+            Label { text: card.title; fontSize: Theme.titleFontSize }
+        }
+        VerticalLayout { id: body; width: fill; spacing: Theme.spacing }
+    }
+}
+
+Screen : VerticalLayout {
+    width: fill
+    padding: 16
+    spacing: 12
+
+    Card { title: "Plain"; Label { text: "The default header" } }
+    Card {
+        header: HorizontalLayout {
+            spacing: 8
+            Label { text: "Custom"; stretch: 1; fontSize: Theme.titleFontSize }
+            ToolButton { icon.source: "icons/more_vert.svg"; Accessible.name: "More" }
+        }
+        Label { text: "A header with a menu button" }
+    }
+}

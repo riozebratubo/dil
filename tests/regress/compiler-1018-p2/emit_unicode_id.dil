@@ -1,0 +1,8 @@
+// Non-ASCII id and property names: what identifier does the C++ get?
+Case : Item {
+    id: root
+    width: 100; height: 100
+    property int größe: 3
+    Text { id: übertext; text: "{root.größe}" }
+    Text { y: 20; text: übertext.text }
+}

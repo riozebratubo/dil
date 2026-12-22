@@ -1,0 +1,7 @@
+// expect: is an alias; change what it points at
+Screen : Item {
+    property alias shade: r.color
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: root; shade: "#ff0000" } } ]
+    id: root
+}

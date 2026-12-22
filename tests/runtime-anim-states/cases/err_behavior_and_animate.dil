@@ -1,0 +1,8 @@
+// expect: already has an animation
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        opacity: 1
+        animate opacity { duration: 200ms }
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+    }
+}

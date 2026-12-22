@@ -1,0 +1,14 @@
+// expect: 'drag.target' cannot be read; it only takes a literal
+// dilc review 2026-11-13 (every property read and written through an id, in
+// every place): the element a MouseArea drags has no type of value to read
+// as, and `area.drag.target` was accepted and written as an int -- C2440,
+// cannot convert from 'dil::Item *' to 'int'.
+DragTargetRead : Item {
+    id: root
+    width: 100; height: 100
+    property int hits: 0
+    Rectangle { id: box; width: 20; height: 20 }
+    MouseArea { id: area; width: 100; height: 100; drag.target: box
+        onClicked: { let t = area.drag.target; root.hits += 1 }
+    }
+}

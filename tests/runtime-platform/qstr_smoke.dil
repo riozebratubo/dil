@@ -1,0 +1,9 @@
+Screen : VerticalLayout {
+    id: root
+    property string greeting: dTr("Hello")
+    property string counted: dTr("%n item(s)", "", itemCount)
+    property int itemCount: 3
+
+    Text { text: root.greeting }
+    Text { text: root.counted }
+}

@@ -1,0 +1,7 @@
+// control for p47: the same delegate given on an instance compiles
+Case : Item {
+    ComboBox {
+        model: ["a", "b", "c"]
+        delegate: ItemDelegate { text: modelData + " #" + index }
+    }
+}

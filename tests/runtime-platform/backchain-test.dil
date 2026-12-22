@@ -1,0 +1,65 @@
+// The whole back-key chain with the real controls -- a
+// popup, then a StackView's pushed page, then the screen's own
+// onBackPressed, then the app. Driven by backchain-test.cpp.
+BackchainTest : VerticalLayout {
+    id: root
+
+    property int page: 1
+    property int depth: stack.depth
+    property bool popupUp: sheet.opened
+    property real drawerAt: drawer.position
+
+    // A shut, interactive drawer keeps its layer up for the edge strip; Back
+    // must walk past it, and close it only when it is out.
+    Drawer { id: drawer; Label { text: "drawer" } }
+
+    onBackPressed: {
+        if (page != 0) {
+            page = 0
+            return true
+        }
+        return false
+    }
+
+    Popup {
+        id: sheet
+        modal: true
+        width: 200
+        Label { text: "popup" }
+    }
+
+    StackView {
+        id: stack
+        width: 300
+        height: 100
+        initialItem: home
+        transitionDuration: 0
+        Page { id: home; Label { text: "home" } }
+        Page { id: detail; Label { text: "detail" } }
+    }
+
+    function pushPage() { stack.push(detail) }
+    function openPopup() { sheet.open() }
+    function openDrawer() { drawer.open() }
+}
+
+// A page that would take Back. Its StackLayout showing another, it is not
+// asked (its `visible` stays as written: only the layout knows).
+BackchainPage : Item {
+    property int taken: 0
+    onBackPressed: {
+        taken = taken + 1
+        return true
+    }
+}
+
+BackchainPages : VerticalLayout {
+    id: root
+    property int shown: 0
+    property int takenByTwo: two.taken
+    StackLayout {
+        currentIndex: root.shown
+        Item { }
+        BackchainPage { id: two }
+    }
+}

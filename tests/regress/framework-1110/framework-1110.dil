@@ -1,0 +1,35 @@
+// The DIL framework review of 2026-11-10 (whole-DIL read, the minor items),
+// driven by framework_1110_dtest.cpp.
+
+// R1110Tap: a TapHandler with a long press and nothing reading timeHeld. While
+// held it wanted every frame, so a held button redrew the screen at the
+// display's rate for as long as the finger stayed down.
+R1110Tap : Item {
+    id: root
+    width: 200
+    height: 100
+    property int longs: 0
+    Rectangle {
+        anchors.fill: parent
+        TapHandler {
+            id: tap
+            gesturePolicy: TapHandler.WithinBounds
+            onLongPressed: { root.longs += 1 }
+        }
+    }
+}
+
+// R1110Held: the same, with timeHeld shown: that still wants every frame.
+R1110Held : Item {
+    id: root
+    width: 200
+    height: 100
+    property real held: tap.timeHeld
+    Rectangle {
+        anchors.fill: parent
+        TapHandler {
+            id: tap
+            gesturePolicy: TapHandler.WithinBounds
+        }
+    }
+}

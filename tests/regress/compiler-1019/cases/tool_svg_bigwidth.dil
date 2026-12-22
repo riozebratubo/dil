@@ -1,0 +1,5 @@
+// expect: stroke width is not a finite number
+// T-8: stroke-width="1e999".
+ToolSvgBigwidth : Item {
+    Image { source: "lib/tool_svg/bigwidth.svg" }
+}

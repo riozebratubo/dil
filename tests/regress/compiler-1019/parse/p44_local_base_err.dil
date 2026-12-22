@@ -1,0 +1,15 @@
+// loader/inherit: a base declared in the SAME file, with a sema error in its
+// body. The base is parsed afresh for the merge (parse_only of this very
+// file) so its tokens carry this file's id: is the error said once, or once
+// for the base and once more for each component based on it?
+P44Base : Item {
+    Text { text: nosuchname }
+}
+
+Case : P44Base {
+    width: 10
+}
+
+Other : P44Base {
+    width: 20
+}

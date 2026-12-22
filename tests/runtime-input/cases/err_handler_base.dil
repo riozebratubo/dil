@@ -1,0 +1,4 @@
+// expect: a component cannot be a TapHandler
+Card : TapHandler {
+    property int taps: 0
+}

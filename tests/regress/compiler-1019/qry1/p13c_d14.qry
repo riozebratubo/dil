@@ -1,0 +1,6 @@
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Q { property bool a: true
+    query: "SELECT {{ a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? (a ? ('1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1') : '1' }} FROM t" }

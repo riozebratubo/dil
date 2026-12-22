@@ -1,0 +1,45 @@
+// String and list methods as JavaScript (V4) answers them, read by
+// js_strings_probe_dtest.cpp: the values each gives in the reference run (review
+// 2026-11-05f). Only what both have: V4 6.12 has no at/trimStart/trimEnd/
+// replaceAll, DIL no charCodeAt/substr/two-argument startsWith.
+
+JsStringsProbe : Item {
+    id: root
+    width: 10; height: 10
+    property string s: "Hello, World"
+    property string sp: "  pad me  "
+    property string csv: "a,b,,c,"
+    property string rep: "aXbXc"
+    property string uni: "çÉß"
+    property int neg: -3
+    property int big: 100
+    readonly property string r01: s.substring(7)
+    readonly property string r02: s.substring(neg, 5)
+    readonly property string r03: s.substring(8, 2)
+    readonly property string r04: s.slice(neg)
+    readonly property string r05: s.slice(2, neg)
+    readonly property string r06: s.slice(8, 2)
+    readonly property int    r07: s.indexOf("o", 5)
+    readonly property int    r08: s.lastIndexOf("o", 7)
+    readonly property int    r09: s.indexOf("")
+    readonly property int    r10: s.indexOf("o", big)
+    readonly property string r11: csv.split(",").length + ""
+    readonly property string r12: csv.split(",", 2).join("|")
+    readonly property string r13: rep.replace("X", "-")
+    readonly property string r15: "[" + sp.trim() + "]"
+    readonly property string r18: "7".padStart(3, "0")
+    readonly property string r19: "abc".padStart(8, "12")
+    readonly property string r20: "abc".padEnd(6)
+    readonly property string r21: "ab".repeat(3)
+    readonly property string r22: "[" + s.charAt(big) + "]"
+    readonly property bool   r26: s.includes("lo, W")
+    readonly property string r27: uni.toUpperCase()
+    readonly property string r28: uni.toLowerCase()
+    readonly property string r29: s.split("").length + ""
+    readonly property string r30: "a-b_c".split(/[-_]/).join("+")
+    readonly property string r31: "2024-01-05".replace(/(\d+)-(\d+)-(\d+)/, "$3/$2/$1")
+    readonly property string r32: "aaa".replace(/a/g, "b")
+    readonly property string r36: [3, 1, 2].join()
+    readonly property string r37: [1, 2, 3].indexOf(2) + ""
+    readonly property string r40: "abc".search(/c/) + ""
+}

@@ -1,0 +1,11 @@
+Lamp : HorizontalLayout {
+    property bool on: false
+    spacing: 16
+
+    Switch { id: lamp; checked: on; onToggled: { on = checked } }
+    Rectangle {
+        width: 40; height: 40; radius: 20
+        color: Dil.rgba(1, 0.8, 0.2, 0.15 + 0.85 * lamp.position)
+        alignment: "center"
+    }
+}

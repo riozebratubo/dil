@@ -1,0 +1,11 @@
+// Text that reaches a Windows window as WM_CHAR with no key-down that typed it:
+// driven by win32_chars_dtest.cpp, which feeds dil::desktop::win32's message
+// handlers into this screen's session.
+
+Win32CharsProbe : Item {
+    TextInput {
+        width: 400
+        height: 40
+        font.pixelSize: 20
+    }
+}

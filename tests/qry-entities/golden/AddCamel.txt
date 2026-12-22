@@ -1,0 +1,17 @@
+query Styled.AddCamel  id=addCamel  database=ent  table=people  checked {
+    require (p.title != "") "a person needs a title"
+    entity: native "ents::CamelStyle"
+    kind: insert
+    instance: p
+    statement: column write into people
+    column id <- p.id  omit-when-default  writeback  natural  [id() | isId() | getId() | .id]
+    column title <- p.title  natural  text-enum  [title() | isTitle() | getTitle() | .title]
+    column user_id <- p.user_id  natural  [user_id() | userId() | isUserId() | getUserId() | .user_id]
+    column is_done <- p.is_done  omit-when-default  natural  [is_done() | isDone() | isIsDone() | getIsDone() | .is_done]
+    column note <- p.note  omit-when-default  natural  text-enum  [note() | isNote() | getNote() | .note]
+    variant 1: INSERT INTO "people" ("id", "title", "user_id", "is_done", "note") VALUES (?1, ?2, ?3, ?4, ?5)
+    variant 2: INSERT INTO "people" ("title", "user_id") VALUES (?1, ?2)
+    variant 3: INSERT INTO "people" ("title", "user_id", "is_done", "note") VALUES (?1, ?2, ?3, ?4)
+    variant 4: INSERT INTO "people" ("id", "title", "user_id", "note") VALUES (?1, ?2, ?3, ?4)
+    variant 5: INSERT INTO "people" ("id", "title", "user_id", "is_done") VALUES (?1, ?2, ?3, ?4)
+}

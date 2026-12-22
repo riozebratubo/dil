@@ -1,0 +1,4 @@
+// expect: ViewTransition.index is read in the properties of the animations in a positioner's
+Screen : Row {
+    Rectangle { width: ViewTransition.index; height: 10 }
+}

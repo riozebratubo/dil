@@ -1,0 +1,5 @@
+// probe: the `signal picked(index: int, text: string)` form
+S : Item {
+    signal picked(index: int, text: string)
+    Component.onCompleted: { picked(1, "a") }
+}

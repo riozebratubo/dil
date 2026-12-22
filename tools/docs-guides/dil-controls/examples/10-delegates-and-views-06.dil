@@ -1,0 +1,25 @@
+Mail : Item {
+    id: root
+    property list<string> subjects: ["Lunch on Friday?", "Your order shipped", "Meeting notes"]
+    property int deleted: 0
+
+    ListView {
+        anchors.fill: parent
+        model: root.subjects
+        delegate: SwipeDelegate {
+            id: row
+            text: modelData
+            swipe.right: Rectangle {
+                color: Theme.error
+                Label {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Delete"
+                    color: Theme.onError
+                }
+            }
+            onOpened: { root.deleted += 1; row.swipeClose() }
+        }
+    }
+}

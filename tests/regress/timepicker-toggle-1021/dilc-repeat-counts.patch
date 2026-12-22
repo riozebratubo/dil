@@ -1,0 +1,31 @@
+diff --git a/dil/compiler/dil_sema.cpp b/dil/compiler/dil_sema.cpp
+index 2008085e..4291f96a 100644
+--- a/dil/compiler/dil_sema.cpp
++++ b/dil/compiler/dil_sema.cpp
+@@ -36885,12 +36885,26 @@ private:
+         if (el.instance_of && el.instance_of->default_container &&
+             find_assignment(*el.instance_of->default_container, "anchors.fill"))
+             return;
++        repeat_counts(el, out);
+         for (const Element* ch : kids(el))
+             subtree_geometry(*ch, out);
+     }
+ 
++    // A repeated block under `el` -- `if` or `for` -- is as much content as
++    // its count says, as the layout model has it. kids() hands back the
++    // copies' elements, never the block, so its count is read off the child
++    // list itself: TimePicker's `implicitHeight: body.height` stayed the
++    // keyboard's once its `if` brought the dial back (2026-10-21).
++    static void repeat_counts(const Element& el, std::vector<int>& out)
++    {
++        for (const ElementPtr& ch : el.children)
++            if (ch->repeat && !ch->detached && ch->attached_as.empty() && ch->repeat_count_slot >= 0)
++                out.push_back(ch->repeat_count_slot);
++    }
++
+     static void subtree_geometry(const Element& el, std::vector<int>& out)
+     {
++        repeat_counts(el, out);
+         for (const Assignment& a : el.props)
+             if (a.slot >= 0 && a.geometry)
+                 out.push_back(a.slot);

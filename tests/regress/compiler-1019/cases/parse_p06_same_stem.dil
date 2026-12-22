@@ -1,0 +1,10 @@
+// expect: would both be util.dil.h; rename one
+// P-6 (high): two imports with one file stem from two directories would both
+// be written as util.dil.h; refused instead of C++ that does not compile.
+import "lib/parse_a/util.dil"
+import "lib/parse_b/util.dil"
+
+ParseP06 : Item {
+    ParseUtilA { }
+    ParseUtilB { }
+}

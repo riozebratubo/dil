@@ -1,0 +1,19 @@
+// Optional chaining `?.` on a handle, if supported.
+Note : Rectangle {
+    id: card
+    property int serial: 0
+    width: 100; height: 40
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property Note last: Note()
+    property int lastSerial: root.last?.serial ?? -1
+    Item { id: board; width: 300; height: 260 }
+    Button {
+        text: "add"
+        onClicked: root.last = Note.create(board, { serial: 3 })
+    }
+    Text { y: 50; text: "{root.lastSerial}" }
+}

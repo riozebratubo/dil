@@ -1,0 +1,12 @@
+// expect: ok
+// Decided: an instance's `state` is set from its holder, `c.state = "lit"`.
+Card : Rectangle {
+    id: card
+    width: 50; height: 50
+    states: [ State { name: "lit"; PropertyChanges { target: card; color: "yellow" } } ]
+}
+S3InstState : Item {
+    Card { id: c }
+    MouseArea { onClicked: { c.state = c.state == CardState.lit ? "" : "lit" } }
+    Text { text: c.state == CardState.lit ? "lit" : "dark" }
+}

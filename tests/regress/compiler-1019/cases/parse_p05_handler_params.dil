@@ -1,0 +1,22 @@
+// expect: ok
+// P-5 (high): a derived handler merged onto the base's keeps its own
+// parameter names: `(n)` over the base's `(w)`, and a list over a handler
+// that named none.
+ParseP05Base : Item {
+    id: root
+    signal picked(int which)
+    signal moved(int dx)
+}
+
+ParseP05Mid : ParseP05Base {
+    property int count: 0
+    onPicked: (w) => { count = count + w }
+    onMoved: { count = count + dx }
+}
+
+ParseP05 : ParseP05Mid {
+    property int last: -1
+    property int far: 0
+    onPicked: (n) => { last = n }
+    onMoved: (d) => { far = far + d }
+}

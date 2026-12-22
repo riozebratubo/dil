@@ -1,0 +1,8 @@
+// Main: converted by qt2dil from qml/Main.qml.
+import "app_row.dil"
+
+
+Main : ApplicationWindow {
+    visible: true
+    AppRow { n: 2 }
+}

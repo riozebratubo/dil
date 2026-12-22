@@ -1,0 +1,11 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    Popup {
+        id: pop
+                width: true ? Screen.width - 20 : 100
+        height: 40
+    }
+}

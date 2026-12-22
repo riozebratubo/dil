@@ -1,0 +1,2 @@
+// expect: 16sp is a size that follows the system font scale; it is not a whole number
+S : Item { property int r: 16sp }

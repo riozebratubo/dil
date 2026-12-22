@@ -1,0 +1,5 @@
+// expect: is not a Keys handler
+Screen : Rectangle {
+    focus: true
+    Keys.onFooPressed: { }
+}

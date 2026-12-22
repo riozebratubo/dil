@@ -1,0 +1,8 @@
+// expect: a binding written as a block computes a value; it cannot assign anything but its own locals
+S : Item {
+    property int n: 0
+    property int m: {
+        n = 3
+        return n
+    }
+}

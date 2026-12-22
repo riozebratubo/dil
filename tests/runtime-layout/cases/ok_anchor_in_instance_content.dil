@@ -1,0 +1,13 @@
+// expect: ok
+// A child written inside an instance is placed in the component's default
+// container, the contentItem, and `parent` is that container (2026-09-24).
+Card : VerticalLayout {
+    default property alias content: body.children
+    Item { id: body; height: 40 }
+}
+
+Screen : Item {
+    Card {
+        Rectangle { width: 10; height: 10; anchors.left: parent.left }
+    }
+}

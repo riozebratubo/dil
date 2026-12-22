@@ -1,0 +1,12 @@
+// emit1: a native function whose parameter is named like an element id
+// (element_refs() declares `Rectangle& box = ...` beside the parameter `box`).
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Rectangle { id: box; width: 10; height: 10 }
+    property int w: root.f(3)
+    function f(box: int) -> int reads() native {
+        return box * 2;
+    }
+    Text { text: "{root.w}" }
+}

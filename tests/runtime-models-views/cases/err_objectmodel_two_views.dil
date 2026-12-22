@@ -1,0 +1,10 @@
+// expect: 'pages' is the model of another view already
+struct Msg { kind: string, text: string, n: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Msg> msgs
+    property list<string> words
+    ObjectModel { id: pages; Text { } }
+    ListView { height: 10; model: pages }
+    ListView { height: 10; model: pages }
+}

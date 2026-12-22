@@ -1,0 +1,89 @@
+// The DIL demo screen: most of what DIL can do, a page at a time. The buttons
+// under the header switch a StackLayout between the pages; the one shown is
+// `persist`, so the app reopens where it was left.
+//
+// The first page is the language itself:
+//
+//   Bindings that read other elements -- resolved geometry (parent.width,
+//   grid.height, list.y), declared properties (band.color), content size
+//   (label.implicitWidth) and a scroll position (list.offset) -- and an
+//   element's own properties unqualified (radius: height / 2). A C++ `bind`,
+//   derived properties, a callback, interpolation, px and dp.
+//
+//   Typed statements: functions with locals, if/else, a for loop, `%` and
+//   Math.round; a function that reads component state, so the binding that
+//   calls it depends on what it reads; a function that writes state, which only
+//   a handler may call; and handlers that assign element properties, one of
+//   them replacing a binding. Native C++: a native function with reads(...)
+//   called from a binding, and a native handler.
+//
+//   Types: an enum, a struct holding a list and a value type, and a list, all
+//   declared at file scope; list methods and a field write in a function only
+//   handlers call; a loop over a list; and a native handler that sets the enum
+//   and the struct from C++.
+//
+//   Builtins, grouped and attached properties, and a global: Math and string
+//   functions, Dil.rgba and Dil.darker, toFixed, dTr and Dil.callLater; a
+//   Rectangle's border written as a group; Layout.* on a grid's children; and a
+//   `global DemoTheme` two things read.
+//
+//   Composition and repetition: two StatCard instances, imported from
+//   ui/stat_card.dil, with their properties set from this screen's state and
+//   their geometry read back; and a list built by `for i in 0..rowCount`, whose
+//   count is live.
+//
+//   Pictures and Button: an Image whose source is a literal, decoded by dilc
+//   and carried in the binary; one small enough that its pixels go in directly;
+//   one whose source is worked out while running and read from the app's
+//   assets. Then three Buttons -- written in DIL, in dil/controls, and reached
+//   without an import -- on a row that has a background of its own.
+//
+//   Animation, states and transitions: the band's colour animates whenever
+//   `warm` flips it; a Button assigns the `open` state, which opens a drawer
+//   with one curve and closes it with another; `ringing` follows `alarm` (tap
+//   the grid's alarm cell), and because it has a `when` it outranks `open`.
+//
+//   HorizontalLayout, GridLayout, ScrollView and affine sizes run through all
+//   of it.
+//
+// Positioning: a Rectangle holding children at x and y with a badge over its
+// corner, three squares stacked by z against the order they are written in, an
+// Item as big as its children, and a Rectangle given an implicit width; a
+// profile card laid out entirely with anchors; and, at the top, a tag cloud in
+// a Flow, a Row laid out right to left, and a Grid.
+//
+// Layouts: a settings form laid out with Layout.* and a row showing fill,
+// preferred and maximum, and a button that mirrors the whole screen.
+//
+// Input: pointer handlers, a MouseArea, drag and drop, keys and focus, and a
+// TextInput and a TextEdit typed into with the phone's own keyboard.
+//
+// Visuals: transforms, gradients, rich text, pictures, shapes, and layers
+// with effects.
+//
+// Animation elements: a track of dots, each moved by a value source along a
+// different curve; a pulse -- a looping SequentialAnimation of parallel moves,
+// a pause, a ScriptAction and a PropertyAction -- started and stopped by
+// tapping its stage; Behaviors on a spring, smoothed and eased; and a
+// StateGroup whose reversible transition runs its sequence last to first on
+// the way back. Layout animation, a page of its own: a Row's add and move
+// transitions, an AnchorAnimation, and a ParentAnimation that takes its item
+// through `via`.
+//
+// Models: a C++ address book the app changes and announces row by row; a
+// ListModel its handlers change; a list property and an int, each repeated;
+// blocks inside blocks, an if, a Loader choosing between two Components, and an
+// Instantiator's Timers. Notes: a board of NoteCards, each created while
+// running and destroyed by its own close button. Views: 2,000 cities from C++
+// in a ListView with sections held at the top, a highlight and reused copies,
+// and a GridView flowing sideways. Then a PathView carousel and a TableView,
+// and a page of 10,000 contacts to show what scale costs.
+//
+// Controls: the controls gallery (ui/controls_gallery.dil) -- every control DIL
+// ships with, in the app's style (Material), on the style's Theme, which the
+// screen switches to dark as it starts. The page buttons are Material Buttons,
+// highlighted for the page shown.
+//
+// Platform: the phone as a .dil sees it (ui/platform_page.dil) -- Screen.*,
+// the lifecycle, the clipboard, links, `persist`, and the back-key chain.
+

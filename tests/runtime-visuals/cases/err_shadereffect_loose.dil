@@ -1,0 +1,14 @@
+// expect: runs over the element it is written in
+// Inside a handler, which holds nothing and draws nothing. Written directly in
+// a layout it would be fine -- the layout is drawn, and the shader would run
+// over everything in it.
+Screen : VerticalLayout {
+    Rectangle {
+        height: 40
+        TapHandler {
+            ShaderEffect {
+                fragment { void main() { fColor = vec4(1.0); } }
+            }
+        }
+    }
+}

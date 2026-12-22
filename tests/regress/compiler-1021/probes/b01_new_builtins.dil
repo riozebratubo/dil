@@ -1,0 +1,27 @@
+// expect: ok
+// The builtins the 1019 round added, each in the form it allows: Math.min /
+// max / hypot with one argument, sign of an int, Dil.rgba / hsla / hsva with
+// three, colorEqual on a string and a colour, formatDateTime, Math.random in a
+// handler, the new Math constants, unary + on a string, -2147483648.
+B01NewBuiltins : Item {
+    width: 300; height: 300
+    property real a: 2.5
+    property int k: -3
+    property real lo: Math.min(a)
+    property real hi: Math.max(a)
+    property real hyp1: Math.hypot(a)
+    property real hyp3: Math.hypot(a, 1, 2)
+    property int s: Math.sign(k)
+    property real t: Math.tan(a) + Math.asin(0.5) + Math.acos(0.5) + Math.atan(a)
+    property real l: Math.log2(8) + Math.log10(100) + Math.cbrt(27)
+    property real e: Math.E + Math.LN2 + Math.SQRT1_2
+    property color c3: Dil.rgba(1, 0, 0)
+    property color hs: Dil.hsla(0.5, 1, 0.5)
+    property color hv: Dil.hsva(0.5, 1, 1, 0.5)
+    property bool same: Dil.colorEqual("red", c3)
+    property string when: Dil.formatDateTime(Date.ymd(2026, 1, 2), "yyyy-MM-dd hh:mm")
+    property real plus: +"3.5"
+    property int lowest: -2147483648
+    property real r: 0
+    MouseArea { anchors.fill: parent; onClicked: r = Math.random() }
+}

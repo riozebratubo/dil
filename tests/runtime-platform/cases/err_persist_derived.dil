@@ -1,0 +1,3 @@
+// expect: is computed from other values, so a saved one
+S : Item { property int a: 1
+    persist property int b: a * 2 }

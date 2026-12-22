@@ -1,0 +1,7 @@
+// expect: only takes a literal, so it cannot be aliased
+// 1021c #1: an enum with no word family (textFormat) is refused at the alias.
+S04Label : Item {
+    property alias format: t.textFormat
+    Text { id: t }
+}
+S04AliasNofamilyEnum : Item { S04Label { } }

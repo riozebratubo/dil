@@ -1,0 +1,13 @@
+// expect: ok
+// Code review 2026-10-28: `onX:` on a component's root hears the component's
+// own signal X -- unless the root's kind has a built-in signal of that name,
+// which keeps it, as before (the declared `pressed` does not take a press's
+// handler away; dilc_1028_probe_dtest.cpp taps one).
+RootBuiltinSignal : MouseArea {
+    property int presses: 0
+    property int fired: 0
+    signal ping()
+    signal pressed()
+    onPressed: presses = presses + 1
+    onPing: fired = fired + 1
+}

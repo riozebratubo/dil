@@ -1,0 +1,215 @@
+// What the renderer draws, from the rendering review's fourth pass of
+// 2026-10-25; render_review_dtest.cpp has the checks. Black on white.
+//
+//   stk   Two Shape.CurveRenderer pentagrams, one nonzero and one odd-even,
+//         the same path at the same place, one shown at a time (`oe`): the
+//         layer the fill is drawn in is last frame's unless its key tells the
+//         fill rules apart.
+//   frac  A layered Item at x 220.5 holding a 1 px black line, and the same
+//         with no layer below it: the layer lands on whole pixels
+//         does, rather than being resampled into two grey columns. A third,
+//         under a MultiEffect whose paddingRect sizes its box (the fifth
+//         pass), lands there too.
+//   kid   Layer.Shadow on a rounded Rectangle whose child fills it, square
+//         corners and all: drawn without the layer (opacity 1) and through it
+//         (0.999), the shadow is the same.
+//   halo  An 8 x 8 picture, a red middle in transparent black, stretched to
+//         80 x 80 over white: no dark ring where it meets the transparency.
+//   mix   Layer.Shadow on a 100 x 40 box with topLeftRadius 30, without the
+//         layer and through it.
+//   sel   A TextInput at x 10.3 whose selection is set by the test: its glyphs
+//         stay where they are as the selection splits the line into runs, and
+//         the highlight starts on the pixel they do (10), not at 10.3.
+//   shrink  An 8 x 8 picture, three opaque red columns on transparent black,
+//         loaded at sourceSize 4 x 4 and shown 60 x 60 unsmoothed over white
+//         (the fifth pass): the column the shrink mixes from red and
+//         transparency is red at half alpha, not a darker red.
+//
+// RenderReviewOutline, at whatever scale the test runs it: a Text.Outline,
+// whose eight copies have to be as far out on every side.
+//
+// RenderReviewRich: a rich Text whose first line has a span three times its
+// size, then a second line. Both x's sit on one baseline, the line is as tall
+// as the big one, and the second line starts below it.
+RenderReview : Item {
+    id: root
+    property bool oe: false
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- stk ----------------------------------------------------------------
+    Shape {
+        visible: !root.oe
+        x: 10; y: 10; width: 200; height: 200
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+    Shape {
+        visible: root.oe
+        x: 10; y: 10; width: 200; height: 200
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.OddEvenFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+
+    // ---- frac ---------------------------------------------------------------
+    Item {
+        x: 220.5; y: 10; width: 40; height: 40
+        layer.enabled: true
+        Rectangle { x: 10; y: 0; width: 1; height: 40; color: "black" }
+    }
+    Item {
+        x: 220.5; y: 60; width: 40; height: 40
+        Rectangle { x: 10; y: 0; width: 1; height: 40; color: "black" }
+    }
+    Item {
+        x: 220.5; y: 110; width: 40; height: 40
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            brightness: 0.01
+            autoPaddingEnabled: false
+            paddingRect: Dil.rect(4, 4, 4, 4)
+        }
+        Rectangle { x: 10; y: 0; width: 1; height: 40; color: "black" }
+    }
+
+    // ---- kid ----------------------------------------------------------------
+    Rectangle {
+        x: 300; y: 30; width: 100; height: 60
+        radius: 20
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 8
+        layer.color: "#000000"
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
+    }
+    Rectangle {
+        x: 300; y: 150; width: 100; height: 60
+        radius: 20
+        opacity: 0.999
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 8
+        layer.color: "#000000"
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
+    }
+
+    // ---- halo ---------------------------------------------------------------
+    Image {
+        x: 560; y: 160; width: 80; height: 80
+        source: "render-review-halo.png"
+        fillMode: Image.Stretch
+    }
+
+    // ---- mix ----------------------------------------------------------------
+    Rectangle {
+        x: 450; y: 30; width: 100; height: 40
+        topLeftRadius: 30
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 6
+        layer.color: "#000000"
+    }
+    Rectangle {
+        x: 450; y: 150; width: 100; height: 40
+        topLeftRadius: 30
+        opacity: 0.999
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 6
+        layer.color: "#000000"
+    }
+
+    // ---- sel ----------------------------------------------------------------
+    TextInput {
+        id: sel
+        x: 10.3; y: 230; width: 300; height: 24
+        text: "Selecting this text"
+        pixelSize: 17.5
+        color: "#000000"
+        selectedTextColor: "#ffffff"
+        selectionColor: "#ff8000"
+        persistentSelection: true
+    }
+
+    // ---- shrink -------------------------------------------------------------
+    Image {
+        x: 570; y: 10; width: 60; height: 60
+        source: "render-review-shrink.png"
+        sourceSize.width: 4; sourceSize.height: 4
+        fillMode: Image.Stretch
+        smooth: false
+    }
+}
+
+RenderReviewOutline : Item {
+    Rectangle { anchors.fill: parent; color: "white" }
+    Text {
+        x: 10; y: 10
+        text: "I"
+        font.pixelSize: 30
+        color: "#0000ff"
+        style: Text.Outline
+        styleColor: "#ff0000"
+    }
+}
+
+RenderReviewRich : Item {
+    Rectangle { anchors.fill: parent; color: "white" }
+    Text {
+        id: rich
+        x: 10; y: 10
+        textFormat: Text.RichText
+        font.pixelSize: 16
+        color: "#000000"
+        text: "x<font size=\"48\">x</font><br>x"
+    }
+}
+
+// Rendering review 2026-10-27, second round: StyledText's <u>, <s> and links,
+// TextEdit's the same, border.pixelAligned, PathRectangle's strokeAdjustment
+// and a Canvas's two miter joins (the reference::SvgMiterJoin written, the reference::MiterJoin not).
+RenderReviewDeco : Item {
+    Rectangle { anchors.fill: parent; color: "white" }
+    Text { id: dplain; x: 10; y: 10; font.pixelSize: 20; color: "#000000"; textFormat: Text.StyledText; text: "nnnnnn" }
+    Text { id: dunder; x: 110; y: 10; font.pixelSize: 20; color: "#000000"; textFormat: Text.StyledText; text: "<u>nnnnnn</u>" }
+    Text { id: dstruck; x: 210; y: 10; font.pixelSize: 20; color: "#000000"; textFormat: Text.StyledText; text: "<s>nnnnnn</s>" }
+    Text { id: dlink; x: 310; y: 10; font.pixelSize: 20; color: "#000000"; linkColor: "#000000"; textFormat: Text.StyledText; text: "<a href='h'>nnnnnn</a>" }
+    TextEdit { id: dedit; x: 410; y: 10; width: 200; font.pixelSize: 20; color: "#000000"; textFormat: TextEdit.RichText; text: "<u>nnnnnn</u>" }
+    Rectangle { x: 10; y: 60; width: 60; height: 40; color: "white"; border.width: 0.5; border.color: "black" }
+    Rectangle { x: 90; y: 60; width: 60; height: 40; color: "white"; border.width: 0.4; border.color: "black" }
+    Shape {
+        x: 170; y: 60; width: 100; height: 60
+        ShapePath {
+            strokeWidth: 10; strokeColor: "black"; fillColor: "transparent"
+            PathRectangle { x: 0; y: 0; width: 100; height: 60; strokeAdjustment: 10 }
+        }
+    }
+    Canvas {
+        x: 300; y: 60; width: 140; height: 100
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.lineWidth = 10; ctx.lineJoin = "miter"; ctx.miterLimit = 1; ctx.strokeStyle = "black"
+            ctx.beginPath(); ctx.moveTo(20, 90); ctx.lineTo(70, 15); ctx.lineTo(120, 90); ctx.stroke()
+        }
+    }
+    Canvas {
+        x: 450; y: 60; width: 140; height: 100
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.lineWidth = 10; ctx.miterLimit = 1; ctx.strokeStyle = "black"
+            ctx.beginPath(); ctx.moveTo(20, 90); ctx.lineTo(70, 15); ctx.lineTo(120, 90); ctx.stroke()
+        }
+    }
+}

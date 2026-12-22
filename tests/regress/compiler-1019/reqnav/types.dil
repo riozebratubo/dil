@@ -1,0 +1,5 @@
+// Types a .nav imports (dilc review 2026-10-19, reqnav probes). A .dil has to
+// declare a component, so one rides along.
+enum Sort { ByTitle, ByDate }
+struct Filter { from: int; tags: list<string> }
+TypesHost : Item { }

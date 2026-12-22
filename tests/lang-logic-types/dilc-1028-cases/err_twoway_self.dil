@@ -1,0 +1,6 @@
+// expect: is linked with <=> back to itself
+// dilc review 2026-10-28: a <=> that names its own property was written
+// through for ever, and dilc died of a stack overflow.
+TwowaySelf : Item {
+    Slider { id: s; value <=> s.value }
+}

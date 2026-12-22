@@ -1,0 +1,8 @@
+// Defaults with characters a form or a query percent-encodes on the device:
+// what the .http preview prints for them.
+A {
+    url "https://example.com/a"
+    verb post
+    param post string "q": "a b&c=d"
+    param get string "s": "x y&z"
+}

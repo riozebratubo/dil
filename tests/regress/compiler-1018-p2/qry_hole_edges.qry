@@ -1,0 +1,25 @@
+// Hole-splicing edges that must all behave:
+//   H1: "}}" inside a quoted fragment must not close the hole.
+//   H2: a hole alternative holding a semicolon and a second statement.
+//   H3: a hole next to SQL quotes (writes inside a SQL string literal).
+Database { id: d
+  Migration { version: 1; sql: "CREATE TABLE t(a TEXT, b INTEGER)" }
+}
+H1 {
+  database: d
+  property bool up
+  query: "SELECT a FROM t ORDER BY a {{ up ? \"ASC -- }}\" : \"DESC\" }}"
+  returns: list string
+}
+H2 {
+  database: d
+  property bool evil
+  query: "SELECT {{ evil ? \"1; DROP TABLE t\" : \"1\" }} FROM t"
+  returns: list int
+}
+H3 {
+  database: d
+  property bool x
+  query: "SELECT a FROM t WHERE a = '{{ x ? \"yes\" : \"no\" }}'"
+  returns: list string
+}

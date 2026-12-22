@@ -1,0 +1,18 @@
+// expect: ok
+// 1021b #2 made an enum with a family read as its word. the reference compares a
+// TextInput's echoMode with TextInput.Password, a TextEdit's wrapMode with
+// TextEdit.WordWrap, a Text's style with Text.Normal. Each read is now the
+// string "Password"/"WordWrap"/"Normal"; the right-hand side must be the same
+// word, or a clear refusal, never C++ comparing a string with an enum.
+E01EchoCompareWord : Item {
+    width: 300; height: 300
+    TextField { id: f; echoMode: TextInput.Password }
+    TextEdit { id: te; wrapMode: TextEdit.WordWrap }
+    Text { id: t; text: "a"; style: Text.Normal }
+    Text {
+        y: 60
+        text: (f.echoMode === TextInput.Password ? "p " : "- ")
+              + (te.wrapMode === TextEdit.WordWrap ? "w " : "- ")
+              + (t.style === Text.Normal ? "n" : "-")
+    }
+}

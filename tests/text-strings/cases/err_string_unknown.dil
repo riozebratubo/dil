@@ -1,0 +1,4 @@
+// expect: did you mean 'split'
+Screen : Item {
+    readonly property int n: "a,b".spilt(",").length
+}

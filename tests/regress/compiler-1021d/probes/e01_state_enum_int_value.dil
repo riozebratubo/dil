@@ -1,0 +1,11 @@
+// expect: ok
+// 1021d #1 (fixed): a state given the number for an enum word (Text.ElideRight
+// is 1) writes that word: the C++ has Elide::Right, known when compiling.
+E01StateEnumInt : Item {
+    id: r
+    width: 100; height: 20
+    property bool tight: false
+    Text { id: t; text: "abcdef"; width: 30 }
+    states: State { name: "narrow"; when: r.tight; PropertyChanges { target: t; elide: 1 } }
+    MouseArea { anchors.fill: parent; onClicked: r.tight = !r.tight }
+}

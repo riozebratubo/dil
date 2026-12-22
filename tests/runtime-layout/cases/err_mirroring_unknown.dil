@@ -1,0 +1,4 @@
+// expect: there is no 'LayoutMirroring.everything'
+Screen : Item {
+    LayoutMirroring.everything: true
+}

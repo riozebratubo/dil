@@ -1,0 +1,8 @@
+// probe: a rows test with untyped parameters -- what does the error tell the user to write?
+
+P07 : TestCase {
+    function test_add(a, want) { compare(a + 1, want) }
+    rows test_add {
+        row "one" { a: 1; want: 2 }
+    }
+}

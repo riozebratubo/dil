@@ -1,0 +1,30 @@
+Pill : Item {
+    property int unread: 3
+
+    Button {
+        id: inbox
+        text: "Inbox"
+        background: Rectangle {
+            radius: height / 2
+            color: inbox.down ? Theme.primary : Theme.primaryContainer
+            border.width: inbox.visualFocus ? 2 : 0
+            border.color: Theme.primary
+        }
+        contentItem: HorizontalLayout {
+            spacing: 8
+            Text {
+                text: inbox.text
+                color: inbox.down ? Theme.onPrimary : Theme.onPrimaryContainer
+                font.pixelSize: inbox.fontSize
+                verticalAlignment: "center"
+            }
+            Rectangle {
+                width: 22; height: 22; radius: 11
+                color: Theme.error
+                visible: unread > 0
+                alignment: "center"
+                Text { anchors.centerIn: parent; text: "{unread}"; color: Theme.onError; font.pixelSize: 12 }
+            }
+        }
+    }
+}

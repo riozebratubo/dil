@@ -1,0 +1,120 @@
+// Fills by stencil and cover (dil/render/dil_path_stencil.cpp), each beside
+// the same fill cut into triangles on the CPU; stencil_fill_dtest.cpp has the
+// checks. Black on white.
+//
+//   star   A pentagram, which crosses itself: odd-even leaves the middle
+//          empty, nonzero fills it -- Shape.CurveRenderer and the ordinary
+//          Shape side by side, both rules.
+//   big    The odd-even star scaled twice: the layer is drawn at the scale.
+//   cv     A Canvas circle of 200 points under renderTarget:
+//          Canvas.FramebufferObject, and the same in an ordinary Canvas.
+//
+// `part` shows one alone, for counting layers: 0 all, 1 a stencil star,
+// 2 an ordinary star, 3 the stencil Canvas.
+
+StencilFillProbe : Item {
+    id: root
+    property int part: 0
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- star ---------------------------------------------------------------
+    Shape {
+        visible: root.part == 0 || root.part == 1
+        x: 10; y: 10; width: 200; height: 200
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.OddEvenFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+    Shape {
+        visible: root.part == 0 || root.part == 2
+        x: 220; y: 10; width: 200; height: 200
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.OddEvenFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+    Shape {
+        visible: root.part == 0
+        x: 10; y: 220; width: 200; height: 200
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+    Shape {
+        visible: root.part == 0
+        x: 220; y: 220; width: 200; height: 200
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.WindingFill
+            PathSvg { path: "M 100 10 L 159 190 L 5 76 L 195 76 L 41 190 Z" }
+        }
+    }
+
+    // ---- big ----------------------------------------------------------------
+    Shape {
+        visible: root.part == 0
+        x: 440; y: 10; width: 100; height: 100
+        transformOrigin: Item.TopLeft
+        scale: 2
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.OddEvenFill
+            PathSvg { path: "M 50 5 L 79 95 L 2 38 L 98 38 L 21 95 Z" }
+        }
+    }
+    Shape {
+        visible: root.part == 0
+        x: 440; y: 230; width: 100; height: 100
+        transformOrigin: Item.TopLeft
+        scale: 2
+        ShapePath {
+            fillColor: "black"; strokeColor: "transparent"
+            fillRule: ShapePath.OddEvenFill
+            PathSvg { path: "M 50 5 L 79 95 L 2 38 L 98 38 L 21 95 Z" }
+        }
+    }
+
+    // ---- cv -----------------------------------------------------------------
+    Canvas {
+        visible: root.part == 0 || root.part == 3
+        x: 10; y: 430; width: 120; height: 120
+        renderTarget: Canvas.FramebufferObject
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#000000"
+            ctx.beginPath()
+            ctx.moveTo(110, 60)
+            for (let i = 1; i < 200; ++i) {
+                let a = i * Math.PI * 2 / 200
+                ctx.lineTo(60 + 50 * Math.cos(a), 60 + 50 * Math.sin(a))
+            }
+            ctx.closePath()
+            ctx.fill()
+        }
+    }
+    Canvas {
+        visible: root.part == 0
+        x: 220; y: 430; width: 120; height: 120
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.fillStyle = "#000000"
+            ctx.beginPath()
+            ctx.moveTo(110, 60)
+            for (let i = 1; i < 200; ++i) {
+                let a = i * Math.PI * 2 / 200
+                ctx.lineTo(60 + 50 * Math.cos(a), 60 + 50 * Math.sin(a))
+            }
+            ctx.closePath()
+            ctx.fill()
+        }
+    }
+}

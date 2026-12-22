@@ -1,0 +1,8 @@
+// emit1: an instance with id `type_name` -- `const Button& type_name() const`
+// beside dil::Component's `const char* type_name() const override`.
+// reserved_reason() keeps `type_name` only from properties (kind 'p'), not ids.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Button { id: type_name; text: "x" }
+}

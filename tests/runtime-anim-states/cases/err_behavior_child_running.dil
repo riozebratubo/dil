@@ -1,0 +1,6 @@
+// expect: is the Behavior's to decide
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { SpringAnimation { spring: 2; running: true } }
+    }
+}

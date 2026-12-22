@@ -1,0 +1,14 @@
+// expect: a GradientStop is not something to tap
+// has: a Rotation is not something to tap
+// has: an IntValidator is not something to tap
+// has: a PathLine is not something to tap
+// dilc review 2026-11-11d: onClicked on a part of something else -- a
+// gradient's stop, a transform, a validator, a path's step -- was given a tap
+// handler to attach to an Item it is not; the C++ did not compile.
+TapOnPart : Item {
+    property int h: 0
+    Rectangle { gradient: Gradient { GradientStop { position: 0; color: "red"; onClicked: h = 1 } } }
+    Item { transform: Rotation { angle: 3; onClicked: h = 2 } }
+    TextInput { validator: IntValidator { bottom: 0; onClicked: h = 3 } }
+    Shape { ShapePath { PathLine { x: 1; y: 2; onClicked: h = 4 } } }
+}

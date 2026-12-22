@@ -1,0 +1,45 @@
+// DIL v11 smoke test: Accessible.* on a few raw element kinds,
+// compiled directly (not through dil/controls) to exercise dilc's own
+// attached-property wiring in isolation. See dil-v11-stage2-notes memory.
+Screen : VerticalLayout {
+    id: root
+    property bool  on: false
+    property string label: "Volume"
+
+    Rectangle {
+        id: btn
+        width: 40; height: 40
+        Accessible.role: Accessible.Button
+        Accessible.name: root.label
+        Accessible.description: "raises the volume"
+    }
+
+    Rectangle {
+        id: toggle
+        width: 40; height: 40
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: "Mute"
+        Accessible.checkable: true
+        Accessible.checked: root.on
+    }
+
+    // Ignored: decorative, and everything it holds should be left out of the
+    // tree even though a child of its own writes Accessible.*.
+    Rectangle {
+        id: deco
+        width: 10; height: 10
+        Accessible.ignored: true
+        Rectangle {
+            width: 4; height: 4
+            Accessible.role: Accessible.Image
+            Accessible.name: "should not appear"
+        }
+    }
+
+    Text {
+        id: caption
+        text: root.label
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.label
+    }
+}

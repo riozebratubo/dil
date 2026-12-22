@@ -1,0 +1,24 @@
+// expect: 'property' cannot be read; it only takes a literal
+// has: 'spin.easing.bezierCurve' only takes a literal, written on the element itself
+// dilc review 2026-11-13 (every property of every part, read and written
+// through its id): what an animation animates is a name, and its bezier's
+// points an array of its own. Both were taken through the id and written as
+// C++ that was not (C2059 syntax error; C2440 'const float *' to 'float').
+AnimPropertyRead : Item {
+    id: root
+    width: 100; height: 100
+    property int hits: 0
+    Rectangle {
+        id: box
+        width: 20; height: 20
+        NumberAnimation { id: spin; target: box; property: "x"; to: 50 }
+    }
+    MouseArea {
+        width: 100; height: 100
+        onClicked: {
+            let what = spin.property
+            spin.easing.bezierCurve = spin.easing.bezierCurve
+            root.hits += 1
+        }
+    }
+}

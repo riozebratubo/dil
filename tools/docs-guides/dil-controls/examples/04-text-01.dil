@@ -1,0 +1,8 @@
+Header : VerticalLayout {
+    property string title: "Morning roast"
+    property string subtitle: "Ethiopia, washed"
+    spacing: 2
+
+    Label { text: title; fontSize: Theme.titleFontSize }
+    Label { text: subtitle; color: Theme.onSurfaceVariant }
+}

@@ -1,0 +1,20 @@
+// expect: ok
+// The reference way to toggle an enum in a handler: a ternary of two words. 1021b's
+// handler write goes through the mapper when the value's type is a string;
+// the words here are Text.ElideRight / Image.PreserveAspectCrop as the reference writes
+// them, not string literals.
+E02EnumTernaryWrite : Item {
+    width: 300; height: 300
+    property bool on: false
+    Text { id: t; text: "a"; width: 50 }
+    Image { id: img }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            on = !on
+            t.elide = on ? Text.ElideRight : Text.ElideNone
+            img.fillMode = on ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+            t.wrapMode = Text.WordWrap
+        }
+    }
+}

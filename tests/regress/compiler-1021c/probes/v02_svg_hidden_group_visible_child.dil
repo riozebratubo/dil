@@ -1,0 +1,10 @@
+// expect: ok
+// visibility="hidden" on a <g> drops the group and everything in it
+// (apply_style() returns false), but SVG's visibility is inherited, not
+// absolute: a child with visibility="visible" is drawn. Here that child is the
+// only shape, so dilc says "nothing in the file is drawn" instead of drawing
+// the red square. (display="none" on the group would be right to drop it all.)
+V02SvgHiddenGroupVisibleChild : Item {
+    width: 100; height: 100
+    Image { source: "svg/hidden_group_visible_child.svg" }
+}

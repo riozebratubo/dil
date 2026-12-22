@@ -1,0 +1,4 @@
+// expect: 'wrapMode' takes Text.NoWrap
+Screen : VerticalLayout {
+    Text { text: "x"; wrapMode: Text.Wrapping }
+}

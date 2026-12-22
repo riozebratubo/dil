@@ -1,0 +1,8 @@
+A11yProbe : Item {
+    id: root
+    Rectangle {
+        Accessible.role: "button"
+        Accessible.name: "Go"
+        MouseArea { onClicked: { root.width = 1 } }
+    }
+}

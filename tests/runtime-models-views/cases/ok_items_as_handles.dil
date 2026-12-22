@@ -1,0 +1,56 @@
+// expect: ok
+// v9 stage 3: a Loader's item, typed when every choice is one component, and
+// what onItemAdded and onObjectAdded hand over, as handles.
+Card : Rectangle {
+    property string title: "c"
+    function poke() { title = "poked" }
+    width: 10; height: 10
+}
+
+Screen : VerticalLayout {
+    property bool   wide: false
+    property string seen
+    property Card   loaded
+    property Item   other
+
+    Component { id: small; Card { title: "small" } }
+    Component { id: big; Card { title: "big" } }
+    Component { id: plain; Text { text: "p" } }
+
+    Loader {
+        id: cards
+        sourceComponent: wide ? big : small
+        onLoaded: {
+            loaded = cards.item
+            cards.item.poke()
+            seen = cards.item.title
+        }
+    }
+    Loader {
+        id: mixed
+        sourceComponent: wide ? plain : small
+        onLoaded: other = mixed.item
+    }
+
+    Repeater {
+        model: 3
+        delegate: Card { title: "r" }
+        onItemAdded: {
+            item.title = "added {index}"
+            seen = item.title
+        }
+        onItemRemoved: seen = "removed {index}"
+    }
+    Row {
+        Repeater {
+            model: 2
+            delegate: Text { text: "t" }
+            onItemAdded: other = item
+        }
+    }
+    Instantiator {
+        model: 2
+        delegate: Card { }
+        onObjectAdded: object.poke()
+    }
+}

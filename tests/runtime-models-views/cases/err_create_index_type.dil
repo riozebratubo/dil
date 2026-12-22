@@ -1,0 +1,6 @@
+// expect: the index of 'Card.create' expects int, got point
+Card : Rectangle { }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: "add"; onClicked: Card.create(board, { }, Dil.point(0, 0)) }
+}

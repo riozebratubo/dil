@@ -1,0 +1,4 @@
+// Routes for pot_nav.dil: --extract-strings --routes threading (commit 6f0ae01).
+routes PotNav
+
+route detail(itemId: int) -> PotPage path "detail/{itemId}"

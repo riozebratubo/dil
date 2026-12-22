@@ -1,0 +1,12 @@
+// Pass-2 fix probe (dilc review pass 2, 2026-10-18): empty string-hole values
+// travel as a bare '%'. <route>Url() writes '%' for an empty value, the
+// matcher's nav_parse_segment reads a lone '%' back as "", and a real "%"
+// still goes as "%25". Covers: empty FIRST segment ({x}/end), mid-path and
+// double-empty ({x}/{y}), an empty tail (book/{t}), and a literal route next
+// to holed ones.
+routes Nav
+
+route lead(x: string)              -> P path "{x}/end"
+route pair(x: string, y: string)   -> P path "a/{x}/{y}"
+route book(t: string)              -> P path "book/{t}"
+route settings()                   -> P path "settings"

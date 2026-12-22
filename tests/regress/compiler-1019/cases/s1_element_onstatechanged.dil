@@ -1,0 +1,18 @@
+// expect: ok
+// S1-6: onStateChanged on an element with its own states (moved into a
+// StateGroup) watches the group's state; bare `state` and the element's own
+// names in it stay the element's.
+S1ElementOnStateChanged : Item {
+    id: root
+    width: 300; height: 300
+    property int count: 0
+    property bool lit: false
+    property string last: ""
+    Rectangle {
+        id: box
+        width: 50; height: 50
+        states: [ State { name: "on"; when: root.lit; PropertyChanges { target: box; width: 100 } } ]
+        onStateChanged: { count += 1; last = "{state}"; opacity = state === "on" ? 1 : 0.5 }
+    }
+    Text { text: box.state + " " + count }
+}

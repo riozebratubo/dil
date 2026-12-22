@@ -1,0 +1,12 @@
+// expect: ok
+// M2: a block's row named like the ListModel hides it from the role scan.
+struct S1P { name: int }
+S1LmRowShadow : Column {
+    id: root
+    property list<list<S1P>> grid: [[{ name: 1 }], [{ name: 2 }]]
+    ListModel { id: items; ListElement { name: "a" } }
+    for items in grid {
+        Button { text: "add"; onClicked: items.append({ name: 5 }) }
+    }
+    Repeater { model: items; delegate: Text { text: model.name } }
+}

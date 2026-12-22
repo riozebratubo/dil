@@ -1,0 +1,6 @@
+// qry2 probe 12: a query on a Database another .qry declares (--with), when
+// that Database's migration does not run. check_query() builds the context
+// Database with report=false: is the failure said at all, and is the query
+// then silently unchecked (exit 0)?
+//   dilc qry2_12_with_broken.qry --with qry2_12_with_broken_lib.qry
+Q { database: lib  query: "SELECT nope FROM nowhere"  returns: list int }

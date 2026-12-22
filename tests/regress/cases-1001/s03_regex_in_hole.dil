@@ -1,0 +1,5 @@
+// probe: a regular expression as the first thing in an interpolation hole.
+S03 : Item {
+    property string s: "x"
+    Text { text: "{/x/.test(s)}" }
+}

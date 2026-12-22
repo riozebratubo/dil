@@ -1,0 +1,3 @@
+// `reload` before `popup`: what does dilc say?
+routes Nav
+route a() -> Dlg reload popup

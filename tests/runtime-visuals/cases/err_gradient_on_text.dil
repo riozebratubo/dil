@@ -1,0 +1,7 @@
+// expect: belongs to an element that paints a box
+Screen : VerticalLayout {
+    Text {
+        text: "x"
+        gradient: Gradient { GradientStop { position: 0; color: "#fff" } }
+    }
+}

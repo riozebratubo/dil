@@ -1,0 +1,25 @@
+// expect: cannot read the local 'n'
+// arrow_captures() counts every let anywhere in the arrow as the arrow's own,
+// whatever block it is in. Here the arrow's `let n` is inside its `if`; the
+// `n` read after the if is the HANDLER's n (JavaScript block scoping), which
+// the arrow cannot see: it must be refused, not read as the root's `n`.
+A12ArrowBlockScopedLet : Item {
+    width: 300; height: 300
+    property int n: 100
+    property int got: 0
+    property bool flag: false
+    function take(v: int) { got = v }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            let n = 3
+            Dil.callLater(() => {
+                if (flag) {
+                    let n = 7
+                    take(n)
+                }
+                take(n)
+            })
+        }
+    }
+}

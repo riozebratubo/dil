@@ -1,0 +1,24 @@
+// Writes through paths: list element, map element, struct field, nested
+// list-of-struct field; compound assigns with side-effect-free index exprs;
+// a list write re-marking bound fields.
+struct P { name: string, hits: int }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<int> xs: [1, 2, 3]
+    property map<string, int> m: { "one": 1 }
+    property P s: P { name: "n", hits: 0 }
+    property list<P> ps: [P { name: "x", hits: 0 }]
+    property int cursor: 0
+    function go() {
+        root.xs[root.cursor] += 1
+        root.m["one"] = root.m["one"] + 1
+        root.s.hits += 1
+        root.ps[0].hits = root.ps[0].hits + 1
+        root.ps[root.cursor].name = "y"
+        root.cursor = (root.cursor + 1) % root.xs.length
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.xs[0]} {root.m[\"one\"]} {root.s.hits} {root.ps[0].name}" }
+}

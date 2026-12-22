@@ -1,0 +1,12 @@
+Screen : Item {
+    property bool busy: false
+
+    Button {
+        id: save
+        text: busy ? "Saving..." : "Save"
+        background: Rectangle {
+            color: save.down ? "#1b5e20" : "#2e7d32"
+            radius: 6
+        }
+    }
+}

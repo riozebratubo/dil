@@ -1,0 +1,15 @@
+// expect: a PathAttribute's name is a name, as PathView.<name> reads it; not ''
+// An empty name went on unnumbered and dilc crashed reading an empty table of
+// names (review 2026-11-08).
+Screen : Item {
+    PathView {
+        width: 200; height: 200
+        model: 3
+        delegate: Rectangle { width: 10; height: 10 }
+        path: Path {
+            startX: 0; startY: 0
+            PathAttribute { name: ""; value: 1 }
+            PathLine { x: 100; y: 100 }
+        }
+    }
+}

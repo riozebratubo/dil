@@ -1,0 +1,24 @@
+// probe: a global's bound property named `n` (the emitter's `n_` holds the
+// new value), an implicitWidth that reads a property `v`, a state that sizes
+// from a property `d`, a list model property named `v`.
+global Counts {
+    property int base: 2
+    property int n: base * 2
+    property int was: n + 1
+    property int twice: n * 2
+}
+
+C04 : Rectangle {
+    id: root
+    property real v: 12
+    property real d: 30
+    property bool open: false
+    implicitWidth: v * 2
+    implicitHeight: root.v + 1
+
+    Rectangle { id: band; width: 10 }
+    states [
+        wide when root.open : { band.width: d * 2 }
+    ]
+    Text { text: "{Counts.n} {Counts.was} {Counts.twice}"; onClicked: { Counts.base = 5 } }
+}

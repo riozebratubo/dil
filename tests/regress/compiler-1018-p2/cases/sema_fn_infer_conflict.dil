@@ -1,0 +1,10 @@
+// expect: is not a number
+// An untyped parameter inferred as int from the first call: a later call with
+// a string literal that can never be a number is refused rather than quietly
+// emitting 0 (dilc review pass 2, 2026-10-18).
+Case : Item {
+    function same(x) { return x }
+    property int a: same(1)
+    property string b: same("s")
+    Text { text: a + b }
+}

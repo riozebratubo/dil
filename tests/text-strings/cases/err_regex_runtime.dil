@@ -1,0 +1,5 @@
+// expect: needs the regular expression engine
+Screen : Item {
+    property string pat: "a+"
+    readonly property bool hit: RegExp(pat).test("aaa")
+}

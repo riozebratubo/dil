@@ -1,0 +1,26 @@
+// expect: ok
+// emits: self.broken_.set(Screen_g::B5_n_box_borderColor);
+// emits: broken_.set(Screen_g::B6_n_label_pixelSize);
+// A handler writing `box.border.color` where the element binds `borderColor`,
+// and an alias of `label.font.pixelSize` beside `pixelSize:` -- one field
+// under two names. Matched by table row, the write was taken for a property
+// of its own: the binding was never broken, and recomputed over the write in
+// the same frame (dilc review 2026-11-04h).
+Screen : Item {
+    property bool hot: false
+    property alias size: label.font.pixelSize
+    Rectangle {
+        id: box
+        width: 10; height: 10
+        borderColor: hot ? "red" : "blue"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: { box.border.color = "green"; size = 30 }
+        }
+    }
+    Text {
+        id: label
+        text: "x"
+        pixelSize: hot ? 12 : 14
+    }
+}

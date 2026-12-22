@@ -1,0 +1,5 @@
+NotATest : Item {
+    function foo() {
+        compare(1, 1)
+    }
+}

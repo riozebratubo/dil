@@ -1,0 +1,34 @@
+// sema3 probe: states x instances. A state changes an instance's declared
+// real property (which has a Behavior inside the component) and its
+// placement (x, opacity), an AnchorChanges on an instance, a ParentChange
+// of an instance, `extend`, and a Transition moving the instance property.
+// Expected: compiles, clang clean.
+Card : Rectangle {
+    property real level: 0
+    width: 40; height: 40
+    color: level > 0.5 ? "gold" : "gray"
+    Behavior on level { NumberAnimation { duration: 120 } }
+}
+Probe : Item {
+    id: root
+    width: 300; height: 300
+    Rectangle { id: dock; x: 200; y: 0; width: 100; height: 300; color: "#333" }
+    Rectangle { id: icon; x: 0; y: 0; width: 24; height: 24; color: "red" }
+    Card { id: c1; x: 10; y: 50 }
+    Card { id: c2; x: 10; y: 100 }
+    Card { id: c3; x: 10; y: 150 }
+    states: [
+        State { name: "lit"
+            PropertyChanges { target: c1; level: 1; opacity: 0.8; x: 60 }
+            AnchorChanges  { target: c2; anchors.left: icon.right; anchors.top: icon.bottom } },
+        State { name: "docked"; extend: "lit"
+            ParentChange { target: c3; parent: dock; x: 5; y: 5 } }
+    ]
+    transitions: [
+        Transition { from: "*"; to: "lit"
+            NumberAnimation { target: c1; property: "level"; duration: 300 }
+            AnchorAnimation { duration: 200 } },
+        Transition { to: "docked"; ParentAnimation { NumberAnimation { properties: "x,y"; duration: 200 } } }
+    ]
+    MouseArea { id: m1; width: 10; height: 10; onClicked: { state = state == "lit" ? "docked" : "lit" } }
+}

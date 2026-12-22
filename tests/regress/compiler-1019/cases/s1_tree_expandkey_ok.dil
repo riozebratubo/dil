@@ -1,0 +1,8 @@
+// expect: ok
+// C1: a good expandKey compiles.
+struct S1Node3 { name: string, children: list<S1Node3> }
+S1TreeKeyOk : Column {
+    id: root
+    property list<S1Node3> tree: [{ name: "root", children: [] }]
+    TreeView { height: 100; model: root.tree; columns: ["name"]; expandKey: "name"; delegate: Text { text: model.name } }
+}

@@ -1,0 +1,12 @@
+// expect: holds a repeated block
+Screen : Item {
+    Rectangle { id: dock; x: 100; width: 50; height: 50 }
+    Rectangle {
+        id: home
+        width: 80
+        height: 80
+        Rectangle { id: r; width: 10; height: 10 }
+        for i in 0..2 { Rectangle { width: 5; height: 5 } }
+    }
+    states: [ State { name: "a"; ParentChange { target: r; parent: dock } } ]
+}

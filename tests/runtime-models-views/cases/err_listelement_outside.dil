@@ -1,0 +1,4 @@
+// expect: a ListElement is one row of a ListModel
+Screen : VerticalLayout {
+    ListElement { a: 1 }
+}

@@ -1,0 +1,119 @@
+// The example of docs/EDITABLE_TOOLBAR_GUIDE.md, as it stands at the end of the
+// guide: an editor's toolbar the user arranges. Compiled with dilc to check
+// the guide's code (tools/editable-toolbar/guide-example).
+
+EditorScreen : ApplicationWindow {
+    id: win
+    width: 900
+    height: 500
+    title: "Editor"
+
+    property int  selected: 0
+    property bool modified: false
+    property real zoom: 1
+
+    // Step 5: the arrangement, kept across restarts.
+    persist property list<string> barOrder: []
+    persist property list<string> barKnown: []
+
+    // Step 6: one place that runs a piece by its action -- the buttons'
+    // onClicked and the rows of ⋯ both come here.
+    function run(action: string) {
+        if action == "undo" { win.modified = false }
+        else if action == "zoomIn" { win.zoom = win.zoom * 1.25 }
+        else if action == "zoomOut" { win.zoom = win.zoom / 1.25 }
+        else if action == "settings" { settingsDialog.open() }
+        else { console.log("run " + action) }
+    }
+
+    header: EditableToolBar {
+        id: bar
+        order: win.barOrder
+        known: win.barKnown
+        onSaved: (o, k) => {
+            win.barOrder = o
+            win.barKnown = k
+        }
+        onTriggered: (a) => { win.run(a) }
+
+        // Step 4: the bar's own ☰, with a row of the app's under its own.
+        menuButton: true
+        menuRows: ["Settings"]
+        onMenuRowTriggered: (i) => { win.run("settings") }
+
+        ToolButton {
+            EditableToolBar.key: "undo"
+            EditableToolBar.text: "Undo"
+            text: "Undo"
+            enabled: win.modified
+            onClicked: { win.run("undo") }
+        }
+        ToolButton {
+            EditableToolBar.key: "redo"
+            EditableToolBar.text: "Redo"
+            text: "Redo"
+            onClicked: { win.run("redo") }
+        }
+        EditableToolBarDivider {}
+        ToolButton { EditableToolBar.key: "cut"; text: "Cut"; enabled: win.selected > 0; onClicked: { win.run("cut") } }
+        ToolButton { EditableToolBar.key: "copy"; text: "Copy"; enabled: win.selected > 0; onClicked: { win.run("copy") } }
+        ToolButton { EditableToolBar.key: "paste"; text: "Paste"; onClicked: { win.run("paste") } }
+        EditableToolBarDivider {}
+
+        // Step 3: a piece that may be moved, never deleted, and takes the room left.
+        TextField {
+            EditableToolBar.key: "find"
+            EditableToolBar.text: "Find"
+            EditableToolBar.deletable: false
+            stretch: 1
+            minWidth: 120
+            placeholderText: bar.editing ? "Find (move me)" : "Find"
+        }
+
+        // Step 7: a group -- two buttons, one piece; each its own row in ⋯.
+        ToolButton {
+            EditableToolBar.key: "zoom"
+            EditableToolBar.action: "zoomOut"
+            EditableToolBar.text: "Zoom out"
+            text: "-"
+            onClicked: { win.run("zoomOut") }
+        }
+        ToolButton {
+            EditableToolBar.key: "zoom"
+            EditableToolBar.action: "zoomIn"
+            EditableToolBar.text: "Zoom in"
+            text: "+"
+            onClicked: { win.run("zoomIn") }
+        }
+
+        // Step 8: pieces made from a list -- each keyed by its row.
+        Repeater {
+            model: ["bold", "italic"]
+            delegate: ToolButton {
+                EditableToolBar.key: modelData
+                EditableToolBar.text: modelData
+                text: modelData
+                onClicked: { win.run(modelData) }
+            }
+        }
+
+        // Step 4: an end item of the app's own, out of the order.
+        ToolButton {
+            EditableToolBar.pinned: true
+            text: bar.editing ? "Done" : "Edit"
+            onClicked: { if bar.editing { bar.save() } else { bar.startEdit() } }
+        }
+    }
+
+    Label {
+        anchors.centerIn: parent
+        text: "zoom " + win.zoom
+    }
+
+    Dialog {
+        id: settingsDialog
+        title: "Settings"
+        standardButtons: Dialog.Ok
+        Label { text: "Nothing to set." }
+    }
+}

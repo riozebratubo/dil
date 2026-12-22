@@ -1,0 +1,10 @@
+// sema1 probe: bounded repeats push one Split per optional copy BEFORE
+// emitting the kid (regex_emit, Repeat with max >= 0), so after too_big every
+// outer iteration still appends an instruction: three levels of {0,1000} is
+// about a million instructions (should still answer "more than 4000 states");
+// a fourth level would be ~1e9 instructions (16 GB) -- not run here.
+Main : Item {
+    TextInput {
+        validator: RegularExpressionValidator { regularExpression: /((a{0,1000}){0,1000}){0,1000}/ }
+    }
+}

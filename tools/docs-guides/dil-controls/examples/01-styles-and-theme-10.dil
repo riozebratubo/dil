@@ -1,0 +1,74 @@
+enum Appearance { System, Light, Dark }
+
+SettingsCard : Rectangle {
+    default property alias content: body.children
+    property string title: ""
+    width: fill
+    height: content
+    color: Theme.surfaceContainer
+    radius: Theme.radius
+    border.color: Theme.outlineVariant
+    border.width: 1
+    VerticalLayout {
+        id: body
+        width: fill
+        padding: Theme.padding
+        spacing: Theme.spacing
+        Text {
+            text: title
+            color: Theme.onSurfaceVariant
+            font.pixelSize: Theme.smallFontSize
+            font.weight: 600
+        }
+    }
+}
+
+Settings : ApplicationWindow {
+    id: app
+    persist property Appearance appearance: Appearance.System
+    persist property bool sync: true
+
+    Material.accent: "#00897b"
+    Material.theme: appearance == Appearance.Light ? Material.Light
+                  : appearance == Appearance.Dark ? Material.Dark
+                  : Material.System
+
+    header: ToolBar {
+        Label { text: "Settings"; stretch: 1; fontSize: Theme.titleFontSize }
+    }
+
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+
+        SettingsCard {
+            title: "Appearance"
+            RadioButton {
+                text: "System"
+                checked: app.appearance == Appearance.System
+                onClicked: { app.appearance = Appearance.System }
+            }
+            RadioButton {
+                text: "Light"
+                checked: app.appearance == Appearance.Light
+                onClicked: { app.appearance = Appearance.Light }
+            }
+            RadioButton {
+                text: "Dark"
+                checked: app.appearance == Appearance.Dark
+                onClicked: { app.appearance = Appearance.Dark }
+            }
+        }
+
+        SettingsCard {
+            title: "Account"
+            Switch {
+                text: "Sync over Wi-Fi"
+                checked: app.sync
+                onToggled: { app.sync = checked }
+            }
+            Button { text: "Sign out"; flat: true }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: takes parameters, so it cannot be called later
+Cases : VerticalLayout {
+    property int n: 0
+    function setTo(v: int) { n = v }
+    Text { text: "x"; onClicked: Dil.callLater(setTo) }
+}

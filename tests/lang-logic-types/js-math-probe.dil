@@ -1,0 +1,53 @@
+// Arithmetic and Math.* as JavaScript (V4) answers them, read by
+// js_math_probe_dtest.cpp: the values each gives in the reference run (review
+// 2026-11-05f).
+
+JsMathProbe : Item {
+    id: root
+    width: 10; height: 10
+    property int i7: 7
+    property int in7: -7
+    property int i2: 2
+    property int i3: 3
+    property real h: 2.5
+    property real nh: -2.5
+    property real r35: 3.5
+    property real nr35: -3.7
+    property real tiny: 1e-7
+    property int big: 2147483647
+    readonly property int    m01: i7 / i2
+    readonly property int    m02: in7 / i2
+    readonly property string m03: "" + (i7 / i2)
+    readonly property int    m04: in7 % i3
+    readonly property string m05: "" + (nr35 % 2)
+    readonly property int    m06: Math.round(h)
+    readonly property int    m07: Math.round(nh)
+    readonly property int    m08: Math.trunc(nr35)
+    readonly property int    m09: Math.floor(nr35)
+    readonly property int    m10: Math.ceil(nr35)
+    readonly property int    m11: Math.sign(nr35)
+    readonly property int    m12: r35
+    readonly property int    m13: nr35
+    readonly property string m14: "" + Math.max(i2, i3, h)
+    readonly property string m15: "" + Math.min(nh, i2)
+    readonly property string m16: "" + Math.abs(in7)
+    readonly property string m17: "" + Math.pow(i2, 10)
+    readonly property string m18: "" + Math.sqrt(i2)
+    readonly property string m19: "" + (h * 2)
+    readonly property string m20: "" + (0.1 + 0.2)
+    readonly property string m21: "" + tiny
+    readonly property string m22: "" + (big + 1)
+    readonly property int    m23: big + 1
+    readonly property string m24: "" + (i7 / 0)
+    readonly property string m25: (1234.5678).toFixed(2)
+    readonly property string m26: "" + Math.hypot(i3, 4)
+    readonly property string m27: "" + (i3 ** i2)
+    readonly property string m28: "" + Math.log10(1000)
+    readonly property string m29: "" + Number("12.5")
+    readonly property string m30: "" + (5 >> 1) + (in7 >> 1) + (in7 >>> 28)
+    readonly property string m31: "" + (i7 & 3) + (i7 | 8) + (i7 ^ 1) + (~i7)
+    readonly property string m32: "" + (1e21)
+    readonly property string m33: "" + (123456789012)
+    readonly property string m34: "" + (-0.0)
+    readonly property string m35: "" + Math.cbrt(27)
+}

@@ -1,0 +1,13 @@
+// A millisecond count past int: int_value() casts a double to int.
+A {
+    url "https://example.com/a"
+    timeout read 99999999999
+}
+B {
+    url "https://example.com/b"
+    retry 99999999999
+}
+C {
+    url "https://example.com/c"
+    redirects 4294967296
+}

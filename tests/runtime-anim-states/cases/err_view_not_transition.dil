@@ -1,0 +1,5 @@
+// expect: 'move' takes a Transition, not a NumberAnimation
+Screen : Row {
+    move: NumberAnimation { duration: 100 }
+    Rectangle { width: 10; height: 10 }
+}

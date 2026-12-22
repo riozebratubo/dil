@@ -1,0 +1,6 @@
+// expect: takes parameters, but no 'rows test_add { ... }' gives it any
+NoRowsTest : TestCase {
+    function test_add(a: int, want: int) {
+        compare(a, want)
+    }
+}

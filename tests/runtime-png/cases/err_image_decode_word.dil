@@ -1,0 +1,4 @@
+// expect: 'decode' takes "build" or "load"
+Screen : VerticalLayout {
+    Image { source: "images/chevron.png"; decode: "maybe" }
+}

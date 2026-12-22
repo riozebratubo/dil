@@ -1,0 +1,4 @@
+// expect: has no property 'interactive'
+Screen : VerticalLayout {
+    Flickable { height: 100; ScrollIndicator.vertical: ScrollIndicator { interactive: true } }
+}

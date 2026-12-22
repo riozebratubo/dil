@@ -1,0 +1,10 @@
+/* dil_exports.map, plus JNI_OnLoad: for an app built with BACKGROUND_WORK or
+   PUSH, whose Java loads libmain.so with System.loadLibrary() and needs its
+   natives registered (dil/app/dil_app_jni.cpp). Everything else stays local. */
+{
+    global:
+        ANativeActivity_onCreate;
+        JNI_OnLoad;
+    local:
+        *;
+};

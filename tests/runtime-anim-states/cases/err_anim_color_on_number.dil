@@ -1,0 +1,5 @@
+// expect: a ColorAnimation moves colours
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    ColorAnimation { target: sq; property: "opacity"; to: "#ffffff" }
+}

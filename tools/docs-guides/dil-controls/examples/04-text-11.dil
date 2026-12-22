@@ -1,0 +1,16 @@
+Countdown : HorizontalLayout {
+    property int minutes: 5
+    property int seconds: 0
+    spacing: 4
+
+    SpinBox { from: 0; to: 99; value: minutes; editable: true; onValueModified: { minutes = value } }
+    Label { text: ":"; alignment: "center" }
+    SpinBox {
+        from: 0
+        to: 55
+        stepSize: 5
+        wrap: true
+        value: seconds
+        onValueModified: { seconds = value }
+    }
+}

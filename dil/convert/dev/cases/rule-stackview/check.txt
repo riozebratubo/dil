@@ -1,0 +1,7 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil initialItem: home
+contains ui/main.dil stack.push(stack_Detail)
+contains ui/main.dil onPopRequested: stack.pop()
+contains ui/detail.dil signal popRequested()
+contains ui/detail.dil popRequested()

@@ -1,0 +1,6 @@
+// expect: 'as' casts a handle, not a int
+Card : Rectangle { }
+Screen : VerticalLayout {
+    property int n
+    Text { text: "x"; onClicked: { let c = n as Card } }
+}

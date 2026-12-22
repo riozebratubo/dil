@@ -1,0 +1,17 @@
+// expect: warning: Accessible
+// 1021c #6 made Accessible.role changeable by a state. Built WITHOUT
+// --accessibility, Accessible.* are dropped with a warning; a PropertyChanges
+// whose only change was Accessible.role must be dropped the same way, not
+// become "this PropertyChanges changes nothing" (an error, so the app built
+// with accessibility compiles and the same app without it does not).
+E09StateRoleWithoutA11y : Item {
+    id: r
+    width: 200; height: 200
+    property bool lit: false
+    Rectangle { id: rc; width: 20; height: 20 }
+    states: State {
+        name: "shown"; when: r.lit
+        PropertyChanges { target: rc; Accessible.role: Accessible.Button }
+    }
+    MouseArea { anchors.fill: parent; onClicked: r.lit = !r.lit }
+}

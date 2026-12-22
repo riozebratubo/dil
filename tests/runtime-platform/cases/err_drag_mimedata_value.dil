@@ -1,0 +1,7 @@
+// expect: key "n"
+// Drag.mimeData's values are text.
+Out : Item {
+    Rectangle {
+        Drag.mimeData: { "n": [1, 2] }
+    }
+}

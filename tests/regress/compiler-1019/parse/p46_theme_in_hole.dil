@@ -1,0 +1,6 @@
+// loader: a global named ONLY inside a string hole. load_file()'s scan for
+// `Name.` runs over the file's tokens, and a hole is inside one String token,
+// so Theme is never looked up as a control to load.
+Case : Item {
+    Text { text: "accent is {Theme.accent}" }
+}

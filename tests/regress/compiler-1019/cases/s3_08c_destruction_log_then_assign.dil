@@ -1,0 +1,8 @@
+// expect: this one calls 'save', which assigns 'saved'
+// S3-8: the assignment is seen whatever the function did first (here it logs,
+// a write of another kind, before it assigns).
+S3DestructionLogAssign : Item {
+    property int saved: 0
+    function save() { console.log("bye"); saved = saved + 1 }
+    Component.onDestruction: { save() }
+}

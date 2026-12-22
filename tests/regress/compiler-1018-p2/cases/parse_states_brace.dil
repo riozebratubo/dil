@@ -1,0 +1,6 @@
+// expect: expected a state
+// A stray '}' where a state is expected: states_block()'s loop is guarded by
+// ']' and recover() never eats a '}', so dilc looped on it forever.
+Case : Item {
+    states [ }
+}

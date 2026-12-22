@@ -1,0 +1,5 @@
+// expect: unknown element 'Buton'; did you mean 'Button'?
+// A control is measured too, though only the controls a screen uses are loaded.
+S : Item {
+    Buton { }
+}

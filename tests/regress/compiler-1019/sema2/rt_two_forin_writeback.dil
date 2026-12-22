@@ -1,0 +1,17 @@
+// Two sibling `for row in m` blocks, each writing back: row_target() must give
+// each its own made index name (dil_row_index0 / dil_row_index1) and the
+// generated C++ must not confuse them.
+struct Todo { title: string, done: bool }
+
+TwoForIn : Column {
+    id: root
+    property list<Todo> todos:  [{ title: "a", done: false }]
+    property list<Todo> others: [{ title: "x", done: true }]
+
+    for row in todos {
+        CheckBox { text: row.title; checked <=> row.done }
+    }
+    for row in others {
+        Switch { text: row.title; checked <=> row.done }
+    }
+}

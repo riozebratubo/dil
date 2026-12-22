@@ -1,0 +1,15 @@
+// expect: ok
+// lines chosen while running -- a nested ternary between two
+// siblings' lines, and a handler choosing another or none.
+Screen : Item {
+    property int mode: 0
+    Rectangle { id: a; width: 10; height: 10 }
+    Rectangle { id: b; x: 40; width: 10; height: 10 }
+    Rectangle {
+        id: c
+        width: 10; height: 10
+        anchors.left: mode == 0 ? a.right : mode == 1 ? b.right : undefined
+        anchors.top: parent.top
+        TapHandler { onTapped: { c.anchors.left = parent.horizontalCenter; c.anchors.top = undefined } }
+    }
+}

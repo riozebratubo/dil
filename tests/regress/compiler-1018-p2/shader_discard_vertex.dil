@@ -1,0 +1,32 @@
+// expect: no fragment to discard
+// pass 2 probe: `discard` in a ShaderEffect's VERTEX stage. GLSL forbids it
+// outside fragment shaders; the shared front end did not check the stage.
+// The SPIR-V and MSL emitters bailed late ("discard is for fragment
+// shaders"), fxc saw a vs_4_0 with discard (its own cryptic X4532), and a
+// check-only run passed clean -- the Android GL compile then failed at app
+// start.
+// FIXED 2026-10-19: refused in the shared front end, next to the dFdx/dFdy
+// vertex refusal, with the user's line number.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    if (dil_Vertex.x < 0.0)
+                        discard;
+                    gl_Position = dil_Matrix * dil_Vertex;
+                }
+            }
+            fragment {
+                void main() { fColor = vec4(dil_TexCoord0, 0.0, 1.0); }
+            }
+        }
+    }
+}

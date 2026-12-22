@@ -1,0 +1,108 @@
+// api.req -- the requests reqapp makes.
+//
+// Small on purpose: what this file is for is proving that a .req compiles as
+// part of an Android build, links against dil_support, and gives the app the
+// class it asked for. The language itself is exercised by
+// tests/net-req/req_test.req.
+
+native {
+// The classes the mapped results below are written into.
+#include "reqapp_types.h"
+}
+
+Common {
+    id: common
+
+    base    "https://httpbin.org/"
+    header  string "Accept": "application/json"
+    timeout connect 15000 read 30000
+    retry   1
+    cookies on
+}
+
+// GET https://httpbin.org/get?show_env=<0|1>
+GetAnything {
+    id: anything
+
+    use request Common
+    url "get"
+
+    param get bool   "show_env": false
+    header    string "X-Request-Id": "{id}-{now}"   // the builtins, on a header
+
+    result string
+}
+
+// POST https://httpbin.org/post, an ordinary form body.
+PostAnything {
+    id: postanything
+
+    use request Common
+    url  "post"
+    verb post
+
+    param post string "name"          // required: no default
+    param post int    "count": 1
+
+    result bytearray
+}
+
+// The same answer, mapped: GET https://httpbin.org/get into app::Info.
+GetInfo {
+    id: info
+
+    use request Common
+    url "get"
+
+    result json object {
+        type native "app::Info"
+        member string "url"                                  // path "/url"
+        member string "agent" path "/headers/User-Agent": "unknown"
+        member string "host"  path "/headers/Host": null     // left alone when absent
+    }
+}
+
+// An array, straight into a dil::VecModel: httpbin's /json has one at
+// /slideshow/slides. `key` merges, so the rows that were already there keep
+// their place -- and it is what compiles merge_model() against the model DIL
+// actually ships.
+ListSlides {
+    id: slides
+
+    use request Common
+    url "json"
+
+    result json array path "/slideshow/slides" into model "app::slides()" key "title" {
+        type native "app::Slide"
+        member string "title"
+        member string "type": "all"
+    }
+}
+
+// A multipart upload: a form part and a file part, which httpbin reports back
+// under `form` and `files`. The file comes from the app -- set_photo() takes a
+// path on the device.
+PostPhoto {
+    id: photo
+
+    use request Common
+    url  "post"
+    verb post
+
+    param post string "note": "from DIL"
+    param post file   "photo" type "image/png"
+
+    body   multipart
+    result string
+}
+
+// ...and a file result: written as the bytes arrive, under the platform's own
+// cache directory, which nothing had to be called for {cache} to mean.
+GetImage {
+    id: image
+
+    use request Common
+    url "image/png"
+
+    result file "{cache}/reqapp" "httpbin-{id}.png"
+}

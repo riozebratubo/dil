@@ -1,0 +1,7 @@
+// control for p47c: the same delegate, `index` only, on an instance
+Case : Item {
+    ComboBox {
+        model: ["a", "b", "c"]
+        delegate: ItemDelegate { text: "#" + index }
+    }
+}

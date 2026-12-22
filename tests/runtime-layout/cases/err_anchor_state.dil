@@ -1,0 +1,7 @@
+// expect: cannot be changed by a state
+Screen : Item {
+    states [
+        moved : { r.anchors.left: parent.left }
+    ]
+    Rectangle { id: r; width: 10; height: 10 }
+}

@@ -1,0 +1,27 @@
+// probe: TestCase checks outside a test_ function's own top level -- in a
+// helper that returns a value, and in a for loop -- and a rows tag with a
+// quote and a backslash in it.
+
+P04 : TestCase {
+    function helper(x: int) -> bool {
+        verify(x > 0)
+        compare(x, 1)
+        return true
+    }
+
+    function test_uses_helper() {
+        verify(helper(1))
+        for i in 0..3 {
+            compare(i < 3, true)
+        }
+    }
+
+    function test_rows(a: int, want: real) {
+        compare(a * 1.0, want)
+    }
+
+    rows test_rows {
+        row "quote \" and back\\slash" { a: 1; want: 1 }
+        row "neg" { a: -2; want: -2 }
+    }
+}

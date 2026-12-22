@@ -1,0 +1,5 @@
+// expect: DIL has no instanceof
+ParseP14e : Item {
+    property Item h
+    function d() -> bool { return h instanceof Rectangle }
+}

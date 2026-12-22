@@ -1,0 +1,22 @@
+// expect: ok
+// fix rep (2026-10-19 E1-5 global list iterated while written); from emit1/forin_global_list.dil.
+// emit1: iterating a global's list (G::items() hands back a const& to the
+// static) while the body sets another global property; and while it sets the
+// same list (expected: refused or copied).
+global Reg {
+    property list<int> items: [1, 2, 3]
+    property int n: 0
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 100
+    function go() {
+        for x in Reg.items { Reg.n += x }
+    }
+    function go2() {
+        for x in Reg.items { Reg.items = Reg.items.concat([x]) }
+    }
+    Button { text: "go"; onClicked: { root.go(); root.go2() } }
+    Text { text: "{Reg.n}" }
+}

@@ -1,0 +1,21 @@
+// expect: ok
+// pass 2 probe: texture2D() is GLSL ES 1.00's name. dilc accepts it as an
+// alias of texture() and every translator handles it -- but the GL backend
+// compiles the ORIGINAL text under `#version 300 es` / `#version 330 core`,
+// where texture2D no longer exists and kCustomPrelude has no #define for it.
+// FIXED 2026-10-19: the re-emitted GL text (glsl_to_gles) says texture().
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture2D(source, dil_TexCoord0);
+                    fColor = vec4(t.rgb, t.a * u0);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,11 @@
+// expect: a ListModel's row is written one role at a time
+// fix rep (2026-10-19 S2-5): a ListModel's row is written back through
+// setProperty, one role at a time; `modelData = v` (the whole row) is refused
+// with a message that says so.
+RepRowLmWhole : Column {
+    id: root
+    ListModel { id: todos; ListElement { title: "a"; done: false } }
+    for t[i] in todos {
+        Button { text: t.title; onClicked: t = { title: "b", done: true } }
+    }
+}

@@ -1,0 +1,107 @@
+// notes.qry -- what qryapp keeps: a table of notes and the queries over it.
+
+// The app's own class, which the generated statements below write and read.
+native {
+#include <optional>
+#include <string>
+namespace app {
+struct Note
+{
+    int64_t                     id = 0;
+    std::string                 body;
+    int64_t                     pinned = 0;
+    std::optional<std::string>  tag;
+};
+} // namespace app
+}
+
+enum Sort { Newest, Oldest }
+
+Database {
+    id: notes
+    Migration {
+        version: 1
+        sql: "CREATE TABLE note(id INTEGER PRIMARY KEY, body TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0)"
+    }
+    Migration { version: 2; sql: "ALTER TABLE note ADD COLUMN tag TEXT" }
+}
+
+Notes {
+    database: notes
+    table:    "note"
+
+    Add {
+        property string body
+        property string tag: null
+        require body != "" "a note needs some text"
+        query: "INSERT INTO {{table}} (body, tag) VALUES ({body}, {tag}) RETURNING id"
+        returns: scalar int
+    }
+
+    Count {
+        property string tag: null
+        query: "SELECT count(*) FROM {{table}} {{ tag != null ? 'WHERE tag = {tag}' : '' }}"
+        returns: scalar int
+    }
+
+    First {
+        property Sort sort: Sort.Newest
+        query: "SELECT body FROM {{table}} ORDER BY id {{ sort == Sort.Newest ? 'DESC' : 'ASC' }} LIMIT 1"
+        returns: scalar string
+    }
+
+    // Rows into a struct dilc writes: `int64_t id; std::string body; std::optional<std::string> tag`.
+    Listed {
+        query: "SELECT id, body, tag FROM {{table}} ORDER BY id"
+        returns: list
+    }
+
+    // A `*` maps by column name, so a column added later is not read as another.
+    Everything {
+        query: "SELECT * FROM {{table}} ORDER BY id"
+        returns: list
+    }
+
+    // ---- statements dilc writes (stage 3) ----------------------------------
+    // An insert from the object itself: the key is left out while it is 0, and
+    // the new rowid goes back into it.
+    Save {
+        kind: insert
+        entity: native "app::Note"
+        instance: n
+        require n.body != "" "a note needs some text"
+    }
+
+    // A batch in one transaction.
+    SaveAll {
+        kind: insert
+        entity: native "app::Note"
+        instances: n
+    }
+
+    // A select with a where line that is there only when the property is set.
+    Recent {
+        kind: select
+        entity: native "app::Note"
+        property string tag: null
+        where "tag = {tag}" when tag != null
+        order: "id DESC"
+        limit: 2
+    }
+
+    // An update from properties: the key finds the row, the rest is set.
+    Pin {
+        kind: update
+        property int id
+        property int pinned
+    }
+
+    // A delete with a limit: the rows are picked by a sub-select.
+    DropTagged {
+        kind: delete
+        property string tag
+        where "tag = {tag}"
+        order: "id"
+        limit: 1
+    }
+}

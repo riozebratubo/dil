@@ -1,0 +1,5 @@
+// expect: one element of a path
+// A path element outside the path it belongs to.
+Screen : VerticalLayout {
+    PathLine { x: 10; y: 10 }
+}

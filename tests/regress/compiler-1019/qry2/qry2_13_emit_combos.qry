@@ -1,0 +1,60 @@
+// qry2 probe 13: emitter combinations, syntax-checked with the NDK clang.
+// boxed + instances + fragment where + limit; per_thread + instance; into model
+// with key; map K -> V?; list T?; exists; scalar bool; instance select;
+// update by key with on null + via; a `use`d fragment carrying where/order;
+// text-enum written to TEXT; a list bind inside a `when` hole.
+native {
+#include "qry2_entities.h"
+namespace probe {
+struct TagsCodec
+{
+    static std::vector<std::string> from_db(const std::string& s) { return { s }; }
+    static std::string              to_db(const std::vector<std::string>& v) { return v.empty() ? "" : v[0]; }
+};
+struct Tagged
+{
+    int64_t                  id = 0;
+    std::string              title;
+    std::vector<std::string> tags;
+    std::optional<int64_t>   owner;
+};
+inline std::vector<Tagged>& tagged_rows() { static std::vector<Tagged> v; return v; }
+} // namespace probe
+}
+
+enum Kind { Plain, Fancy }
+
+Database { id: d
+    connection: per_thread
+    Migration { version: 1; sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT, stars INTEGER NOT NULL DEFAULT 0, owner INTEGER, kind TEXT, tags TEXT)" }
+}
+
+ByOwner { property int owner: null  where "owner = {owner}" when owner  order: "id" }
+
+Notes {
+    table: "notes"
+    entity: native "probe::Note" boxed
+    TrimOldest { kind: delete; instances: notes as note; where "title = {note.title}"; order: "id"; limit: 1 }
+    Like       { kind: select; instance: probe; where "title = {probe.title}"; returns: one }
+    Listed     { kind: select; use ByOwner; property list<int> ids: []; where "id IN ({ids})" when ids.length > 0 }
+    Save       { kind: upsert; instances: notes; conflict: "id" }
+}
+
+Tagged {
+    table: "notes"
+    entity: native "probe::Tagged"
+    All     { kind: select
+              map natural; map tags -> tags via "probe::TagsCodec"; map owner -> owner on null -1 }
+    Put     { kind: upsert; instance: row
+              map natural; map tags -> tags via "probe::TagsCodec"; map owner -> owner on null -1 }
+    Rename  { kind: update; instance: row; set "title = {row.title}" }
+}
+
+Facts {
+    Kinds   { query: "SELECT id, kind FROM notes"  returns: map int -> string? }
+    Bodies  { query: "SELECT body FROM notes"  returns: list string? }
+    Any     { query: "SELECT 1 FROM notes WHERE stars > {min}"  property int min: 0  returns: exists }
+    Starred { query: "SELECT stars > 0 FROM notes WHERE id = {id}"  property int id  returns: scalar bool }
+    SetKind { query: "UPDATE notes SET kind = {k} WHERE id = {id}"  property Kind k  property int id  returns: changes }
+    ByKind  { query: "SELECT id FROM notes WHERE kind = {k} OR kind IN ({ks:text})"  property Kind k  property Kind ks  returns: list int }
+}

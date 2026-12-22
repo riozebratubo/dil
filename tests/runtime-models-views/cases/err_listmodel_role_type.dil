@@ -1,0 +1,5 @@
+// expect: argument 3 of 'setProperty' expects int, got point
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } }
+    Text { text: "x"; onClicked: m.setProperty(0, "a", Dil.point(1, 1)) }
+}

@@ -1,0 +1,14 @@
+native {
+#include "neg_types.h"
+}
+Database {
+    id: neg
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, user_id INTEGER)" }
+}
+ReadMissing {
+    entity: native "negc::NoMember"
+    query: "SELECT id, user_id FROM t"
+    map natural
+    map user_id -> owner_id
+    returns: list
+}

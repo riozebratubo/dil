@@ -1,0 +1,27 @@
+// 1021c fixes #1 and #6, at run time: an enum a state changes (a word written
+// out, and one worked out from a property), read back directly and through an
+// alias, written through the alias in and out of the state; an Image's source
+// through an alias. Driven by enum_state_dtest.cpp.
+EnumState : Item {
+    id: root
+    width: 300
+    height: 200
+
+    property bool   narrow: false
+    property string mode: "ElideMiddle"
+    property alias  elide: t.elide
+    property alias  fill: img.fillMode
+    property alias  src: img.source
+    property string seen: t.elide
+    property bool   isMiddle: t.elide === Text.ElideMiddle
+
+    Text { id: t; text: "abcdefghij"; width: 30; elide: Text.ElideRight }
+    Image { id: img; y: 40; width: 20; height: 20; fillMode: Image.Stretch }
+
+    states: State {
+        name: "tight"
+        when: root.narrow
+        PropertyChanges { target: t; elide: root.mode }
+        PropertyChanges { target: img; fillMode: Image.Pad }
+    }
+}

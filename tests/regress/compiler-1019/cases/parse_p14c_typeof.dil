@@ -1,0 +1,5 @@
+// expect: DIL has no typeof
+ParseP14c : Item {
+    property string s: "a"
+    function d() -> bool { return typeof s == "string" }
+}

@@ -1,0 +1,29 @@
+// probe (review 2026-10-06c fixes): `visible: cond` on a popup instance opens
+// and closes it as cond changes (popup_visible_bindings()); `visible: true`
+// opens it once complete; a non-literal write picks open() or close().
+//   build/dilc-host/dilc.exe -o <dir> popup_visible_binding_probe.dil
+
+PopupVisibleBindingProbe : Item {
+    width: 300; height: 300
+    property bool wanted: false
+    Popup {
+        id: sheet
+        visible: wanted
+        Text { text: "bound" }
+    }
+    Popup {
+        visible: true
+        Text { text: "from the start" }
+    }
+    Popup {
+        id: third
+        Text { text: "written" }
+    }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            wanted = !wanted
+            third.visible = wanted
+        }
+    }
+}

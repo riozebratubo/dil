@@ -1,0 +1,24 @@
+// probe: ShaderEffect GLSL through the HLSL translator (--hlsl-fxc): one-arg
+// casts, atan with two arguments, mod, a global constant, a helper function.
+
+P05 : Item {
+    Rectangle {
+        width: 100; height: 100; color: "red"
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                const float K = 2.0;
+                vec2 swirl(vec2 p, float a) { return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
+                void main()
+                {
+                    vec2 uv = dil_TexCoord0 - vec2(0.5);
+                    float ang = atan(uv.y, uv.x) * K;
+                    uv = swirl(uv, ang * u0) + vec2(0.5);
+                    vec4 t = texture(source, uv);
+                    float g = mod(float(int(uv.x * 10.0)), 2.0);
+                    fColor = vec4(t.rgb * g, t.a);
+                }
+            }
+        }
+    }
+}

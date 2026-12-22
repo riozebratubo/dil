@@ -1,0 +1,7 @@
+// emit1: an instance with id `sync` -- `Button& sync()` beside the generated
+// class's private `void sync()`.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    Button { id: sync; text: "x" }
+}

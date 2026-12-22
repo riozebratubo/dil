@@ -1,0 +1,28 @@
+// emit2 probe: on<Prop>Changed on a DELEGATE's own property. A component
+// property's watcher goes through changed_ (slot_stmt_in sets it, the
+// component's dil_run_changed_ runs it); a copy's dil_run_changed_ has no such
+// loop, and the is_block_prop branch of slot_stmt_in never sets changed_.
+// Expect either a sema refusal or a handler that is never called.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int hits: 0
+    property int base: 1
+    Column {
+        Repeater {
+            model: 3
+            delegate: Item {
+                id: cell
+                width: 300; height: 40
+                property int n: index * root.base      // computed: changes when base does
+                property int k: 0                      // plain: a handler writes it
+                onNChanged: root.hits = root.hits + 1
+                onKChanged: root.hits = root.hits + 10
+                TapHandler { onTapped: cell.k = cell.k + 1 }
+                Text { text: "{cell.n} {cell.k}" }
+            }
+        }
+    }
+    Button { y: 200; text: "base"; onClicked: root.base = root.base + 1 }
+    Text { y: 240; text: "hits {root.hits}" }
+}

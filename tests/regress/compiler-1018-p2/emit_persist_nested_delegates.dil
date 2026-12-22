@@ -1,0 +1,26 @@
+// A persisted delegate property inside a NESTED repeat: the inner copy's key
+// should distinguish outer rows, or two outer rows share one saved value.
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 400
+    property list<P> rows: [P { name: "r1" }, P { name: "r2" }]
+    property list<P> cols: [P { name: "c1" }, P { name: "c2" }]
+
+    Column {
+        Repeater {
+            model: root.rows
+            delegate: Row {
+                Repeater {
+                    model: root.cols
+                    delegate: Item {
+                        width: 40; height: 40
+                        persist property bool mark: false
+                        Text { text: model.name + (mark ? "*" : "") }
+                    }
+                }
+            }
+        }
+    }
+}

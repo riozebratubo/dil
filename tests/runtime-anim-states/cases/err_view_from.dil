@@ -1,0 +1,5 @@
+// expect: a positioner's transition answers every item it moves; it has no 'from'
+Screen : Row {
+    add: Transition { from: "*"; NumberAnimation { duration: 100 } }
+    Rectangle { width: 10; height: 10 }
+}

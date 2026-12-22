@@ -1,0 +1,41 @@
+struct Message {
+    sender: string
+    subject: string
+    unread: bool
+}
+
+Inbox : Item {
+    id: root
+    property list<Message> messages: [
+        Message { sender: "Ada", subject: "Notes on the engine", unread: true },
+        Message { sender: "Grace", subject: "Re: compilers", unread: false }
+    ]
+
+    ListView {
+        anchors.fill: parent
+        model: root.messages
+        delegate: ItemDelegate {
+            id: row
+            contentItem: VerticalLayout {
+                spacing: 2
+                Label { text: model.sender; font.weight: model.unread ? 700 : 400 }
+                Label { text: model.subject; color: Theme.onSurfaceVariant; elide: "ElideRight"; width: fill }
+            }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                width: 8; height: 8; radius: 4
+                color: Theme.primary
+                visible: model.unread
+            }
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.outlineVariant
+            }
+        }
+    }
+}

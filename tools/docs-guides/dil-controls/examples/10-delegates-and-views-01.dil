@@ -1,0 +1,8 @@
+Settings : VerticalLayout {
+    property int opened: -1
+    width: fill
+
+    ItemDelegate { text: "Account"; icon.source: "icons/settings.svg"; onClicked: { opened = 0 } }
+    ItemDelegate { text: "Notifications"; onClicked: { opened = 1 } }
+    ItemDelegate { text: "About"; onClicked: { opened = 2 } }
+}

@@ -1,0 +1,8 @@
+// expect: keeps no value for it while running
+// A property DIL accepts and ignores (Image.cache), read in a binding: before
+// 1021b the C++ read `n_e_.` (no member). Now refused clearly.
+X11AcceptedRead : Item {
+    width: 300; height: 300
+    Image { id: img; cache: false }
+    Text { text: img.cache ? "cached" : "not" }
+}

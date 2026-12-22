@@ -1,0 +1,19 @@
+// expect: ? -- a LOCAL variable with the same name as a user function
+// (`float noise = noise(uv)`), initialised by calling it. Functions live
+// outside the parser's scopes, so it is accepted; truth/var_vs_func_local.frag
+// asks glslang.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+                void main()
+                {
+                    float noise = noise(dil_TexCoord0);
+                    fColor = vec4(noise);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,5 @@
+// expect: anchors follow the parent or a sibling, and 'far' is neither
+Screen : Item {
+    Rectangle { Rectangle { id: far; width: 10; height: 10 } }
+    Rectangle { width: 10; height: 10; anchors.left: far.right }
+}

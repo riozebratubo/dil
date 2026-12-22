@@ -1,0 +1,7 @@
+Speed : VerticalLayout {
+    property int speed: 1
+
+    RadioButton { text: "Slow";   checked: speed == 0; onClicked: { speed = 0 } }
+    RadioButton { text: "Normal"; checked: speed == 1; onClicked: { speed = 1 } }
+    RadioButton { text: "Fast";   checked: speed == 2; onClicked: { speed = 2 } }
+}

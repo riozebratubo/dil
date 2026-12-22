@@ -1,0 +1,6 @@
+// expect: 'Pair' has no field 'c'
+struct Pair { a: int, b: int }
+Cases : VerticalLayout {
+    property Pair p: Pair { a: 1, c: 2 }
+    Text { text: "{p.a}" }
+}

@@ -1,0 +1,13 @@
+// expect: 'DelegateModel.inSelected'
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel {
+        id: vm
+        model: root.people
+        groups: [ DelegateModelGroup { name: "selected" } ]
+        delegate: Text { onClicked: DelegateModel.inSelected = Dil.point(1, 1) }
+    }
+    ListView { height: 10; model: vm }
+}

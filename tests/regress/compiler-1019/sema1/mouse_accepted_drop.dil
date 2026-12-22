@@ -1,0 +1,22 @@
+// sema1 probe: mouse_event_params() (dil_sema.cpp ~7599) rewrites a MouseArea
+// handler written `(mouse) => { ... }`: mouse.x/y/button become the handler's
+// parameters, but `mouse.accepted = ...` statements are DROPPED. the reference's
+// `mouse.accepted = false` in onPressed lets the press through to what is
+// underneath; DIL spells the same thing `accepted = false` (README "the reference's
+// mouse.accepted has no event object to live on, so it is a property").
+// Expect: the generated handler should write accepted = false; suspected: the
+// statement is gone and the press is swallowed.
+Main : Item {
+    width: 300; height: 300
+    property int presses: 0
+    MouseArea {
+        id: under
+        anchors.fill: parent
+        onPressed: presses += 1
+    }
+    MouseArea {
+        id: over
+        anchors.fill: parent
+        onPressed: (mouse) => { if (mouse.x < 150) mouse.accepted = false; else presses += 10 }
+    }
+}

@@ -1,0 +1,29 @@
+// DIL Test proof: a component with named states and a `when` clause
+// (the v8 area), driven and checked by a TestCase.
+StatesTest : TestCase {
+    property bool alarm: false
+
+    states [
+        open : { box.width: 20 }
+        ringing when alarm : { box.width: 30 }
+    ]
+
+    Rectangle { id: box; width: 10; height: 10 }
+
+    function test_default_state() {
+        compare(box.width, 10)
+    }
+
+    function test_open_state() {
+        state = open
+        wait(0)
+        compare(box.width, 20)
+    }
+
+    function test_when_wins_over_assigned() {
+        state = open
+        alarm = true
+        wait(0)
+        compare(box.width, 30)
+    }
+}

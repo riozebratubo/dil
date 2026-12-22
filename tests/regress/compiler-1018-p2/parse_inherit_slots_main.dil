@@ -1,0 +1,16 @@
+// P2 probe: inherit() stress -- slot fills (struct-literal and element form),
+// alias writes, two-way links, handler merge, default-property content.
+import "parse_inherit_slots_base.dil"
+Card : CardBase {
+    id: me
+    pad: 8
+    title: "x"
+    header: Text { text: "H" }
+    footer: Text { text: "F" }
+    onTapped: pad = pad - 1
+    Rectangle { width: 10; height: 10 }
+}
+Main : Item {
+    property int page: 0
+    Card { pad <=> root.page }
+}

@@ -1,0 +1,20 @@
+// expect: ok -- an int literal with the sign bit set (0xFFFFFFFF, which GLSL
+// says IS -1: "the bit pattern of the literal is always used unmodified")
+// converted to float. parse_number stores the unwrapped value; lit() wraps
+// it to int32, but the GLES writer's Convert-of-literal shortcut and the
+// HLSL token pass-through use the raw value.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    float f = float(0xFFFFFFFF);
+                    int i = 0xFFFFFFFF;
+                    fColor = vec4(f, float(i), 0.0, 1.0);
+                }
+            }
+        }
+    }
+}

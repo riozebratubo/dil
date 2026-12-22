@@ -1,0 +1,2 @@
+// expect: is bound to C++
+S : Item { persist property int fps bind "app::fps" }

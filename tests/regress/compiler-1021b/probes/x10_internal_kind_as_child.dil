@@ -1,0 +1,7 @@
+// expect: LayerMultiEffect is what dilc makes of an element's layer effect
+// A kind dilc makes for itself, written by hand as a plain child: accepted
+// before 1021b, and the C++ added a non-item to the tree.
+X10InternalKindAsChild : Item {
+    width: 300; height: 300
+    LayerMultiEffect { }
+}

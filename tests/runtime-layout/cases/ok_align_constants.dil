@@ -1,0 +1,12 @@
+// expect: ok
+// the alignment constants beside DIL's strings, in the places that already
+// took strings: Text's horizontalAlignment, and alignment across a layout.
+Screen : VerticalLayout {
+    Text { text: "right"; horizontalAlignment: Text.AlignRight }
+    Rectangle { width: 40; height: 10; color: "#ffffff"; alignment: Dil.AlignRight }
+    HorizontalLayout {
+        height: 30
+        Rectangle { width: 10; height: 10; color: "#ffffff"; alignment: Dil.AlignBottom }
+        Rectangle { width: 10; height: 10; color: "#ffffff"; alignment: Dil.AlignCenter }
+    }
+}

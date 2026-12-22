@@ -1,0 +1,22 @@
+// Probe: persist property in a delegate nested inside another delegate.
+// The default key is only the INNER row's index -- copies that live in
+// different OUTER rows would share a key.
+Probe : Item {
+    ListModel { id: outerM; ListElement { tag: "x" } ListElement { tag: "y" } }
+
+    ListView {
+        width: 200; height: 200
+        model: outerM
+        delegate: Item {
+            width: 200; height: 100
+            ListView {
+                width: 200; height: 100
+                model: 3
+                delegate: Text {
+                    persist property bool fav: false
+                    text: "row"
+                }
+            }
+        }
+    }
+}

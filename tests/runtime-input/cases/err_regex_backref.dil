@@ -1,0 +1,4 @@
+// expect: backreferences are not supported
+Screen : VerticalLayout {
+    TextInput { validator: RegularExpressionValidator { regularExpression: /(a)\1/ } }
+}

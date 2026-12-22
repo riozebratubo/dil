@@ -1,0 +1,20 @@
+Export : Item {
+    property string exportedTo: ""
+
+    FileDialog {
+        id: save
+        fileMode: FileDialog.SaveFile
+        title: "Export the log"
+        nameFilters: ["CSV files (*.csv)"]
+        defaultSuffix: "csv"
+        onAccepted: { exportedTo = save.selectedFile }
+    }
+    Button {
+        text: "Export..."
+        onClicked: {
+            save.sourceFile = "log.csv"          // written by the app beforehand
+            save.selectedFile = "roasts.csv"     // the suggested name
+            save.open()
+        }
+    }
+}

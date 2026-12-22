@@ -1,0 +1,71 @@
+// Controls review 2026-11-24d (pass 42): every control in each state, one per cell.
+State1124d : Item {
+    id: root
+    width: 720
+    height: 1300
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Item { x: 20; y: 10; width: 170; height: 64; Button { id: r0c0; x: 10; y: 8; text: "Button" } }
+    Item { x: 190; y: 10; width: 170; height: 64; Button { id: r0c1; enabled: false; x: 10; y: 8; text: "Button" } }
+    Item { x: 360; y: 10; width: 170; height: 64; Button { id: r0c2; checkable: true; checked: true; x: 10; y: 8; text: "Button" } }
+    Item { x: 530; y: 10; width: 170; height: 64; Button { id: r0c3; enabled: false; checkable: true; checked: true; x: 10; y: 8; text: "Button" } }
+    Item { x: 20; y: 74; width: 170; height: 64; Button { id: r1c0; x: 10; y: 8; text: "High"; highlighted: true } }
+    Item { x: 190; y: 74; width: 170; height: 64; Button { id: r1c1; enabled: false; x: 10; y: 8; text: "High"; highlighted: true } }
+    Item { x: 360; y: 74; width: 170; height: 64; Button { id: r1c2; checkable: true; checked: true; x: 10; y: 8; text: "High"; highlighted: true } }
+    Item { x: 530; y: 74; width: 170; height: 64; Button { id: r1c3; enabled: false; checkable: true; checked: true; x: 10; y: 8; text: "High"; highlighted: true } }
+    Item { x: 20; y: 138; width: 170; height: 64; Button { id: r2c0; x: 10; y: 8; text: "Flat"; flat: true } }
+    Item { x: 190; y: 138; width: 170; height: 64; Button { id: r2c1; enabled: false; x: 10; y: 8; text: "Flat"; flat: true } }
+    Item { x: 360; y: 138; width: 170; height: 64; Button { id: r2c2; checkable: true; checked: true; x: 10; y: 8; text: "Flat"; flat: true } }
+    Item { x: 530; y: 138; width: 170; height: 64; Button { id: r2c3; enabled: false; checkable: true; checked: true; x: 10; y: 8; text: "Flat"; flat: true } }
+    Item { x: 20; y: 202; width: 170; height: 64; RoundButton { id: r3c0; x: 10; y: 8; text: "+" } }
+    Item { x: 190; y: 202; width: 170; height: 64; RoundButton { id: r3c1; enabled: false; x: 10; y: 8; text: "+" } }
+    Item { x: 360; y: 202; width: 170; height: 64; RoundButton { id: r3c2; checkable: true; checked: true; x: 10; y: 8; text: "+" } }
+    Item { x: 530; y: 202; width: 170; height: 64; RoundButton { id: r3c3; enabled: false; checkable: true; checked: true; x: 10; y: 8; text: "+" } }
+    Item { x: 20; y: 266; width: 170; height: 64; ToolButton { id: r4c0; x: 10; y: 8; text: "Tool" } }
+    Item { x: 190; y: 266; width: 170; height: 64; ToolButton { id: r4c1; enabled: false; x: 10; y: 8; text: "Tool" } }
+    Item { x: 360; y: 266; width: 170; height: 64; ToolButton { id: r4c2; checkable: true; checked: true; x: 10; y: 8; text: "Tool" } }
+    Item { x: 530; y: 266; width: 170; height: 64; ToolButton { id: r4c3; enabled: false; checkable: true; checked: true; x: 10; y: 8; text: "Tool" } }
+    Item { x: 20; y: 330; width: 170; height: 64; CheckBox { id: r5c0; x: 10; y: 8; text: "Check" } }
+    Item { x: 190; y: 330; width: 170; height: 64; CheckBox { id: r5c1; enabled: false; x: 10; y: 8; text: "Check" } }
+    Item { x: 360; y: 330; width: 170; height: 64; CheckBox { id: r5c2; checked: true; x: 10; y: 8; text: "Check" } }
+    Item { x: 530; y: 330; width: 170; height: 64; CheckBox { id: r5c3; enabled: false; checked: true; x: 10; y: 8; text: "Check" } }
+    Item { x: 20; y: 394; width: 170; height: 64; RadioButton { id: r6c0; x: 10; y: 8; text: "Radio" } }
+    Item { x: 190; y: 394; width: 170; height: 64; RadioButton { id: r6c1; enabled: false; x: 10; y: 8; text: "Radio" } }
+    Item { x: 360; y: 394; width: 170; height: 64; RadioButton { id: r6c2; checked: true; x: 10; y: 8; text: "Radio" } }
+    Item { x: 530; y: 394; width: 170; height: 64; RadioButton { id: r6c3; enabled: false; checked: true; x: 10; y: 8; text: "Radio" } }
+    Item { x: 20; y: 458; width: 170; height: 64; Switch { id: r7c0; x: 10; y: 8; text: "Switch" } }
+    Item { x: 190; y: 458; width: 170; height: 64; Switch { id: r7c1; enabled: false; x: 10; y: 8; text: "Switch" } }
+    Item { x: 360; y: 458; width: 170; height: 64; Switch { id: r7c2; checked: true; x: 10; y: 8; text: "Switch" } }
+    Item { x: 530; y: 458; width: 170; height: 64; Switch { id: r7c3; enabled: false; checked: true; x: 10; y: 8; text: "Switch" } }
+    Item { x: 20; y: 522; width: 170; height: 64; DelayButton { id: r8c0; x: 10; y: 8; text: "Delay" } }
+    Item { x: 190; y: 522; width: 170; height: 64; DelayButton { id: r8c1; enabled: false; x: 10; y: 8; text: "Delay" } }
+    Item { x: 360; y: 522; width: 170; height: 64; DelayButton { id: r8c2; checked: true; x: 10; y: 8; text: "Delay" } }
+    Item { x: 530; y: 522; width: 170; height: 64; DelayButton { id: r8c3; enabled: false; checked: true; x: 10; y: 8; text: "Delay" } }
+    Item { x: 20; y: 586; width: 170; height: 64; Slider { id: r9c0; x: 10; y: 8; width: 140; value: 0.5 } }
+    Item { x: 190; y: 586; width: 170; height: 64; Slider { id: r9c1; enabled: false; x: 10; y: 8; width: 140; value: 0.5 } }
+    Item { x: 20; y: 650; width: 170; height: 64; RangeSlider { id: r10c0; x: 10; y: 8; width: 140; first.value: 0.25; second.value: 0.75 } }
+    Item { x: 190; y: 650; width: 170; height: 64; RangeSlider { id: r10c1; enabled: false; x: 10; y: 8; width: 140; first.value: 0.25; second.value: 0.75 } }
+    Item { x: 20; y: 714; width: 170; height: 64; SpinBox { id: r11c0; x: 10; y: 8; width: 140; value: 5 } }
+    Item { x: 190; y: 714; width: 170; height: 64; SpinBox { id: r11c1; enabled: false; x: 10; y: 8; width: 140; value: 5 } }
+    Item { x: 20; y: 778; width: 170; height: 64; ComboBox { id: r12c0; x: 10; y: 8; width: 140; model: ["One", "Two"] } }
+    Item { x: 190; y: 778; width: 170; height: 64; ComboBox { id: r12c1; enabled: false; x: 10; y: 8; width: 140; model: ["One", "Two"] } }
+    Item { x: 20; y: 842; width: 170; height: 64; TextField { id: r13c0; x: 10; y: 8; width: 140; text: "Text" } }
+    Item { x: 190; y: 842; width: 170; height: 64; TextField { id: r13c1; enabled: false; x: 10; y: 8; width: 140; text: "Text" } }
+    Item { x: 20; y: 906; width: 170; height: 64; TextArea { id: r14c0; x: 10; y: 8; width: 140; height: 48; text: "Area" } }
+    Item { x: 190; y: 906; width: 170; height: 64; TextArea { id: r14c1; enabled: false; x: 10; y: 8; width: 140; height: 48; text: "Area" } }
+    Item { x: 20; y: 970; width: 170; height: 64; Dial { id: r15c0; x: 10; y: 8; width: 52; height: 52; value: 0.5 } }
+    Item { x: 190; y: 970; width: 170; height: 64; Dial { id: r15c1; enabled: false; x: 10; y: 8; width: 52; height: 52; value: 0.5 } }
+    Item { x: 20; y: 1034; width: 170; height: 64; ItemDelegate { id: r16c0; x: 10; y: 8; width: 140; text: "Item" } }
+    Item { x: 190; y: 1034; width: 170; height: 64; ItemDelegate { id: r16c1; enabled: false; x: 10; y: 8; width: 140; text: "Item" } }
+    Item { x: 360; y: 1034; width: 170; height: 64; ItemDelegate { id: r16c2; highlighted: true; x: 10; y: 8; width: 140; text: "Item" } }
+    Item { x: 530; y: 1034; width: 170; height: 64; ItemDelegate { id: r16c3; enabled: false; highlighted: true; x: 10; y: 8; width: 140; text: "Item" } }
+    Item { x: 20; y: 1098; width: 170; height: 64; CheckDelegate { id: r17c0; x: 10; y: 8; width: 140; text: "CheckD" } }
+    Item { x: 190; y: 1098; width: 170; height: 64; CheckDelegate { id: r17c1; enabled: false; x: 10; y: 8; width: 140; text: "CheckD" } }
+    Item { x: 360; y: 1098; width: 170; height: 64; CheckDelegate { id: r17c2; checked: true; x: 10; y: 8; width: 140; text: "CheckD" } }
+    Item { x: 530; y: 1098; width: 170; height: 64; CheckDelegate { id: r17c3; enabled: false; checked: true; x: 10; y: 8; width: 140; text: "CheckD" } }
+    Item { x: 20; y: 1162; width: 170; height: 64; SwipeDelegate { id: r18c0; x: 10; y: 8; width: 140; text: "Swipe" } }
+    Item { x: 190; y: 1162; width: 170; height: 64; SwipeDelegate { id: r18c1; enabled: false; x: 10; y: 8; width: 140; text: "Swipe" } }
+    Item { x: 20; y: 1226; width: 170; height: 64; TabBar { id: r19c0; x: 10; y: 8; width: 150; TabButton { text: "One" } TabButton { text: "Two" } } }
+    Item { x: 190; y: 1226; width: 170; height: 64; TabBar { id: r19c1; enabled: false; x: 10; y: 8; width: 150; TabButton { text: "One" } TabButton { text: "Two" } } }
+}

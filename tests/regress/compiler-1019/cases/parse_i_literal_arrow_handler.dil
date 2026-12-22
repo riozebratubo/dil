@@ -1,0 +1,8 @@
+// expect: ok
+// An arrow handler inside an instance's slot literal stays a handler: an arrow
+// written as a value (a function of the component) does not turn the literal
+// clean, and the quiet probe makes no function of it.
+ParseIArrowLit : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; onLinkActivated: (link) => { n = n + 1 } } }
+}

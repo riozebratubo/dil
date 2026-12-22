@@ -1,0 +1,7 @@
+// inherit from_base: an empty handler on a derived root without an id. The
+// linter's element walks skip from_base elements, and inherit() marks the
+// merged root from_base when the derived root has no id -- compare p48e.
+Case : Button {
+    text: "x"
+    onClicked: { }
+}

@@ -1,0 +1,62 @@
+// Drag.dragType: Drag.Automatic hands the drag to
+// the host with what Drag.mimeData and Drag.urls carry; back over the app's own
+// window it lands on a DropArea whose keys name one of its MIME types. Driven
+// by h7d-screen.cpp, which installs a host of its own.
+//
+//   tests\text-strings\screen-test.ps1 -Name h7d-screen
+H7dScreen : Item {
+    id: root
+    property int dropped: 0
+    property string got: ""
+    property list<string> files: []
+    property int mode: Drag.Automatic
+
+    readonly property int tDropped: dropped
+    readonly property string tGot: got
+    readonly property string tPaths: files.join("|")
+    readonly property bool tLive: chip.Drag.active
+    readonly property bool tHandler: chipDrag.active
+    readonly property real tChipX: chip.x
+    readonly property real tChipY: chip.y
+    readonly property bool tOverKeyed: keyed.containsDrag
+    readonly property bool tOverOther: other.containsDrag
+    readonly property int tKinds: Drag.None * 100 + Drag.Automatic * 10 + Drag.Internal
+
+    Rectangle {
+        id: chip
+        x: 4 + chipDrag.translation.x
+        y: 4 + chipDrag.translation.y
+        width: 40; height: 40
+        Drag.dragType: mode
+        Drag.mimeData: { "text/plain": "hello " + dropped, "application/x-fruit": "fig" }
+        Drag.urls: ["file:///tmp/a%20b.txt"]
+        Drag.active: chipDrag.active
+        DragHandler {
+            id: chipDrag
+            target: null
+            onActiveChanged: { if !chipDrag.active { chip.Drag.drop() } }
+        }
+    }
+
+    DropArea {
+        id: plain
+        x: 50; y: 50; width: 50; height: 50
+        onDropped: { dropped += 10 }
+    }
+    DropArea {
+        id: keyed
+        x: 100; width: 50; height: 100
+        keys: ["application/x-fruit"]
+        onDropped: { dropped += 1 }
+        onDroppedText: { got = text }
+        onDroppedFiles: { files = paths }
+    }
+    DropArea {
+        id: other
+        x: 150; width: 50; height: 100
+        keys: ["fruit"]
+        onDropped: { dropped += 100 }
+    }
+
+    function internal() { mode = Drag.Internal }
+}

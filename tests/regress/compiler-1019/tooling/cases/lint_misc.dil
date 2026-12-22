@@ -1,0 +1,25 @@
+// Suppression edges:
+//  - a directive with an explanation after the rule list ("-- why"): the words
+//    of the explanation are read as rule names;
+//  - disable-next-line before an element covers the element's WHOLE subtree
+//    (pass-2 fix: "the construct that follows"), so a finding 8 lines deep is
+//    silenced by a comment that looks like it covers one line;
+//  - a block-comment directive.
+LintMisc : Column {
+    id: root
+    property int n: 0
+    Text { text: "a"; font.pixelSize: 11 }   // dil-lint: disable font-size-dp -- the design asks for it
+    // dil-lint: disable-next-line font-size-dp
+    Column {
+        Text { text: "b" }
+        Text { text: "c" }
+        Text { text: "d" }
+        Text { text: "e" }
+        Text { text: "f" }
+        Text { text: "g" }
+        Text { text: "h"; font.pixelSize: 12 }
+    }
+    /* dil-lint: disable-next-line font-size-dp */
+    Text { text: "i"; font.pixelSize: 13 }
+    Text { text: "j"; font.pixelSize: 14 }
+}

@@ -1,0 +1,5 @@
+// expect: cannot be changed by a state
+Screen : VerticalLayout {
+    states [ open : { box.focus: true } ]
+    Rectangle { id: box; height: 20 }
+}

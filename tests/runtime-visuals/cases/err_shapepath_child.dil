@@ -1,0 +1,11 @@
+// expect: a ShapePath holds path elements
+// A Rectangle is not a path element.
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            startX: 0; startY: 0
+            Rectangle { width: 10; height: 10 }
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// expect: ok
+// 1021c #1 + #6: an alias of an enum that a state also changes. The alias's
+// setter lands in what the state goes back to (dil_rest), mapped to the enum.
+S05Label : Item {
+    id: lab
+    width: 100; height: 20
+    property alias elide: t.elide
+    property bool tight: false
+    Text { id: t; text: "abcdef"; width: 30 }
+    states: State { name: "narrow"; when: lab.tight; PropertyChanges { target: t; elide: Text.ElideMiddle } }
+}
+S05AliasEnumUnderState : Item {
+    width: 200; height: 100
+    S05Label { id: l; elide: Text.ElideRight }
+    MouseArea { anchors.fill: parent; onClicked: { l.tight = !l.tight; l.elide = "ElideLeft" } }
+    Text { y: 30; text: l.elide }
+}

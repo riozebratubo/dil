@@ -1,0 +1,10 @@
+// Pass 7: ported code puts Component.onCompleted on any control instance. A
+// TextField's base has a *native* Component.onCompleted (focus proxy,
+// validator hand-over), and a native handler merges with no other.
+GapCompletedTextField : Item {
+    TextField {
+        id: f
+        placeholderText: "Name"
+        Component.onCompleted: { f.text = "preset" }
+    }
+}

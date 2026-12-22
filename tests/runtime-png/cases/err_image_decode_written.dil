@@ -1,0 +1,5 @@
+// expect: keeps no value for it while running
+Screen : VerticalLayout {
+    Image { id: pic; source: "images/chevron.png" }
+    Text { text: "x"; onClicked: { pic.decode = "load" } }
+}

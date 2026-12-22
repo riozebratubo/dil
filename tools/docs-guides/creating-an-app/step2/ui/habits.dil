@@ -1,0 +1,149 @@
+// Habits, step 2: a row component, adding and removing, a filter, and one
+// setting kept across restarts.
+
+import "habit_row.dil"
+
+struct Habit {
+    name: string
+    doneToday: bool
+    streak: int
+}
+
+Habits : Item {
+    id: app
+
+    // ---- what survives a restart --------------------------------------------
+
+    persist property bool hideDone: false
+
+    // ---- the habits ----------------------------------------------------------
+
+    property list<Habit> habits: [
+        { name: "Drink water", doneToday: true,  streak: 4 },
+        { name: "Read 20 pages", doneToday: false, streak: 0 },
+        { name: "Walk", doneToday: false, streak: 12 }
+    ]
+
+    readonly property int doneCount: app.countDone()
+
+    function countDone() -> int {
+        let n = 0
+        for h in app.habits {
+            if h.doneToday {
+                n += 1
+            }
+        }
+        return n
+    }
+
+    // What the list shows. A filter is a function of the component that takes
+    // a row; what it reads (hideDone) is followed, so flipping the setting
+    // filters again.
+    function shown(h: Habit) -> bool {
+        return !app.hideDone || !h.doneToday
+    }
+
+    SortFilterModel {
+        id: visibleHabits
+        model: app.habits
+        filter: shown
+    }
+
+    // ---- changing them -------------------------------------------------------
+
+    function toggle(i: int) {
+        let h = app.habits[i]
+        h.doneToday = !h.doneToday
+        h.streak = h.doneToday ? h.streak + 1 : Math.max(0, h.streak - 1)
+        app.habits[i] = h
+    }
+
+    function add(name: string) {
+        let n = name.trim()
+        if n == "" {
+            return
+        }
+        app.habits.append({ name: n, doneToday: false, streak: 0 })
+        Toast.show(dTr("Added"))
+    }
+
+    function remove(i: int) {
+        app.habits.removeAt(i)
+    }
+
+    Component.onCompleted: { Theme.dark = Screen.darkMode }
+    onActivated: { Theme.dark = Screen.darkMode }
+
+    // ---- the screen ----------------------------------------------------------
+
+    ApplicationWindow {
+        anchors.fill: parent
+
+        header: ToolBar {
+            Label {
+                stretch: 1
+                leftPadding: 16
+                text: dTr("Habits")
+                fontSize: Theme.titleFontSize
+            }
+            ToolButton {
+                text: app.hideDone ? dTr("Show all") : dTr("Hide done")
+                onClicked: { app.hideDone = !app.hideDone }
+            }
+        }
+
+        footer: ToolBar {
+            position: ToolBar.Footer
+            Label {
+                stretch: 1
+                leftPadding: 16
+                text: dTr("%1 of %2 done today").arg(app.doneCount).arg(app.habits.length)
+            }
+            Button {
+                text: dTr("New habit")
+                highlighted: true
+                onClicked: { nameField.text = ""; editor.open() }
+            }
+        }
+
+        Item {
+            width: fill
+            height: fill
+
+            ListView {
+                width: fill
+                height: fill
+                model: visibleHabits
+                delegate: HabitRow {
+                    width: ListView.view.width
+                    onCheck: { app.toggle(visibleHabits.mapToSource(index)) }
+                    onOpen: { Toast.show(name) }
+                    onRemove: { app.remove(visibleHabits.mapToSource(index)) }
+                }
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: visibleHabits.count == 0
+                color: Theme.onSurfaceVariant
+                text: app.habits.length == 0 ? dTr("No habits yet") : dTr("All done for today")
+            }
+        }
+    }
+
+    Dialog {
+        id: editor
+        modal: true
+        title: dTr("New habit")
+        acceptText: dTr("Add")
+        rejectText: dTr("Cancel")
+        onAccepted: { app.add(nameField.text) }
+
+        TextField {
+            id: nameField
+            width: fill
+            placeholderText: dTr("What do you want to do every day?")
+            onAccepted: { editor.accept() }
+        }
+    }
+}

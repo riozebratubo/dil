@@ -1,0 +1,44 @@
+// expect: ok
+// 2026-11-08: connect() the way -- by an id, on a global, on the component's
+// own signal (bare and through root), a function taking only what the signal
+// carries or the sender first, an untyped arrow, and signal to signal (to its
+// own and to a global's).
+global Hub {
+    signal toast(text: string, level: int)
+    signal note(text: string)
+}
+
+Card : Rectangle {
+    width: 10; height: 10
+    signal closed(why: string)
+    signal poked()
+}
+
+Screen : VerticalLayout {
+    id: root
+    property string status
+    signal picked(which: int)
+    signal relayed(why: string)
+    function heard(why: string) { status = why }
+    function heardFrom(sender: Card, why: string) { status = why }
+    function poked() { }
+    function toasted(text: string, level: int) { status = text }
+    function chose(which: int) { }
+    Card { id: card }
+    Text {
+        text: status
+        onClicked: {
+            card.closed.connect(heard)
+            card.closed.connect(heardFrom)
+            card.poked.connect(poked)
+            card.closed.connect((why) => heard(why))
+            Hub.toast.connect(toasted)
+            picked.connect(chose)
+            root.picked.connect(chose)
+            card.closed.connect(relayed)
+            card.closed.connect(Hub.note)
+            relayed.disconnect(heard)
+            Hub.toast.disconnect(toasted)
+        }
+    }
+}

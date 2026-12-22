@@ -1,0 +1,33 @@
+// --debug-lines probe: statements, bindings, a native function body and a
+// native handler, so the #line mapping has every marker kind to place.
+DbgLines : VerticalLayout {
+    id: root
+    property string title: "Hello"
+    property int    taps:  0
+    property int    twice: taps * 2
+
+    function bump(k: int) -> int {
+        let x = k + 1
+        taps = x
+        return x
+    }
+
+    function titleHash() -> int reads(title) native {
+        uint32_t h = 2166136261u;
+        for (char ch : self.title()) { h ^= (uint8_t)ch; h *= 16777619u; }
+        return (int)(h & 0x7fffffffu);
+    }
+
+    Text {
+        text: "title hash {root.titleHash()} {root.twice}"
+        onClicked: native {
+            self.set_taps(0);
+        }
+    }
+    MouseArea {
+        onClicked: {
+            root.bump(3)
+            root.taps = root.taps + 1
+        }
+    }
+}

@@ -1,0 +1,4 @@
+// expect: an element cannot anchor to itself
+Screen : Item {
+    Rectangle { id: me; width: 10; height: 10; anchors.left: me.right }
+}

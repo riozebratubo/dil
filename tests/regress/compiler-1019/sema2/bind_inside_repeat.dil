@@ -1,0 +1,15 @@
+// A Binding written INSIDE a Repeater delegate, on an element of the same
+// copy, with `when` reading the copy's index.
+BindInsideRepeat : Column {
+    id: root
+    property int hot: 1
+    Repeater {
+        model: 3
+        delegate: Item {
+            width: 60; height: 24
+            Rectangle { id: cell; anchors.fill: parent; color: "#00ff00" }
+            Binding { on: cell.color; value: "#ff0000"; when: index == root.hot }
+        }
+    }
+    Button { text: "next"; onClicked: root.hot = (root.hot + 1) % 3 }
+}

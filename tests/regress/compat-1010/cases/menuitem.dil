@@ -1,0 +1,10 @@
+MenuItemElement : Item {
+    Menu {
+        id: m
+        MenuItem { id: a; text: "a"; onClicked: { console.log("c") } }
+        MenuItem { text: "b"; icon.color: "red"; display: AbstractButton.IconOnly; spacing: 2; onTriggered: { a.click() } }
+        MenuItem { text: "c"; enabled: false; font.weight: Font.Bold; font.bold: true }
+    }
+    ToolTip { id: t; text: "x"; delay: 10; timeout: 100 }
+    Button { id: b; ToolTip.visible: b.hovered; ToolTip.text: "x" }
+}

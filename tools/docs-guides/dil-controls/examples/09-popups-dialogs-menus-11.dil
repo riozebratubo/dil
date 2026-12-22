@@ -1,0 +1,18 @@
+NoteActions : Item {
+    property bool pinned: false
+    property int shares: 0
+
+    ToolButton {
+        icon.source: "icons/more_vert.svg"
+        Accessible.name: "More"
+        onClicked: { more.open() }
+
+        Menu {
+            id: more
+            MenuItem { text: "Share"; icon.source: "icons/share.svg"; onTriggered: { shares += 1 } }
+            MenuItem { text: "Pinned"; checkable: true; checked: pinned; onToggled: { pinned = checked } }
+            MenuSeparator { }
+            MenuItem { text: "Delete"; enabled: false }
+        }
+    }
+}

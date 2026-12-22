@@ -1,0 +1,24 @@
+ClickTest : TestCase {
+    property int clicks: 0
+
+    Rectangle {
+        id: box
+        width: 100
+        height: 100
+        color: "#ff0000"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                clicks = clicks + 1
+            }
+        }
+    }
+
+    function test_tap() {
+        tap("#box")
+        compare(clicks, 1)
+        tap("#box")
+        compare(clicks, 2)
+    }
+}

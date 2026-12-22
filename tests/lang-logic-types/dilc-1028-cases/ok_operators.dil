@@ -1,0 +1,19 @@
+// expect: ok
+// dilc review 2026-10-28: %=, **, **=, &&= and ||= were "expected a value".
+Operators : Item {
+    property int n: 7
+    property real r: 2 ** 3 ** 2
+    property bool b: true
+    property list<int> xs: [1, 2, 3]
+    property int k: 0
+    function nx() -> int { k = k + 1; return k }
+    function f() {
+        n %= 3
+        r **= 2
+        n **= 2
+        b &&= n > 1
+        b ||= false
+        xs[nx()] += 1
+        --xs[nx() - 1]
+    }
+}

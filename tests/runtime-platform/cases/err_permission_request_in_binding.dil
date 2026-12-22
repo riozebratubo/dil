@@ -1,0 +1,4 @@
+// expect: belongs in a handler rather than a binding
+S : Item {
+    property bool asked: Platform.requestPermission("android.permission.CAMERA")
+}

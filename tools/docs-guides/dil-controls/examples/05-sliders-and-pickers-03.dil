@@ -1,0 +1,21 @@
+Seek : VerticalLayout {
+    property real seconds: 0
+    property real length: 300
+    property int requests: 0
+
+    function seekTo(s: real) { seconds = s; requests += 1 }
+
+    Slider {
+        id: seek
+        width: fill
+        from: 0
+        to: length
+        value: seconds
+        live: false
+        onMoved: { seekTo(seek.value) }
+    }
+    Label {
+        text: seek.pressed ? "to {Math.round(seek.from + seek.position * (seek.to - seek.from))} s"
+                           : "{Math.round(seconds)} s"
+    }
+}

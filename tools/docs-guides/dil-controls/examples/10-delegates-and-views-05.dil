@@ -1,0 +1,10 @@
+Sync : VerticalLayout {
+    property bool photos: true
+    property bool contacts: false
+    property bool calendar: true
+    width: fill
+
+    CheckDelegate { text: "Photos";   checked: photos;   onToggled: { photos = checked } }
+    CheckDelegate { text: "Contacts"; checked: contacts; onToggled: { contacts = checked } }
+    CheckDelegate { text: "Calendar"; checked: calendar; onToggled: { calendar = checked } }
+}

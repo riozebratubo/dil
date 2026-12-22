@@ -1,0 +1,83 @@
+// get(i) as the item object, move, insert and
+// resolve, create and persistedItems, a group's onChanged, parts with Package,
+// and rootIndex over a tree<T>. Driven by h5dm-screen.cpp.
+//
+//   tests\text-strings\screen-test.ps1 -Name h5dm-screen
+struct Person { name: string, age: int }
+struct Node { name: string }
+
+H5dmScreen : Item {
+    id: root
+    property list<Person> people: [{ name: "Ada", age: 36 }, { name: "Tom", age: 9 },
+                                   { name: "Eve", age: 51 }, { name: "Max", age: 7 }]
+    property int selChanges: 0
+    property int lastInserted: -1
+    property string log: ""
+    property tree<Node> files
+    property list<int> at: []
+
+    DelegateModel {
+        id: dm
+        model: root.people
+        groups: [ DelegateModelGroup {
+            id: chosen
+            name: "selected"
+            onChanged: {
+                root.selChanges += 1
+                if (inserted.length > 0) { root.lastInserted = inserted[0].index }
+            }
+        } ]
+        delegate: Rectangle {
+            width: 100; height: 30
+            color: DelegateModel.inSelected ? "#f0c040" : "#333"
+        }
+    }
+    ListView { id: lv; y: 0; width: 100; height: 60; model: dm }
+
+    readonly property int tCount: dm.items.count
+    readonly property int tViewCount: lv.count
+    readonly property int tChosen: chosen.count
+    readonly property int tPersisted: dm.persistedItems.count
+
+    DelegateModel {
+        id: two
+        model: root.people
+        delegate: Package {
+            Text { Package.name: "names"; text: model.name; height: 20 }
+            Text { Package.name: "ages"; text: "" + model.age; height: 20 }
+        }
+    }
+    ListView { id: nameList; y: 100; width: 100; height: 100; model: two.parts.names }
+    ListView { id: ageList; y: 100; x: 100; width: 100; height: 100; model: two.parts.ages }
+    readonly property int tNames: nameList.count
+    readonly property int tAges: ageList.count
+
+    DelegateModel {
+        id: tree
+        model: root.files
+        rootIndex: root.at
+        delegate: Text { text: model.name; height: 20 }
+    }
+    ListView { id: tv; y: 220; width: 100; height: 100; model: tree }
+    readonly property int tTreeCount: tv.count
+    readonly property string tTreeFirst: tree.items.count > 0 ? tree.items.get(0).model.name : ""
+
+    function run() {
+        let first = dm.items.get(1)
+        log += first.model.name + ":" + first.itemsIndex + ":" + first.inSelected + ";"
+        dm.items.addGroups(1, 1, "selected")
+        let again = dm.items.get(1)
+        log += again.inSelected + ":" + again.selectedIndex + ":" + again.groups.join("+") + ";"
+        dm.items.move(0, 3)
+        log += dm.items.get(3).model.name + ";"
+        dm.items.insert(0, { name: "New", age: 1 }, "selected")
+        let fresh = dm.items.get(0)
+        log += fresh.model.name + ":" + fresh.isUnresolved + ":" + chosen.count + ";"
+        dm.items.resolve(0, 4)
+        log += dm.items.get(0).model.name + ":" + dm.items.get(0).isUnresolved + ":" + dm.items.count + ";"
+        let made = dm.items.create(3)
+        log += (made ? "made" : "none") + ";"
+    }
+    function openFirst() { root.at = tree.modelIndex(0) }
+    function goUp() { root.at = tree.parentModelIndex() }
+}

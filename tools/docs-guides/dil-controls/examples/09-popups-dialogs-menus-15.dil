@@ -1,0 +1,12 @@
+Size : VerticalLayout {
+    property string size: "Medium"
+    spacing: 8
+
+    ComboBox {
+        id: box
+        model: ["Small", "Medium", "Large"]
+        currentIndex: 1
+        onActivated: { size = box.currentText }
+    }
+    Label { text: "Picked: {size}" }
+}

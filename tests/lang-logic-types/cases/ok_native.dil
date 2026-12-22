@@ -1,0 +1,56 @@
+// expect: ok
+native {
+#include <cstdint>
+static int twice(int v) { return v * 2; }
+}
+
+Cases : VerticalLayout {
+    id: root
+    property string title: "hello"
+    property int taps: 0
+    callback poked(int)
+
+    function titleLength() -> int reads(title) native {
+        return (int)self.title().size();
+    }
+
+    function boxWidth(extra: real) -> real reads(box.width, list.offset) native {
+        return box.frame.w / c.scale + list.offset() / c.scale + extra;
+    }
+
+    function pure(n: int) -> int reads() native {
+        return twice(n);
+    }
+
+    function poke(amount: int) native {
+        self.set_taps(self.taps() + amount);
+        self.emit_poked(self.taps());
+        band.radius = 4.0f * c.scale;
+    }
+
+    function viaDil() {
+        poke(1)
+    }
+
+    Rectangle {
+        id: band
+        width: 50% + boxWidth(0) / 10
+        height: pure(20)
+        color: "#223344"
+        onClicked: viaDil()
+    }
+    Rectangle { id: box; height: 30; color: "#445566" }
+    ScrollView {
+        id: list
+        height: 100
+        VerticalLayout { Text { text: "{titleLength()}" } }
+    }
+    Text {
+        text: "{titleLength()} {pure(3)}"
+        onClicked: native {
+            self.set_taps(0);
+            list.set_offset(0.0f);
+            root.spacing = 2.0f;
+        }
+    }
+}

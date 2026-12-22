@@ -1,0 +1,5 @@
+// probe: a property named after its own component: the getter S() inside class S
+S : Item {
+    property int S: 1
+    Component.onCompleted: { S = 2 }
+}

@@ -1,0 +1,17 @@
+// expect: ok
+// fix rep (2026-10-19, lead's follow-up): `model.tags.append(x)` on a
+// ListModel's row -- the role read, changed and given back with setProperty.
+RepLmRowList : Column {
+    id: root
+    ListModel {
+        id: lm
+        ListElement { name: "a"; tags: [1, 2] }
+    }
+    Repeater {
+        model: lm
+        delegate: Button {
+            text: "{model.name} {model.tags.length}"
+            onClicked: { model.tags.append(3); model.tags.removeAt(0) }
+        }
+    }
+}

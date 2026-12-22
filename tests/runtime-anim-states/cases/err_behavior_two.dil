@@ -1,0 +1,6 @@
+// expect: holds one animation; put several
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { NumberAnimation { duration: 200 } NumberAnimation { duration: 100 } }
+    }
+}

@@ -1,0 +1,6 @@
+// expect: is a MouseEvent, which the function may change
+// S1-7: a MouseEvent goes in by reference, so a value made at the call is refused.
+S1MouseEventLiteral : Item {
+    function decide(mouse: MouseEvent) { mouse.accepted = false }
+    MouseArea { anchors.fill: parent; onPressed: decide(MouseEvent { x: 1, y: 2, button: 1, accepted: true }) }
+}

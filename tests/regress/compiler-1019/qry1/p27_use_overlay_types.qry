@@ -1,0 +1,17 @@
+// qry1 probe: two `use`d blocks declare one property name with two types.
+// overlay_prop() replaces silently; the later `use` wins. Only two OWN
+// declarations of one name are refused.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+A { property int key: 1 }
+B { property string key: "x" }
+
+Q { use A
+    use B
+    query: "SELECT id FROM t WHERE name = {key}" }
+
+R { use B
+    use A
+    query: "SELECT id FROM t WHERE n = {key}" }

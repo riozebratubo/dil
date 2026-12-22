@@ -1,0 +1,11 @@
+Greeting : VerticalLayout {
+    property string name: ""
+    spacing: 8
+
+    TextField {
+        placeholderText: "Your name"
+        text: name
+        onTextEdited: { name = text }
+    }
+    Label { text: name == "" ? "Hello!" : "Hello, {name}!" }
+}

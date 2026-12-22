@@ -1,0 +1,6 @@
+// expect: 'add' is given twice
+Screen : Row {
+    add: Transition { NumberAnimation { duration: 100 } }
+    add: Transition { NumberAnimation { duration: 200 } }
+    Rectangle { width: 10; height: 10 }
+}

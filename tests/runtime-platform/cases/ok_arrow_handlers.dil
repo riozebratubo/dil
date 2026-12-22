@@ -1,0 +1,16 @@
+// expect: ok
+// Probe: the handler forms that name a signal's parameters.
+Screen : Item {
+    id: root
+    property real lastX: 0
+    property real lastY: 0
+    property int  count: 0
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: (mx, my) => { root.lastX = mx; root.lastY = my }
+        onPressAndHold: function(px) { root.lastX = px.x }   // one parameter: the MouseEvent
+        onReleased: () => { root.count = root.count + 1 }
+        onDoubleClicked: (a) => root.lastY = a.y
+    }
+}

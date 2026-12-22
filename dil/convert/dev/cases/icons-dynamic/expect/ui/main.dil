@@ -1,0 +1,13 @@
+// Main: converted by qt2dil from qml/Main.qml.
+
+
+Main : ApplicationWindow {
+    visible: true
+    property string which: "star"
+    Image { source: "icons/" + which + ".svg"; width: 24; height: 24 }
+    Repeater {
+        model: 3
+        delegate: Image { source: "icons/star.svg" }
+    }
+    Text { text: "\uf015"; font.family: "Font Awesome 6 Free" }
+}

@@ -1,0 +1,4 @@
+// expect: '|' joins whole numbers
+Screen : Item {
+    property int flags: "a" | 2
+}

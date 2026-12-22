@@ -1,0 +1,6 @@
+// expect: 'dil_box' cannot be the name of an id
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    Rectangle { id: dil_box }
+}

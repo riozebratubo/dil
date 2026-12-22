@@ -1,0 +1,4 @@
+// expect: 'header' is a ListView's
+Screen : VerticalLayout {
+    Column { header: Rectangle { height: 10 } }
+}

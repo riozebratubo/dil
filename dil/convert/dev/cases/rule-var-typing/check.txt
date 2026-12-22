@@ -1,0 +1,10 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil property int count: 0
+contains ui/main.dil property real ratio: 1.5
+contains ui/main.dil property string heading: "hello"
+contains ui/main.dil property bool on: true
+contains ui/main.dil property string source
+contains ui/main.dil property real zoom
+contains ui/main.dil property list<MainItem> items
+contains ui/main.dil struct MainItem

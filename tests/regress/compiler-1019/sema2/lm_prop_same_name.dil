@@ -1,0 +1,18 @@
+// A component property and a ListModel with the same name: which does
+// `items.append` write, and does dilc refuse the pair?
+struct P { name: string }
+
+PropSameName : Column {
+    id: root
+    property list<P> items: [{ name: "p" }]
+
+    ListModel {
+        id: items
+        ListElement { name: "a" }
+    }
+    Button { text: "add"; onClicked: items.append({ name: "z" }) }
+    Repeater {
+        model: items
+        delegate: Text { text: model.name }
+    }
+}

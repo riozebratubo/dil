@@ -1,0 +1,94 @@
+    // The row or rows a generated write takes, as a parameter: "" for a query
+    // that takes none.
+    static std::string inst_param(const QryQuery& q)
+    {
+        if (!has_instance(q))
+            return "";
+        const bool        writes = q.kind.v == (int)QKind::Insert || q.kind.v == (int)QKind::Upsert;
+        const std::string cnst   = writes ? "" : "const ";
+        if (q.instance_many)
+            return cnst + "std::vector<" + q.entity.v + ">& dil_rows";
+        return cnst + q.entity.v + "& " + q.instance.v;
+    }
+
+    // ...and what it is called inside run().
+    static std::string inst_name(const QryQuery& q)
+    {
+        return q.instance_many ? "dil_rows" : q.instance.v;
+    }
+
+    // run(), run_async() and the rest of how a query is started, as the header
+    // declares them. The async forms are written out here, inline, so that a
+    // query nobody runs on a worker links no thread.
+    void run_forms(std::ostringstream& o, const QryQuery& q) const
+    {
+        const bool        inst  = has_instance(q);
+        const bool        pt    = per_thread(q);
+        const std::string ip    = inst_param(q);
+        const std::string iname = inst ? inst_name(q) : "";
+        const std::string byval = inst ? inst_value_type(q) + " " + iname : "";
+
+        o << "    // Runs on `db`, on the calling thread. Every way it can fail is in the\n"
+             "    // Outcome; nothing throws.\n";
+        if (inst)
+            o << "    // Takes " << (q.instance_many ? "the rows" : "the row") << " it writes"
+              << (writes_back(q) ? "; a new key goes back into the instance" : "") << ".\n";
+        o << "    Result run(" << run_params(q) << ") const;\n";
+        if (has_model(q))
+            o << "    // The same, with the rows left where they were read: `into model` is not done.\n"
+                 "    // run_async() reads them on the worker and lands them on the frame thread.\n"
+                 "    Result run_raw(" << run_params(q) << ") const;\n"
+                 "    // Merges the rows of a successful `r` into " << one_line(q.into_model.v)
+              << " and empties them.\n"
+                 "    static void land(Result& r);\n";
+
+        if (pt)
+        {
+            o << "\n    // On this thread's connection (`connection: per_thread`): the Database's open()\n"
+                 "    // has to have been called.\n";
+            o << "    Result run(" << ip << ") const\n    {\n";
+            o << "        std::string           why;\n";
+            o << "        ::dil::sql::Database* c = " << home_fn(q) << ".connection(&why);\n";
+            o << "        if (!c)\n        {\n            Result r;\n"
+                 "            ::dil::sql::qry::fail_outcome(r, ::dil::sql::qry::Failure::NotOpen, why);\n"
+                 "            return r;\n        }\n";
+            o << "        return run(*c" << (inst ? ", " + iname : std::string()) << ");\n    }\n";
+        }
+
+        o << "\n    // Runs on a worker and hands the answer to `done` on the frame thread. The worker\n"
+             "    // has a connection of its own to the file `db` is open on, so the app's `db` is\n"
+             "    // never touched from another thread; an in-memory database cannot be run this way.\n";
+        if (inst)
+            o << "    // The " << (q.instance_many ? "rows are" : "row is") << " copied: the caller's is never written to"
+              << (writes_back(q) ? ", so the new key is in the Result's last_rowid" : "") << ".\n";
+        o << "    using Done = std::function<void(const Result&)>;\n";
+        o << "    ::dil::sql::qry::Handle run_async(::dil::sql::Database& db, "
+          << (inst ? byval + ", " : std::string()) << "Done done = nullptr) const\n    {\n"
+          << "        return run_async_(::dil::sql::qry::Target::of(db), "
+          << (inst ? "std::move(" + iname + "), " : std::string()) << "std::move(done));\n    }\n";
+        if (pt)
+            o << "    ::dil::sql::qry::Handle run_async(" << (inst ? byval + ", " : std::string())
+              << "Done done = nullptr) const\n    {\n"
+              << "        return run_async_(::dil::sql::qry::Target::of(" << home_fn(q) << "), "
+              << (inst ? "std::move(" + iname + "), " : std::string()) << "std::move(done));\n    }\n";
+
+        o << "    // The work of both; not for callers.\n";
+        o << "    ::dil::sql::qry::Handle run_async_(::dil::sql::qry::Target target, "
+          << (inst ? byval + ", " : std::string()) << "Done done) const\n    {\n";
+        o << "        namespace Q = ::dil::sql::qry;\n";
+        o << "        auto      res = std::make_shared<Result>();\n";
+        o << "        Q::Job    job;\n";
+        o << "        job.work = [q = *this, res" << (inst ? ", " + iname : std::string())
+          << "](::dil::sql::Database& c) mutable { *res = q." << core_name(q) << "(c"
+          << (inst ? ", " + iname : std::string()) << "); };\n";
+        o << "        job.fail = [res](Q::Failure f, std::string m) { Q::fail_outcome(*res, f, std::move(m)); };\n";
+        o << "        job.deliver = [res, done]() {\n";
+        if (has_model(q))
+            o << "            land(*res);\n";
+        o << "            if (done)\n                done(*res);\n        };\n";
+        o << "        return Q::submit(target, std::move(job));\n    }\n";
+
+        o << "    static ::dil::sql::qry::TextResult run_text(::dil::sql::Database& db, "
+             "const ::dil::sql::qry::Fields& params);\n";
+    }
+

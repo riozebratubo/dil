@@ -1,0 +1,39 @@
+// 2026-11-20: are font::set_raster(DWrite) and (DWriteClearType) drawn
+// differently? Dark text on white, small and desktop-sized, as an app's list is.
+
+ClearType1120 : Rectangle {
+    id: root
+    width: 400
+    height: 200
+    color: "#ffffff"
+
+    Text {
+        id: small
+        objectName: "small"
+        x: 10
+        y: 10
+        text: "The quick brown fox 0123"
+        color: "#000000"
+        font.pixelSize: 13
+    }
+    Text {
+        id: medium
+        objectName: "medium"
+        x: 10
+        y: 50
+        text: "Medium weight jumps"
+        color: "#202020"
+        font.pixelSize: 14
+        font.weight: 500
+    }
+    Text {
+        id: bold
+        objectName: "bold"
+        x: 10
+        y: 90
+        text: "Bold weight jumps"
+        color: "#202020"
+        font.pixelSize: 14
+        font.weight: 700
+    }
+}

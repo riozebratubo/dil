@@ -1,0 +1,24 @@
+// expect: ok
+// A persisted property in a TableView cell delegate: the default key is
+// [row][col], and a copy moved to a new column alone reloads in
+// dil_set_cell_ (pass 2 fix 3).
+struct P { name: string, done: bool }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { name: "a", done: true }, P { name: "b", done: false }]
+    TableView {
+        id: table
+        width: 300; height: 200
+        model: root.people
+        columns: ["name", "done"]
+        delegate: Rectangle {
+            persist property bool picked: false
+            implicitWidth: 100
+            implicitHeight: 30
+            Text { text: picked ? "X" : "-" }
+            TapHandler { onTapped: picked = !picked }
+        }
+    }
+}

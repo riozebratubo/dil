@@ -1,0 +1,44 @@
+// The EditableToolBarModel examples of docs/dil_controls/editable-toolbar.md
+// and the guide, compiled with dilc (tools/editable-toolbar/guide-example).
+
+ModelScreen : ApplicationWindow {
+    id: win
+    width: 700
+    height: 300
+    property int selected: 0
+    persist property list<string> barOrder: []
+    persist property list<string> barKnown: []
+    property list<EditableToolBarItem> tools: [
+        { key: "back", text: "Back" },
+        { key: "div" },
+        { key: "copy", text: "Copy", disabled: win.selected == 0 },
+    ]
+
+    function run(action: string) { console.log("run " + action) }
+
+    VerticalLayout {
+        width: fill
+        EditableToolBarModel {
+            order: win.barOrder
+            known: win.barKnown
+            onSaved: (o, k) => {
+                win.barOrder = o
+                win.barKnown = k
+            }
+            onTriggered: (action) => { win.run(action) }
+            iconFamily: "Segoe Fluent Icons"
+            model: [
+                { key: "back", text: "Back", glyph: "" },
+                { key: "div" },
+                { key: "copy", text: "Copy", glyph: "", disabled: win.selected == 0 },
+                { key: "zoomIn", text: "Zoom in", glyph: "", group: "zoom" },
+                { key: "zoomOut", text: "Zoom out", glyph: "", group: "zoom", fixed: true },
+            ]
+        }
+        EditableToolBarModel {
+            model: win.tools
+            onTriggered: (action) => { win.run(action) }
+            delegate: Button { text: win.tools[index].text; flat: true }
+        }
+    }
+}

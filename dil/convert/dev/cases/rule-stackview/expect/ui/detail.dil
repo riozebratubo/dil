@@ -1,0 +1,8 @@
+// Detail: converted by qt2dil from qml/Detail.qml.
+
+
+Detail : Page {
+    signal popRequested()
+
+    Button { text: "back"; onClicked: popRequested() }
+}

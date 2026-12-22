@@ -1,0 +1,11 @@
+// expect: ok
+// 2026-10-01 review: the ways to keep a fraction in a local, none of which is
+// warned about -- and a declared int, which is cut down because it says int.
+Screen : Item {
+    property list<real> prices: [0.5, 0.25, 0.75]
+    function a() -> real { let t: real = 0; for p in prices { t += p } return t }
+    function b() -> real { let t = 0.0; for p in prices { t += p } return t }
+    function c() -> int { let t: int = 0; for p in prices { t += p } return t }
+    function d() -> int { let t = 0; for p in prices { t += Math.round(p) } return t }
+    Text { text: "{a()} {b()} {c()} {d()}" }
+}

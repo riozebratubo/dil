@@ -1,0 +1,16 @@
+// expect: ok
+// Probe: the audit's smaller gaps.
+S : ApplicationWindow {
+    objectName: "mainWindow"
+    flags: Dil.Window
+    Material.roundedScale: Material.NotRounded
+    property bool windows: false
+    FileDialog { options: windows ? FileDialog.DontUseNativeDialog : [] }
+    ListView { model: 3; highlightResizeDuration: 0; delegate: Text { text: "x" } }
+    Menu { id: m; modal: true; dim: false; closePolicy: 17 }
+    CheckBox { onCheckStateChanged: { } }
+    Item {
+        WheelHandler { target: null }
+        PinchHandler { target: null; acceptedDevices: PointerDevice.TouchScreen }
+    }
+}

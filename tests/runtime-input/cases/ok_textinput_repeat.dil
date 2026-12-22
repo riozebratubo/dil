@@ -1,0 +1,15 @@
+// expect: ok
+// A TextInput and its validator in each copy of a repeated block.
+Screen : Column {
+    id: root
+    property int count: 3
+    property int total: 0
+    for i in 0..count {
+        TextInput {
+            width: 100
+            height: 24
+            validator: IntValidator { bottom: 0; top: 9 }
+            onAccepted: { root.total += i }
+        }
+    }
+}

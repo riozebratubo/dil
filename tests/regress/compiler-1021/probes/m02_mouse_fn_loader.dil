@@ -1,0 +1,17 @@
+// expect: ok
+// A function taking a MouseEvent inside a Loader's Component: delegate_maker()
+// counts any Component as a delegate, but is a Loader's template's function
+// inlined (lower_element_funcs: owning_repeat || repeat_owner)?
+M02MouseFnLoader : Item {
+    width: 300; height: 300
+    property int n: 0
+    Loader {
+        anchors.fill: parent
+        sourceComponent: Component {
+            MouseArea {
+                function decide(ev: MouseEvent) { ev.accepted = ev.x > 10; n += 1 }
+                onPressed: (mouse) => { decide(mouse) }
+            }
+        }
+    }
+}

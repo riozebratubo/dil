@@ -1,0 +1,11 @@
+// expect: 'b' is anchored to 'a', so a ParentChange cannot move it
+// S3-6: a sibling anchored to a ParentChange target would follow lines in
+// another coordinate space.
+S3PcSibling : Item {
+    width: 300; height: 300
+    Rectangle { id: dock; x: 150; width: 150; height: 300 }
+    Rectangle { id: a; x: 10; y: 10; width: 40; height: 40 }
+    Rectangle { id: b; width: 40; height: 40; anchors.left: a.right; anchors.top: a.top }
+    states: [ State { name: "docked"; ParentChange { target: a; parent: dock; x: 5; y: 5 } } ]
+    MouseArea { onClicked: { state = "docked" } }
+}

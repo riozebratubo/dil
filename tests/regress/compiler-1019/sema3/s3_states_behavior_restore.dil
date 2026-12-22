@@ -1,0 +1,21 @@
+// sema3 probe: PropertyChanges on a property that also has a Behavior,
+// restoreEntryValues: false, explicit: true on a component property with a
+// Behavior, `extend`, and a Transition that moves `width`; toggled by a
+// ternary on `state == "a"`. Expected: compiles, clang clean.
+Probe : Item {
+    id: root
+    property real glow: 0
+    width: 100; height: 100
+    Rectangle { id: band; width: 10; height: 10; color: "red"
+        Behavior on width { NumberAnimation { duration: 200 } } }
+    Behavior on glow { NumberAnimation { duration: 100 } }
+    states: [
+        State { name: "a"
+            PropertyChanges { target: band; width: 50; restoreEntryValues: false }
+            PropertyChanges { target: root; glow: 1; explicit: true } },
+        State { name: "b"; extend: "a"; PropertyChanges { target: band; width: 90 } }
+    ]
+    transitions: [ Transition { from: "*"; to: "b"; NumberAnimation { properties: "width"; duration: 300 } } ]
+    MouseArea { onClicked: { state = state == "a" ? "b" : "a" } }
+    Text { text: "{glow}" }
+}

@@ -1,0 +1,98 @@
+// A proof: SignalSpy, typed targets, test action names,
+// fuzzyCompare/ignoreWarning, selectors by type/property/combinator, benchmark.
+import "counter.dil"
+
+SpyTest : TestCase {
+    id: tc
+    property string last: ""
+    property int typed: 0
+
+    Column {
+        Counter {
+            id: c
+            onBumped: { tc.last = label }
+        }
+        TextField { id: field; width: 200 }
+    }
+
+    SignalSpy { id: spy; target: c; signalName: "bumped" }
+    SignalSpy { id: incSpy; target: c.inc; signalName: "clicked" }
+
+    function init() {
+        c.count = 0
+        spy.clear()
+        incSpy.clear()
+    }
+
+    function test_spy_records_and_handler_still_runs() {
+        verify(spy.valid)
+        compare(spy.signalName, "bumped")
+        tap(c.inc)
+        compare(spy.count, 1)
+        compare(spy.signalArguments.length, 1)
+        compare(spy.signalArguments[0][0], 1)
+        compare(spy.signalArguments[0][1], "inc")
+        compare(spy.signalArguments[0][2], Mood.Busy)
+        compare(tc.last, "inc")
+        compare(incSpy.count, 1)
+        compare(c.count, 1)
+    }
+
+    function test_wait_times_out_in_virtual_time() {
+        verify(!spy.wait(50))
+        compare(spy.count, 0)
+    }
+
+    function test_action_names() {
+        mouseClick(c.inc)
+        compare(spy.count, 1)
+        mouseClick(`Button{text='Inc'}`, 5, 5)
+        compare(spy.count, 2)
+        mouseDoubleClickSequence(c.inc)
+        compare(spy.count, 4)
+        mousePress(c.inc)
+        mouseRelease(c.inc)
+        compare(spy.count, 5)
+    }
+
+    function test_touch_sequence() {
+        touchEvent(c.inc).press(0, c.inc, 10, 10).commit().release(0, c.inc, 10, 10).commit()
+        compare(spy.count, 1)
+    }
+
+    function test_selectors_by_type_and_combinator() {
+        tap("Counter > Column > Button:nth(0)")
+        compare(spy.count, 1)
+        tap("TallButton")
+        compare(spy.count, 1)
+        // A TallButton is a Button too; :nth counts what the whole part matched.
+        tap(`#c Button{text='Tall'}:nth(0)`)
+        compare(spy.count, 1)
+    }
+
+    function test_typing_and_keys() {
+        tap(field)
+        type("ab")
+        keySequence("Ctrl+A")
+        keyPress(Dil.Key_Delete)
+        keyRelease(Dil.Key_Delete)
+        compare(field.text, "")
+    }
+
+    function test_fuzzy_and_warning() {
+        fuzzyCompare(0.1 + 0.2, 0.3, 0.0001)
+        ignoreWarning("tall pressed")
+        tap(c.tall)
+    }
+
+    function benchmark_tap() {
+        tap(c.inc)
+    }
+
+    function test_benchmark_block() {
+        benchmark {
+            c.count = c.count + 1
+        }
+        verify(c.count > 0)
+    }
+}

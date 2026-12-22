@@ -1,0 +1,9 @@
+// expect: row 'bad' is missing 'want'
+RowsMissingTest : TestCase {
+    rows test_add {
+        row "bad" { a: 0 }
+    }
+    function test_add(a: int, want: int) {
+        compare(a, want)
+    }
+}

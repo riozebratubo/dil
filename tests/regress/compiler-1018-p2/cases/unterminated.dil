@@ -1,0 +1,4 @@
+UnterminatedProbe : Item {
+    property string a: "no end here
+    /* block comment with no end
+    property string b: `template {hole

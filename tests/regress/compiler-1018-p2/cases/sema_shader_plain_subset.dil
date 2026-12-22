@@ -1,0 +1,17 @@
+// expect: outside the ShaderEffect subset
+// The GLSL front end runs on every build, not only under --hlsl/--spirv/--msl
+// (dilc review pass 2, 2026-10-18): a plain compile refuses mat3 too.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    mat3 m;
+                    fColor = vec4(1.0);
+                }
+            }
+        }
+    }
+}

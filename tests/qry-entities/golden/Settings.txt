@@ -1,0 +1,6 @@
+query Values.Settings  id=settings  database=ent  checked {
+    returns: map string -> string
+    entity: native "ents::CamelStyle"
+    sql: SELECT key, value FROM settings
+    variant 1: SELECT key, value FROM settings
+}

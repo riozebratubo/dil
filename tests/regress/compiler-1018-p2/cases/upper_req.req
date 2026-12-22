@@ -1,0 +1,5 @@
+Api {
+    id: api
+    base: "https://example.com"
+    Get fetch { url: "/x" }
+}

@@ -1,0 +1,7 @@
+struct P { x: int }
+enum Mode { A, B }
+PersistTypes : Item {
+    persist property list<string> names: []
+    persist property P p
+    persist property Mode m: Mode.A
+}

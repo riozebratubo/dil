@@ -1,0 +1,12 @@
+// expect: the function given to 'f' assigns 'counter', but Calc calls 'f' from a binding
+// S3-4: a function literal given to a `property function` that the component's
+// own binding calls may not write.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: f(1)
+    Text { text: "{v}" }
+}
+S3OverrideWrites : Item {
+    property int counter: 0
+    Calc { f: (x) => { counter = counter + 1; return x } }
+}

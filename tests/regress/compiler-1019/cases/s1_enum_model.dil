@@ -1,0 +1,4 @@
+// expect: 'model' is already the name of a type
+// S1-10: enum model.
+enum model { A, B }
+S1EnumModel : Item { width: 10 }

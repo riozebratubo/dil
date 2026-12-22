@@ -1,0 +1,12 @@
+// expect: ok
+// Probe: the function-valued properties, given where they are used.
+S : Item {
+    property int decimals: 2
+    property real factor: Math.pow(10, decimals)
+    SpinBox {
+        from: 0; to: 1000; value: 250
+        textFromValue: function(value, locale) { return "{value / factor}" }
+        valueFromText: (text, locale) => 0
+    }
+    SpinBox { }
+}

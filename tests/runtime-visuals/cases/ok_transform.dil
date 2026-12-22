@@ -1,0 +1,47 @@
+// expect: ok
+// v7 stage 2: opacity, rotation, scale and transformOrigin written, bound and
+// animated, and a transform list in both the single and the list form.
+Screen : VerticalLayout {
+    id: root
+    property real  turn:  0
+    property bool  big:   false
+    property real  grow:  big ? 1.4 : 1
+    animate grow { duration: 300ms; easing: ease-in-out }
+
+    Rectangle {
+        id: plain
+        width: 100
+        height: 60
+        color: "#334455"
+        opacity: 0.5
+        rotation: root.turn
+        scale: root.grow
+        transformOrigin: Item.TopLeft
+    }
+
+    Rectangle {
+        width: 80
+        height: 40
+        color: "#445566"
+        transform: Rotation { angle: 15; origin.x: 40; origin.y: 20 }
+    }
+
+    Item {
+        height: 60
+        transform: [
+            Translate { x: 10; y: 4 },
+            Scale { xScale: 2; yScale: 0.5; origin.x: 20; origin.y: 20 },
+            Rotation { angle: root.turn }
+        ]
+
+        Rectangle { width: 30; height: 30; color: "#556677" }
+    }
+
+    Text {
+        text: "turn {Math.round(root.turn)}, opacity {plain.opacity}"
+        pixelSize: 12
+        opacity: 0.8
+    }
+
+    onClicked: { root.turn = root.turn + 15; root.big = !root.big }
+}

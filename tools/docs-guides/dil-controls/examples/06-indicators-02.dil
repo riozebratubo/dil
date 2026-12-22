@@ -1,0 +1,13 @@
+Sync : VerticalLayout {
+    property bool syncing: true
+    property real done: -1         // -1 until the server says how much there is
+    width: fill
+
+    ProgressBar {
+        visible: syncing
+        indeterminate: done < 0
+        from: 0
+        to: 1
+        value: done < 0 ? 0 : done
+    }
+}

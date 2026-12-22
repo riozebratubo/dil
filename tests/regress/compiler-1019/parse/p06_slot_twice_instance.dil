@@ -1,0 +1,8 @@
+// sema slot children: an instance gives one slot twice in the element form.
+Case : Item {
+    Button {
+        text: "x"
+        background: Rectangle { color: "red"; Text { text: "a" } }
+        background: Rectangle { color: "blue"; Text { text: "b" } }
+    }
+}

@@ -1,0 +1,17 @@
+// A string role whose every literal happens to be a CSS colour name: the role
+// is inferred as `color`, not `string`. A fruit list of "orange", "lime",
+// "plum" is a plausible app pattern. What does `text: model.name` get?
+Fruits : Column {
+    id: root
+    ListModel {
+        id: fruits
+        ListElement { name: "orange" }
+        ListElement { name: "lime" }
+        ListElement { name: "plum" }
+    }
+    Repeater {
+        model: fruits
+        delegate: Text { text: model.name }
+    }
+    Text { text: "first: {fruits.get(0).name}" }
+}

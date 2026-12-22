@@ -1,0 +1,14 @@
+// passes_order_a.dil with Inner written first.
+InnerB : Item {
+    id: inner
+    width: 200; height: 50
+    Rectangle { id: r1; width: 10; height: 10 }
+    Rectangle { id: r2; width: r1.width + 1; height: 10 }
+    Rectangle { id: r3; width: r2.width + 1; height: 10 }
+}
+
+OuterB : Item {
+    id: root
+    width: 300; height: 100
+    InnerB { id: in1 }
+}

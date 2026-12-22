@@ -1,0 +1,5 @@
+// expect: ok
+// contentY bound, as the reference binds it.
+Screen : VerticalLayout {
+    Flickable { id: f; height: 100; contentY: 100 }
+}

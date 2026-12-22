@@ -1,0 +1,20 @@
+// INSERT INTO t DEFAULT VALUES does not depend on column order, but the
+// order guard may read it as "an INSERT with no column list" on an
+// order-unsafe table and refuse it.
+Database { id: d
+  versions: table "schema_version" column "version"
+  Migration { version: 1
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT, kind TEXT)" }
+  Migration { version: 2
+    sql: "UPDATE item SET kind = NULL" }
+  Baseline { version: 2
+    sql: "CREATE TABLE schema_version(version INTEGER PRIMARY KEY);
+          CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT)"
+    allow extra column item.kind
+  }
+}
+AddBlank {
+  database: d
+  query: "INSERT INTO item DEFAULT VALUES"
+}

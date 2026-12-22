@@ -1,0 +1,182 @@
+// Box shadows worked out per pixel (dil/render/dil_box_shadow.cpp);
+// box_shadow_dtest.cpp has the checks. On white, so a black shadow's coverage
+// is 255 less the red.
+//
+//   rs    RectangularShadow, as the reference draws
+//         it in (the numbers in the test are the reference run's pixels).
+//   ls    A Rectangle with Layer.Shadow: no layer, the shadow per pixel.
+//   lsr   The same, at opacity 0.999, which needs the layer: the reference.
+//   mfx   A Rectangle whose MultiEffect only casts a shadow: no layer either.
+//   mfr   The same, at opacity 0.999, which needs the layer: mfx's reference
+//         (MultiEffect's blur is not Layer.Shadow's radius, so lsr is not).
+//   ls6   ls at radius 6, and lsr6 its layered reference: at a small blur
+//         both used to stand ~8 levels off the exact Gaussian, either way
+//         (the kernel cut at two sigma), so they differed by 15.
+//   cvh   Canvas fillRect with shadowBlur 0: a hard shadow.
+//   cv    Canvas fillRect with shadowBlur: no layer for the shadow.
+//   cvr   The same rectangle as a path of lines: through the layer.
+//
+// `part` shows one of them alone, for counting layers: 0 all, 1 ls, 2 lsr,
+// 3 mfx, 4 cv, 5 cvr, 6 ls with a child reaching outside it.
+
+BoxShadowProbe : Item {
+    id: root
+    property int part: 0
+
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- rs -----------------------------------------------------------------
+    RectangularShadow {
+        visible: root.part == 0
+        x: 60; y: 60; width: 120; height: 80
+        radius: 16; blur: 12; spread: 4
+        offset.x: 6; offset.y: 8
+        color: "#000000"
+    }
+
+    // ---- ls / lsr -----------------------------------------------------------
+    Rectangle {
+        visible: root.part == 0 || root.part == 1
+        x: 260; y: 40; width: 100; height: 60
+        radius: 12
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 16
+        layer.offsetX: 4
+        layer.offsetY: 6
+        layer.color: "#000000"
+    }
+    Rectangle {
+        visible: root.part == 0 || root.part == 2
+        x: 420; y: 40; width: 100; height: 60
+        radius: 12
+        opacity: 0.999
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 16
+        layer.offsetX: 4
+        layer.offsetY: 6
+        layer.color: "#000000"
+    }
+
+    // ---- mfx ----------------------------------------------------------------
+    Rectangle {
+        visible: root.part == 0 || root.part == 3
+        x: 260; y: 160; width: 100; height: 60
+        radius: 12
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.5
+            shadowHorizontalOffset: 4
+            shadowVerticalOffset: 6
+            shadowColor: "#000000"
+        }
+    }
+    Rectangle {
+        visible: root.part == 0
+        x: 420; y: 160; width: 100; height: 60
+        radius: 12
+        opacity: 0.999
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.5
+            shadowHorizontalOffset: 4
+            shadowVerticalOffset: 6
+            shadowColor: "#000000"
+        }
+    }
+
+    // ---- ls6 / lsr6 ---------------------------------------------------------
+    Rectangle {
+        visible: root.part == 0
+        x: 550; y: 170; width: 60; height: 40
+        radius: 8
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 6
+        layer.offsetX: 3
+        layer.offsetY: 4
+        layer.color: "#000000"
+    }
+    Rectangle {
+        visible: root.part == 0
+        x: 550; y: 250; width: 60; height: 40
+        radius: 8
+        opacity: 0.999
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 6
+        layer.offsetX: 3
+        layer.offsetY: 4
+        layer.color: "#000000"
+    }
+
+    // ---- cvh ----------------------------------------------------------------
+    Canvas {
+        visible: root.part == 0
+        x: 540; y: 330; width: 100; height: 80
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.shadowColor = "#000000"
+            ctx.shadowBlur = 0
+            ctx.shadowOffsetX = 5
+            ctx.shadowOffsetY = 5
+            ctx.fillStyle = "#ffffff"
+            ctx.fillRect(10, 10, 50, 30)
+        }
+    }
+
+    // ---- cv / cvr -----------------------------------------------------------
+    Canvas {
+        visible: root.part == 0 || root.part == 4
+        x: 40; y: 280; width: 200; height: 160
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.shadowColor = "#000000"
+            ctx.shadowBlur = 16
+            ctx.shadowOffsetX = 4
+            ctx.shadowOffsetY = 6
+            ctx.fillStyle = "#ffffff"
+            ctx.fillRect(40, 40, 100, 60)
+        }
+    }
+    Canvas {
+        visible: root.part == 0 || root.part == 5
+        x: 300; y: 280; width: 200; height: 160
+        onPaint: {
+            let ctx = getContext("2d")
+            ctx.shadowColor = "#000000"
+            ctx.shadowBlur = 16
+            ctx.shadowOffsetX = 4
+            ctx.shadowOffsetY = 6
+            ctx.fillStyle = "#ffffff"
+            ctx.beginPath()
+            ctx.moveTo(40, 40)
+            ctx.lineTo(140, 40)
+            ctx.lineTo(140, 100)
+            ctx.lineTo(40, 100)
+            ctx.closePath()
+            ctx.fill()
+        }
+    }
+
+    // ---- a child past the edge: the layer, as before ------------------------
+    Rectangle {
+        visible: root.part == 6
+        x: 260; y: 40; width: 100; height: 60
+        color: "#ffffff"
+        layer.enabled: true
+        layer.effect: Layer.Shadow
+        layer.radius: 16
+        layer.color: "#000000"
+        Rectangle { x: 80; y: 40; width: 40; height: 40; color: "#ff0000" }
+    }
+}

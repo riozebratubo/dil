@@ -1,0 +1,5 @@
+// expect: needs a target
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { border.color: "#ff0000" } } ]
+}

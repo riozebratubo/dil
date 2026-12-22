@@ -1,0 +1,24 @@
+// expect: ok
+// A TextEdit showing rich text: a literal parsed by dilc,
+// a built one parsed as it is set, links said by onLinkActivated.
+S : Item {
+    property string body: "# Title\n\nSee **this** [link](https://example.test)."
+    property string opened: ""
+    TextEdit {
+        width: 200
+        text: "see <b>bold</b> and <a href='https://example.test'>a link</a>"
+        textFormat: TextEdit.RichText
+        readOnly: true
+        onLinkActivated: (link) => { opened = link }
+    }
+    TextEdit {
+        width: 200
+        text: body
+        textFormat: TextEdit.MarkdownText
+        readOnly: true
+        selectByMouse: true
+        wrapMode: TextEdit.WordWrap
+        linkColor: "steelblue"
+        onLinkActivated: { opened = link }
+    }
+}

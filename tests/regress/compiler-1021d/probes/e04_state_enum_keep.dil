@@ -1,0 +1,15 @@
+// expect: ok
+// 1021c #6: restoreEntryValues: false and explicit: true keep an enum in a
+// snapshot (keep_code / snap storage).
+E04StateEnumKeep : Item {
+    id: r
+    width: 100; height: 20
+    property int mode: 0
+    property string word: "ElideLeft"
+    Text { id: t; text: "abcdef"; width: 30; elide: r.mode > 5 ? Text.ElideRight : Text.ElideNone }
+    states: [
+        State { name: "a"; when: r.mode === 1; PropertyChanges { target: t; restoreEntryValues: false; elide: Text.ElideMiddle } },
+        State { name: "b"; when: r.mode === 2; PropertyChanges { target: t; explicit: true; elide: r.word } }
+    ]
+    MouseArea { anchors.fill: parent; onClicked: { r.mode = (r.mode + 1) % 8; t.elide = Text.ElideLeft } }
+}

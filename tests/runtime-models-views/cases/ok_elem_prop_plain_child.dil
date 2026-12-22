@@ -1,0 +1,7 @@
+// expect: ok
+// A property on an ordinary child, as the reference allows: read bare in the element,
+// by id elsewhere, and assigned both ways.
+Screen : VerticalLayout {
+    Text { id: t; property int x2: 1; readonly property bool big: x2 > 3; text: "{x2} {big}"; onClicked: x2 = x2 + 1 }
+    Button { text: "{t.x2}"; onClicked: { t.x2 = 0 } }
+}

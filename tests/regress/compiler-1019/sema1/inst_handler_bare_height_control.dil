@@ -1,0 +1,17 @@
+// sema1 control for inst_changed_bare_height.dil: the same body in a handler
+// that STAYS on the instance (a component signal), to see which element bare
+// `height` and `opacity` name there.
+Card : Rectangle {
+    property int n: 0
+    signal poked()
+    color: "red"
+}
+Main : Item {
+    id: root
+    width: 300; height: 400
+    Card {
+        id: card
+        width: 100
+        onPoked: { height = width / 2; opacity = 0.5; n = 3 }
+    }
+}

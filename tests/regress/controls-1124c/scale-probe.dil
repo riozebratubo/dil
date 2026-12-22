@@ -1,0 +1,91 @@
+// Controls review 2026-11-24c (pass 41): bare controls at four sub-pixel offsets,
+// grabbed at several display scales (scale_probe_dtest.cpp).
+
+Scale1124c : Item {
+    id: root
+    width: 660
+    height: 1430
+
+    Rectangle { anchors.fill: parent; color: "#ffffff" }
+
+    CheckBox { x: 50; y: 30 }
+    CheckBox { x: 201; y: 31 }
+    CheckBox { x: 352; y: 32 }
+    CheckBox { x: 503; y: 33 }
+    RadioButton { x: 50; y: 100 }
+    RadioButton { x: 201; y: 101 }
+    RadioButton { x: 352; y: 102 }
+    RadioButton { x: 503; y: 103 }
+    RadioButton { x: 50; y: 170; checked: true }
+    RadioButton { x: 201; y: 171; checked: true }
+    RadioButton { x: 352; y: 172; checked: true }
+    RadioButton { x: 503; y: 173; checked: true }
+    Switch { x: 50; y: 240 }
+    Switch { x: 201; y: 241 }
+    Switch { x: 352; y: 242 }
+    Switch { x: 503; y: 243 }
+    Switch { x: 50; y: 310; checked: true }
+    Switch { x: 201; y: 311; checked: true }
+    Switch { x: 352; y: 312; checked: true }
+    Switch { x: 503; y: 313; checked: true }
+    Slider { x: 50; y: 380; value: 0.5; width: 120 }
+    Slider { x: 201; y: 381; value: 0.5; width: 120 }
+    Slider { x: 352; y: 382; value: 0.5; width: 120 }
+    Slider { x: 503; y: 383; value: 0.5; width: 120 }
+    RangeSlider { x: 50; y: 450; first.value: 0.25; second.value: 0.75; width: 120 }
+    RangeSlider { x: 201; y: 451; first.value: 0.25; second.value: 0.75; width: 120 }
+    RangeSlider { x: 352; y: 452; first.value: 0.25; second.value: 0.75; width: 120 }
+    RangeSlider { x: 503; y: 453; first.value: 0.25; second.value: 0.75; width: 120 }
+    ProgressBar { x: 50; y: 520; value: 0.5; width: 120 }
+    ProgressBar { x: 201; y: 521; value: 0.5; width: 120 }
+    ProgressBar { x: 352; y: 522; value: 0.5; width: 120 }
+    ProgressBar { x: 503; y: 523; value: 0.5; width: 120 }
+    Button { x: 50; y: 590; width: 100 }
+    Button { x: 201; y: 591; width: 100 }
+    Button { x: 352; y: 592; width: 100 }
+    Button { x: 503; y: 593; width: 100 }
+    TextField { x: 50; y: 660; width: 120 }
+    TextField { x: 201; y: 661; width: 120 }
+    TextField { x: 352; y: 662; width: 120 }
+    TextField { x: 503; y: 663; width: 120 }
+    Frame { x: 50; y: 730; width: 100; height: 40 }
+    Frame { x: 201; y: 731; width: 100; height: 40 }
+    Frame { x: 352; y: 732; width: 100; height: 40 }
+    Frame { x: 503; y: 733; width: 100; height: 40 }
+    RoundButton { x: 50; y: 800 }
+    RoundButton { x: 201; y: 801 }
+    RoundButton { x: 352; y: 802 }
+    RoundButton { x: 503; y: 803 }
+    SpinBox { x: 50; y: 870; width: 130 }
+    SpinBox { x: 201; y: 871; width: 130 }
+    SpinBox { x: 352; y: 872; width: 130 }
+    SpinBox { x: 503; y: 873; width: 130 }
+    PageIndicator { x: 50; y: 940; count: 3; currentIndex: 1 }
+    PageIndicator { x: 201; y: 941; count: 3; currentIndex: 1 }
+    PageIndicator { x: 352; y: 942; count: 3; currentIndex: 1 }
+    PageIndicator { x: 503; y: 943; count: 3; currentIndex: 1 }
+    Dial { x: 50; y: 1010; value: 0.5; width: 60; height: 60 }
+    Dial { x: 201; y: 1011; value: 0.5; width: 60; height: 60 }
+    Dial { x: 352; y: 1012; value: 0.5; width: 60; height: 60 }
+    Dial { x: 503; y: 1013; value: 0.5; width: 60; height: 60 }
+    GroupBox { x: 50; y: 1080; width: 100; height: 50 }
+    GroupBox { x: 201; y: 1081; width: 100; height: 50 }
+    GroupBox { x: 352; y: 1082; width: 100; height: 50 }
+    GroupBox { x: 503; y: 1083; width: 100; height: 50 }
+    DelayButton { x: 50; y: 1150; width: 100 }
+    DelayButton { x: 201; y: 1151; width: 100 }
+    DelayButton { x: 352; y: 1152; width: 100 }
+    DelayButton { x: 503; y: 1153; width: 100 }
+    CheckBox { x: 50; y: 1220; checked: true }
+    CheckBox { x: 201; y: 1221; checked: true }
+    CheckBox { x: 352; y: 1222; checked: true }
+    CheckBox { x: 503; y: 1223; checked: true }
+    Button { x: 50; y: 1290; width: 100; highlighted: true }
+    Button { x: 201; y: 1291; width: 100; highlighted: true }
+    Button { x: 352; y: 1292; width: 100; highlighted: true }
+    Button { x: 503; y: 1293; width: 100; highlighted: true }
+    ComboBox { x: 50; y: 1360; width: 130 }
+    ComboBox { x: 201; y: 1361; width: 130 }
+    ComboBox { x: 352; y: 1362; width: 130 }
+    ComboBox { x: 503; y: 1363; width: 130 }
+}

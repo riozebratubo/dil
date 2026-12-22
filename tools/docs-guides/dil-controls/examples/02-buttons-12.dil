@@ -1,0 +1,22 @@
+Editor : Item {
+    property bool bold: false
+    property bool italic: false
+
+    ToolBar {
+        ToolButton { icon.source: "icons/menu.svg"; Accessible.name: "Menu" }
+        Label { text: "Notes"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton {
+            text: "B"
+            checkable: true
+            checked: bold
+            onToggled: { bold = checked }
+        }
+        ToolButton {
+            text: "I"
+            checkable: true
+            checked: italic
+            onToggled: { italic = checked }
+        }
+        ToolButton { icon.source: "icons/more_vert.svg"; Accessible.name: "More" }
+    }
+}

@@ -1,0 +1,96 @@
+// The examples of docs/qry/QUICK_REFERENCE.md and chapters 5-7, kept to check them
+// with `dilc --check` (tests/qry-docs/check-docs.sh).
+native {
+#include "app/post.h"
+}
+
+enum Order { ASC, DESC }
+
+Database {
+    id: library
+    Migration { version: 1; sql: "CREATE TABLE posts(id INTEGER PRIMARY KEY, text TEXT NOT NULL, user_id INTEGER, owner INTEGER, slug TEXT UNIQUE, seen INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT 'now', tags TEXT)" }
+    function rank(2)
+    collation natural_order
+}
+
+ByUser {
+    property int userId
+    require userId >= 1 "userId must be positive"
+}
+
+Posts {
+    table:    "posts"
+    database: library
+    entity:   native "app::Post"
+
+    PostsOfUser { use ByUser; kind: select; where "user_id = {userId}" }
+
+    All      { kind: select }
+    Find     { kind: select; property int id; where "id = {id}"; returns: one }
+    Page     { kind: select; property int o: null; property int n: 20; property int skip: 0
+               where "owner = {o}" when o; order: "id DESC"; limit: n; offset: skip }
+    Add      { kind: insert; instance: post }
+    AddAll   { kind: insert; instances: posts }
+    Save     { kind: upsert; instance: post; conflict: "slug" }
+    Rename   { kind: update; property int id; property string text; set "text = {text}"; where "id = {id}" }
+    Touch    { kind: update; instance: post; set "seen = 1" }
+    Drop     { kind: delete; instance: post }
+    Trim     { kind: delete; instances: posts as p; where "owner = {p.owner}"; order: "id"; limit: 1 }
+    Wipe     { kind: delete; where all }
+    AddBack  { kind: insert; instance: post; returning "id, created"; returns: one }
+
+    SearchPosts {
+        property int    userId: null
+        property string pattern: ""
+        property Order  order: Order.ASC
+        query: "SELECT id, text, user_id FROM {{table}} WHERE 1
+                {{ userId != null ? 'AND user_id = {userId}' : '' }}
+                {{ pattern != ''  ? 'AND text LIKE {pattern}' : '' }}
+                ORDER BY id {{order}}"
+        returns: list
+    }
+
+    ByIds {
+        property list<int> ids
+        query: "SELECT id, text FROM posts WHERE id IN ({ids})"
+        returns: list
+    }
+
+    Mapped {
+        map natural
+        map text -> heading
+        map user_id -> owner on null -1
+        map tags -> tags via "app::TagsCodec"
+        query: "SELECT id, text, user_id, tags FROM {{table}}"
+    }
+
+    Quoted {
+        property bool done: false
+        query: "SELECT id FROM {{table}} WHERE 1 {{ done ? \"AND slug = 'done'\" : '' }} {{ done ? 'AND text = \'x\'' : '' }}"
+        returns: list
+        entity: native "app::Id"
+    }
+
+    Counted {
+        query: "SELECT user_id, count(*) AS \"n:int\" FROM posts GROUP BY user_id"
+        returns: list
+        entity: native "app::Count"
+    }
+}
+
+Sorted {
+    database: library
+    SortedPosts {
+        property string sortColumn: "id"
+        query: "SELECT id, text FROM posts ORDER BY {{sortColumn}}"
+        unchecked
+        returns: list
+        entity: native "app::Post"
+        map id -> id
+        map text -> text
+    }
+    Struct {
+        query: "SELECT user_id, count(*) AS \"n:int\", max(id) AS \"top:int?\" FROM posts GROUP BY user_id"
+        returns: list
+    }
+}

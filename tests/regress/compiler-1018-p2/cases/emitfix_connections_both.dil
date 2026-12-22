@@ -1,0 +1,30 @@
+// expect: ok
+// An inline handler AND two Connections on one signal of one instance: all
+// three run, in document order, through one dispatcher (pass 2 fix 1).
+Inner : Item {
+    id: inner
+    signal fired(n: int)
+    width: 100; height: 40
+    TapHandler { onTapped: inner.fired(4) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int gotInline: 0
+    property int gotConn: 0
+    property int gotConn2: 0
+    Inner {
+        id: a
+        onFired: (n) => { root.gotInline = n }
+    }
+    Connections {
+        target: a
+        onFired: (n) => { root.gotConn = n }
+    }
+    Connections {
+        target: a
+        onFired: (n) => { root.gotConn2 = root.gotConn + n }
+    }
+    Text { text: "{root.gotInline} {root.gotConn} {root.gotConn2}" }
+}

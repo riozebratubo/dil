@@ -1,0 +1,8 @@
+// expect: ok
+// A regex literal as the first token after an arrow handler's '=>': the lexer
+// decides regex-vs-division from the previous token, and '=>' was not in
+// regex_may_start(), so /ok/ lexed as division.
+Case : Item {
+    property bool ok: false
+    Timer { interval: 100; running: true; onTriggered: () => /ok/.test("ok") }
+}

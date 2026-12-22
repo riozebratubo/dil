@@ -1,0 +1,12 @@
+# suite|reason   (the key is a repo-relative .ps1 path or a CMake suite directory) -- the Mac's table,
+# read by tests/dil-test.sh --platform macos instead of tools/linux/dtest-skips.txt.
+tests/net-core/net-win32-dtest.ps1|windows-only: WinHTTP/Schannel backend (net_win32_dtest.cpp), covered by the curl backend suites (the Mac ships the curl backend, Q18)
+tests/net-http/winhttp-proxy-test.ps1|windows-only: WinHTTP proxy handling
+dil/bt/test|linux-only: the BlueZ backend over D-Bus with its mock peer; the Mac's CoreBluetooth backend has its own suite (dil/bt/test/apple, M10)
+dil/support/test/dbus|linux-only: DIL's D-Bus client (the Mac has no session bus)
+dil/platform/test/linux|linux-only: the portals and the Secret Service over D-Bus
+dil/render/test/vulkan|linux-only: the Vulkan backend (the Mac draws with Metal, Q17: no MoltenVK)
+tests/runtime-notify/tap-key-dtest.ps1|windows-only: the WinRT toast backend (dil_notify_win32.cpp) and its HKCU tap key
+tests/lang-gfx/shader-values-dtest.ps1|windows-only: compares OpenGL with Direct3D 11 (fxc), shader_values_probe_dtest.cpp
+tools/stage5-look|manual-only: pictures to look at, grabbed with -update-goldens
+dil/debugger/test|windows-only: drives the calculator's Windows debug build through its window (dildbg_test.cpp and dildbg_platform_win32.cpp use the Win32 API); needs a POSIX counterpart

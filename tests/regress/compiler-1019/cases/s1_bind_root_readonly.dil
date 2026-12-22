@@ -1,0 +1,8 @@
+// expect: 'locked' cannot be written by a Binding: it is readonly
+// M5: a readonly property is the component's to decide.
+S1BindRootReadonly : Column {
+    id: root
+    readonly property int locked: 1
+    property bool on2: false
+    Binding { on: root.locked; value: 2; when: root.on2 }
+}

@@ -1,0 +1,20 @@
+// Writes to a block's own properties from handlers in the copy: an int
+// assigned and +=, a list assigned whole, a list appended to, a struct field.
+struct P { n: int }
+
+BlockPropWrite : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Column {
+            property int hits: 0
+            property list<string> tags: ["x"]
+            property P p: { n: 1 }
+            Button { text: "a"; onClicked: { hits = hits + 1; hits += 1 } }
+            Button { text: "b"; onClicked: { tags = ["a", "b"] } }
+            Button { text: "c"; onClicked: { tags.append("z") } }
+            Button { text: "d"; onClicked: { p.n = 5 } }
+            Text { text: "{hits} {tags.length} {p.n}" }
+        }
+    }
+}

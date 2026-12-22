@@ -1,0 +1,4 @@
+// expect: an AnchorAnimation belongs in a state's Transition
+Screen : Item {
+    AnchorAnimation { id: a; duration: 100 }
+}

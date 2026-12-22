@@ -1,0 +1,18 @@
+// expect: ok
+// A global's properties given the scoped constants -- Locale.ShortFormat,
+// Animation.Infinite, ListView.Center, Loader.Ready, Image.Ready,
+// PathView.Center, TableView.AlignLeft: a global has no component, so no
+// element whose id could hide them, and looking for one read through a null
+// pointer -- dilc crashed (dilc review 2026-11-04h).
+global Consts {
+    property int fmt: Locale.ShortFormat
+    property int loops: Animation.Infinite
+    property int at: ListView.Center
+    property int ready: Loader.Ready
+    property int img: Image.Ready
+    property int path: PathView.Center
+    property int align: TableView.AlignLeft
+}
+Screen : Item {
+    width: Consts.fmt + Consts.loops + Consts.at + Consts.ready + Consts.img + Consts.path + Consts.align
+}

@@ -1,0 +1,9 @@
+// expect: says where the content sits in the box
+// Where the picture sits in its box. Nothing is stretched to fit here --
+// fillMode is what decides that.
+Screen : VerticalLayout {
+    Image {
+        source: "images/photo.jpg"
+        verticalAlignment: "stretch"
+    }
+}

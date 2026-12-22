@@ -1,0 +1,4 @@
+// P2 probe: base-class cycle longer than self: A : B, B : C, C : A across files.
+import "parse_cycle_b.dil"
+A : B {
+}

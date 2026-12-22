@@ -1,0 +1,5 @@
+// expect: has the name of a property, function, callback or id
+Screen : VerticalLayout {
+    states [ dot : { dot.height: 20 } ]
+    Rectangle { id: dot; height: 4 }
+}

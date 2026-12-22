@@ -1,0 +1,13 @@
+// emit1: a property named like a global the component reads -- the getter
+// `int Theme() const` hides class Theme inside the component's class, so
+// `Theme::accent()` in a binding no longer names the global.
+global Theme {
+    property color accent: "#7a5af0"
+}
+
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property int Theme: 0
+    Rectangle { width: 50; height: 50; color: Theme.accent }
+}

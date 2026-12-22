@@ -1,0 +1,17 @@
+// Probe: two Package parts with the same Package.name. the reference would use the
+// first; split_packages' loop keeps the LAST match. Any diagnostic?
+Probe : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    DelegateModel {
+        id: dm
+        model: lm
+        delegate: Package {
+            Text { Package.name: "a"; text: "first" }
+            Text { Package.name: "a"; text: "second" }
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: dm.parts.a
+    }
+}

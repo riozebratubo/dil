@@ -1,0 +1,6 @@
+// expect: an expression is nested more than 200 deep
+// 2026-10-01 review: said in words. At 800 deep this was a stack overflow and
+// no message; what is refused now is what the C++ compilers would refuse next.
+Screen : Item {
+    property int s: ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}

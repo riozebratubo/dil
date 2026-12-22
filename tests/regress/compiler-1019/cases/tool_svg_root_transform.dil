@@ -1,0 +1,5 @@
+// expect: ok
+// Improvement: transform on the root <svg> is applied (it was ignored).
+ToolSvgRootTransform : Item {
+    Image { source: "lib/tool_svg/root_transform.svg" }
+}

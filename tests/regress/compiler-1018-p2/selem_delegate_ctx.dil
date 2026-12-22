@@ -1,0 +1,25 @@
+// Probe: delegate context names -- modelData and index over a list model,
+// model.* over a ListModel, and a delegate property that SHADOWS modelData.
+Probe : Item {
+    property list<string> names: ["x", "y"]
+    ListModel { id: lm; ListElement { tag: "t" } }
+
+    ListView {
+        width: 100; height: 60
+        model: names
+        delegate: Text { text: modelData + index }
+    }
+    ListView {
+        y: 60; width: 100; height: 60
+        model: lm
+        delegate: Text { text: model.tag + " " + index }
+    }
+    ListView {
+        y: 120; width: 100; height: 60
+        model: names
+        delegate: Text {
+            property string modelData: "own"   // shadows the row's
+            text: modelData
+        }
+    }
+}

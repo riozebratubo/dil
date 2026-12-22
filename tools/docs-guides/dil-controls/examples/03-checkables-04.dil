@@ -1,0 +1,17 @@
+Star : Item {
+    property bool starred: false
+
+    CheckBox {
+        id: star
+        text: "Favourite"
+        checked: starred
+        onToggled: { starred = checked }
+        indicator: Text {
+            text: star.checked ? "★" : "☆"
+            color: star.checked ? "#ffb300" : Theme.onSurfaceVariant
+            font.pixelSize: 22
+            horizontalAlignment: "center"
+            verticalAlignment: "center"
+        }
+    }
+}

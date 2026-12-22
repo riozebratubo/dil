@@ -1,0 +1,8 @@
+// control for p30: the same DelegateModel written directly inside a Page instance
+Case : Item {
+    property list<string> xs: ["a", "b"]
+    Page {
+        DelegateModel { id: dm; model: xs; delegate: Text { text: modelData } }
+        ListView { id: lv; width: 100; height: 100; model: dm }
+    }
+}

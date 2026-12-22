@@ -1,0 +1,12 @@
+// Fix 5 side-check: an inline ObjectModel at COMPONENT level keeps working
+// when it stays beside the view instead of joining the root.
+Case : Item {
+    width: 200; height: 300
+    ListView {
+        width: 100; height: 200
+        model: ObjectModel {
+            Rectangle { width: 80; height: 40; color: "#aa3333" }
+            Text { text: "two" }
+        }
+    }
+}

@@ -1,0 +1,35 @@
+# Extracted by dilc --extract-strings. Translate msgstr (and each
+# msgstr[N] for an entry with msgid_plural) and pass the result to
+# dilc --compile-catalog.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: tests/runtime-platform/qstr_smoke.dil:3
+msgid "Hello"
+msgstr ""
+
+#: tests/runtime-platform/qstr_smoke.dil:4
+msgid "%n item(s)"
+msgid_plural "%n item(s)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: tests/runtime-platform/qstranslate_smoke.dil:3
+msgctxt "MainScreen"
+msgid "Open"
+msgstr ""
+
+#: tests/runtime-platform/qstranslate_smoke.dil:4
+msgctxt "MainScreen"
+msgid "Close"
+msgstr ""
+
+#: tests/runtime-platform/qstranslate_smoke.dil:5
+msgctxt "MainScreen"
+msgid "%n file(s)"
+msgid_plural "%n file(s)"
+msgstr[0] ""
+msgstr[1] ""
+

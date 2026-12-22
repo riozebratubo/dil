@@ -1,0 +1,20 @@
+// A group named "Items": not refused ("items" is), but its attached name
+// `inItems` is the built-in items group's.
+struct Row { name: string }
+
+DmGroupItemsCap : Column {
+    id: root
+    property list<Row> rows: [{ name: "a" }, { name: "b" }]
+    DelegateModel {
+        id: dm
+        model: root.rows
+        groups: [ DelegateModelGroup { id: g; name: "Items" } ]
+        delegate: Text {
+            text: model.name
+            color: DelegateModel.inItems ? "#ff0000" : "#000000"
+            onClicked: { g.addGroups(index, 1, "Items") }
+        }
+    }
+    ListView { height: 100; model: dm }
+    Text { text: "{g.count}" }
+}

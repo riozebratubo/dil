@@ -1,0 +1,2 @@
+// expect: a handler cannot return a value
+S : Item { onActivated: { return true } }

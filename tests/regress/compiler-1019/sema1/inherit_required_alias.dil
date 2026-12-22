@@ -1,0 +1,21 @@
+// sema1 probe: a base's `required property` and `property alias` seen through
+// a derived component: an instance of Derived that leaves `need` unset, and a
+// Derived that writes the alias and the required property in its own body.
+// Expect: Derived2 { } is refused for the missing `need`; Derived1 is fine.
+Base : Item {
+    required property int need
+    property alias title: t.text
+    Text { id: t; text: "base" }
+}
+Derived1 : Base {
+    need: 1
+    title: "derived"
+}
+Derived2 : Base {
+    title: "other"
+}
+Main : Item {
+    Derived1 { }
+    Derived2 { }
+    Derived2 { need: 2 }
+}

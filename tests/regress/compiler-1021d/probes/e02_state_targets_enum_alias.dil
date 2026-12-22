@@ -1,0 +1,18 @@
+// expect: ok
+// 1021c #1 + #6: a state on the HOLDER changes an alias of an enum (the alias
+// is the root's property, the enum is t.elide inside).
+E02Label : Item {
+    id: lab
+    width: 100; height: 20
+    property alias elide: t.elide
+    Text { id: t; text: "abcdef"; width: 30 }
+}
+E02StateTargetsEnumAlias : Item {
+    id: r
+    width: 200; height: 100
+    property bool tight: false
+    E02Label { id: l }
+    states: State { name: "narrow"; when: r.tight; PropertyChanges { target: l; elide: Text.ElideMiddle } }
+    MouseArea { anchors.fill: parent; onClicked: r.tight = !r.tight }
+    Text { y: 30; text: l.elide }
+}

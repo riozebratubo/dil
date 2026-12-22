@@ -1,0 +1,38 @@
+// --extract-strings coverage probe: where does a literal dTr() get picked up?
+// Each string names where it is written; the probe script greps the .pot.
+struct PotRow { name: string }
+
+global PotG {
+    property string g: dTr("GlobalStr")
+}
+
+PotStrings : Item {
+    id: root
+    property string rootProp: dTr("RootProp")
+    property bool wide: false
+    property list<string> opts: [dTr("ListA"), dTr("ListB")]
+    function f() -> string { return dTr("InFunction") }
+    Text {
+        id: label
+        property string childProp: dTr("ChildProp")
+        text: root.wide ? dTr("Wide") : dTr("Narrow")
+        Accessible.name: dTr("A11yName")
+    }
+    Text { text: dTr("Plural %n item(s)", "", 3) }
+    Text { text: dTr("Tab\tChar \"quoted\" back\\slash") }
+    Text { text: dTr("Dup") }
+    Text { text: dTr("Dup") }
+    Text { text: dTr("Dup", "ctx") }
+    Text { text: dTranslate("Tips", "TipText") }
+    Column {
+        for s[i] in [dTr("RepeatLitA"), dTr("RepeatLitB")] {
+            Text { text: s }
+        }
+    }
+    Component { id: comp; Text { text: dTr("InComponent") } }
+    Loader { sourceComponent: comp }
+    MouseArea { onClicked: { label.text = dTr("InHandler") } }
+    states [
+        open : { label.text: dTr("InState") }
+    ]
+}

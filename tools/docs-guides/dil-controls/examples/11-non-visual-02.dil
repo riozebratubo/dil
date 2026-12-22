@@ -1,0 +1,25 @@
+Echo : VerticalLayout {
+    property string heard: ""
+    property string draft: ""
+    width: fill
+    spacing: 8
+
+    WebSocket {
+        id: live
+        url: "wss://echo.websocket.org"
+        active: true
+        onTextMessageReceived: { heard = message }
+    }
+
+    Label { text: "Connection: {live.statusText}"; color: Theme.onSurfaceVariant }
+    HorizontalLayout {
+        spacing: 8
+        TextField { stretch: 1; text: draft; onTextEdited: { draft = text } }
+        Button {
+            text: "Send"
+            enabled: live.status == 1 && draft != ""
+            onClicked: { live.sendTextMessage(draft); draft = "" }
+        }
+    }
+    Label { text: heard }
+}

@@ -1,0 +1,24 @@
+// Two DelegateModelGroups whose names differ only in the first letter's case:
+// both yield the attached name `inSelected`, and attached_group() answers the
+// first. group_named() keeps them apart, so no duplicate is reported.
+struct Row { name: string }
+
+DmGroupCase : Column {
+    id: root
+    property list<Row> rows: [{ name: "a" }, { name: "b" }]
+    DelegateModel {
+        id: dm
+        model: root.rows
+        groups: [
+            DelegateModelGroup { id: sel; name: "selected" },
+            DelegateModelGroup { id: Sel; name: "Selected" }
+        ]
+        delegate: Text {
+            text: model.name
+            color: DelegateModel.inSelected ? "#ff0000" : "#000000"
+            onClicked: { Sel.addGroups(index, 1, "Selected") }
+        }
+    }
+    ListView { height: 100; model: dm }
+    Text { text: "{sel.count} / {Sel.count}" }
+}

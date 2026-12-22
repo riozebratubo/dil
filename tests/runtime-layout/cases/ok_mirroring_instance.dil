@@ -1,0 +1,5 @@
+// expect: ok
+// Mirroring set on an instance, from where it is used.
+Screen : ColumnLayout {
+    Button { text: "mirrored"; LayoutMirroring.enabled: true; LayoutMirroring.childrenInherit: true }
+}

@@ -1,0 +1,15 @@
+// expect: ok
+// Neighbours of 1021c #1/#6: an enum with a family bound both ways to a
+// string property, and an element's own onElideChanged while a state changes
+// it. Either compiles cleanly or is refused with a clear word (then relabel).
+E10EnumTwowayAndChanged : Item {
+    id: r
+    width: 100; height: 40
+    property string mode: "ElideRight"
+    property bool tight: false
+    property int n: 0
+    Text { id: a; text: "abcdef"; width: 30; elide <=> r.mode }
+    Text { id: t; y: 20; text: "abcdef"; width: 30; onElideChanged: r.n++ }
+    states: State { name: "narrow"; when: r.tight; PropertyChanges { target: t; elide: Text.ElideMiddle } }
+    MouseArea { anchors.fill: parent; onClicked: { r.tight = !r.tight; a.elide = Text.ElideLeft } }
+}

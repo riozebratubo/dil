@@ -1,0 +1,7 @@
+// expect: is a colour; move it with a ColorAnimation
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        color: "#ffffff"
+        Behavior on color { NumberAnimation { duration: 200; onStarted: { } } }
+    }
+}

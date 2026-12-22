@@ -1,0 +1,5 @@
+// expect: is placed by its VerticalLayout
+Screen : VerticalLayout {
+    Rectangle { id: r; height: 10 }
+    states: [ State { name: "a"; AnchorChanges { target: r; anchors.left: parent.left } } ]
+}

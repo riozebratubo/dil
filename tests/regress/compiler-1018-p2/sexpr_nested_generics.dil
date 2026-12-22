@@ -1,0 +1,8 @@
+// Element-type propagation through nested list<struct> indexing.
+struct N { name: string, kids: list<N> }
+SexprNestedGenerics : Item {
+    property list<N> nodes: [N { name: "a", kids: [N { name: "b", kids: [] }] }]
+    property string deep: nodes[0].kids[0].name
+    property int kk: nodes[0].kids[0].kids.length
+    Text { text: deep + kk }
+}

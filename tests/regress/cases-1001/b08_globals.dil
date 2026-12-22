@@ -1,0 +1,14 @@
+// probe: globals that depend on each other, a binding cycle between two
+global A {
+    property int own: 1
+    signal changed(int v)
+}
+
+global B {
+    property int y: A.own + 1
+    property int z: A.own * 2
+}
+
+B08 : Item {
+    Text { text: "{B.y} {B.z}" }
+}

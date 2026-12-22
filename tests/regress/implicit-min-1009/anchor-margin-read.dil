@@ -1,0 +1,17 @@
+// Does dilc read another element's anchor margins back (the reference's
+// `f.anchors.topMargin`)? Asked 2026-10-09 for an app's search band.
+AnchorMarginRead : Item {
+    width: 400
+    height: 200
+    Rectangle {
+        width: parent.width
+        height: f.height + f.anchors.topMargin + f.anchors.bottomMargin
+        TextField {
+            id: f
+            width: 300
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            anchors.bottomMargin: 10
+        }
+    }
+}

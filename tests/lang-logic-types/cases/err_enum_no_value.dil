@@ -1,0 +1,6 @@
+// expect: enum 'Mode' has no value 'Nope'
+enum Mode { Idle, Run }
+Cases : VerticalLayout {
+    property Mode m: Mode.Nope
+    Text { text: "{m}" }
+}

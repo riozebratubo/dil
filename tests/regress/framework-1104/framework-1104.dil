@@ -1,0 +1,75 @@
+// The DIL framework review of 2026-11-04, as the generated code runs it: one
+// component per finding, driven by framework_1104_dtest.cpp.
+//
+//   .\tests\regress\framework-1104\framework-1104-dtest.ps1
+
+// GridLayout's placement: children are placed in order, and one with
+// Layout.row/column moves the flow there, so the next free cell after it is
+// where the next child goes; a rowSpan is free only if every row it covers is.
+// Positions printed by the reference run (the reference) for the same three grids (sized here as
+// the reference sized them, 30x30, 20x20 and 20x30, so only the placement is compared):
+//   g1 A 0 0 B 10 10 C 20 10 D 0 20
+//   g2 E 0 0 F 10 5 (height 10) H 0 10
+//   g3 P 0 0 Q 10 10 R 0 20
+GridFlow : Item {
+    width: 300; height: 300
+    property real ax: a.x
+    property real ay: a.y
+    property real bx: b.x
+    property real by: b.y
+    property real cx: c.x
+    property real cy: c.y
+    property real dx: d.x
+    property real dy: d.y
+    property real ex: e.x
+    property real ey: e.y
+    property real fx: f.x
+    property real hx: h.x
+    property real hy: h.y
+    property real px: p.x
+    property real py: p.y
+    property real qx: q.x
+    property real qy: q.y
+    property real rx: r.x
+    property real ry: r.y
+    GridLayout {
+        width: 30; height: 30
+        columns: 3; columnSpacing: 0; rowSpacing: 0
+        Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+        Rectangle { id: b; implicitWidth: 10; implicitHeight: 10; Layout.row: 1; Layout.column: 1 }
+        Rectangle { id: c; implicitWidth: 10; implicitHeight: 10 }
+        Rectangle { id: d; implicitWidth: 10; implicitHeight: 10 }
+    }
+    GridLayout {
+        y: 100; width: 20; height: 20
+        columns: 2; columnSpacing: 0; rowSpacing: 0
+        Rectangle { id: e; implicitWidth: 10; implicitHeight: 10; Layout.row: 1; Layout.column: 0 }
+        Rectangle { id: f; implicitWidth: 10; implicitHeight: 10; Layout.rowSpan: 2 }
+        Rectangle { id: h; implicitWidth: 10; implicitHeight: 10 }
+    }
+    GridLayout {
+        y: 200; width: 20; height: 30
+        columns: 2; columnSpacing: 0; rowSpacing: 0
+        Rectangle { id: p; implicitWidth: 10; implicitHeight: 10 }
+        Rectangle { id: q; implicitWidth: 10; implicitHeight: 10; Layout.row: 2; Layout.column: 1 }
+        Rectangle { id: r; implicitWidth: 10; implicitHeight: 10 }
+    }
+}
+
+// A string literal's escapes as JavaScript's (and the reference's): backslash-b, -f and
+// -v, a backslash before a line break joining the lines (here across a CRLF),
+// and any other escaped character as itself. the reference run (the reference) on the same:
+// "50\% off" is 50% off, "http:\/\/x" is http://x, "a\.b" is a.b, and the
+// control escapes are characters 8, 12 and 11.
+EscapeJs : Item {
+    width: 10; height: 10
+    property string word: "w"
+    readonly property string pct: "50\% off"
+    readonly property string url: "http:\/\/x"
+    readonly property string dot: "a\.b"
+    readonly property string ctl: "x\by\fz\v"
+    readonly property string joined: "ab\
+cd"
+    readonly property string held: "\n\t\"\{\}é\x41"
+    readonly property string mixed: "\% {word}\!"
+}

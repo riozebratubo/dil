@@ -1,0 +1,6 @@
+import "pages.dil"
+Shell : Item {
+    StackView { id: stack; Page { } SettingsPage { } BookPage { } }
+    Navigator { routes: Nav; stack: stack }
+    function f() { Nav.book(1); Nav.chapter(2); Nav.settings() }
+}

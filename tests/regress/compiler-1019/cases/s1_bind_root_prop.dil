@@ -1,0 +1,18 @@
+// expect: ok
+// M5 (user's answer 2026-10-20): a Binding on the component's own property --
+// a plain one (its value before given back), one with a binding (the binding
+// comes back) -- and on an alias (writes what it points at).
+S1BindRootProp : Column {
+    id: root
+    property string title: "a"
+    property int base: 2
+    property int doubled: base * 2
+    property bool on2: false
+    property alias bandColor: band.color
+    Rectangle { id: band; width: 10; height: 10; color: "#00ff00" }
+    Binding { on: root.title; value: "b"; when: root.on2 }
+    Binding { on: root.doubled; value: 100; when: root.on2 }
+    Binding { on: root.bandColor; value: "#ff0000"; when: root.on2 }
+    Text { text: "{root.title} {root.doubled}" }
+    Button { text: "t"; onClicked: { root.on2 = !root.on2; root.base += 1 } }
+}

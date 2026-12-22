@@ -1,0 +1,23 @@
+// expect: ok everywhere, but WRONG PIXELS on GL -- a local named `vUV` (the
+// conventional name, and the name dil_gl.cpp's kCustomPrelude gives the
+// texture-coordinate input, with `#define dil_TexCoord0 vUV`), and one named
+// `uTex` (`#define source uTex`). After the preprocessor, the later
+// `dil_TexCoord0` and `source` refer to the LOCALS: the GL text samples at
+// half the coordinate while SPIR-V / HLSL / MSL sample at dil_TexCoord0. The
+// names are neither predeclared nor reserved by the front end, so nothing
+// says a word.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    vec2 vUV = dil_TexCoord0 * 0.5;
+                    fColor = texture(source, dil_TexCoord0) * vUV.x;
+                }
+            }
+        }
+    }
+}

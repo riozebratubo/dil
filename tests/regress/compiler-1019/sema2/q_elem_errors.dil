@@ -1,0 +1,13 @@
+// Query element mistakes: an enum given a value that is not one, result.*
+// on a `returns: list string` query, a report property written, a Query
+// holding an element.
+//   run-probe.ps1 q_elem_errors.dil -Check -Extra @('--queries', 'q_elem.qry')
+QElemErrors : Column {
+    id: root
+    property string msg: ""
+    Query { id: a; query: "byKind"; k: "Huge" }
+    Query { id: b; query: "names"; onFinished: { root.msg = result.value } }
+    Query { id: c; query: "count"; n: 1; busy: true }
+    Query { id: d; query: "count"; n: 1; Text { text: "x" } }
+    Query { id: e; query: "one"; key: 1; onFinished: { root.msg = result.nope } }
+}

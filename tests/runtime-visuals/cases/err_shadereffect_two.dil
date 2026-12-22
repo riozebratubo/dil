@@ -1,0 +1,9 @@
+// expect: takes one ShaderEffect
+// One shader over one layer; two would have no order between them.
+Screen : VerticalLayout {
+    Rectangle {
+        height: 40
+        ShaderEffect { fragment { void main() { fColor = vec4(1.0); } } }
+        ShaderEffect { fragment { void main() { fColor = vec4(0.0); } } }
+    }
+}

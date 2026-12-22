@@ -1,0 +1,11 @@
+// expect: ok
+Screen : VerticalLayout {
+    property list<real> weights: [1.5, 2]
+    property list<bool> flags: [true, false]
+    property int n: 3
+    for w[i] in weights { Text { text: "{i}:{w}" } }
+    for f in flags { Rectangle { height: 4; color: f ? "#fff" : "#000" } }
+    for k in n { Text { text: "{k}" } }
+    Repeater { model: flags; Text { text: "{index}={modelData}" } }
+    Text { text: "x"; onClicked: { flags.append(false); flags[0] = false; weights.removeAt(0) } }
+}

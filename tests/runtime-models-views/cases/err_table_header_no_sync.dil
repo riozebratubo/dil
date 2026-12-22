@@ -1,0 +1,8 @@
+// expect: a HorizontalHeaderView without a model heads its syncView
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    HorizontalHeaderView { height: 20 }
+}

@@ -1,0 +1,7 @@
+// expect: 'background' is given twice
+// P-4 (high): a clean literal and an element for one slot.
+ParseP04b : Button {
+    text: "x"
+    background: Rectangle { color: "red" }
+    background: Rectangle { color: "blue"; Text { text: "b" } }
+}

@@ -1,0 +1,4 @@
+// expect: no element with id 'ghost'
+Screen : Item {
+    states: [ State { name: "a"; PropertyChanges { target: ghost; opacity: 0 } } ]
+}

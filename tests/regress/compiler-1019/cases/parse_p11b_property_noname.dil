@@ -1,0 +1,7 @@
+// expect: :5:5: error: expected a name after the property's type
+// P-11 (medium): `property int` with no name says so on its own line, rather
+// than taking the next line's element as its name.
+ParseP11b : Item {
+    property int
+    Rectangle { width: 10; height: 10 }
+}

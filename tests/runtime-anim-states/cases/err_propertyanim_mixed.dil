@@ -1,0 +1,5 @@
+// expect: moves one kind of value
+Screen : VerticalLayout {
+    Rectangle { id: sq; height: 40 }
+    PropertyAnimation { target: sq; properties: "opacity, color"; to: 1 }
+}

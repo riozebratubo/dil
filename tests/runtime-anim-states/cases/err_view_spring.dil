@@ -1,0 +1,5 @@
+// expect: is played again from its start for each item it moves
+Screen : Row {
+    move: Transition { SpringAnimation { spring: 2 } }
+    Rectangle { width: 10; height: 10 }
+}

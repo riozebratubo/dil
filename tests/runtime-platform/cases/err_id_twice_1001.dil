@@ -1,0 +1,9 @@
+// expect: already has the id 'first'
+// 2026-10-01 review: refused by dilc, in its own words, where the C++ compiler
+// (or nothing at all) used to say it.
+Screen : Item {
+    Rectangle {
+        id: first
+        id: second
+    }
+}

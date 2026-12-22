@@ -1,0 +1,14 @@
+// rowType and append(Struct { }) forms; a ListModel with no ListElement named
+// by its struct; a Repeater over it reading fields; nested list role of a
+// named struct.
+struct Fruit { name: string, amount: int }
+
+LmRowType : Column {
+    id: root
+    ListModel { id: a; rowType: Fruit }
+    ListModel { id: b }
+    Button { text: "fill"; onClicked: { a.append({ name: "fig", amount: 1 }); b.append(Fruit { name: "kiwi", amount: 2 }) } }
+    Repeater { model: a; delegate: Text { text: "{model.name} {model.amount}" } }
+    Repeater { model: b; delegate: Text { text: "{model.name} {model.amount}" } }
+    Text { text: "{a.count} {b.get(0).name}" }
+}

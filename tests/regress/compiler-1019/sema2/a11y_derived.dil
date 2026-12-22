@@ -1,0 +1,13 @@
+// root_has_accessible() reads the instance's component root: its props and,
+// through instance_of, the component it is an instance of. A component BASED
+// on a control (`MySlider : Slider { }`) inherits Slider's Accessible.* through
+// dil_inherit -- does the derived root carry them where the check looks?
+// Compile with --accessibility against controls generated with it (a11y sub dir).
+MySlider : Slider { }
+
+A11yDerived : Column {
+    id: root
+    property real vol: 0.5
+    MySlider { id: s; value: root.vol; Accessible.name: "Volume" }
+    Slider   { id: t; value: root.vol; Accessible.name: "Balance" }
+}

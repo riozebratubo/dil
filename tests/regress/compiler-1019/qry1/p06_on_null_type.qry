@@ -1,0 +1,29 @@
+// qry1 probe: `on null <literal>` whose literal is not of the column's type,
+// on a struct dilc writes (so dilc knows the member's type). The map pass
+// checks only an enum literal's enum; the emitter writes on_null(std::string(..))
+// into an int64_t member.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER, r REAL)" }
+}
+
+enum E { A }
+
+StrIntoInt { returns: list
+    map n -> n on null "none"
+    query: "SELECT n FROM t" }
+
+IntIntoText { returns: list
+    map name -> name on null 5
+    query: "SELECT name FROM t" }
+
+EnumIntoInt { returns: list
+    map n -> n on null E.A
+    query: "SELECT n FROM t" }
+
+BoolIntoReal { returns: list
+    map r -> r on null true
+    query: "SELECT r FROM t" }
+
+RealIntoInt { returns: list
+    map n -> n on null 1.5
+    query: "SELECT n FROM t" }

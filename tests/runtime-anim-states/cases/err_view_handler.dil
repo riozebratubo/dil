@@ -1,0 +1,6 @@
+// expect: nothing in it has handlers
+Screen : Row {
+    property int n: 0
+    add: Transition { NumberAnimation { duration: 100; onStarted: { root.n += 1 } } }
+    Rectangle { width: 10; height: 10 }
+}

@@ -1,0 +1,32 @@
+// dilc segfaults compiling a global whose PROPERTY binding
+// calls one of that global's own native functions (not merely reads another
+// property). Found building ui/globals.dil's `UI.presetLabel`, which first
+// called a `capitalized(text)` helper the same way `presetLabel` reads
+// `Synth.presetSlot`.
+//
+// dil_sema.cpp's own comment on globals (~line 5127) says a global's
+// properties are meant to read only other global properties ("A global's
+// initialiser is a constant... or a binding over other global properties");
+// check_constant() even rejects a binding whose `sink.deps` ends up non-empty
+// with "a global's binding can read only global properties". The bug is that
+// a call to the global's own native function does not hit that rejection --
+// it crashes check_constant() instead, before the check ever runs.
+//
+// NOT FIXED: worked around in ui/globals.dil by keeping `UI.presetLabel` to
+// property reads and built-in string methods only, moving what would have
+// been `UI.capitalized()`'s job into the property's own expression, and
+// giving `UI.paramLabel` (called from other components, not from a UI
+// property) to app::param_label() in C++ instead of a same-global helper.
+//
+// Repro: uncomment the `label` property below (and remove the safe one) and
+// dilc segfaults (exit 139) instead of printing a clean rejection. Left
+// commented so this probe does not crash a batch run of the whole suite.
+global GlobalCallsOwnFn {
+    // readonly property string label: helper("x")   // <- segfaults dilc
+
+    // The safe shape: read only this global's own properties.
+    readonly property string source: "x"
+    readonly property string label: source
+
+    function helper(s: string) -> string native { return s; }
+}

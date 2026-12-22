@@ -1,0 +1,5 @@
+// expect: a ListElement's 'a' is a literal
+Screen : VerticalLayout {
+    property int x: 1
+    ListModel { id: m; ListElement { a: x + 1 } }
+}

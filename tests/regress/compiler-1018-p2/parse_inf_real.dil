@@ -1,0 +1,4 @@
+// P2 probe: what C++ does dilc emit for a real property set to 1e999 (= inf)?
+Main : Item {
+    property real r: 1e999
+}

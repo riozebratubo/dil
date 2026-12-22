@@ -1,0 +1,22 @@
+// Probe for Dil.taskbarProgress (dil_app(... TASKBAR_PROGRESS)): every call,
+// with and without a Window, from handlers.
+ApplicationWindow {
+    width: 400
+    height: 300
+    property real value: 0
+
+    Window {
+        id: tool
+        title: "Tool"
+    }
+
+    Column {
+        Button { text: "start"; onClicked: Dil.taskbarProgress.start() }
+        Button { text: "set"; onClicked: { value = value + 10; Dil.taskbarProgress.set(value) } }
+        Button { text: "pause"; onClicked: Dil.taskbarProgress.pause() }
+        Button { text: "error"; onClicked: Dil.taskbarProgress.error() }
+        Button { text: "end"; onClicked: Dil.taskbarProgress.end() }
+        Button { text: "tool"; onClicked: { Dil.taskbarProgress.start(tool); Dil.taskbarProgress.set(30, tool) } }
+        Text { text: Dil.taskbarProgress.available() ? "available" : "not here" }
+    }
+}

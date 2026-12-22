@@ -1,0 +1,14 @@
+// String escaping through codegen: quotes, backslashes, newlines, literal
+// braces, interpolation holes, template literals, dTr, non-ASCII.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property string a: "quote \" backslash \\ newline \n tab \t"
+    property string b: "literal braces \{not\} and n={root.n} in one"
+    property int n: 3
+    property string c: `n=${root.n} and {brace} and \` tick`
+    property string d: dTr("Hello \"%1\" — ümlaut %2").arg(root.a).arg(root.n)
+    property string e: "trigraph ??= and percent %d %s"
+    property string f: "ternary hole {root.n > 1 ? root.a : root.b} end"
+    Text { text: root.a + root.b + root.c + root.d + root.e + root.f }
+}

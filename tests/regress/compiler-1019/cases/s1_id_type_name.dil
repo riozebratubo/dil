@@ -1,0 +1,5 @@
+// expect: 'type_name' cannot be the name of an id
+// E1-7.
+S1IdTypeName : Item {
+    Button { id: type_name; text: "x" }
+}

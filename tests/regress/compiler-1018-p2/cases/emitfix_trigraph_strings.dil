@@ -1,0 +1,11 @@
+// expect: ok
+// `??` inside string literals must not form a trigraph in the generated C++
+// (pass 2 fix 6); dTr over a PLAIN literal stays warning-free (fix 7).
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property string a: "trigraph ??= and ??( and ???- here"
+    property string b: dTr("Open")
+    property string c: "???"
+    Text { text: root.a + root.b + root.c }
+}

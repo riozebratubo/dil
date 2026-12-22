@@ -1,0 +1,15 @@
+// expect: ok
+// dilc review 2026-11-12c: a Binding on the component's own property reads
+// the value it will put back with the property's getter, and for a property
+// called `c` that was the frame's `c` (C2064: term does not evaluate to a
+// function taking 0 arguments).
+BindC : Item {
+    id: root
+    width: 100; height: 100
+    property color c: "#112233"
+    property int o: 1
+    property bool hot: false
+    Binding { on: root.c; value: "#ff0000"; when: root.hot }
+    Binding { on: root.o; value: 5; when: root.hot }
+    Rectangle { width: 10; height: 10; color: root.c; opacity: root.o }
+}

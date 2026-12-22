@@ -1,0 +1,31 @@
+// Probe: TWO views over the SAME Package part, where the part holds an inner
+// DelegateModel with an id. Each view gets its own copy of the part; both
+// inner DelegateModels get hoisted to the root -- duplicate id from one
+// source line?
+struct P { name: string }
+
+Probe : Item {
+    id: root
+    property list<P> people: [P { name: "a" }, P { name: "b" }]
+
+    DelegateModel {
+        id: outer
+        model: root.people
+        delegate: Package {
+            Item {
+                Package.name: "a"
+                width: 100; height: 40
+                ListView {
+                    width: 100; height: 40
+                    model: DelegateModel {
+                        id: inner
+                        model: root.people
+                        delegate: Text { text: model.name }
+                    }
+                }
+            }
+        }
+    }
+    ListView { width: 100; height: 100; model: outer.parts.a }
+    GridView { y: 100; width: 100; height: 100; model: outer.parts.a }
+}

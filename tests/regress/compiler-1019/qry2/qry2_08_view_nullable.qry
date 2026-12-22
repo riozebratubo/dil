@@ -1,0 +1,11 @@
+// qry2 probe 08: nullability through a view. b.note is NOT NULL, but the view
+// reaches it over a LEFT JOIN, so `note` is NULL for an `a` with no `b`. The
+// checker reads the origin column's NOT NULL and looks for LEFT/RIGHT/FULL in
+// the query's own text only. What type does the generated struct's member get?
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE a(id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                                  CREATE TABLE b(id INTEGER PRIMARY KEY, a_id INTEGER, note TEXT NOT NULL);
+                                  CREATE VIEW v AS SELECT a.id AS id, a.name AS name, b.note AS note FROM a LEFT JOIN b ON b.a_id = a.id" }
+}
+ViaView { query: "SELECT id, name, note FROM v"  returns: list }
+Direct  { query: "SELECT a.id, a.name, b.note FROM a LEFT JOIN b ON b.a_id = a.id"  returns: list }

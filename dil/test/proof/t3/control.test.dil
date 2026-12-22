@@ -1,0 +1,14 @@
+// DIL Test proof: a real shipped control (the v10 area), tapped through
+// the selector engine and checked by a TestCase -- the same Switch every app
+// that imports dil/controls gets, not a stand-in written for this test.
+ControlTest : TestCase {
+    Switch { id: sw }
+
+    function test_tap_toggles() {
+        compare(sw.checked, false)
+        tap("#sw")
+        compare(sw.checked, true)
+        tap("#sw")
+        compare(sw.checked, false)
+    }
+}

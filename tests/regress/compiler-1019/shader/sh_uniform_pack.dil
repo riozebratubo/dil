@@ -1,0 +1,25 @@
+// expect: ok -- the custom-uniform layout seen by every backend at once:
+// declaration order vec3, float, vec2, vec4, float should land at floats
+// 0, 3, 4, 8, 6 (first fit, std140 alignment). Compared across the HLSL
+// (uU[k].xyz), MSL (U.u[k].xyz), GL (#define) and SPIR-V (access-chain)
+// outputs and the generated C++'s property fields.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            b: 0.5
+            e: 0.25
+            fragment {
+                uniform highp vec3 a;
+                uniform highp float b;
+                uniform highp vec2 c;
+                uniform highp vec4 d;
+                uniform highp float e;
+                void main()
+                {
+                    fColor = vec4(a, b) + vec4(c, e, 0.0) + d;
+                }
+            }
+        }
+    }
+}

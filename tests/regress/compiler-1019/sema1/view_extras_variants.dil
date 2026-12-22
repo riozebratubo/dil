@@ -1,0 +1,27 @@
+// sema1 probe: the other placing properties view_extras() moves onto the box
+// when they read the view's own names bare: `visible: count > 0`,
+// `Layout.preferredHeight: contentHeight`, `width: contentWidth` on a GridView,
+// `height: Math.min(contentHeight, 200)`. Each is valid.
+Main : Item {
+    width: 300; height: 600
+    property list<string> names: ["a", "b"]
+    ColumnLayout {
+        anchors.fill: parent
+        ListView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: contentHeight
+            visible: count > 0
+            model: names
+            delegate: Text { text: modelData }
+            Rectangle { anchors.fill: parent; z: -1; color: "#eee" }
+        }
+        GridView {
+            Layout.fillWidth: true
+            height: Math.min(contentHeight, 200)
+            cellWidth: 50; cellHeight: 50
+            model: names
+            delegate: Text { text: modelData }
+            Text { anchors.centerIn: parent; text: "empty"; visible: names.length === 0 }
+        }
+    }
+}

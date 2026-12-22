@@ -1,0 +1,4 @@
+// expect: property 'p' expects string, got regexp
+Screen : VerticalLayout {
+    property string p: /abc/
+}

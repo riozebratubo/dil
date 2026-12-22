@@ -1,0 +1,7 @@
+// expect: ok
+// P-2 (high): a global named only inside a string's hole, or a template
+// literal's, is loaded (the loader walks the AST, holes included).
+ParseP02 : Item {
+    Text { text: "accent is {Theme.accent}" }
+    Text { text: `primary is ${Theme.primary}` }
+}

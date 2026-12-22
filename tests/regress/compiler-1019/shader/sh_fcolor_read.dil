@@ -1,0 +1,17 @@
+// expect: ok -- reading the fragment output back (`fColor.rgb *= fColor.a`),
+// a common premultiply idiom. The parser allows reads of Storage::Output;
+// truth/fcolor_read.frag asks glslang whether GLSL does.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    fColor = texture(source, dil_TexCoord0);
+                    fColor.rgb *= fColor.a;
+                }
+            }
+        }
+    }
+}

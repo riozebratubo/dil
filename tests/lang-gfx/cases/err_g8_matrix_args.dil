@@ -1,0 +1,7 @@
+// expect: Dil.matrix4x4 takes sixteen numbers
+Screen : VerticalLayout {
+    Rectangle {
+        width: 10; height: 10
+        transform: Matrix4x4 { matrix: Dil.matrix4x4(1, 0, 0) }
+    }
+}

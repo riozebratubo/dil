@@ -1,0 +1,5 @@
+// expect: names what it animates by id
+Screen : VerticalLayout {
+    states [ open : { dot.height: 20; in { animate height { duration: 1s } } } ]
+    Rectangle { id: dot; height: 4 }
+}

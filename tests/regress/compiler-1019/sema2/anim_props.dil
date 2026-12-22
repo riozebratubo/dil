@@ -1,0 +1,30 @@
+// Animation element combinations: SequentialAnimation on x, ParallelAnimation
+// with targets, RotationAnimation, PropertyAnimation on a colour and a number
+// (two elements), PropertyAction with value, a PauseAnimation, start/stop/
+// restart/pause from handlers, running bound, loops.
+AnimProps : Item {
+    id: root
+    width: 300; height: 200
+    property bool spin: false
+    Rectangle {
+        id: a; x: 10; y: 10; width: 30; height: 30; color: "#ff0000"
+        SequentialAnimation on x {
+            id: seq
+            loops: 2
+            NumberAnimation { to: 200; duration: 300 }
+            PauseAnimation { duration: 100 }
+            NumberAnimation { to: 10; duration: 300; easing.type: Easing.InOutQuad }
+        }
+    }
+    Rectangle { id: b; x: 10; y: 60; width: 30; height: 30; color: "#00ff00"; opacity: 1 }
+    ParallelAnimation {
+        id: par
+        NumberAnimation { target: b; property: "x"; to: 200; duration: 300 }
+        PropertyAnimation { target: b; property: "color"; to: "#0000ff"; duration: 300 }
+        PropertyAnimation { targets: [a, b]; properties: "opacity"; to: 0.5; duration: 300 }
+        PropertyAction { target: b; property: "visible"; value: true }
+    }
+    RotationAnimation { id: rot; target: a; property: "rotation"; to: 360; duration: 1000; running: root.spin; loops: Animation.Infinite }
+    Button { text: "go"; y: 120; onClicked: { seq.restart(); par.start(); rot.pause(); rot.resume(); rot.stop(); root.spin = !root.spin } }
+    Text { y: 160; text: seq.running ? "moving" : "still" }
+}

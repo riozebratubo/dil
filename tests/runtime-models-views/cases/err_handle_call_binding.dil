@@ -1,0 +1,6 @@
+// expect: a binding cannot call through a handle
+Card : Rectangle { function label() -> string { return "x" } }
+Screen : VerticalLayout {
+    property Card last
+    Text { text: last.label() }
+}

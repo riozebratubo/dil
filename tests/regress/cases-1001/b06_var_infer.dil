@@ -1,0 +1,41 @@
+// probe: `var x;` typed by its first assignment: in a branch, in a loop,
+// read before it, assigned two types, never assigned.
+B06 : Item {
+    id: root
+    property bool on: true
+    function a() -> int {
+        var x;
+        if (on) { x = 1 } else { x = 2 }
+        return x
+    }
+    function b() -> string {
+        var x;
+        for i in 0..3 { x = "s" }
+        return x
+    }
+    function d() -> int {
+        var x;
+        if (on) x = 1
+        return x
+    }
+    function e() -> real {
+        var x;
+        x = 1
+        x = 2.5
+        return x
+    }
+    function f() {
+        var never;
+    }
+    function g() -> int {
+        var x;
+        x = 3
+        return x
+    }
+    function h() -> int {
+        var x;
+        while (on) { x = 3; if (x > 2) { break } }
+        return x
+    }
+    Text { text: "{a()}{b()}{d()}{e()}{g()}{h()}"; onClicked: f() }
+}

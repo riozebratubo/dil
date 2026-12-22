@@ -1,0 +1,8 @@
+// expect: the delegate is given twice
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    DelegateModel { id: vm; model: root.people; delegate: Text { } }
+    ListView { height: 10; model: vm; for p in 0..3 { Text { } } }
+}

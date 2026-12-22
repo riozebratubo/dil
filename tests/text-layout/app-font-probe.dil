@@ -1,0 +1,22 @@
+// The app font changed at run time: driven by app_font_probe_dtest.cpp, which
+// calls font::set_app_font() again after the first layout, as an app's
+// font size setting does. The plain Text, which names no size, follows it; the
+// sized one does not; the Column holding them grows with the plain one.
+
+AppFontProbe : Item {
+    Column {
+        id: column
+
+        Text {
+            id: plain
+            text: "App theme"
+            font.bold: true
+        }
+
+        Text {
+            id: sized
+            text: "App theme"
+            font.pixelSize: 20
+        }
+    }
+}

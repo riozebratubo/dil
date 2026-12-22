@@ -1,0 +1,7 @@
+// Pass 6 API gap: MenuBar takes Menus with a title directly.
+GapMenuBarMenus : Item {
+    MenuBar {
+        Menu { title: "File"; MenuItem { text: "Open" } }
+        Menu { title: "Edit"; MenuItem { text: "Copy" } }
+    }
+}

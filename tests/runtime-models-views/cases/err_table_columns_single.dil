@@ -1,0 +1,14 @@
+// expect: 'columns' names fields of the rows, and these rows are int; a table of single values has one column
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    TableView {
+        id: t
+        height: 100
+        model: 12
+        columns: ["name", "age"]
+        delegate: Text { text: display }
+    }
+}

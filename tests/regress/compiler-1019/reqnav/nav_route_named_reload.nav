@@ -1,0 +1,5 @@
+// `reload` and `keep` as route and parameter names (canary).
+routes Nav
+route reload() -> P
+route keep() -> Q
+route a(reload: bool, keep: bool) -> P path "a/{reload}/{keep}"

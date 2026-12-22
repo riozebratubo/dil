@@ -1,0 +1,7 @@
+A {
+    url "https://example.com/{greet}"
+    param string "name": "World"
+    param string "greet": "hello-{name}"
+    param string "selfref": "{selfref}"
+    header string "X-Greet": "{greet}"
+}

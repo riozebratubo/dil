@@ -1,0 +1,13 @@
+// Pass 5 API gap check: the Menu and Drawer are Popups -- aboutToShow and
+// aboutToHide (a menu refreshing its checks as it opens).
+GapMenuAboutToShow : Item {
+    property int shows: 0
+    Menu {
+        onAboutToShow: { shows += 1 }
+        onAboutToHide: { shows += 1 }
+        MenuItem { text: "a" }
+    }
+    Drawer {
+        onAboutToShow: { shows += 1 }
+    }
+}

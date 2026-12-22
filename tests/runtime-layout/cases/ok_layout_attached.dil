@@ -1,0 +1,51 @@
+// expect: ok
+// v5 stage 4: Layout.fillWidth, preferredWidth, maximumWidth and margins in a
+// RowLayout; two-axis Layout.alignment, fill false, row and column in a
+// GridLayout; a StackLayout whose page follows a binding.
+Screen : ColumnLayout {
+    id: root
+    property real pref: 60
+    spacing: 8
+
+    RowLayout {
+        height: 32
+        spacing: 8
+        Rectangle { id: fixedBox; color: "#7a5af0"; Layout.preferredWidth: root.pref }
+        Rectangle { id: grows; color: "#b39cff"; Layout.fillWidth: true; Layout.preferredWidth: 40 }
+        Rectangle { id: capped; color: "#5ac8e0"; Layout.fillWidth: true; Layout.maximumWidth: 80 }
+        Rectangle {
+            color: "#e0a030"
+            Layout.preferredWidth: 50
+            Layout.margins: 4
+            Layout.alignment: Dil.AlignVCenter
+        }
+    }
+
+    GridLayout {
+        columns: 2
+        Text { text: "Name"; Layout.alignment: Dil.AlignRight | Dil.AlignVCenter }
+        Rectangle { height: 30; color: "#1d1d26"; Layout.fillWidth: true }
+        Text { text: "Level"; Layout.alignment: "end" }
+        Rectangle {
+            height: 8
+            color: "#3a7bd5"
+            Layout.fillWidth: false
+            Layout.preferredWidth: 120
+            Layout.fillHeight: false
+            Layout.alignment: Dil.AlignLeft | Dil.AlignBottom
+        }
+        Text { text: "Saved"; Layout.row: 3; Layout.column: 1; Layout.leftMargin: 6 }
+    }
+
+    StackLayout {
+        id: pages
+        currentIndex: root.pref > 50 ? 1 : 0
+        Rectangle { color: "#2a2a34"; implicitHeight: 40 }
+        Text { text: "second page" }
+    }
+
+    Text {
+        text: "{Math.round(grows.width)} {Math.round(capped.width)} {Math.round(pages.height)}"
+        onClicked: root.pref = root.pref + 10
+    }
+}

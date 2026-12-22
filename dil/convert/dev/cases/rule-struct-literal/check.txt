@@ -1,0 +1,4 @@
+metric todos = 0
+compiles ui/main.dil
+contains ui/main.dil struct MainEntry
+contains ui/main.dil MainEntry { text: "A", value: 1 }

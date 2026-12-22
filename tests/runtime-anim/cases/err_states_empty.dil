@@ -1,0 +1,4 @@
+// expect: holds no states
+Screen : VerticalLayout {
+    states [ ]
+}

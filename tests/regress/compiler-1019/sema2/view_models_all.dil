@@ -1,0 +1,42 @@
+// Every model kind a view takes, each in a different view: int, list property,
+// list expression (a copied list), model<T> bound to C++, ListModel,
+// SortFilterModel, DelegateModel; GridView, PathView, TableView over a list of
+// structs with columns, TreeView over a self-listing struct. Expect: compiles,
+// clang clean.
+struct Contact { name: string, phone: string, star: bool }
+struct Node { name: string, children: list<Node> }
+
+native {
+namespace app { dil::Model<ui::Contact>* contacts(); }
+}
+
+ViewModelsAll : Column {
+    id: root
+    property list<Contact>  people: [{ name: "Ada", phone: "1", star: true }, { name: "Alan", phone: "2", star: false }]
+    property model<Contact> contacts bind "app::contacts()"
+    property list<string>   tags: ["red", "green"]
+    property list<Node>     tree: [{ name: "root", children: [{ name: "leaf", children: [] }] }]
+    property int            n: 4
+
+    ListModel { id: lm; ListElement { name: "x"; phone: "9"; star: false } }
+    SortFilterModel { id: sorted; model: root.people; sortBy: "name"; ascending: true }
+    DelegateModel { id: dm; model: lm; delegate: Text { text: model.name } }
+
+    function starred(c: Contact) -> bool { return c.star }
+    SortFilterModel { id: stars; model: root.contacts; filter: starred }
+
+    ListView { height: 40; model: root.n;        delegate: Text { text: "{index} {modelData}" } }
+    ListView { height: 40; model: root.people;   delegate: Text { text: model.name } }
+    ListView { height: 40; model: root.tags;     delegate: Text { text: modelData } }
+    ListView { height: 40; model: root.contacts; delegate: Text { text: model.phone } }
+    ListView { height: 40; model: lm;            delegate: Text { text: model.name } }
+    ListView { height: 40; model: sorted;        delegate: Text { text: model.name } }
+    ListView { height: 40; model: stars;         delegate: Text { text: model.name } }
+    ListView { height: 40; model: dm }
+    GridView { height: 60; cellWidth: 40; cellHeight: 20; model: lm; delegate: Text { text: model.phone } }
+    PathView { height: 60; model: root.people; delegate: Text { text: model.name }
+               path: Path { startX: 0; startY: 0; PathLine { x: 100; y: 0 } } }
+    TableView { height: 60; model: root.people; columns: ["name", "phone"]; delegate: Text { text: display } }
+    TreeView  { height: 60; model: root.tree; columns: ["name"]; delegate: Text { text: "{depth} {model.name} {expanded}" } }
+    Text { text: "{root.contacts.count} {lm.count} {root.contacts.get(0).name}" }
+}

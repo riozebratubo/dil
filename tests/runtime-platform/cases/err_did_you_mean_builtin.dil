@@ -1,0 +1,4 @@
+// expect: unknown builtin 'Math.flor'; did you mean 'floor'?
+S : Item {
+    property int n: Math.flor(1.5)
+}

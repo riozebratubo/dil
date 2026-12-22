@@ -1,0 +1,19 @@
+// assignment() placement checks: Layout.* outside a layout, Layout.row in a
+// VerticalLayout, stretch in a Row, alignment in a Grid, x on a Column child,
+// an anchor to a sibling in a Row, running on a Behavior's animation, layer on
+// a Timer, drag.target not an id, a poll property written, an instance's
+// drawing property written.
+AssignmentErrors : Column {
+    id: root
+    Rectangle { Layout.fillWidth: true; width: 5; height: 5 }
+    VerticalLayout { Rectangle { Layout.row: 1; width: 5; height: 5 } }
+    Row { Rectangle { stretch: 1; width: 5; height: 5 } }
+    Grid { Rectangle { alignment: Dil.AlignRight; width: 5; height: 5 } }
+    Rectangle { y: 10; width: 5; height: 5 }
+    Row { Rectangle { id: a1; width: 5; height: 5 } Rectangle { anchors.left: a1.right; width: 5; height: 5 } }
+    Rectangle { width: 5; height: 5; Behavior on width { NumberAnimation { duration: 10; running: true } } }
+    Timer { layer.enabled: true }
+    Rectangle { width: 5; height: 5; drag.target: 5 }
+    TextField { id: tf; activeFocus: true }
+    Button { text: "b"; font.pixelSize: 12; padding: 3 }
+}

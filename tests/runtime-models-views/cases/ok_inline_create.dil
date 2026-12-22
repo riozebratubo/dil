@@ -1,0 +1,61 @@
+// expect: ok
+// v9 stage 3: inline Components created while running -- at the component's
+// level and inside a block, typed by their ids, in properties, lists and
+// casts, reading the component and the copy around them.
+Screen : VerticalLayout {
+    id: root
+    property int         clicks: 0
+    property note        last
+    property list<note>  all
+    property list<string> groups: ["a", "b"]
+
+    Component {
+        id: note
+        Rectangle {
+            required property string body
+            property int stamp: 0
+            property string shown: "{body} {stamp} {root.clicks}"
+            width: 30; height: 8
+            Text { text: shown }
+        }
+    }
+
+    Text {
+        text: "{notes.count} notes, {notes.children.length}"
+        onClicked: {
+            clicks += 1
+            last = note.create(notes, { body: "x" })
+            last.stamp = clicks
+            all.append(last)
+            for n in notes.children {
+                n.body = n.shown
+            }
+            let any: Item = last
+            if (any as note).valid {
+                all[0].destroy()
+            }
+        }
+    }
+    Flow { id: notes }
+
+    Column {
+        for g[gi] in groups {
+            Row {
+                id: cell
+                Component {
+                    id: chip
+                    Text { property int n: 0; text: "{g}{gi}{n}{cell.count}" }
+                }
+                Text {
+                    text: g
+                    onClicked: {
+                        let c = chip.create(cell, { n: gi })
+                        c.n = c.n + 1
+                        let c2 = note.create(cell, { body: g })
+                        c2.parent = notes
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// expect: 'PathView.isCurrentItem' is read in a PathView's delegate
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    ListView { height: 10; model: root.cards; delegate: Text { text: "{PathView.isCurrentItem}" } }
+}

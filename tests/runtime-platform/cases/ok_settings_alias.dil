@@ -1,0 +1,10 @@
+// expect: ok
+// Probe: a Settings alias saves what it aliases.
+S : Item {
+    Text { id: label; text: "hello" }
+    Settings {
+        category: "c"
+        property alias caption: label.text
+        property int n: 2
+    }
+}

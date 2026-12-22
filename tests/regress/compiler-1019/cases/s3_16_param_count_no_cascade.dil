@@ -1,0 +1,7 @@
+// expect: 'onFired' names 2 parameter(s), but what it handles passes 1
+// S3-16: too many names; the body is not checked again under the old ones.
+Inner : Item { signal fired(n: int) }
+S3ParamCount : Item {
+    property int n: 0
+    Inner { onFired: (a, b) => { n = a } }
+}

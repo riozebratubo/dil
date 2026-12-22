@@ -1,0 +1,19 @@
+// Hand-written upserts under --sqlite android (3.22 rewrite):
+//   U1: DO UPDATE with excluded -> UPDATE-first + plain INSERT.
+//   U2: DO NOTHING -> INSERT ... SELECT WHERE NOT EXISTS, with ?1 reused.
+Database { id: d
+  Migration { version: 1
+    sql: "CREATE TABLE t(k TEXT PRIMARY KEY, v INTEGER) WITHOUT ROWID" }
+}
+U1 {
+  database: d
+  property string k
+  property int v
+  query: "INSERT INTO t (k, v) VALUES ({k}, {v}) ON CONFLICT (k) DO UPDATE SET v = excluded.v"
+}
+U2 {
+  database: d
+  property string k
+  property int v
+  query: "INSERT INTO t (k, v) VALUES ({k}, {v}) ON CONFLICT (k) DO NOTHING"
+}

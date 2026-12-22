@@ -1,0 +1,18 @@
+// probe: a signal's parameters named `c` (the frame context) and `self`.
+C06d : Rectangle {
+    id: root
+    property bool open: false
+    property string mode: "x"
+    signal picked(int c, int self)
+    states [
+        wide when root.open : { root.radius: 4 }
+    ]
+    Text { text: root.mode; onClicked: root.picked(1, 2) }
+}
+
+C06e : Item {
+    id: root
+    property int total: 0
+    C06d { onPicked: { root.total = c + self } }
+    C06d { onPicked: (c, self) => { root.total = c + self } }
+}

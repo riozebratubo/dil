@@ -1,0 +1,28 @@
+// Chained member reads through an alias of an alias: Outer reads a.t, where
+// A's t is an alias to inner.text, and Inner's text is an alias to lbl.text.
+// Also an alias to geometry inside (w: lbl.width) read from outside.
+Inner : Item {
+    id: inner
+    property alias text: lbl.text
+    property alias w: lbl.width
+    width: 100; height: 20
+    Text { id: lbl; text: "hi" }
+}
+
+A : Item {
+    id: a
+    property alias t: in1.text
+    property alias iw: in1.w
+    width: 100; height: 20
+    Inner { id: in1 }
+}
+
+Outer : Item {
+    id: root
+    width: 200; height: 100
+    A { id: aa; t: "set" }
+    property string shown: aa.t
+    property real   wid: aa.iw
+    Text { text: shown + " " + wid + " " + aa.t.length }
+    function poke() { aa.t = "x" }
+}

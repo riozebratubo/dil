@@ -1,0 +1,19 @@
+// Functions declared on the element a block makes (repeat_funcs, inlined at
+// each call): called unqualified from the element's own handler and binding,
+// and from a child of it; and qualified by the element's id.
+ChildFuncsRepeat : Column {
+    id: root
+    Repeater {
+        model: 2
+        delegate: Rectangle {
+            id: cell
+            property int hits: 0
+            function hit() -> int { hits += 1; return hits }
+            function label() -> string { return "cell {index}: {hits}" }
+            width: 20; height: 20; color: "#0000ff"
+            onClicked: hit()
+            Text { text: label() }
+            Text { y: 10; text: cell.label(); onClicked: cell.hit() }
+        }
+    }
+}

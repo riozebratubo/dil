@@ -1,0 +1,15 @@
+// sema1 probe: `Derived : Base { }` where the derived body declares an element
+// with an id the Base's tree already uses. The merged tree reaches component()'s
+// duplicate-id check (~8966). Expect: "duplicate id 'box'" pointing at the
+// derived file's element (the reference would make a second, shadowing object).
+Base : Item {
+    width: 100; height: 100
+    Rectangle { id: box; width: 10; height: 10; color: "red" }
+}
+Derived : Base {
+    Rectangle { id: box; width: 20; height: 20; color: "blue" }
+    Text { text: box.width }
+}
+Main : Item {
+    Derived { }
+}

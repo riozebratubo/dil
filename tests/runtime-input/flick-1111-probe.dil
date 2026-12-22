@@ -1,0 +1,68 @@
+// What running random nested Flickables, MouseAreas and TapHandlers through
+// and DIL found (review 2026-11-11g: the same drags and wheel notches
+// through both, which view moved and what every area heard compared after
+// each). flick_1111_probe_dtest.cpp drives it.
+
+// #1: a MouseArea dragging its `drag.target` inside a Flickable. The list
+// hears each move before the area, and with one threshold for both it took
+// every drag that also went along its own axis: the thing never moved. As the reference:
+// the area keeps the gesture from the move its drag starts on. A move across
+// the drag's axis is still the list's.
+Flick1111Drag : Item {
+    id: root
+    width: 400; height: 600
+    property string log: ""
+    readonly property real cy: list.contentY
+    readonly property real tx: chip.x
+    readonly property real ty: chip.y
+    readonly property real sx: knob.x
+    readonly property bool freeDrag: free.drag.active
+    readonly property bool sideDrag: side.drag.active
+    Flickable {
+        id: list
+        width: 400; height: 600
+        contentWidth: 400; contentHeight: 2000
+        boundsBehavior: Flickable.StopAtBounds
+        MouseArea {
+            id: free
+            x: 20; y: 120; width: 200; height: 200
+            drag.target: chip
+            onCanceled: { root.log = root.log + "free-canceled " }
+            Item { id: chip; width: 40; height: 40 }
+        }
+        MouseArea {
+            id: side
+            x: 20; y: 360; width: 300; height: 80
+            drag.target: knob; drag.axis: Drag.XAxis
+            onCanceled: { root.log = root.log + "side-canceled " }
+            Item { id: knob; width: 40; height: 40 }
+        }
+    }
+}
+
+// #2: a plain wheel over a row that only runs sideways, on a page that runs
+// up and down. The row turned the wheel sideways and kept every notch until
+// it had gone all the way along; the wheel is the page's. With nothing
+// vertical around it, a sideways row still turns the wheel.
+Flick1111Wheel : Item {
+    id: root
+    width: 400; height: 600
+    readonly property real pageY: page.contentY
+    readonly property real rowX: row.contentX
+    readonly property real aloneX: alone.contentX
+    Flickable {
+        id: page
+        width: 400; height: 400
+        contentWidth: 400; contentHeight: 2000
+        Flickable {
+            id: row
+            y: 100; width: 400; height: 120
+            contentWidth: 1600; contentHeight: 120
+        }
+    }
+    Flickable {
+        id: alone
+        y: 420; width: 400; height: 120
+        contentWidth: 1600; contentHeight: 120
+    }
+}

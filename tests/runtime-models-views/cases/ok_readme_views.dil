@@ -1,0 +1,48 @@
+// expect: ok
+// The README's example under "ListView and GridView", inside a component that
+// declares what it names.
+struct City { name: string, country: string }
+struct Photo { url: string }
+
+Screen : VerticalLayout {
+    id: root
+    property model<City>  cities
+    property model<Photo> photos
+    property list<string> tags: ["a"]
+    property bool         busy: false
+
+    ListView {
+        id: cityList
+        height: 400
+        cacheBuffer: 80
+        model: root.cities                      // an int, a list, a ListModel or a model<T>
+        reuseItems: true
+        currentIndex: 0
+        highlight: Rectangle { color: "#2f2f3c" }
+        header: Rectangle { height: 24 }
+        section.property: "country"
+        section.labelPositioning: ViewSection.InlineLabels | ViewSection.CurrentLabelAtStart
+        section.delegate: Rectangle { height: 28; Text { text: section } }
+        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150 } }
+        displaced: Transition { NumberAnimation { properties: "x,y"; duration: 150 } }
+        delegate: Item {
+            height: 44
+            width: ListView.view.width
+            Text { text: model.name; color: ListView.isCurrentItem ? "#f0c040" : "#e8e8ee" }
+            onClicked: cityList.currentIndex = index
+            ListView.onRemove: { ListView.delayRemove = busy }
+        }
+    }
+
+    ListView {
+        orientation: ListView.Horizontal
+        for t[i] in root.tags { Text { text: "{i} {t}" } }
+    }
+
+    GridView {
+        cellWidth: 90; cellHeight: 110
+        flow: GridView.FlowLeftToRight
+        model: photos
+        delegate: Image { source: model.url; width: GridView.view.cellWidth }
+    }
+}

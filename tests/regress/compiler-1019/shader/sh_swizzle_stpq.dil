@@ -1,0 +1,18 @@
+// expect: ok -- the texture-coordinate swizzle set (s, t, p, q), valid GLSL.
+// The tree-based emitters map components to xyzw; the token-based HLSL
+// rewrite passes `.st` / `.stp` / `.q` through, and HLSL has no such set.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 c = texture(source, dil_TexCoord0.st);
+                    fColor = vec4(c.stp * u0, c.q);
+                }
+            }
+        }
+    }
+}

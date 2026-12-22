@@ -1,0 +1,4 @@
+// expect: attaches nothing; DIL's attached properties are Layout.*, LayoutMirroring.*, Drag.*, Keys.*, KeyNavigation.* and Accessible.*
+Screen : Item {
+    Bogus.name: "x"
+}

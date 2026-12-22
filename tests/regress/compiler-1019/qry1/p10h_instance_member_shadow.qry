@@ -1,0 +1,17 @@
+// qry1 probe: an instance named `name_` beside `property int name`, whose
+// generated private member is also `name_`. reserved_run_name() guards the
+// run() locals (db, r, clk, a, ...), and sema refuses an instance named like
+// a property -- but not like a property's MEMBER spelling.
+native {
+namespace app {
+struct P { int64_t id = 0; std::string name; int64_t n = 0; };
+}
+}
+
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Shadow { table: "t"  kind: insert  entity: native "app::P"  instance: name_
+    property int name
+    map n -> name }

@@ -1,0 +1,20 @@
+// sema3 probe (6f0ae01 row_target change): `checked <=> row.done` inside a
+// `for row in list` block with no index name -- dilc now invents
+// dil_row_indexN -- in a flat block, and in a block NESTED in another so
+// the write-back must read the INNER block's index; plus a element-style
+// delegate (model.done) for comparison. Expected: compiles, clang clean,
+// and the nested write-back indexes groups[outer].items[inner].
+struct Task  { name: string, done: bool }
+struct Group { title: string, items: list<Task> }
+Probe : Column {
+    property list<Task>  tasks:  [Task { name: "a", done: false }]
+    property list<Group> groups: [Group { title: "g", items: [Task { name: "b", done: true }] }]
+    width: 200; height: 400
+    for row in tasks {
+        CheckBox { id: flat; text: row.name; checked <=> row.done }
+    }
+    // The nested form is in s3_twoway_row_nested.dil: dilc refuses it.
+    ListView { width: 200; height: 100; model: tasks
+        delegate: CheckBox { text: model.name; checked <=> model.done } }
+    Text { text: "{tasks[0].done} {groups[0].items[0].done}" }
+}

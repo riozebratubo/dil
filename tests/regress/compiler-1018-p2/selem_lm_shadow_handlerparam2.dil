@@ -1,0 +1,22 @@
+// Probe (clean form): a signal handler's parameter named like a ListModel's
+// id. The append below goes to the handler's list<S> parameter -- legal code.
+// list_model_struct must not merge `S { name: 5 }` into lm's roles; if it
+// does, a spurious "'name' is written as a number here..." error appears.
+import "selem_kid.dil"
+
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+    }
+    Kid {
+        onPoke: (lm) => {
+            lm.append(S { name: 5 })
+        }
+    }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Text { text: model.name }
+    }
+}

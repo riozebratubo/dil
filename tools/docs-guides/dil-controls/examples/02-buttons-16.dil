@@ -1,0 +1,22 @@
+Swatches : HorizontalLayout {
+    property list<color> colors: ["#673ab7", "#e91e63", "#009688", "#ff9800"]
+    property color picked: "#673ab7"
+    spacing: 8
+
+    for c in colors {
+        AbstractButton {
+            id: swatch
+            width: 36
+            height: 36
+            Accessible.name: "{c}"
+            onClicked: { picked = c }
+            contentItem: Rectangle {
+                radius: 18
+                color: c
+                border.width: picked == c ? 3 : (swatch.visualFocus ? 2 : 0)
+                border.color: Theme.onSurface
+                opacity: swatch.down ? 0.7 : 1
+            }
+        }
+    }
+}

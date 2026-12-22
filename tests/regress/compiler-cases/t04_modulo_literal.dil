@@ -1,0 +1,6 @@
+// probe: `10%3` -- the lexer glues '%' to a number literal as a percentage
+S : Item {
+    property int n: 10%3
+    property int m: 10 % 3
+    property real r: 7.5 % 2
+}

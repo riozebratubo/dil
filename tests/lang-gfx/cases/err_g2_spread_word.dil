@@ -1,0 +1,13 @@
+// expect: 'spread' takes ShapeGradient.PadSpread
+Screen : VerticalLayout {
+    Shape {
+        height: 40
+        ShapePath {
+            fillGradient: LinearGradient {
+                spread: "repeat"
+                GradientStop { position: 0; color: "red" }
+            }
+            PathLine { x: 10; y: 10 }
+        }
+    }
+}

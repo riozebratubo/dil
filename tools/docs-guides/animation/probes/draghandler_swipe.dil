@@ -1,0 +1,42 @@
+// Probe: the guide's swipe written with a DragHandler instead of a MouseArea,
+// as dil/controls/common/drawer.dil does it -- `target: null`, the offset
+// from `activeTranslation.x`, and the throw from `centroid.velocity.x`
+// (read bare inside the handler, as the Drawer does; the README's handler
+// table lists centroid.x/y but not centroid.velocity).
+
+DragSwipe : Item {
+    id: root
+    property real offset: 0
+    property real startOffset: 0
+    property real flingTo: 0
+
+    SpringAnimation { id: back; target: root; property: "offset"; to: 0; spring: 4; damping: 0.3 }
+    NumberAnimation { id: away; target: root; property: "offset"; to: root.flingTo; duration: 220; easing.type: Easing.OutCubic }
+
+    Rectangle {
+        id: card
+        width: 300; height: 180
+        transform: Translate { x: root.offset }
+
+        DragHandler {
+            id: drag
+            target: null
+            yAxis.enabled: false
+            onActiveChanged: {
+                if drag.active {
+                    back.stop()
+                    root.startOffset = root.offset
+                } else {
+                    let v: real = centroid.velocity.x
+                    if Math.abs(v) > 900 || Math.abs(root.offset) > 105 {
+                        root.flingTo = (v != 0 ? (v > 0 ? 1 : -1) : (root.offset > 0 ? 1 : -1)) * 700
+                        away.restart()
+                    } else {
+                        back.restart()
+                    }
+                }
+            }
+            onTranslationChanged: { root.offset = root.startOffset + drag.activeTranslation.x }
+        }
+    }
+}

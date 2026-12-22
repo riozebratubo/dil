@@ -1,0 +1,77 @@
+// expect: ok
+// v5 stage 3: Row, Column, Flow and Grid; padding on each side, spacing,
+// layoutDirection and flow as the reference constants and as strings, alignment across a
+// Row's and a Column's line, a Grid's item alignments, and a repeated block of
+// instances in a Flow.
+
+Tag : Row {
+    property string label: "tag"
+    leftPadding: 10
+    rightPadding: 10
+    topPadding: 4
+    bottomPadding: 4
+    color: "#2a2a34"
+    radius: 12
+    Text { text: label; color: "#c8c8d0"; pixelSize: 12 }
+}
+
+Screen : Column {
+    id: root
+    property list<string> words: ["one", "two", "three", "four", "five"]
+    property real gap: 6
+    spacing: 8
+    padding: 16
+
+    Row {
+        id: row
+        spacing: root.gap
+        layoutDirection: Dil.RightToLeft
+        Rectangle { width: 28; height: 28; color: "#3a7bd5" }
+        Rectangle { width: 28; height: 14; color: "#2a8a5a"; alignment: Dil.AlignVCenter }
+        Text { text: "row"; alignment: "end" }
+    }
+
+    Column {
+        spacing: 4
+        Rectangle { width: 60; height: 10; color: "#e0a030"; alignment: Dil.AlignHCenter }
+        Rectangle { width: 30; height: 10; color: "#e0a030"; alignment: "end" }
+    }
+
+    Flow {
+        id: cloud
+        spacing: 6
+        flow: Flow.LeftToRight
+        for i in 0..root.words.length {
+            Tag { label: root.words[i] }
+        }
+    }
+
+    Flow {
+        height: 60
+        flow: "topToBottom"
+        layoutDirection: "rightToLeft"
+        Rectangle { width: 20; height: 20; color: "#7a5af0" }
+        Rectangle { width: 20; height: 30; color: "#7a5af0" }
+        Rectangle { width: 20; height: 20; color: "#7a5af0" }
+    }
+
+    Grid {
+        id: grid
+        columns: 3
+        rowSpacing: 4
+        columnSpacing: 8
+        flow: Grid.TopToBottom
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: "end"
+        Rectangle { width: 60; height: 20; color: "#b39cff" }
+        Rectangle { width: 30; height: 30; color: "#b39cff" }
+        Rectangle { width: 60; height: 12; color: "#b39cff" }
+        Rectangle { width: 40; height: 16; color: "#b39cff" }
+    }
+
+    Text {
+        text: "{Math.round(row.width)} {Math.round(cloud.height)} {Math.round(grid.width)}"
+        horizontalAlignment: Text.AlignHCenter
+        onClicked: root.gap = root.gap + 2
+    }
+}

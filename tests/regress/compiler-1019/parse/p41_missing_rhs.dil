@@ -1,0 +1,11 @@
+// parse: the LSP's most common transient state -- a value not yet typed.
+// primary()'s fallback says "expected a value" and then next()s the token,
+// which here is the '}' closing the function: the rest of the component is
+// read as statements of f, and the error for the real mistake is joined by one
+// at the end of the file.
+Case : Item {
+    property int n: 0
+    function f() { n = }
+    Rectangle { width: n; height: 1 }
+    Text { text: "after" }
+}

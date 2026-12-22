@@ -1,0 +1,6 @@
+// expect: 'title' is required, and nothing fills it
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Text { required property string title; text: title }
+    }
+}

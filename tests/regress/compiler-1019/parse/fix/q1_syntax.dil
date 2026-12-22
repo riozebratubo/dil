@@ -1,0 +1,46 @@
+// parse fix probe: the reference syntax bundle together (??, ?., arrows, do-while,
+// for-of, signal without parens, regex after an operator and a header).
+Card : Rectangle {
+    property string title: "c"
+    width: 10; height: 10
+}
+
+Q1 : Item {
+    id: root
+    property int n: 0
+    property string s: "a1"
+    property bool hit: false
+    property Card last
+    property string lastTitle: ""
+    property int at: 1 + /\d/.exec(s).index
+    property real big: 1.e5
+    property var twice: (x) => x * 2
+    property var greet: function(who: string) { return "hi " + who }
+    signal changed
+
+    function bump() { n = n + 1 }
+
+    function loop() {
+        do {
+            n = n + 1
+            if (n == 2) continue
+        } while (n < 5)
+        for (const v of [1, 2, 3]) {
+            n = n + v
+        }
+        if (s.length > 0) hit = /a/.test(s)
+        let c = last ?? last
+        lastTitle = last?.title ?? "none"
+        n = n ?? 3
+        n = twice(n)
+        Dil.callLater(() => bump())
+        changed()
+    }
+
+    Flow { id: board }
+    Text { text: "{n}" }
+}
+
+Q1Use : Item {
+    Q1 { id: q; onChanged: { q.s = q.greet("x") } }
+}

@@ -1,0 +1,26 @@
+// Animation element mistakes: a target inside a repeated block, a
+// ColorAnimation on a number, a NumberAnimation on a colour, a
+// PropertyAnimation mixing both, bezierCurve without Easing.Bezier, a curve
+// not ending at 1,1, `on` on a nested animation, an empty property name, a
+// Transition started by hand, an AnchorAnimation outside a Transition, an
+// animation on an alias, a PropertyAction without a value.
+AnimErrors : Item {
+    id: root
+    width: 200; height: 200
+    property alias boxX: box.x
+    Rectangle { id: box; x: 1; width: 10; height: 10; color: "#ff0000" }
+    Repeater { model: 2; delegate: Rectangle { id: cell; width: 10; height: 10 } }
+    NumberAnimation { target: cell; property: "x"; to: 5 }
+    ColorAnimation  { target: box; property: "x"; to: "#000000" }
+    NumberAnimation { target: box; property: "color"; to: 5 }
+    PropertyAnimation { targets: [box]; properties: "x, color"; to: 5 }
+    NumberAnimation { target: box; property: "x"; to: 5; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
+    NumberAnimation { target: box; property: "x"; to: 5; easing.type: Easing.Bezier; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 0.5, 1] }
+    SequentialAnimation { NumberAnimation on x { to: 5 } }
+    NumberAnimation { target: box; properties: "x, "; to: 5 }
+    Transition { id: tr; NumberAnimation { property: "x"; duration: 10 } }
+    AnchorAnimation { }
+    NumberAnimation { target: root; property: "boxX"; to: 5 }
+    PropertyAction { target: box; property: "visible" }
+    Button { text: "go"; onClicked: tr.start() }
+}

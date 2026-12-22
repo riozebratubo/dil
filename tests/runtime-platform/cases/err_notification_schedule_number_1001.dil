@@ -1,0 +1,7 @@
+// expect: takes the moment as a date
+// 2026-10-01 review: a moment in milliseconds is no DIL number (an int is 32
+// bits, a real a float), so schedule() takes a date and says so.
+Screen : Item {
+    property real at: 1790000000000
+    function go() { Notification.schedule("T", "B", at) }
+}

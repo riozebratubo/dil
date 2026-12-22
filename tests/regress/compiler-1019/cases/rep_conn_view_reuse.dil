@@ -1,0 +1,48 @@
+// expect: ok
+// fix rep (2026-10-19 E2-1, E2-4, I2): a reusing ListView whose delegate holds
+// a Timer, a Connections and a persisted property: a parked copy unlinks and
+// clears its ctx_ (dil_pooled_), relinks on reuse, and reloads its persisted
+// value once, not twice.
+struct RepP { name: string }
+
+RepVBell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+RepConnViewReuse : Item {
+    id: root
+    width: 300; height: 300
+    property int fired: 0
+    property list<RepP> people: [RepP { name: "a" }, RepP { name: "b" }, RepP { name: "c" }, RepP { name: "d" }]
+    RepVBell { id: bell }
+    ListView {
+        id: view
+        width: 300; height: 120
+        reuseItems: true
+        model: root.people
+        delegate: Item {
+            id: row
+            width: 300; height: 40
+            property int ticks: 0
+            property int pokes: 0
+            persist property int mark: 0
+            Timer {
+                interval: 500
+                running: true
+                repeat: true
+                onTriggered: { row.ticks = row.ticks + 1; root.fired = root.fired + 1 }
+            }
+            Connections {
+                target: bell
+                onRang: (n) => { row.pokes = row.pokes + n }
+            }
+            ListView.onPooled: row.ticks = 0
+            ListView.onReused: row.pokes = 0
+            Text { text: "{model.name} {row.ticks} {row.pokes} {row.mark}" }
+        }
+    }
+    Button { y: 200; text: "poke"; onClicked: bell.ring(1) }
+}

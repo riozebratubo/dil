@@ -1,0 +1,7 @@
+// Pages the reqnav probes' shells and .nav files share (dilc review 2026-10-19).
+P : Page { property string s: ""; property int bookId: 0; property string dil: ""; property string std: "" }
+Q : Page { property int n: 0 }
+BookPage : Page { property int bookId: 0; function routed() { } }
+ChapterPage : Page { property int n: 0 }
+SettingsPage : Page { }
+Dlg : Dialog { property int bookId: 0 }

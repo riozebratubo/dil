@@ -1,0 +1,11 @@
+Api {
+    url "https://example.com/x"
+    result json object {
+        type "Person"
+        member int "class"
+        member string "operator"
+    }
+}
+switch {
+    url "https://example.com/y"
+}

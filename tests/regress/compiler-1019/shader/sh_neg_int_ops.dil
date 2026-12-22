@@ -1,0 +1,22 @@
+// expect: ok -- integer operators on negative values, to compare what each
+// backend's compiler folds: -7 / 2 (GLSL: toward zero), -7 % 3 (GLSL:
+// undefined for negatives; SPIR-V writes OpSRem), -16 >> 2 (arithmetic),
+// uint shifts and division. fxc's .asm and spirv-dis show the constants.
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            fragment {
+                void main()
+                {
+                    int d = -7 / 2;
+                    int r = -7 % 3;
+                    int s = -16 >> 2;
+                    uint m = 0xF0u >> 4 | 1u << 8;
+                    uint ud = 7u / 2u;
+                    fColor = vec4(float(d), float(r), float(s), float(m + ud));
+                }
+            }
+        }
+    }
+}

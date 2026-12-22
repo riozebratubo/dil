@@ -1,0 +1,6 @@
+// expect: holds the animation it moves the property with
+Screen : VerticalLayout {
+    Rectangle { height: 40
+        Behavior on opacity { }
+    }
+}

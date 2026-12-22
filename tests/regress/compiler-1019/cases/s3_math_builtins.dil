@@ -1,0 +1,26 @@
+// expect: ok
+// the rest of Math and of the colour and date calls, and the
+// defaults JavaScript gives toFixed(), slice(), Math.min() and Dil.rgba().
+S3Builtins : Item {
+    property real v: 0.5
+    property real t: Math.tan(v) + Math.asin(v) + Math.acos(v) + Math.atan(v)
+    property real l: Math.log2(8) + Math.log10(100) + Math.cbrt(27) + Math.hypot(3, 4) + Math.hypot(1, 2, 2)
+    property int  sg: Math.sign(-3)
+    property real sr: Math.sign(v)
+    property real e: Math.E + Math.LN2 + Math.SQRT2
+    property real one: Math.min(v) + Math.max(2)
+    property color c1: Dil.rgba(1, 0, 0)
+    property color c2: Dil.hsva(0.5, 1, 1)
+    property color c3: Dil.hsva(0.5, 1, 1, 0.5)
+    property color c4: Dil.color("steelblue")
+    property bool same: Dil.colorEqual(c1, "red")
+    property string f0: v.toFixed()
+    property string sl: "hello".slice()
+    property date d: Date.ymd(2026, 0, 1)
+    property string dt: Dil.formatDateTime(d, "yyyy-MM-dd hh:mm")
+    property string dt2: Dil.formatDateTime(d, Locale.ShortFormat)
+    property real rnd: 0
+    MouseArea { onClicked: { rnd = Math.random() } }
+    Text { text: "{t} {l} {sg} {sr} {e} {one} {same} {f0} {sl} {dt} {dt2} {rnd}"; color: c2 }
+    Rectangle { color: c3; border.color: c4; width: 10; height: 10 }
+}

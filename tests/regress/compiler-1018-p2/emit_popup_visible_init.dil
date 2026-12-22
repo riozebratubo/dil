@@ -1,0 +1,17 @@
+// A popup whose `visible` binding is true from the START: does it open?
+// The rewrite's watcher treats the first value as "no change".
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool startOpen: true
+    Dialog {
+        id: a
+        visible: root.startOpen
+        title: "a"
+    }
+    Dialog {
+        id: b
+        visible: true
+        title: "b"
+    }
+}

@@ -1,0 +1,19 @@
+// sema1 probe: element_states() (dil_sema.cpp ~4762) moves a non-root
+// element's `states: [...]`, `transitions` and `state:` into a StateGroup
+// beside it and rewrites `<id>.state` reads and the element's own bare `state`.
+// Its `onStateChanged` handler is NOT touched: in the reference it fires when the
+// element's state changes; here the element no longer owns the state.
+// Expect: count goes up on each state change.
+Main : Item {
+    id: root
+    width: 300; height: 300
+    property int count: 0
+    property bool lit: false
+    Rectangle {
+        id: box
+        width: 50; height: 50
+        states: [ State { name: "on"; when: root.lit; PropertyChanges { target: box; width: 100 } } ]
+        onStateChanged: count += 1
+    }
+    Text { text: box.state + " " + count }
+}

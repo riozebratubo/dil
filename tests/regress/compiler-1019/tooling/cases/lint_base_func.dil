@@ -1,0 +1,16 @@
+// A component derived from a shipped control inherits the control's functions
+// and signals. The linter's unused-function / unused-signal walks skip
+// from_base PROPERTIES only (FuncDecl and CallbackDecl carry no from_base), so
+// the control's own `function toggle()` (dil/controls/common/item_delegate.dil:307)
+// is reported as "never called" in THIS file, at the control's line number
+// (an app date_picker_dialog.dil:307 in a 210-line file).
+DayCellProbe : ItemDelegate {
+    width: 40; height: 40
+}
+PushProbe : Button {
+    text: "x"
+}
+LintBaseFunc : Column {
+    DayCellProbe { }
+    PushProbe { }
+}

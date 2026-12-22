@@ -1,0 +1,88 @@
+// s3 fix round (dilc review 2026-10-19): the screens s3_runtime_test.cpp drives.
+
+// S3-11: Layout.alignment along a RowLayout's line. `a` fills but stops at 60
+// dp; its cell keeps the rest, and AlignRight puts it at the cell's end.
+S3AlongRow : RowLayout {
+    width: 300; height: 50
+    spacing: 0
+    Rectangle { id: a; width: 40; height: 40; color: "red"
+        Layout.fillWidth: true; Layout.maximumWidth: 60; Layout.alignment: Dil.AlignRight }
+    Rectangle { id: b; width: 40; height: 40; color: "blue" }
+}
+
+// ...centred along a ColumnLayout's.
+S3AlongColumn : ColumnLayout {
+    width: 50; height: 300
+    spacing: 0
+    Rectangle { id: c; width: 40; height: 40
+        Layout.fillHeight: true; Layout.maximumHeight: 60; Layout.alignment: Dil.AlignVCenter }
+    Rectangle { id: d; width: 40; height: 40 }
+}
+
+// ...and no flag along: as before, the cell is the child.
+S3AlongNone : RowLayout {
+    width: 300; height: 50
+    spacing: 0
+    Rectangle { id: e; width: 40; height: 40; Layout.fillWidth: true; Layout.maximumWidth: 60 }
+    Rectangle { id: f; width: 40; height: 40 }
+}
+
+// Decided: a validator's \s and flag i are JavaScript's.
+S3Validators : Column {
+    width: 300; height: 300
+    property string t1: ""
+    property string t2: ""
+    property string t3: ""
+    property bool ok1: in1.acceptableInput
+    property bool ok2: in2.acceptableInput
+    property bool ok3: in3.acceptableInput
+    TextInput { id: in1; width: 200; text: t1
+        validator: RegularExpressionValidator { regularExpression: /^[a-zé]+\s[a-z]+$/i } }
+    TextInput { id: in2; width: 200; text: t2
+        validator: RegularExpressionValidator { regularExpression: /^[σ]+$/i } }
+    property string t4: ""
+    property bool ok4: in4.acceptableInput
+    TextInput { id: in4; width: 200; text: t4
+        validator: RegularExpressionValidator { regularExpression: /^a.b$/ } }
+    TextInput { id: in3; width: 200; text: t3
+        validator: RegularExpressionValidator { regularExpression: /^a[\b]?\077$/ } }
+}
+
+// Saturating conversions, JS's "abc" == 0, Dil.hsva and Math.random, compiled.
+S3Values : Item {
+    property real big: 1e10
+    property real neg: -1e10
+    property int  fl: Math.floor(big)
+    property int  cl: Math.ceil(neg)
+    property int  rd: Math.round(big)
+    property int  tr: Math.trunc(neg)
+    property int  cut: big
+    property int  r8: Math.round(8388609.0)
+    property string s: "abc"
+    property bool eq0: s == 0
+    property bool blank: "" == 0
+    property bool three: "3" == 3
+    property color hv: Dil.hsva(0, 1, 1, 1)
+    property real rnd: Math.random()
+    property real hy: Math.hypot(3, 4)
+    property int  sg: Math.sign(-7)
+    property real p26: 2.6
+    property string fx: p26.toFixed()
+}
+
+// A Behavior on an instance's declared property, in its holder.
+Gauge : Item {
+    property real value: 0
+}
+S3BehaviorInst : Item {
+    property real goal: 0
+    Gauge { id: g; value: goal; Behavior on value { NumberAnimation { duration: 200 } } }
+    property real seen: g.value
+}
+
+// ...written only by a handler: the holder's reader still follows it.
+S3BehaviorHandler : Item {
+    Gauge { id: h; Behavior on value { NumberAnimation { duration: 200 } } }
+    property real seen: h.value
+    function kick() { h.value = 1 }
+}

@@ -1,0 +1,27 @@
+// expect: refused on every build -- the vertex-stage form of
+// sh_proto_undefined_called.dil: `wave` is prototyped, called, never defined.
+// Also shows the line the SPIR-V/MSL emitters' bail reports after the
+// vertex-prefix offset is subtracted (the prototype is on FILE line 12,
+// the 5th line of the block).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            vertex {
+                uniform highp mat4 dil_Matrix;
+                attribute highp vec4 dil_Vertex;
+                attribute highp vec2 dil_MultiTexCoord0;
+                varying highp vec2 dil_TexCoord0;
+                vec4 wave(vec4 p);
+                void main()
+                {
+                    dil_TexCoord0 = dil_MultiTexCoord0;
+                    gl_Position = dil_Matrix * wave(dil_Vertex);
+                }
+            }
+            fragment {
+                void main() { fColor = texture(source, dil_TexCoord0); }
+            }
+        }
+    }
+}

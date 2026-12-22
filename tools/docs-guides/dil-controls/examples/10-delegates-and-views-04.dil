@@ -1,0 +1,15 @@
+Ringtones : VerticalLayout {
+    property list<string> tones: ["Chime", "Marimba", "Harp"]
+    property int tone: 0
+    width: fill
+
+    for name[i] in tones {
+        ItemDelegate {
+            text: name
+            checkable: true
+            autoExclusive: true
+            checked: i == tone
+            onToggled: { if checked { tone = i } }
+        }
+    }
+}

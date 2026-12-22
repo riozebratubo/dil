@@ -1,0 +1,11 @@
+// expect: ok
+// Decided: reading `visible` on an instance is its effective value.
+Card : Rectangle { width: 10; height: 10 }
+S3InstVisible : Item {
+    id: root
+    property bool show: true
+    Item { id: holder; visible: root.show
+        Card { id: c }
+    }
+    Text { text: c.visible ? "shown" : "hidden" }
+}

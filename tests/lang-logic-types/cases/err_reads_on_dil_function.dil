@@ -1,0 +1,6 @@
+// expect: reads(...) is only for native functions
+Cases : VerticalLayout {
+    property int taps: 0
+    function f() -> int reads(taps) { return taps }
+    Text { text: "{f()}" }
+}

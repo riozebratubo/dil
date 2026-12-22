@@ -1,0 +1,5 @@
+// expect: 'base' is taken
+Screen : VerticalLayout {
+    states [ base : { dot.height: 20 } ]
+    Rectangle { id: dot; height: 4 }
+}

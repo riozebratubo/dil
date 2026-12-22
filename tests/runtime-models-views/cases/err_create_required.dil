@@ -1,0 +1,6 @@
+// expect: 'Card.create' has to give 'serial', which Card requires
+Card : Rectangle { required property int serial }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: "add"; onClicked: Card.create(board, { }) }
+}

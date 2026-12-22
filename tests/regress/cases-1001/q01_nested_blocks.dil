@@ -1,0 +1,43 @@
+// probe: things usually written at the top of a component, written three
+// blocks deep instead: a delegate's own properties read by an inner block,
+// a Timer, a Connections, a Loader, an `if`, a handler that writes outwards,
+// a function and a property function called from the innermost copy.
+struct Cell { n: int, label: string }
+
+Q01 : VerticalLayout {
+    id: root
+    property int total: 0
+    property list<list<Cell>> grid: [[Cell { n: 1, label: "a" }], [Cell { n: 2, label: "b" }, Cell { n: 3, label: "c" }]]
+    signal poked(int row, int col)
+    function weight(n: int) -> int { return n * total }
+    property function shown(c: Cell) -> string { return c.label }
+
+    Component { id: badge; Text { text: "badge {root.total}" } }
+
+    for line[y] in root.grid {
+        HorizontalLayout {
+            id: band
+            property int rowSum: line.length * 10
+            property bool hot: false
+            Timer { interval: 500; running: band.hot; repeat: true; onTriggered: { root.total += y } }
+            for cell[x] in line {
+                Rectangle {
+                    id: box
+                    property int mine: cell.n + band.rowSum
+                    width: 20 + x; height: 20 + y
+                    color: band.hot ? "red" : "blue"
+                    if cell.n > 1 {
+                        Text {
+                            text: "{x},{y} {box.mine} {root.weight(cell.n)} {root.shown(cell)} {band.rowSum}"
+                            onClicked: { root.total += box.mine; band.hot = !band.hot; root.poked(y, x); root.grid[y][x].n = 0 }
+                        }
+                    }
+                    Loader { sourceComponent: badge; active: band.hot }
+                    for k in 0..cell.n {
+                        Rectangle { width: 2; height: k + x + y + box.mine; onClicked: { root.total = k + x + y } }
+                    }
+                }
+            }
+        }
+    }
+}

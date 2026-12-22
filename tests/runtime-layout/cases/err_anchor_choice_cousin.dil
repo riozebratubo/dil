@@ -1,0 +1,7 @@
+// expect: anchors follow the parent or a sibling
+// A line chosen while running is checked as a fixed one is.
+Screen : Item {
+    property bool wide: true
+    Item { Rectangle { id: inner; width: 10; height: 10 } }
+    Rectangle { width: 10; height: 10; anchors.left: wide ? inner.right : undefined }
+}

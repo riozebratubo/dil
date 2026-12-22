@@ -1,0 +1,11 @@
+contains src/util.h dil_compat::Signal<std::string, int> said;
+contains src/util.h dil_compat::Map<std::string, int> m_seen
+absent src/util.h Q_OBJECT
+contains src/util.cpp dil_compat::connect((m_timer).timeout, this, &Util::tick)
+contains src/util.cpp dil_compat::arg(dil_compat::arg(std::string("%1 has %2"), name), n)
+contains src/util.cpp dil_compat::split(dil_compat::trimmed(text), ' ', false)
+contains src/util.cpp dil_compat::contains(m_seen, "tick")
+contains src/util.cpp dil_compat::is_empty(m_values)
+contains src/util.cpp dil_compat::to_lower(w)
+absent src/util.cpp emit 
+metric cpp_flags = 0

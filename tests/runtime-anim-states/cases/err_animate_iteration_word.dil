@@ -1,0 +1,6 @@
+// expect: 'iteration-count' is a whole number
+Screen : VerticalLayout {
+    Rectangle { height: 40; opacity: 1
+        animate opacity { duration: 200ms; iteration-count: forever }
+    }
+}

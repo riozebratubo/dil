@@ -1,0 +1,15 @@
+// Regex match object: named groups, capture index, index/input/length.
+SexprRegexGroups : Item {
+    id: root
+    property string out: ""
+    TapHandler {
+        onTapped: {
+            let m = /(?<year>[0-9]+)-(?<mo>[0-9]+)/.exec("on 2026-10 here")
+            if (m != null) {
+                root.out = m.groups.year + " " + m.group("mo") + " " + m[0] + " " +
+                           m.index + " " + m.length + " " + m.input
+            }
+        }
+    }
+    Text { text: root.out }
+}

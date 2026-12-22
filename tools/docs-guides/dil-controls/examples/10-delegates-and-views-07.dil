@@ -1,0 +1,37 @@
+Tasks : Item {
+    id: root
+    property list<string> tasks: ["Order beans", "Clean the roaster", "Log batch 12"]
+    property int archived: 0
+    property int flagged: 0
+
+    ListView {
+        anchors.fill: parent
+        model: root.tasks
+        delegate: SwipeDelegate {
+            id: row
+            text: modelData
+            swipe.left: Rectangle {
+                color: Theme.tertiary
+                Button {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Flag"
+                    flat: true
+                    textColor: Theme.onPrimary
+                    onClicked: { root.flagged += 1; row.swipeClose() }
+                }
+            }
+            swipe.right: Rectangle {
+                color: Theme.error
+                Button {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Archive"
+                    flat: true
+                    textColor: Theme.onError
+                    onClicked: { root.archived += 1; row.swipeClose() }
+                }
+            }
+        }
+    }
+}

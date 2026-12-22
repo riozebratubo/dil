@@ -1,0 +1,13 @@
+// A Binding written OUTSIDE a Repeater whose `on:` names an element inside
+// the delegate. binding_element() finds the id with find_id(info, id) and
+// never checks el->owning_repeat.
+BindInRepeatTarget : Column {
+    id: root
+    property bool alarm: false
+    Repeater {
+        model: 3
+        delegate: Rectangle { id: cell; width: 40; height: 20; color: "#00ff00" }
+    }
+    Binding { on: cell.color; value: "#ff0000"; when: root.alarm }
+    Button { text: "toggle"; onClicked: root.alarm = !root.alarm }
+}

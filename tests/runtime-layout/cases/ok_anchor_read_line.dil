@@ -1,0 +1,6 @@
+// expect: ok
+// An anchor line read back says whether the edge follows one.
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10; anchors.left: parent.left }
+    Text { y: 20; text: "{r.anchors.left != undefined}" }
+}

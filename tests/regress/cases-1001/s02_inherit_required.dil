@@ -1,0 +1,16 @@
+// probe: a derived component gives the base's required property on its own
+// root; using the derived one still asks for it. The base's handler error is
+// also printed once per component the base was merged into.
+Base : Item {
+    required property string label
+    signal picked(int which)
+    Text { text: label }
+}
+
+Derived : Base {
+    label: "given"
+}
+
+S02 : Item {
+    Derived { }
+}

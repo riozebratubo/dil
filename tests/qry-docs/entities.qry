@@ -1,0 +1,82 @@
+// The examples of docs/qry (chapters 6-8, 10, QUICK_REFERENCE), kept
+// to check them with `dilc --check`: accessor lookup and set order, `boxed`,
+// `returns: list T` and `returns: map K -> V`.
+native {
+#include "app/profile.h"
+}
+
+Database {
+    id: notes
+    Migration {
+        version: 1
+        sql: "CREATE TABLE note(
+                  id    INTEGER PRIMARY KEY,
+                  title TEXT NOT NULL,
+                  stars INTEGER NOT NULL DEFAULT 0
+              )"
+    }
+    Migration {
+        version: 2
+        sql: "CREATE TABLE setting(name TEXT PRIMARY KEY, value TEXT)"
+    }
+    Migration {
+        version: 3
+        sql: "CREATE TABLE profile(
+                  id        INTEGER PRIMARY KEY,
+                  title     TEXT,
+                  profile   TEXT,
+                  time_stop INTEGER,
+                  energy    REAL
+              )"
+    }
+}
+
+// 06: boxed, and the set order (setProfile() resets the time).
+Profiles {
+    ListProfiles {
+        entity: native "Profile" boxed
+        query: "SELECT id, title, time_stop, energy, profile FROM profile"
+        map natural camel
+        map time_stop -> timeStop      // set after every natural pairing, profile included
+        map energy -> energy           // an explicit line naming its own column: same, later
+    }
+    // QUICK_REFERENCE's `List`
+    List {
+        entity: native "Profile" boxed
+        query: "SELECT * FROM profile"
+        returns: list
+    }
+    // 07: boxed instances
+    SaveAll {
+        table: "profile"
+        kind: upsert
+        entity: native "Profile" boxed
+        instances: profiles
+    }
+}
+
+// 06: values, not rows.
+Settings {
+    query: "SELECT name, value FROM setting"
+    returns: map string -> string        // r.values["theme"]
+}
+Ids {
+    query: "SELECT id FROM note WHERE stars > {min}"
+    property int min: 0
+    returns: list int                    // std::vector<int64_t> r.values
+}
+Titles {
+    query: "SELECT title FROM note ORDER BY id"
+    returns: list string?
+}
+Stars {
+    query: "SELECT title, stars FROM note"
+    returns: map string -> int?
+}
+SettingGroup {
+    // QUICK_REFERENCE's `All`
+    All {
+        query: "SELECT name, value FROM setting"
+        returns: map string -> string
+    }
+}

@@ -1,0 +1,17 @@
+Alarm : HorizontalLayout {
+    property int hour: 7
+    property int minute: 30
+    spacing: 4
+
+    Tumbler {
+        model: 24
+        currentIndex: hour
+        onCurrentIndexChanged: { hour = currentIndex }
+    }
+    Label { text: ":"; alignment: "center"; fontSize: Theme.titleFontSize }
+    Tumbler {
+        model: ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"]
+        currentIndex: minute / 5
+        onCurrentIndexChanged: { minute = currentIndex * 5 }
+    }
+}

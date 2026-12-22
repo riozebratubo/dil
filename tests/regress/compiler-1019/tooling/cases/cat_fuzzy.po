@@ -1,0 +1,18 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#, fuzzy
+msgid "Open"
+msgstr "Abrir?"
+
+msgid "Close"
+msgstr "Fechar"
+
+#~ msgid "Old"
+#~ msgstr "Velho"
+
+#| msgid "Previous"
+msgid "Current"
+msgstr "Atual"

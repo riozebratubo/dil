@@ -1,0 +1,42 @@
+// docs/TASKBAR_PROGRESS.md, "A first bar": a job that reports 0..100, shown
+// on the taskbar button while it runs.
+CopyJob : ApplicationWindow {
+    id: win
+    title: "Copy"
+
+    property real done: 0          // 0..100
+    property bool running: false
+
+    // Stands in for real work: one percent every 40 ms.
+    Timer {
+        id: work
+        interval: 40
+        repeat: true
+        onTriggered: {
+            win.done = Math.min(100, win.done + 1)
+            Dil.taskbarProgress.set(win.done)
+            if (win.done >= 100) {
+                work.stop()
+                win.running = false
+                Dil.taskbarProgress.end()
+            }
+        }
+    }
+
+    VerticalLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 12
+        ProgressBar { width: fill; from: 0; to: 100; value: win.done }
+        Button {
+            text: win.running ? "Copying..." : "Copy"
+            enabled: !win.running
+            onClicked: {
+                win.done = 0
+                win.running = true
+                Dil.taskbarProgress.start()     // busy before the first value
+                work.start()
+            }
+        }
+    }
+}

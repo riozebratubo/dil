@@ -1,0 +1,4 @@
+// control for p46: the same read outside a hole
+Case : Item {
+    Text { text: "accent is " + Theme.accent }
+}

@@ -1,0 +1,12 @@
+// sema3 probe: on<Geometry>Changed on a built-in element that has signals of
+// its own (MouseArea, Image, Flickable, TextInput). builtin_watches() turns
+// each into a hidden watched property; classify_handler() must not then
+// refuse it as "not a signal of MouseArea". Expected: compiles.
+Probe : Item {
+    width: 200; height: 200
+    MouseArea  { id: ma; width: 100; height: 100; onWidthChanged: { console.log("w") } }
+    Image      { id: im; width: 50;  height: 50;  onWidthChanged: { console.log("i") } }
+    Flickable  { id: fl; width: 50;  height: 50;  onHeightChanged: { console.log("f") } }
+    TextInput  { id: ti; width: 50;  onWidthChanged: { console.log("t") } }
+    Rectangle  { id: rc; width: 50;  height: 50;  onWidthChanged: { console.log("r") } }
+}

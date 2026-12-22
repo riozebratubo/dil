@@ -1,0 +1,4 @@
+// expect: there is no image at
+Screen : VerticalLayout {
+    Image { source: "images/nothing_here.png" }
+}

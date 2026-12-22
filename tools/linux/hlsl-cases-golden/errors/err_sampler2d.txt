@@ -1,0 +1,1 @@
+ShaderEffect: `sampler2D` is outside the ShaderEffect subset: only `source` can be sampled; see "Layers and effects" in dil/README.md

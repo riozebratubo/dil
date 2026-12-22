@@ -1,0 +1,25 @@
+SmokeTest : TestCase {
+    property int n: 0
+
+    function initTestCase() {
+        n = 10
+    }
+
+    function init() {
+        n = n + 1
+    }
+
+    function test_basic() {
+        verify(n > 0)
+        compare(n, n)
+        verify(true, "should always pass")
+    }
+
+    rows test_add {
+        row "zero" { a: 0; want: 1 }
+        row "neg" { a: -2; want: -1 }
+    }
+    function test_add(a: int, want: int) {
+        compare(a + 1, want)
+    }
+}

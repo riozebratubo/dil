@@ -1,0 +1,4 @@
+// expect: matchAll takes a regexp with the g flag
+Screen : Item {
+    readonly property int n: "a1b2".matchAll(/\d/).length
+}

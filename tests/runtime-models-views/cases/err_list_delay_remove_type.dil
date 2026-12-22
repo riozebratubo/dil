@@ -1,0 +1,8 @@
+// expect: 'ListView.delayRemove' expects bool, got point
+Screen : VerticalLayout {
+    ListView {
+        height: 100
+        model: 3
+        delegate: Text { text: "x"; ListView.onRemove: { ListView.delayRemove = Dil.point(1, 1) } }
+    }
+}

@@ -1,0 +1,3 @@
+// expect: 'Screen' cannot be an id: an id starts with a lowercase letter
+S : Item { Rectangle { id: Screen; width: 10 }
+    Rectangle { width: Screen.width } }

@@ -1,0 +1,20 @@
+Consent : VerticalLayout {
+    property bool agreed: false
+
+    CheckBox {
+        id: consent
+        width: fill
+        text: "I have read the terms, and I agree that my roasts are kept on the server for as long as the account exists"
+        checked: agreed
+        onToggled: { agreed = checked }
+        contentItem: Text {
+            text: consent.text
+            color: consent.textColor
+            font.pixelSize: consent.font.pixelSize
+            wrapMode: Text.WordWrap
+            leftPadding: consent.mirrored ? 0 : consent.indicator.width + consent.spacing
+            rightPadding: consent.mirrored ? consent.indicator.width + consent.spacing : 0
+            verticalAlignment: "center"
+        }
+    }
+}

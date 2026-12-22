@@ -1,0 +1,8 @@
+// expect: linked with <=> in a ring: a <=> b <=> c <=> a
+// 2026-10-01 review: three properties each linked to the next.
+Screen : Item {
+    id: root
+    property int a <=> root.b
+    property int b <=> root.c
+    property int c <=> root.a
+}

@@ -1,0 +1,28 @@
+// sema3 probe: a StateGroup with its own transitions, a StateChangeScript
+// run by a ScriptAction's scriptName, `when` on one group state while the
+// root's machine is driven by a handler's ternary, and `onG_stateChanged`?
+// (the group's property is `g_state`). Expected: compiles, clang clean.
+Probe : Item {
+    id: root
+    property bool hot: false
+    property int log: 0
+    width: 200; height: 200
+    Rectangle { id: band; width: 10; height: 10; color: "red" }
+    Rectangle { id: lamp; x: 50; width: 10; height: 10; color: "gray" }
+    StateGroup { id: g
+        states: [
+            State { name: "on";  PropertyChanges { target: lamp; color: "yellow" }
+                    StateChangeScript { name: "note"; script: { log += 1 } } },
+            State { name: "hot"; when: root.hot; PropertyChanges { target: lamp; color: "orange" } }
+        ]
+        transitions: [ Transition { from: ""; to: "on"
+            SequentialAnimation {
+                ColorAnimation { duration: 100 }
+                ScriptAction { scriptName: "note" }
+            } } ]
+    }
+    states: [ State { name: "open"; PropertyChanges { target: band; width: 50 } } ]
+    onG_stateChanged: { log += 10 }
+    MouseArea { id: m1; width: 10; height: 10; onClicked: { g.state = g.state == "on" ? "" : "on"; state = hot ? "open" : "" } }
+    Text { text: "{log}" }
+}

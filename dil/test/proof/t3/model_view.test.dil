@@ -1,0 +1,30 @@
+// DIL Test proof: a ListView bound to a property list<struct> (the v9
+// area), checked by a TestCase. Tapping a specific row is a disclosed gap
+// (dil_test_find.h's #id selector cannot name a copy inside a view's
+// delegate), so this drives the view through its own properties instead.
+struct City { name: string }
+
+ModelViewTest : TestCase {
+    property list<City> cities: [{ name: "Lisbon" }, { name: "Porto" }, { name: "Vigo" }]
+
+    ListView {
+        id: cityList
+        width: 200
+        height: 200
+        model: cities
+        currentIndex: 0
+        delegate: Item {
+            height: 40
+            width: ListView.view.width
+        }
+    }
+
+    function test_model_bound() {
+        compare(cityList.count, 3)
+    }
+
+    function test_current_index_moves() {
+        cityList.currentIndex = 2
+        compare(cityList.currentIndex, 2)
+    }
+}

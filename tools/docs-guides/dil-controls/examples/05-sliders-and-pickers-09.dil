@@ -1,0 +1,23 @@
+AlarmEditor : VerticalLayout {
+    id: editor
+    property int hour: 7
+    property int minute: 30
+    property int saves: 0
+    spacing: 12
+
+    TimePicker {
+        id: picker
+        hour: editor.hour
+        minute: editor.minute
+        onEdited: { editor.hour = picker.hour; editor.minute = picker.minute }
+    }
+    HorizontalLayout {
+        spacing: 8
+        Button {
+            text: picker.inputMode == "dial" ? "Type it" : "Clock"
+            flat: true
+            onClicked: { picker.inputMode = picker.inputMode == "dial" ? "keyboard" : "dial" }
+        }
+        Button { text: "Save"; highlighted: true; onClicked: { saves += 1 } }
+    }
+}

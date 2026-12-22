@@ -1,0 +1,16 @@
+// expect: ok
+// The clipboard's HTML and any MIME type.
+Clip : Item {
+    property string got: ""
+    readonly property bool hasHtml: Clipboard.hasFormat("text/html")
+    readonly property string markup: Clipboard.html
+    readonly property int kinds: Clipboard.formats.length
+    readonly property string mine: Clipboard.data("application/x-notes")
+    TapHandler {
+        onTapped: {
+            Clipboard.setHtml("<b>hi</b>", "hi")
+            Clipboard.setHtml("<i>only</i>")
+            if (Clipboard.setData("application/x-notes", `{"id": 3}`)) { got = Clipboard.data("application/x-notes") }
+        }
+    }
+}

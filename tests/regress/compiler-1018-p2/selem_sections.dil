@@ -1,0 +1,23 @@
+// Probe: ListView sections -- section.property, criteria, labelPositioning,
+// a section.delegate reading `section`, and ListView.section attached read
+// in the row delegate.
+Probe : Item {
+    ListModel {
+        id: lm
+        ListElement { name: "apple"; group: "fruit" }
+        ListElement { name: "beet"; group: "veg" }
+    }
+    ListView {
+        width: 200; height: 300
+        model: lm
+        section.property: "group"
+        section.criteria: ViewSection.FullString
+        section.labelPositioning: ViewSection.InlineLabels | ViewSection.CurrentLabelAtStart
+        section.delegate: Rectangle {
+            width: 200; height: 24
+            color: "#dddddd"
+            Text { text: section }
+        }
+        delegate: Text { text: model.name }
+    }
+}

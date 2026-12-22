@@ -1,0 +1,14 @@
+// expect: warning: left out
+// P-1 (critical): without --accessibility an `Accessible.*` written in a DIL
+// state's change is stripped too; it used to write through the null
+// AccessibleAttached the build never made (a start-up crash). A Binding naming
+// one goes the same way.
+ParseP01 : Item {
+    id: root
+    property bool big: false
+    Rectangle { id: box; width: 10; height: 10; Accessible.name: "a" }
+    Binding { target: box; property: "Accessible.name"; value: "bound" }
+    states [
+        wide when root.big : { box.Accessible.name: "wide"; box.width: 20 }
+    ]
+}

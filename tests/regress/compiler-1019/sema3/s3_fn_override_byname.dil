@@ -1,0 +1,16 @@
+// sema3 probe: a `property function` given a function's NAME at the
+// instance (`f: writer`), where `writer` writes the holder's state and
+// the component calls f() from a binding. The function-literal form passes
+// (s3_fn_override_writes.dil); does the by-name form check fn.writes?
+// Expected: refused.
+Calc : Item {
+    property function f(x: int) -> int { return x }
+    property int v: f(1)
+    Text { text: "{v}" }
+}
+Probe : Item {
+    property int counter: 0
+    function writer(x: int) -> int { counter = counter + 1; return x }
+    Calc { id: c; f: writer }
+    Text { text: "{counter}" }
+}

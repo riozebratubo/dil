@@ -1,0 +1,6 @@
+// expect: 'twice' is computed inside Card, so it cannot be given a value
+Card : Rectangle { property int taps: 0; property int twice: taps * 2 }
+Screen : VerticalLayout {
+    Column { id: board }
+    Text { text: "add"; onClicked: Card.create(board, { twice: 4 }) }
+}

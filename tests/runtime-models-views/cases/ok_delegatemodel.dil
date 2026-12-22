@@ -1,0 +1,53 @@
+// expect: ok
+// v9 stage 5: DelegateModels given to each kind of view, with groups read and changed.
+struct Person { name: string, age: int, tags: list<string> }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property model<Person> book
+    property string which: "items"
+    DelegateModel {
+        id: vm
+        model: root.people
+        groups: [
+            DelegateModelGroup { id: sel; name: "selected" },
+            DelegateModelGroup { id: fav; name: "favourite"; includeByDefault: true }
+        ]
+        filterOnGroup: root.which
+        delegate: Text {
+            text: "{model.name} {DelegateModel.inSelected} {DelegateModel.selectedIndex} {DelegateModel.itemsIndex} {DelegateModel.inItems}"
+            onClicked: {
+                DelegateModel.inSelected = !DelegateModel.inSelected
+                DelegateModel.inFavourite = false
+                sel.addGroups(0, sel.count, ["favourite", "selected"])
+            }
+        }
+    }
+    DelegateModel {
+        id: grid
+        model: root.book
+        groups: DelegateModelGroup { name: "odd" }
+        filterOnGroup: "odd"
+        delegate: Component { Text { text: "{DelegateModel.oddIndex}" } }
+    }
+    SortFilterModel { id: sorted; model: vm; sortBy: "name" }
+    DelegateModel { id: plain; model: sorted }
+    Text { text: "{sel.count} {fav.count} {vm.items.count} {vm.count} {sel.get(0).model.name} {vm.items.get(1).model.age} {plain.count}" }
+    ListView { height: 100; model: vm }
+    GridView { height: 100; model: grid }
+    Repeater { model: DelegateModel { model: root.people; delegate: Text { text: model.name } } }
+    ListView { height: 100; model: plain; delegate: Text { text: model.name } }
+    for p in plain {
+        Text { text: "{p.name} {DelegateModel.inItems}" }
+    }
+    Text {
+        text: "clear"
+        onClicked: {
+            sel.remove(0, sel.count)
+            sel.remove(0)
+            fav.removeGroups(0, 1, "favourite")
+            vm.items.setGroups(0, vm.items.count, ["items"])
+            vm.items.addGroups(1, "selected")
+        }
+    }
+}

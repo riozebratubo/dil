@@ -1,0 +1,27 @@
+// probe: untyped parameters and inferred returns, chained.
+B03 : Item {
+    id: root
+    property int n: 2
+    property real r: 1.5
+
+    function twice(a) { return a * 2 }
+    function pass(a) { return twice(a) }
+    function pick(a, b) { if (a) return b; return b + 1 }
+    function mixed(a) { if (a > 0) return 1; return 2.5 }
+    function label(a) { if (a == 1) return "one"; return a }
+    function early(a) { if (a) return; n = 3 }
+    function called_twice(a) { return a }
+    function strs(a) { return a.length }
+    function lst(xs) { return xs.length }
+
+    property real p1: pass(n)
+    property real p2: pass(r)
+    property int p3: pick(true, 4)
+    property real p4: mixed(n)
+    property string p5: label(n)
+    property int p7: called_twice(n)
+    property string p8: called_twice("s")
+    property int p9: strs("abc")
+    property int p10: lst([1, 2])
+    Text { text: "{p1}{p2}{p3}{p4}{p5}{p7}{p8}{p9}{p10}"; onClicked: early(true) }
+}

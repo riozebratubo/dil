@@ -1,0 +1,8 @@
+// Probe: persist of a list of structs (allowed) and of unsupported shapes --
+// message quality for each.
+struct Pt { x: real, y: real }
+
+Probe : Item {
+    persist property list<Pt> marks: []
+    persist property map<string, int> junk
+}

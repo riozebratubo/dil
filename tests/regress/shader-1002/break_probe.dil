@@ -1,0 +1,21 @@
+// dilc review 2026-10-02 probe: `break;` outside any loop in a ShaderEffect
+// fragment. GLSL forbids it; the question is whether dilc's front end
+// (dil_glsl_subset.cpp) refuses it or lets the SPIR-V emitter (dil_spirv.cpp)
+// write `OpBranch %0` silently (break_to is 0 outside a loop).
+BreakProbe : Item {
+    Rectangle {
+        id: band
+        width: 100
+        height: 100
+        layer.enabled: true
+        ShaderEffect {
+            fragment {
+                void main() {
+                    vec4 c = texture(source, dil_TexCoord0);
+                    break;
+                    fColor = c * dil_Opacity;
+                }
+            }
+        }
+    }
+}

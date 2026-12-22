@@ -1,0 +1,10 @@
+<!--
+  What dil_app(... AUDIO record) merges into the app's manifest (build.ps1,
+  step 3): the microphone permission AudioRecorder and dil::audio::In ask for
+  at run time.
+-->
+<dil-manifest-additions xmlns:android="http://schemas.android.com/apk/res/android">
+    <manifest>
+        <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    </manifest>
+</dil-manifest-additions>

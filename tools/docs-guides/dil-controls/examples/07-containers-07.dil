@@ -1,0 +1,14 @@
+Sync : GroupBox {
+    readonly property bool sync: syncBox.checked
+    property int changes: 0
+    onSyncChanged: { changes += 1 }
+
+    label: CheckBox { id: syncBox; text: "Sync automatically"; checked: true }
+
+    VerticalLayout {
+        width: fill
+        enabled: sync
+        RadioButton { text: "Over Wi-Fi only"; checked: true }
+        RadioButton { text: "Over any network" }
+    }
+}

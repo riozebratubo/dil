@@ -1,0 +1,10 @@
+// expect: ok
+// 2026-10-20: Behavior on an instance property works; this was a refusal case.
+Card : Rectangle {
+    property real level: 0
+}
+Screen : VerticalLayout {
+    Card { height: 40
+        Behavior on level { SpringAnimation { spring: 2 } }
+    }
+}

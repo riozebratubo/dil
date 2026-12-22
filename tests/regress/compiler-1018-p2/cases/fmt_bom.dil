@@ -1,0 +1,3 @@
+﻿BomProbe : Item {
+property int a:1
+}

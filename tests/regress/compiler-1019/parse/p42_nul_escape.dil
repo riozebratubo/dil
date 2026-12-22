@@ -1,0 +1,9 @@
+// parse unescape(): "\0", "\x00" and "\u0000" put a NUL byte in the string,
+// which the emitter then has to write into a C++ literal. Expected: compiles,
+// or a diagnostic; not a raw NUL in the generated source.
+Case : Item {
+    property string a: "x\0y"
+    property string b: "x\x00y"
+    property string c: "x\u0000y"
+    Text { text: a + b + c }
+}

@@ -1,0 +1,101 @@
+// Thin lines at every display scale (the graphics review of 2026-11-15d);
+// hairline_dtest.cpp has the checks. Black on white.
+//
+//   lines    Eight Rectangles 1 dp tall, 7 dp apart, and eight 1 dp wide:
+//            each as many pixels across as the next, wherever it falls.
+//   half     One 0.5 dp tall: a pixel, not nothing.
+//   boxes    Square boxes with a 1 dp border: the border a whole number of
+//            pixels of the full colour, not two rows of half of it.
+//   under    Grey boxes with a black 1 dp line along the bottom, and others
+//            with one along the top (through a holder as thin as the line):
+//            the line is on the box's last (first) row, no grey past it.
+HairlineProbe : Item {
+    id: root
+    Rectangle { anchors.fill: parent; color: "white" }
+
+    // ---- lines ---------------------------------------------------------------
+    Rectangle { x: 10; y: 5; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 12; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 19; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 26; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 33; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 40; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 47; width: 60; height: 1; color: "black" }
+    Rectangle { x: 10; y: 54; width: 60; height: 1; color: "black" }
+
+    Rectangle { x: 5; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 12; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 19; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 26; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 33; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 40; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 47; y: 70; width: 1; height: 30; color: "black" }
+    Rectangle { x: 54; y: 70; width: 1; height: 30; color: "black" }
+
+    // ---- half ----------------------------------------------------------------
+    Rectangle { x: 10; y: 62; width: 60; height: 0.5; color: "black" }
+
+    // ---- boxes ---------------------------------------------------------------
+    Rectangle { x: 80; y: 5; width: 31; height: 17; color: "white"; border.width: 1; border.color: "black" }
+    Rectangle { x: 80; y: 26; width: 31; height: 17; color: "white"; border.width: 1; border.color: "black" }
+    Rectangle { x: 80; y: 47; width: 33; height: 13; color: "white"; border.width: 1; border.color: "black" }
+    Rectangle { x: 80; y: 66; width: 30; height: 14; color: "white"; border.width: 1; border.color: "black" }
+
+    // ---- under ---------------------------------------------------------------
+    Rectangle {
+        x: 130; y: 3; width: 30; height: 11; color: "#cccccc"
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: "black" }
+    }
+    Rectangle {
+        x: 130; y: 20; width: 30; height: 11; color: "#cccccc"
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: "black" }
+    }
+    Rectangle {
+        x: 130; y: 37; width: 30; height: 12; color: "#cccccc"
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: "black" }
+    }
+    Rectangle {
+        x: 130; y: 54; width: 30; height: 13; color: "#cccccc"
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: "black" }
+    }
+    Rectangle {
+        x: 130; y: 73; width: 30; height: 10; color: "#cccccc"
+        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: "black" }
+    }
+
+    Rectangle {
+        x: 170; y: 3; width: 30; height: 11; color: "#cccccc"
+        Item {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1
+            Rectangle { anchors.fill: parent; color: "black" }
+        }
+    }
+    Rectangle {
+        x: 170; y: 22; width: 30; height: 11; color: "#cccccc"
+        Item {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1
+            Rectangle { anchors.fill: parent; color: "black" }
+        }
+    }
+    Rectangle {
+        x: 170; y: 41; width: 30; height: 12; color: "#cccccc"
+        Item {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1
+            Rectangle { anchors.fill: parent; color: "black" }
+        }
+    }
+    Rectangle {
+        x: 170; y: 59; width: 30; height: 13; color: "#cccccc"
+        Item {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1
+            Rectangle { anchors.fill: parent; color: "black" }
+        }
+    }
+    Rectangle {
+        x: 170; y: 78; width: 30; height: 10; color: "#cccccc"
+        Item {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1
+            Rectangle { anchors.fill: parent; color: "black" }
+        }
+    }
+}

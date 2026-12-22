@@ -1,0 +1,19 @@
+// expect: ok
+// view_extras() now moves opacity (and scale, rotation, enabled, clip,
+// transform) from a ListView with drawn children onto the box it makes. A
+// Behavior on opacity written on the view stays on the view: does it still
+// animate what moved? Inspect the C++.
+V01ViewExtrasBehavior : Item {
+    width: 300; height: 300
+    property bool shown: true
+    ListView {
+        id: list
+        anchors.fill: parent
+        opacity: shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        model: 5
+        delegate: Text { text: "row " + index }
+        Rectangle { width: 20; height: 20; color: "red" }
+    }
+    MouseArea { anchors.fill: parent; onClicked: shown = !shown }
+}

@@ -1,0 +1,4 @@
+// expect: takes a ScrollBar { }, not a ScrollIndicator
+Screen : VerticalLayout {
+    Flickable { height: 100; ScrollBar.vertical: ScrollIndicator { } }
+}

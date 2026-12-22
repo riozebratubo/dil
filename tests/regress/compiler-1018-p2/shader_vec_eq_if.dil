@@ -1,0 +1,26 @@
+// expect: ok
+// pass 2 probe: GLSL `==` on vectors is an aggregate compare returning one
+// bool. SPIR-V wraps OpAll, MSL wraps all(); the HLSL token rewrite emits
+// `a == b` unchanged, which in HLSL is a component-wise bool2. What does fxc
+// do with `if (bool2)` and `bool t = bool2`?
+// FIXED 2026-10-19: the HLSL rewrite wraps all(a == b).
+Case : Item {
+    Rectangle {
+        width: 40; height: 40
+        ShaderEffect {
+            u0: 0.5
+            fragment {
+                void main()
+                {
+                    lowp vec4 t = texture(source, dil_TexCoord0);
+                    highp vec2 a = vec2(u0, 0.25);
+                    highp vec2 b = vec2(0.5, 0.75);
+                    if (a == b)
+                        fColor = vec4(1.0, 0.0, 0.0, 1.0);
+                    else
+                        fColor = t;
+                }
+            }
+        }
+    }
+}

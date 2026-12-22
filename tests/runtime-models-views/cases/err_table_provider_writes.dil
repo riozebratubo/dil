@@ -1,0 +1,17 @@
+// expect: so it cannot size a table; a provider only reads
+struct Person { name: string, age: int, mood: Mood }
+enum Mood { calm, busy }
+Screen : VerticalLayout {
+    id: root
+    property list<Person> people
+    property int asked
+    function widthOf(column: int) -> real { asked = asked + 1; return 50 }
+    TableView {
+        id: t
+        height: 100
+        model: root.people
+        columns: ["name", "age"]
+        columnWidthProvider: widthOf
+        delegate: Text { text: display }
+    }
+}

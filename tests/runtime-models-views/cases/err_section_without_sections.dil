@@ -1,0 +1,8 @@
+// expect: 'ListView.section' needs the view to have sections
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    ListView { height: 100; model: people; delegate: Text { text: ListView.section } }
+}

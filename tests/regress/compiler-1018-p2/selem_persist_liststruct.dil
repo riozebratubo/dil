@@ -1,0 +1,10 @@
+// Probe: persist of list<struct> and of a struct holding a list of structs
+// and a color -- the JSON codecs must compile.
+struct Pt { x: real, y: real }
+struct Shape { name: string, tint: color, pts: list<Pt> }
+
+Probe : Item {
+    persist property list<Pt> marks: []
+    persist property Shape current: Shape { name: "s", tint: "#ff0000", pts: [] }
+    persist property list<Shape> all: []
+}

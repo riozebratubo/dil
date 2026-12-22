@@ -1,0 +1,29 @@
+            // ---- G8: perspective ---------------------------------------------
+            Text { text: "Perspective: Rotation about y and x, Matrix4x4"; color: "#e8e4f0"; pixelSize: 16 }
+            Row {
+                spacing: 24
+                Rectangle {
+                    width: 110; height: 80; radius: 8; color: "#7a5af0"
+                    transform: Rotation { origin.x: 55; origin.y: 40; axis { x: 0; y: 1; z: 0 } angle: 50 }
+                    Text { anchors.centerIn: parent; text: "y 50"; color: "white"; pixelSize: 20 }
+                }
+                Rectangle {
+                    width: 110; height: 80; radius: 8; color: "#e05a7a"
+                    transform: Rotation { origin.x: 55; origin.y: 40; axis { x: 1; y: 0; z: 0 } angle: 55 }
+                    Text { anchors.centerIn: parent; text: "x 55"; color: "white"; pixelSize: 20 }
+                }
+                Image {
+                    width: 110; height: 80; source: "stripes.png"
+                    transform: Matrix4x4 {
+                        matrix: Dil.matrix4x4(1, 0, 0, 0,
+                                             0, 1, 0, 0,
+                                             0, 0, 1, 0,
+                                             0.004, 0.002, 0, 1)
+                    }
+                }
+                Rectangle {
+                    width: 110; height: 80; color: "#4fd1a0"
+                    transform: Rotation { origin.x: 0; origin.y: 40; axis { x: 0; y: 1; z: 0 } angle: -70 }
+                    Text { anchors.centerIn: parent; text: "door"; color: "#202020"; pixelSize: 20 }
+                }
+            }

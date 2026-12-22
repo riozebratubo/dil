@@ -1,0 +1,5 @@
+// expect: is not one of them
+Screen : Item {
+    Rectangle { id: r; width: 10; height: 10 }
+    states: [ State { name: "a"; AnchorChanges { target: r; anchors.fill: parent } } ]
+}

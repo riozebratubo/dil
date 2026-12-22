@@ -1,0 +1,4 @@
+// Pass 5 API gap check: TextField takes a validator (TextInput's).
+GapTextFieldValidator : Item {
+    TextField { validator: IntValidator { bottom: 0; top: 99 } }
+}

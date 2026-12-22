@@ -1,0 +1,23 @@
+// expect: ok
+// also: imports/native_signal_decl.dil
+// emits: probe::Series* p_s, int p_index
+// dilc review 2026-11-14d: a native element's signal that carries a native
+// type. Its type was worked out on a copy of the declaration, so the base class
+// written from the declaration (imports/native_signal_decl.dil's header) took
+// the parameter for an int -- `void (*on_picked)(void*, int, int)` -- and the
+// handlers below, which take the Series it is, could not be connected to it:
+// the C++ did not compile (C2440).
+import "imports/native_signal_decl.dil"
+
+NativeSignalNativeType : Item {
+    id: root
+    property int last: -1
+    property bool same: false
+    property string why: ""
+    NsGraph {
+        id: graph
+        width: 100; height: 50
+        onPicked: { root.last = index; root.same = s == graph.series }
+        onBoth: { root.last = index; root.why = why }
+    }
+}

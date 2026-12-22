@@ -1,0 +1,36 @@
+// emit2 probe: two model-revision slots whose enumerators meet after the
+// 6f0ae01 '_' suffix: a `model<P>` property called n_src (slot_id_base gives
+// S_rev_n_src, a property's spelling but NOT the property's own S_<name>
+// slot, so slot_id() appends '_' -> S_rev_n_src_) and a SortFilterModel with
+// id `src` (var n_src_ -> S_rev_n_src_, already ending in '_', unchanged).
+// Before the suffix they differed by one character. Expect: duplicate
+// enumerator in the generated enum, dilc exit 0.
+// Compile with --namespace ui (the native bind names ui::P).
+struct P { name: string, n: int }
+
+native {
+namespace app { dil::Model<ui::P>* rows(); }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property model<P> n_src bind "app::rows()"
+    property list<P> own: [P { name: "b", n: 2 }, P { name: "a", n: 1 }]
+    SortFilterModel {
+        id: src
+        model: root.own
+        sortBy: "name"
+    }
+    Column {
+        Repeater {
+            model: src
+            delegate: Text { text: "{model.name} {model.n}" }
+        }
+        Repeater {
+            model: root.n_src
+            delegate: Text { text: "{model.name}" }
+        }
+        Text { text: "{root.n_src.count} {src.count}" }
+    }
+}

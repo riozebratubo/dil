@@ -1,0 +1,55 @@
+// The 2026-10-06 full-review input findings, pinned down: one screen driven
+// by input_fixes_probe_dtest.cpp through dil::test::Screen.
+//
+// Written as the findings' regression suite, now they are fixed:
+//   F1: take_screen_back() scanned only 4 of g_screen_back's 32 slots, so a
+//       component whose onBackPressed landed in slot >= 4 never heard Back
+//       (the dtest registers the handlers itself, past slot four).
+//   F2: wheel() went straight to root.hit_at() and never asked the overlay,
+//       so a mouse wheel over a non-windowed popup scrolled the tree UNDER
+//       it, and a modal popup did not block the wheel outside its panel.
+//
+//   bg        a Flickable behind everything, its contentY read by the dtest
+//   pop       a Popup holding its own Flickable; `popIsModal` switches the
+//             modal and the non-modal variants between opens
+
+InputFixesProbe : Item {
+    id: root
+
+    // ---- F2: the wheel against the overlay ---------------------------------
+    readonly property real bgY: bg.contentY
+    readonly property real popY: popFlick.contentY
+    property bool popIsModal: true
+    readonly property bool popUp: pop.opened
+
+    Flickable {
+        id: bg
+        width: 420
+        height: 900
+        contentWidth: 420
+        contentHeight: 3000
+        Rectangle { width: 420; height: 3000; color: "#eeeeee" }
+    }
+    function bgMid() { bg.contentY = 500 }
+
+    Popup {
+        id: pop
+        x: 60
+        y: 200
+        width: 300
+        height: 300
+        modal: root.popIsModal
+        Flickable {
+            id: popFlick
+            width: 280
+            height: 280
+            contentWidth: 280
+            contentHeight: 2000
+            Rectangle { width: 280; height: 2000; color: "#dddddd" }
+        }
+    }
+    function popOpen()     { pop.open() }
+    function popClose()    { pop.close() }
+    function popMid()      { popFlick.contentY = 500 }
+    function setNonModal() { root.popIsModal = false }
+}

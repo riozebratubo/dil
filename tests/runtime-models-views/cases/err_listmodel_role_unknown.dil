@@ -1,0 +1,7 @@
+// expect: 'b' is never written as a literal
+// A role only ever given a value that is not a literal says nothing of its type.
+Screen : VerticalLayout {
+    property int n: 2
+    ListModel { id: m; ListElement { a: 1 } }
+    Text { text: "x"; onClicked: m.setProperty(0, "b", n) }
+}

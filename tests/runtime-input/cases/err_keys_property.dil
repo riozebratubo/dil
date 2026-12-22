@@ -1,0 +1,5 @@
+// expect: there is no 'Keys.wobble'; Keys has enabled, priority and forwardTo
+Screen : Rectangle {
+    id: root
+    Rectangle { Keys.wobble: true }
+}

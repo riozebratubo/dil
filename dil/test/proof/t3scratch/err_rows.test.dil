@@ -1,0 +1,8 @@
+RowsErrTest : TestCase {
+    rows test_add {
+        row "bad" { a: 0; wnat: 1 }
+    }
+    function test_add(a: int, want: int) {
+        compare(a, want)
+    }
+}

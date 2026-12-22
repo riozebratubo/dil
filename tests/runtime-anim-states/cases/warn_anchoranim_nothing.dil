@@ -1,0 +1,6 @@
+// expect: warning: this AnchorAnimation moves nothing: no state here has an AnchorChanges
+Screen : Item {
+    Rectangle { id: box; width: 10; height: 10 }
+    states: [ State { name: "a"; PropertyChanges { target: box; width: 20 } } ]
+    transitions: [ Transition { AnchorAnimation { duration: 100 } } ]
+}

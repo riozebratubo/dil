@@ -1,0 +1,11 @@
+NextMulti : Item {
+    id: root
+    property int a: 1
+    function go() {
+        // dil-lint: disable-next-line constant-condition
+        if (
+            true) { root.a = 2 }
+    }
+    Text { text: "{root.a}" }
+    Item { Component.onCompleted: { root.go() } }
+}

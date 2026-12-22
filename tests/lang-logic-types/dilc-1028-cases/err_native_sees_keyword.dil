@@ -1,0 +1,17 @@
+// expect: this native handler sees the block's 'new' by that name, which is a C++ keyword
+// has: a native function's parameter cannot be called 'register'
+// dilc review 2026-11-11d: a native body is C++ against the names as the .dil
+// writes them, so a loop's row or a parameter called by a C++ keyword was
+// declared under that name. (Outside native code such a name is renamed on its
+// way out: ok_keyword_loop_names.dil.)
+struct P { name: string }
+NativeSeesKeyword : Item {
+    property model<P> people
+    property int hits: 0
+    function f(register: int) -> int native { return register + 1; }
+    Column {
+        for new[i] in people {
+            Rectangle { height: 20; onClicked: native { self.set_hits(i); } }
+        }
+    }
+}

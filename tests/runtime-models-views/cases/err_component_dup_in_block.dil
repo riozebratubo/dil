@@ -1,0 +1,6 @@
+// expect: duplicate id 'label'
+Screen : VerticalLayout {
+    for i in 0..2 {
+        Row { Text { id: label } Text { id: label } }
+    }
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10z"/>
+    </marker>
+    <linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient>
+  </defs>
+  <path d="M2 12 L20 12" stroke="#000" fill="none" marker-end="url(#a)"/>
+  <path d="M2 18 L20 18" stroke="#000" fill="none" style="marker-end:url(#a);paint-order:stroke;stroke-dashoffset:2"/>
+</svg>

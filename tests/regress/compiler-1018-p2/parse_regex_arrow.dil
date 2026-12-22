@@ -1,0 +1,6 @@
+// P2 probe: a regex literal right after '=>' in an arrow function.
+// regex_may_start() does not list "=>", so `x => /2/.test(x)` should lex the
+// '/' as division and fall apart.
+Main : Item {
+    property bool ok: [ "a2", "b" ].filter(x => /2/.test(x)).length > 0
+}

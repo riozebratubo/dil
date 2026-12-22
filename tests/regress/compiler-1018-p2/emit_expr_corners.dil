@@ -1,0 +1,24 @@
+// Expression translation corners: mixed-type ternary, JS-style || with
+// strings, chained methods, exponent, shifts, negative modulo on reals,
+// string +=, bool to string.
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool on: true
+    property real mix: root.on ? 1 : 2.5
+    property string s: "abc"
+    property string sliced: root.s.slice(-2).toUpperCase()
+    property int idx: root.s.indexOf("b")
+    property real p: Math.pow(2, 10)
+    property int sh: (1 << 5) >> 2
+    property int band: (6 & 3) | (1 ^ 2)
+    property real fx: (3.14159).toFixed(2).length
+    property string cat: "x"
+    property int neg: ~5
+    function go() {
+        root.cat += "y"
+        root.cat = root.cat + root.on
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.mix} {root.sliced} {root.idx} {root.p} {root.sh} {root.band} {root.fx} {root.neg}" }
+}

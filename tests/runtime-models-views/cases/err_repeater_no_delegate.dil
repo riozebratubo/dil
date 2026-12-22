@@ -1,0 +1,4 @@
+// expect: a Repeater needs a delegate
+Screen : VerticalLayout {
+    Repeater { model: 3 }
+}

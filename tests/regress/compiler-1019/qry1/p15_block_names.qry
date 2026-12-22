@@ -1,0 +1,18 @@
+// qry1 probe: block (class) names that collide with names the generated class
+// uses unqualified: the run_text() alias `namespace Q`, the nested Row/Result,
+// the Done callback type, and a few runtime type names.
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, n INTEGER)" }
+}
+
+Q { query: "SELECT count(*) FROM t"  returns: scalar int }
+Row { query: "SELECT count(*) FROM t"  returns: scalar int }
+Result { query: "SELECT count(*) FROM t"  returns: scalar int }
+Done { query: "SELECT count(*) FROM t"  returns: scalar int }
+Target { query: "SELECT count(*) FROM t"  returns: scalar int }
+Handle { query: "SELECT count(*) FROM t"  returns: scalar int }
+Outcome { query: "SELECT count(*) FROM t"  returns: scalar int }
+Fields { query: "SELECT count(*) FROM t"  returns: scalar int }
+Clock { query: "SELECT count(*) FROM t"  returns: scalar int }
+Assembly { query: "SELECT count(*) FROM t"  returns: scalar int }
+Cell { query: "SELECT count(*) FROM t"  returns: scalar int }

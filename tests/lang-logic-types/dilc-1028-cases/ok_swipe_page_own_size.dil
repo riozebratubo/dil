@@ -1,0 +1,31 @@
+// expect: ok
+// omits: n_first_.w_off
+// omits: n_first_.h_off
+// omits: n_made_.w_off
+// emits: n_inner_.w_off
+// dilc review 2026-11-14d: a SwipeView gives each page its size, as the takes
+// over its pages' geometry, by writing it into the page. A page's own `width:`
+// stayed a binding that wrote the page's size again whenever its value changed
+// -- after the view had -- so the page was `root.w` wide from then on and every
+// page after it out of place (a history of changes against a fresh screen).
+// Only `width: SwipeView.view.width` was left out; now any width or height of
+// a page is, whether the page is written in the view or made by a block there.
+// What a page holds keeps its own size.
+SwipePageOwnSize : Item {
+    id: root
+    property real w: 40
+    property int pages: 2
+    SwipeView {
+        id: view
+        width: 200; height: 100
+        Rectangle {
+            id: first
+            width: root.w; height: root.w * 2
+            color: "#ff0000"
+            Rectangle { id: inner; width: root.w; height: 10; color: "#ffffff" }
+        }
+        for i in 0..root.pages {
+            Rectangle { id: made; width: root.w + i; color: "#00ff00" }
+        }
+    }
+}

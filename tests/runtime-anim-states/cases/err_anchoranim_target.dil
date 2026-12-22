@@ -1,0 +1,7 @@
+// expect: 'box' has no AnchorChanges in these states, so there is nothing to move on it
+Screen : Item {
+    Rectangle { id: tag; width: 10; height: 10; anchors.left: parent.left }
+    Rectangle { id: box; width: 10; height: 10 }
+    states: [ State { name: "a"; AnchorChanges { target: tag; anchors.left: undefined; anchors.right: parent.right } } ]
+    transitions: [ Transition { AnchorAnimation { targets: [box]; duration: 100 } } ]
+}

@@ -1,0 +1,24 @@
+Welcome : VerticalLayout {
+    width: fill
+    height: fill
+
+    SwipeView {
+        id: view
+        width: fill
+        stretch: 1
+        Page { Label { anchors.centerIn: parent; text: "Welcome" } }
+        Page { Label { anchors.centerIn: parent; text: "Pick your interests" } }
+        Page { Label { anchors.centerIn: parent; text: "All set" } }
+    }
+    HorizontalLayout {
+        width: fill
+        padding: 16
+        Button { text: "Back"; flat: true; enabled: view.currentIndex > 0; onClicked: { view.decrementCurrentIndex() } }
+        PageIndicator { stretch: 1; alignment: "center"; count: view.count; currentIndex: view.currentIndex }
+        Button {
+            text: view.currentIndex == view.count - 1 ? "Done" : "Next"
+            highlighted: true
+            onClicked: { view.incrementCurrentIndex() }
+        }
+    }
+}

@@ -1,0 +1,154 @@
+component PerfGuide
+elements 49
+slots 118
+
+# slot table: index, level, element, geometry, name
+slot   0  level 0  -                geom  scale
+slot   1  level 0  -                geom  bounds
+slot   2  level 0  -                      step
+slot   3  level 0  -                      rows
+slot   4  level 0  -                      threaded
+slot   5  level 0  -                      seconds
+slot   6  level 0  -                      selected
+slot   7  level 0  -                      contacts
+slot   8  level 0  ScrollView             ScrollView.offset
+slot   9  level 0  ListView               ListView.offset
+slot  10  level 0  ListView               ListView.offset
+slot  11  level 0  ListView               ListView.offset
+slot  12  level 0  ListView               ListView.offset
+slot  13  level 0  -                geom  Loader naive count
+slot  14  level 0  -                geom  Loader naive index
+slot  15  level 0  -                geom  for c count
+slot  16  level 0  -                geom  for c index
+slot  17  level 0  -                geom  Loader virtualised count
+slot  18  level 0  -                geom  Loader virtualised index
+slot  19  level 0  -                      ListView delegate count
+slot  20  level 0  -                geom  ListView delegate index
+slot  21  level 0  -                geom  Loader light count
+slot  22  level 0  -                geom  Loader light index
+slot  23  level 0  -                      ListView delegate count
+slot  24  level 0  -                geom  ListView delegate index
+slot  25  level 0  -                geom  if6 count
+slot  26  level 0  -                geom  if6 index
+slot  27  level 0  -                geom  Loader quiet count
+slot  28  level 0  -                geom  Loader quiet index
+slot  29  level 0  -                      ListView delegate count
+slot  30  level 0  -                geom  ListView delegate index
+slot  31  level 0  -                geom  if9 count
+slot  32  level 0  -                geom  if9 index
+slot  33  level 0  -                geom  Loader ranked count
+slot  34  level 0  -                geom  Loader ranked index
+slot  35  level 0  -                      ListView delegate count
+slot  36  level 0  -                geom  ListView delegate index
+slot  37  level 0  Label                  Label.text
+slot  38  level 0  -                      for c row.name
+slot  39  level 0  Label                  Label.text
+slot  40  level 0  -                      for c row.phone
+slot  41  level 0  Label                  Label.text
+slot  42  level 0  -                      for c row.favourite
+slot  43  level 0  Switch           geom  Switch.checked
+slot  44  level 0  Button           geom  Button.text
+slot  45  level 1  Pane             geom  Pane.width
+slot  46  level 0  -                      ListView delegate row.name
+slot  47  level 0  Label                  Label.text
+slot  48  level 0  -                      ListView delegate row.phone
+slot  49  level 0  Label                  Label.text
+slot  50  level 0  -                      ListView delegate row.favourite
+slot  51  level 0  Switch           geom  Switch.checked
+slot  52  level 0  Button           geom  Button.text
+slot  53  level 1  Rectangle        geom  Rectangle.width
+slot  54  level 0  Rectangle        geom  Rectangle.height
+slot  55  level 0  -                      Theme.primaryContainer
+slot  56  level 0  -                      Theme.surface
+slot  57  level 0  Rectangle              Rectangle.color
+slot  58  level 0  Text             geom  Text.x
+slot  59  level 0  Text             geom  Text.y
+slot  60  level 0  -                      ListView delegate row.favourite
+slot  61  level 0  -                      ListView delegate row.name
+slot  62  level 0  Text             geom  Text.text
+slot  63  level 0  -                      Theme.onSurface
+slot  64  level 0  Text                   Text.color
+slot  65  level 0  Text             geom  Text.x
+slot  66  level 0  Text             geom  Text.y
+slot  67  level 0  -                      ListView delegate row.phone
+slot  68  level 0  Text             geom  Text.text
+slot  69  level 0  -                      Theme.onSurfaceVariant
+slot  70  level 0  Text                   Text.color
+slot  71  level 0  -                geom  Screen.fontScale
+slot  72  level 0  Text             geom  Text.pixelSize
+slot  73  level 0  Button           geom  Button.anchors.rightMargin
+slot  74  level 0  Button           geom  Button.text
+slot  75  level 0  Label            geom  Label.height
+slot  76  level 0  Label                  Label.text
+slot  77  level 1  Rectangle        geom  Rectangle.width
+slot  78  level 0  Rectangle        geom  Rectangle.height
+slot  79  level 0  Rectangle              Rectangle.color
+slot  80  level 0  Text             geom  Text.x
+slot  81  level 0  Text             geom  Text.y
+slot  82  level 0  -                      ListView delegate row.favourite
+slot  83  level 0  -                      ListView delegate row.name
+slot  84  level 0  Text             geom  Text.text
+slot  85  level 0  Text                   Text.color
+slot  86  level 0  Text             geom  Text.x
+slot  87  level 0  Text             geom  Text.y
+slot  88  level 0  -                      ListView delegate row.phone
+slot  89  level 0  Text             geom  Text.text
+slot  90  level 0  Text                   Text.color
+slot  91  level 0  Text             geom  Text.pixelSize
+slot  92  level 0  Button           geom  Button.anchors.rightMargin
+slot  93  level 0  Button           geom  Button.text
+slot  94  level 0  HorizontalLayout geom  HorizontalLayout.height
+slot  95  level 0  -                      Work.busy
+slot  96  level 0  -                      Work.score
+slot  97  level 0  -                      Work.ms
+slot  98  level 0  Label                  Label.text
+slot  99  level 0  BusyIndicator    geom  BusyIndicator.running
+slot 100  level 0  BusyIndicator    geom  BusyIndicator.width
+slot 101  level 0  BusyIndicator    geom  BusyIndicator.height
+slot 102  level 0  Button           geom  Button.text
+slot 103  level 1  Rectangle        geom  Rectangle.width
+slot 104  level 0  Rectangle        geom  Rectangle.height
+slot 105  level 0  Rectangle              Rectangle.color
+slot 106  level 0  Text             geom  Text.x
+slot 107  level 0  Text             geom  Text.y
+slot 108  level 0  -                      ListView delegate row.favourite
+slot 109  level 0  -                      ListView delegate row.name
+slot 110  level 0  Text             geom  Text.text
+slot 111  level 0  Text                   Text.color
+slot 112  level 0  Text             geom  Text.x
+slot 113  level 0  Text             geom  Text.y
+slot 114  level 0  -                      ListView delegate row.phone
+slot 115  level 0  Text             geom  Text.text
+slot 116  level 0  Text                   Text.color
+slot 117  level 0  Text             geom  Text.pixelSize
+
+# blocks: live copies, set aside by a view for reuse, kept in the pool, made and dropped so far, heap allocations, bytes a copy, heap a copy holds besides (-1 not measured), and all of it
+block  0  Loader naive             live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 1768  heap -1  total 0
+block  1  for c                    live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block  2  Loader virtualised       live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 2352  heap -1  total 0
+block  3  ListView delegate        live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block  4  Loader light             live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 2352  heap -1  total 0
+block  5  ListView delegate        live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block  6  if6                      live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block  7  Loader quiet             live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 5696  heap -1  total 0
+block  8  ListView delegate        live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block  9  if9                      live    0  parked   0  spare    0  made     0  dropped     0  alloc    0  bytes 0  heap -1  total 0
+block 10  Loader ranked            live    1  parked   0  spare    0  made     1  dropped     0  alloc    1  bytes 26440  heap -1  total 26440
+block 11  ListView delegate        live   20  parked   0  spare    0  made    20  dropped     0  alloc   20  bytes 3584  heap 184  total 75360
+
+# created while running: live instances by type, in the screen and in what it created
+
+# frames that did work: layout passes, flushes, measures and arranges
+# worked out, then those answered with what was kept (kept) and left
+# where they were (left), relayout() calls (marks) and whole-tree marks
+# (all), then the slots evaluated
+frame   0.110s  layout 6  flush 5  measure  337  arrange  287  kept  347  left   85  marks 460  all 0  [scale, bounds, step, rows, threaded, seconds, selected, contacts, ScrollView.offset, ListView.offset, ListView.offset, ListView.offset, ListView.offset, Loader naive count, Loader naive index, for c count, for c index, Loader virtualised count, Loader virtualised index, ListView delegate count, ListView delegate index, Loader light count, Loader light index, ListView delegate count, ListView delegate index, if6 count, if6 index, Loader quiet count, Loader quiet index, ListView delegate count, ListView delegate index, if9 count, if9 index, Loader ranked count, Loader ranked index, ListView delegate count, ListView delegate index, Label.text, for c row.name, Label.text, for c row.phone, Label.text, for c row.favourite, Switch.checked, Button.text, Pane.width, ListView delegate row.name, Label.text, ListView delegate row.phone, Label.text, ListView delegate row.favourite, Switch.checked, Button.text, Rectangle.width, Rectangle.height, Theme.primaryContainer, Theme.surface, Rectangle.color, Text.x, Text.y, ListView delegate row.favourite, ListView delegate row.name, Text.text, Theme.onSurface, Text.color, Text.x, Text.y, ListView delegate row.phone, Text.text, Theme.onSurfaceVariant, Text.color, Screen.fontScale, Text.pixelSize, Button.anchors.rightMargin, Button.text, Label.height, Label.text, Rectangle.width, Rectangle.height, Rectangle.color, Text.x, Text.y, ListView delegate row.favourite, ListView delegate row.name, Text.text, Text.color, Text.x, Text.y, ListView delegate row.phone, Text.text, Text.color, Text.pixelSize, Button.anchors.rightMargin, Button.text, HorizontalLayout.height, Work.busy, Work.score, Work.ms, Label.text, BusyIndicator.running, BusyIndicator.width, BusyIndicator.height, Button.text, Rectangle.width, Rectangle.height, Rectangle.color, Text.x, Text.y, ListView delegate row.favourite, ListView delegate row.name, Text.text, Text.color, Text.x, Text.y, ListView delegate row.phone, Text.text, Text.color, Text.pixelSize]
+frame   0.445s  layout 1  flush 1  measure    0  arrange    0  kept    1  left    1  marks 0  all 0  [seconds, Label.text, Label.text, Text.text, Label.text]
+frame   0.795s  layout 1  flush 1  measure    0  arrange    0  kept    1  left    1  marks 0  all 0  [seconds, Label.text, Label.text, Text.text, Label.text]
+frame   1.145s  layout 1  flush 1  measure    0  arrange    0  kept    1  left    1  marks 0  all 0  [seconds, Label.text, Label.text, Text.text, Label.text]
+
+# frame scheduling: frames drawn, needed by a host that listened, and
+# asking for the next; then one character a frame: '.' idle, 'd' a
+# deadline or input, 'n' asked for the next
+scheduling drawn 200 needed 2 asked 1
+need nd......................................................................................................................................................................................................

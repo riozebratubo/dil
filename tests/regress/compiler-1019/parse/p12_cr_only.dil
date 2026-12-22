@@ -1,0 +1,1 @@
+// a CR-only fileCase : Item {    property int a: 1 // comment    property int b: 2    Rectangle { width: a; height: b }}

@@ -1,0 +1,31 @@
+// A TestCase beside a plain component in one file: dil_types_r goes #if 1;
+// spy args of struct type force from_value reads outside DIL_HOOKS.
+struct P { name: string, hits: int }
+
+Counter : Item {
+    id: cnt
+    property int count: 0
+    signal bumped(who: P, n: int)
+    width: 100; height: 40
+    Button {
+        id: inc
+        text: "inc"
+        onClicked: {
+            cnt.count = cnt.count + 1
+            cnt.bumped(P { name: "btn", hits: cnt.count }, cnt.count)
+        }
+    }
+}
+
+SpyCase : TestCase {
+    id: tc
+    Counter { id: c }
+    SignalSpy { id: spy; target: c; signalName: "bumped" }
+
+    function test_spy_struct_arg() {
+        tap(c.inc)
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0].name, "btn")
+        compare(spy.signalArguments[0][1], 1)
+    }
+}

@@ -1,0 +1,10 @@
+// parse: enum items and struct fields with no separator at all are accepted
+// (`if (!accept_punct(",")) accept_punct(";")` never requires one).
+enum Mode { Idle Busy Done }
+struct Pair { a: int b: string }
+
+Case : Item {
+    enum Inner { One Two }
+    property Pair p: Pair { a: 1 b: "x" }
+    property int m: Mode.Done
+}

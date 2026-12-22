@@ -1,0 +1,24 @@
+// expect: that name is the delegate's
+// An element id `index` inside a delegate collides with the local the
+// generated code declares for the copy's place (dilc review pass 2,
+// 2026-10-18).
+struct P { name: string }
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property list<P> people: [P { name: "a" }, P { name: "b" }]
+    ListView {
+        width: 300; height: 200
+        model: root.people
+        delegate: Item {
+            width: 300; height: 40
+            Text { id: index; text: model.name }
+            TapHandler {
+                onTapped: native {
+                    (void)index;
+                }
+            }
+        }
+    }
+}

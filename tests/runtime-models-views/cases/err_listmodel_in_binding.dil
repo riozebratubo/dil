@@ -1,0 +1,9 @@
+// expect: 'grow' changes 'm', so a binding cannot call it
+Screen : VerticalLayout {
+    ListModel { id: m; ListElement { a: 1 } }
+    function grow() -> int {
+        m.append({ a: 2 })
+        return 1
+    }
+    Text { text: "{grow()}" }
+}

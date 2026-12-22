@@ -1,0 +1,5 @@
+// expect: cannot be named 'self'
+Cases : VerticalLayout {
+    function f(self: int) -> int reads() native { return 1; }
+    Text { text: "{f(1)}" }
+}

@@ -1,0 +1,17 @@
+// probe: lexer and parser edges, one per line (each line's error, if any, is
+// the finding): `>=` read inside `list<int>=`, an id given twice, a lone
+// surrogate, a non-ASCII name, 10%-3, a regex first in a hole.
+L01 : Item {
+    id: first
+    id: second
+    property string lone: "\uD83D!"
+    property real pct: 10%-3
+    property real mod: 10 %-3
+    function f() -> int {
+        let xs: list<int>= [1]
+        let ys: list<int> = [2]
+        return xs.length + ys.length
+    }
+    property int größe: 1
+    Text { text: "{f()} {lone}" }
+}

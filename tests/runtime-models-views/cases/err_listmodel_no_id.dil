@@ -1,0 +1,4 @@
+// expect: a ListModel needs an id
+Screen : VerticalLayout {
+    ListModel { ListElement { a: 1 } }
+}

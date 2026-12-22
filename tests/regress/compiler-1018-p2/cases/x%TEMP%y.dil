@@ -1,0 +1,4 @@
+PercentOne : Item {
+    property int d: 4
+    Text { text: "{d}" }
+}

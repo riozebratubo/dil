@@ -1,0 +1,53 @@
+// emit2 probe: a reusing ListView (reuseItems: true) whose delegate holds a
+// Timer and a Connections on an instance's signal. A parked copy is destroyed
+// by nothing (it waits in rep<n>_parked_), its Timer stays in all_timers()
+// and is swept by dil::tick_unreached_timers(), and its handlers read
+// `*(self.ctx_ ? self.ctx_ : self.o_->ctx_)`. Trace in the C++: dil_pooled_()
+// does not clear ctx_; dil_attach_() (each_copy) walks rep<n>_ only, never
+// rep<n>_parked_ -- so after the frame that parked a copy ends, its ctx_
+// points at that frame's dead dil::Ctx until dil_reused_()/dil_attach_(c_)
+// re-points it.
+struct P { name: string }
+
+Bell : Item {
+    id: bell
+    signal rang(n: int)
+    width: 1; height: 1
+    function ring(n: int) { bell.rang(n) }
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property int fired: 0
+    property list<P> people: [P { name: "a" }, P { name: "b" }, P { name: "c" }, P { name: "d" },
+                              P { name: "e" }, P { name: "f" }, P { name: "g" }, P { name: "h" }]
+    Bell { id: bell }
+    ListView {
+        id: view
+        width: 300; height: 120
+        reuseItems: true
+        model: root.people
+        delegate: Item {
+            id: row
+            width: 300; height: 40
+            property int ticks: 0
+            property int pokes: 0
+            Timer {
+                interval: 500
+                running: true
+                repeat: true
+                onTriggered: { row.ticks = row.ticks + 1; root.fired = root.fired + 1 }
+            }
+            Connections {
+                target: bell
+                onRang: (n) => { row.pokes = row.pokes + n }
+            }
+            ListView.onPooled: row.ticks = 0
+            ListView.onReused: row.pokes = 0
+            Text { text: "{model.name} {row.ticks} {row.pokes}" }
+        }
+    }
+    Button { y: 200; text: "poke"; onClicked: bell.ring(1) }
+    Text { y: 240; text: "fired {root.fired}" }
+}

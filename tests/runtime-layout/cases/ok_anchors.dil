@@ -1,0 +1,100 @@
+// expect: ok
+// v5 stage 2: anchors to the parent and to siblings, fill, centerIn, margins,
+// offsets and baselines; an anchored instance; a repeated block anchored to its
+// parent; a margin bound to a property and read back.
+
+Tag : Rectangle {
+    property string label: "tag"
+    width: 60
+    height: 20
+    radius: 10
+    color: "#2a2a34"
+    Text { anchors.centerIn: parent; text: label; color: "#ffffff"; pixelSize: 11 }
+}
+
+Screen : Item {
+    id: root
+    property real gap: 12
+    property int  count: 3
+
+    Rectangle {
+        id: card
+        width: 300
+        height: 80
+        color: "#1d1d26"
+
+        Rectangle {
+            id: avatar
+            width: 48; height: 48; radius: 24
+            color: "#5ac8e0"
+            anchors.left: parent.left
+            anchors.leftMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            id: name
+            text: "Ada"
+            anchors.left: avatar.right
+            anchors.leftMargin: root.gap
+            anchors.top: avatar.top
+        }
+        Text {
+            text: "second line"
+            pixelSize: 11
+            anchors.left: name.left
+            anchors.top: name.bottom
+            anchors.topMargin: 4
+        }
+        Text {
+            text: "same baseline"
+            pixelSize: 10
+            anchors.baseline: name.baseline
+            anchors.left: name.right
+            anchors.leftMargin: 6
+        }
+
+        // Written before what it follows, and placed after it all the same.
+        Rectangle {
+            height: 4
+            color: "#3a7bd5"
+            anchors.left: avatar.right
+            anchors.right: pill.left
+            anchors.margins: 8
+            anchors.bottom: avatar.bottom
+        }
+        Tag {
+            id: pill
+            label: "new"
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 8
+        }
+        Rectangle {
+            color: "#10ffffff"
+            anchors.fill: parent
+            anchors.margins: 2
+            z: -1
+        }
+    }
+
+    Item {
+        width: 200
+        height: 100
+        y: 100
+        for i in 0..root.count {
+            Rectangle {
+                width: 20; height: 20
+                color: "#e0a030"
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.horizontalCenterOffset: i * 24
+                anchors.bottom: parent.bottom
+            }
+        }
+    }
+
+    Text {
+        y: 220
+        text: "{Math.round(name.x)} {Math.round(pill.x)} {avatar.anchors.leftMargin}"
+        onClicked: root.gap = root.gap + 1
+    }
+}

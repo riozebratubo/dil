@@ -1,0 +1,18 @@
+// emit1: ListIndexOf / ListIncludes write the argument expression INSIDE the
+// search loop (`if (xs[i] == <arg>)`), so an argument with a side effect runs
+// once per element rather than once. Also a TableView setColumnWidth, whose
+// size argument is written twice.
+Case : Item {
+    id: root
+    width: 200; height: 100
+    property list<int> xs: [10, 20, 30, 40]
+    property int n: 0
+    property int calls: 0
+    function bump() -> int { root.calls += 1; return 30 }
+    function go() {
+        root.n = root.xs.indexOf(root.bump())
+        if (root.xs.includes(root.bump())) { root.n += 100 }
+    }
+    Button { text: "go"; onClicked: root.go() }
+    Text { text: "{root.n} {root.calls}" }
+}

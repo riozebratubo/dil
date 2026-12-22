@@ -1,0 +1,5 @@
+// The .nav imports a file for its types; a component in THAT file calls the
+// table (add_routes skips the table for a file the .nav imports).
+routes Nav
+import "nav_import_calls_pages.dil"
+route a(s: Sort) -> P2 path "a/{s}"

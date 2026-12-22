@@ -1,0 +1,4 @@
+P08w : Item {
+    property int n: 0
+    Button { text: "x"; contentItem: Text { text: "y"; onLinkActivated: { n = 1 } } }
+}

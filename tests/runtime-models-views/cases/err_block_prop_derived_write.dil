@@ -1,0 +1,6 @@
+// expect: 'label' is computed from other values and cannot be assigned
+Screen : VerticalLayout {
+    for i in 0..3 {
+        Text { property string label: "{i}"; text: label; onClicked: label = "x" }
+    }
+}

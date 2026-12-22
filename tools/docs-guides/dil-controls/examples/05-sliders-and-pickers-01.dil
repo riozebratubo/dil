@@ -1,0 +1,14 @@
+Volume : HorizontalLayout {
+    property real volume: 40
+    spacing: 12
+
+    Label { text: "Volume"; alignment: "center" }
+    Slider {
+        stretch: 1
+        from: 0
+        to: 100
+        value: volume
+        onMoved: { volume = value }
+    }
+    Label { text: "{Math.round(volume)}"; width: 32; alignment: "center" }
+}

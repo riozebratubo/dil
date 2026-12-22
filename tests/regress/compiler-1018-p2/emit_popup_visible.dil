@@ -1,0 +1,25 @@
+// Pass-1 narrowed the popup `visible:` rewrite to Popup-family bases.
+// Edge: a USER component deriving Dialog, used with a `visible:` binding --
+// does the rewrite still apply through the indirection?
+MyDialog : Dialog {
+    id: dlg
+    title: "mine"
+}
+
+Case : Item {
+    id: root
+    width: 300; height: 300
+    property bool show1: false
+    property bool show2: false
+    Dialog {
+        id: direct
+        visible: root.show1
+        title: "direct"
+    }
+    MyDialog {
+        id: indirect
+        visible: root.show2
+    }
+    Button { text: "a"; onClicked: root.show1 = !root.show1 }
+    Button { y: 50; text: "b"; onClicked: root.show2 = !root.show2 }
+}

@@ -1,0 +1,23 @@
+// probe: locals, parameters and loop variables named as the emitter's own
+// names are (`c` is the frame context, `self`, `v`, `i_`, `this`-ish ones).
+A10 : Item {
+    id: root
+    property real w: 10
+    property list<int> xs: [1, 2, 3]
+
+    function scaled(c: real) -> real { return c * root.width }
+    function sum(v: int, self: int) -> int {
+        let dil = v
+        let std = self
+        let ctx = 1
+        let dirty_ = 2
+        for c in 0..3 { dil += c }
+        for i_ in xs { std += i_ }
+        return dil + std + ctx + dirty_
+    }
+    function geo() -> real {
+        let c = root.height
+        return c + root.width
+    }
+    Text { text: "{scaled(2)} {sum(1, 2)} {geo()}" }
+}

@@ -1,0 +1,9 @@
+// every form
+routes Nav;
+import "types.dil"
+/* block */
+route home() -> HomePage
+route book(id: int, sort: Sort = Sort.Title, f: Filter = {}, ids: list<int>, t: string = "a\"b", n: real = -1.5e3, h: int = 0x7f, on: bool = true) -> BookPage path "book/{id}?sort={sort}" reload
+route pick() -> Picker popup over home
+route s() -> S keep path "s"
+route reload(keep: bool, path: int) -> P;

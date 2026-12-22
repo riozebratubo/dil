@@ -1,0 +1,28 @@
+// The layout editor's canvas: what dil-preview shows in
+// the device's place under --edit-layout. One Host, the whole screen, showing
+// the document being edited -- built by the real dil::dyn builder, so what the
+// editor shows is what the app would.
+//
+// Compiled into dil-preview beside panel.dil, and only for an app that said
+// DYNAMIC: without it there is no Host, no builder and nothing to edit.
+
+native {
+#include "layout_editor_bridge.h"
+}
+
+LayoutCanvas : Item {
+    id: canvas
+    width: 100%
+    height: 100%
+
+    // A node's handler named an action ("onClicked": "save"): the editor logs
+    // it. Only heard while the editor lets taps through to the document.
+    function heard(name: string, nodeId: string) native { panelui::editor_action(name, nodeId); }
+
+    Host {
+        id: host
+        width: 100%
+        height: 100%
+        onAction: (name, nodeId) => { canvas.heard(name, nodeId) }
+    }
+}

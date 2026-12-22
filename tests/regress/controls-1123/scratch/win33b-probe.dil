@@ -1,0 +1,29 @@
+// Controls review 33 (2026-11-23), finding 8: an edge-to-edge window with a
+// LargeTopAppBar header, a NavigationBar footer (no position written: dilc
+// makes it a footer) and a BottomSheet, driven by win33_dtest.cpp.
+
+Win33bProbe : ApplicationWindow {
+    id: root
+    edgeToEdge: true
+
+    header: LargeTopAppBar { id: topBar; title: "Inbox" }
+    footer: NavigationBar {
+        id: nav
+        NavigationItem { id: navA; text: "Home" }
+        NavigationItem { text: "Mail" }
+    }
+
+    Item { anchors.fill: parent }
+
+    BottomSheet {
+        id: sheet
+        detents: [96, 1.0]
+        Rectangle { id: sheetFill; anchors.fill: parent; color: "#40808080" }
+    }
+
+    readonly property real sheetH: sheet.sheetHeight
+    readonly property real sheetMax: sheet.maxSheetHeight
+
+    function openSheet() { sheet.open() }
+    function sheetFull() { sheet.snapTo(1) }
+}

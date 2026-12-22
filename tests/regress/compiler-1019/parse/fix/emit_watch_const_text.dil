@@ -1,0 +1,4 @@
+WatchConst : Item {
+    property int n: 0
+    Text { text: "y"; onTextChanged: { n = 1 } }
+}

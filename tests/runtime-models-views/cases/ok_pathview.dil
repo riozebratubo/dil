@@ -1,0 +1,88 @@
+// expect: ok
+// v9 stage 5: PathViews with every path element, attributes, percents and what a delegate reads.
+struct Card { title: string, likes: int }
+Screen : VerticalLayout {
+    id: root
+    property list<Card> cards
+    property model<Card> more
+    property real bend: 40
+    property string said
+    PathView {
+        id: carousel
+        height: 200
+        model: root.cards
+        pathItemCount: 5
+        cacheItemCount: 2
+        preferredHighlightBegin: 0.5
+        preferredHighlightEnd: 0.5
+        highlightRangeMode: PathView.StrictlyEnforceRange
+        snapMode: PathView.SnapToItem
+        movementDirection: PathView.Shortest
+        highlightMoveDuration: 250
+        dragMargin: 40
+        flickDeceleration: 120
+        maximumFlickVelocity: 3000
+        interactive: true
+        offset: 0
+        currentIndex: 1
+        highlight: Component { Rectangle { width: 70; height: 90 } }
+        path: Path {
+            startX: 0
+            startY: root.bend
+            PathAttribute { name: "itemScale"; value: 0.5 }
+            PathQuad { x: 150; y: 100; controlX: 75; controlY: root.bend }
+            PathPercent { value: 0.3 }
+            PathAttribute { name: "itemScale"; value: 1 }
+            PathCubic { x: 300; y: 40; control1X: 200; control1Y: 100; control2X: 250; control2Y: 60 }
+            PathArc { x: 400; y: 40; radiusX: 50; radiusY: 50; useLargeArc: false }
+            PathSvg { path: "L 450 40" }
+            PathAttribute { name: "fade"; value: root.bend / 100 }
+            PathLine { x: 500; y: 40 }
+            PathMove { x: 500; y: 41 }
+        }
+        delegate: Rectangle {
+            property bool current: PathView.isCurrentItem
+            width: 60
+            height: 80
+            scale: PathView.itemScale
+            opacity: PathView.onPath ? PathView.fade : 0
+            z: PathView.itemScale * 10
+            Text { text: "{model.title} {index} {PathView.view.count} {PathView.view.currentIndex}" }
+            onClicked: {
+                root.said = "{model.title} {PathView.itemScale}"
+                carousel.currentIndex = index
+            }
+        }
+    }
+    PathView {
+        height: 100
+        model: 12
+        highlightRangeMode: PathView.NoHighlightRange
+        path: Path { startX: 10; startY: 10; PathLine { x: 200; y: 10 } }
+        delegate: Text { text: "{index}" }
+    }
+    PathView {
+        height: 100
+        model: DelegateModel { model: root.more; delegate: Text { text: model.title } }
+        path: Path { startX: 10; startY: 10; PathLine { x: 200; y: 10 } }
+    }
+    PathView {
+        height: 100
+        path: Path { startX: 10; startY: 10; PathLine { x: 200; y: 10 } }
+        for c in root.cards {
+            Text { text: c.title }
+        }
+    }
+    Text {
+        text: "{carousel.currentIndex} {carousel.count} {carousel.offset} {carousel.moving} {carousel.flicking} {carousel.dragging}"
+        onClicked: {
+            carousel.incrementCurrentIndex()
+            carousel.decrementCurrentIndex()
+            carousel.positionViewAtIndex(2, PathView.Center)
+            root.said = "{carousel.indexAt(10, 10)}"
+            let h = carousel.itemAtIndex(0)
+            let c = carousel.currentItem
+            carousel.offset = 2.5
+        }
+    }
+}

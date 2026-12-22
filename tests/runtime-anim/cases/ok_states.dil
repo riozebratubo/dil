@@ -1,0 +1,56 @@
+// expect: ok
+Screen : VerticalLayout {
+    id: root
+
+    property bool loading: false
+    property int  taps:    0
+
+    states [
+        busy when root.loading : {
+            spinner.visible: true
+            label.color: "#6a6a76"
+        }
+        open : {
+            drawer.height: 96
+            drawer.color: "#2a2146"
+            label.text: "open"
+        }
+        muted : { label.color: "#44444c" }
+    ]
+
+    spacing: 6
+
+    Text {
+        id: label
+        text: "closed"
+        color: "#ffffff"
+        font.pixelSize: 12
+        onClicked: {
+            if state == open {
+                state = base
+            } else {
+                state = open
+            }
+            taps = taps + 1
+        }
+    }
+
+    Rectangle { id: spinner; height: 8; visible: false; color: "#7a5af0" }
+
+    VerticalLayout {
+        id: drawer
+        height: 0
+        clip: true
+        color: "#15151c"
+        Text { text: "inside"; font.pixelSize: 11 }
+    }
+
+    // `state` reads like any enum property, and interpolates as its name.
+    Text {
+        text: "{state} {state == busy}"
+        font.pixelSize: 11
+        onClicked: { state = muted }
+    }
+
+    onStateChanged: { taps = taps + 10 }
+}

@@ -1,0 +1,21 @@
+// emit1: TcSpyArg is written as `[&]() { T v_{}; ...value((int)(<index>), n), v_); return v_; }()`
+// -- a TestCase property named `v` read in the index is `v_` inside a member
+// function, which the lambda's local `v_` shadows: the index silently reads 0.
+Clicker : Column {
+    id: top
+    signal bumped(n: int)
+    Button { id: inc; text: "+"; onClicked: top.bumped(7) }
+}
+
+SpyShadowTest : TestCase {
+    id: tc
+    property int v: 0
+    Clicker { id: c }
+    SignalSpy { id: spy; target: c; signalName: "bumped" }
+    function test_a() {
+        tc.v = 0
+        tap(c.inc)
+        compare(spy.signalArguments[tc.v][0], 7)
+        compare(spy.signalArguments[v][0], 7)
+    }
+}

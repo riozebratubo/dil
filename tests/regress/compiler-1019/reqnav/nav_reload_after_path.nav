@@ -1,0 +1,3 @@
+// `reload` written after `path`: what does dilc say?
+routes Nav
+route a(x: int) -> P path "a/{x}" reload

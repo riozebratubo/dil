@@ -1,0 +1,5 @@
+// expect: 'picked' connected to itself would emit itself forever
+Screen : VerticalLayout {
+    signal picked(which: int)
+    Text { text: "x"; onClicked: picked.connect(picked) }
+}

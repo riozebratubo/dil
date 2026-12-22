@@ -1,0 +1,4 @@
+Database { id: d
+ Migration { version: 1; sql: "CREATE TABLE t(a INTEGER)" } }
+Q { query: "SELECT b FROM t"; returns: list }
+W { kind: delete; table: "t" }

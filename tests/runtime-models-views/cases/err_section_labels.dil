@@ -1,0 +1,14 @@
+// expect: section.labelPositioning takes ViewSection.InlineLabels
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    ListView {
+        height: 100
+        model: people
+        section.property: "team"
+        section.labelPositioning: ViewSection.InlineLabels | ViewSection.Sticky
+        delegate: Text { text: "x" }
+    }
+}

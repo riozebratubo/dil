@@ -1,0 +1,43 @@
+// probe: F3 `map<K,V>` -- m[k], m[k]=v, contains, keys,
+// remove, length, for k in m, and the "copy, mutate, reassign" convention
+// Keyboard.dil/DrumPads.dil both use for reactivity. No map literal syntax:
+// a property with no initializer defaults to empty (default_init()), and a
+// scratch copy starts from an existing map value rather than a `{}` literal.
+
+T47 : Item {
+    id: root
+    property map<int, bool> active
+    property map<string, int> counts
+    property int total: 0
+    property list<string> lastKeys: []
+
+    function press(n: int) {
+        var a: map<int, bool> = active
+        a[n] = true
+        active = a
+    }
+
+    function release(n: int) {
+        var a: map<int, bool> = active
+        a.remove(n)
+        active = a
+    }
+
+    function bump(name: string) {
+        var c: map<string, int> = counts
+        c[name] = c[name] + 1
+        counts = c
+    }
+
+    function recompute() {
+        var t = 0
+        for k in active {
+            if (active[k]) { t += 1 }
+        }
+        total = t
+        lastKeys = counts.keys()
+    }
+
+    readonly property bool has60: active.contains(60)
+    readonly property int activeCount: active.length
+}

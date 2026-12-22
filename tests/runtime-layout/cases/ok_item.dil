@@ -1,0 +1,57 @@
+// expect: ok
+// v5 stage 1: Item and Rectangle hold children placed at their own x and y, z
+// reorders siblings, implicit size can be given, a component with no base is
+// an Item, and ColumnLayout and RowLayout are VerticalLayout and
+// HorizontalLayout.
+
+Badge {
+    property string label: "3"
+    width: 20
+    height: 20
+    Rectangle { width: 20; height: 20; radius: 10; color: "#e05a5a" }
+    Text { x: 6; y: 2; text: label; color: "#ffffff"; pixelSize: 12 }
+}
+
+Screen : ColumnLayout {
+    id: root
+    property real shift: 12
+    spacing: 8
+
+    Rectangle {
+        id: card
+        height: 72
+        color: "#1d1d26"
+        radius: 12
+
+        Text { id: title; x: 16; y: 12; text: "card"; color: "#ffffff" }
+        Rectangle { id: under; x: 8; y: 8; z: -1; width: 40; height: 40; color: "#333333" }
+
+        // Placed from the card's resolved width: a layout pass, then this.
+        Badge { id: badge; x: card.width - 28; y: 8 + root.shift; z: 2 }
+    }
+
+    RowLayout {
+        Item {
+            id: extent
+            Rectangle { width: 40; height: 40; color: "#445566" }
+            Rectangle { x: 30; width: 40; height: 20; color: "#667788" }
+            Layout.minimumWidth: 10
+        }
+        Item { id: sized; implicitWidth: 120; implicitHeight: 24 }
+        Text { text: "{extent.implicitWidth} {sized.width} {badge.x} {title.y}" }
+    }
+
+    // Nothing inside: 0 x 0.
+    Item { id: spacer }
+
+    Rectangle {
+        height: 30
+        clip: true
+        Rectangle { x: parent.width / 2; width: 400; height: 30; color: "#123456" }
+        onClicked: {
+            root.shift = root.shift + 1
+            under.x = 20
+            badge.z = -badge.z
+        }
+    }
+}

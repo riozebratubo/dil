@@ -1,0 +1,19 @@
+// expect: a ListModel inside a repeated block would be one per copy
+// A NAMED ListModel inside a delegate stays refused: its id invites sharing
+// (pass 2 fix 5 keeps this).
+Case : Item {
+    width: 200; height: 300
+    ListView {
+        width: 200; height: 300
+        model: 3
+        delegate: Item {
+            width: 200; height: 100
+            ListModel { id: lm; ListElement { tag: "x" } }
+            ListView {
+                width: 200; height: 80
+                model: lm
+                delegate: Text { text: model.tag }
+            }
+        }
+    }
+}

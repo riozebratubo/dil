@@ -1,0 +1,6 @@
+// expect: cannot be interpolated
+struct Pair { a: int }
+Cases : VerticalLayout {
+    property Pair p
+    Text { text: "{p}" }
+}

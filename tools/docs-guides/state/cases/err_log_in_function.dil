@@ -1,0 +1,7 @@
+LogInFunction : Item {
+    property int n: 0
+    function routed() {
+        n = 1
+        console.log("routed", n)
+    }
+}

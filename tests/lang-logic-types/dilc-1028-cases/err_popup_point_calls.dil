@@ -1,0 +1,15 @@
+// expect: 'popup' reads the point's x and y apart, and this point calls a function
+// absent: unknown name 'box'
+// popup(item, point) reads point.x and point.y, so a call in the point ran
+// twice (review 2026-11-08).
+PopProbe : Item {
+    function where() -> point {
+        return Dil.point(1, 2)
+    }
+    Menu { id: menu }
+    Rectangle {
+        id: box
+        width: 20; height: 20
+        onClicked: menu.popup(box, where())
+    }
+}

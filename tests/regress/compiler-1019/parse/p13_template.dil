@@ -1,0 +1,13 @@
+// lexer template_lit(): holes with quotes and braces, nested templates,
+// escaped backticks and dollars, line breaks.
+Case : Item {
+    property string a: "x"
+    property bool   ok: true
+    property string s1: `v=${ok ? '}' : '{'}`
+    property string s2: `line1
+line2`
+    property string s3: `${`inner ${a}`}`
+    property string s4: `\${not} \`tick\` {lit}`
+    property string s5: `${ok ? "}" : "{"}`
+    property string s6: `${a}${a}`
+}

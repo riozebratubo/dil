@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  keepalivetest: the app ..\keepalive-device-test.ps1 installs. dil::keepalive's
+  own manifest fragment (the service, the boot receiver, the permissions) is
+  merged in by dil_app(... KEEP_ALIVE); READ_MEDIA_IMAGES only so the
+  MediaStore observer has something it may watch. hasCode="true": classes.dex
+  holds the service.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.dil.keepalivetest">
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <application
+        android:label="keepalivetest"
+        android:hasCode="true"
+        android:extractNativeLibs="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode|fontScale">
+
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

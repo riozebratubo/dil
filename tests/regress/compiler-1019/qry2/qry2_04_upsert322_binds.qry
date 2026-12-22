@@ -1,0 +1,18 @@
+// qry2 probe 04 (--sqlite android): hand-written upserts rewritten for 3.22.
+// A: three VALUES binds, the SET uses excluded.c (the 3rd) and the target is
+//    the 1st: the UPDATE must carry ?1 and ?3; what happens to ?2?
+// B: a SET value with an odd number of double quotes inside a string literal
+//    (the runtime's highest_mark() toggles "quoted" on every `"`).
+// C: excluded.<col> of a column written as CURRENT_TIMESTAMP (an app's shape).
+Database { id: d
+    Migration { version: 1; sql: "CREATE TABLE kv(k TEXT PRIMARY KEY, a TEXT, b TEXT, ts TEXT)" }
+}
+
+A { property string k  property string a  property string b
+    query: "INSERT INTO kv(k, a, b) VALUES ({k}, {a}, {b}) ON CONFLICT(k) DO UPDATE SET b = excluded.b" }
+B { property string k  property string a
+    query: "INSERT INTO kv(k, a) VALUES ({k}, {a}) ON CONFLICT(k) DO UPDATE SET a = excluded.a, b = '5\" tall'" }
+B2 { property string k  property string a
+    query: "INSERT INTO kv(k, a) VALUES ({k}, {a}) ON CONFLICT(k) DO UPDATE SET b = '5\" tall', a = excluded.a" }
+C { property string k  property string a
+    query: "INSERT INTO kv(k, a, ts) VALUES ({k}, {a}, CURRENT_TIMESTAMP) ON CONFLICT(k) DO UPDATE SET a = excluded.a, ts = excluded.ts" }

@@ -1,0 +1,8 @@
+// expect: section.property's field is a label: a string, an enum or an int, not real
+struct Person { name: string, age: int, team: string, kind: Kind, score: real }
+enum Kind { Small, Large }
+
+Screen : VerticalLayout {
+    property model<Person> people
+    ListView { height: 100; model: people; section.property: "score"; delegate: Text { text: "x" } }
+}

@@ -1,0 +1,14 @@
+// expect: ok
+// A ScrollView is a Flickable: it takes an indicator, and reports what one reports.
+Screen : VerticalLayout {
+    Text { text: "{view.offset} {view.atYEnd} {view.flicking} {Math.round(view.verticalVelocity)}" }
+    ScrollView {
+        id: view
+        height: 120
+        interactive: true
+        ScrollIndicator.vertical: ScrollIndicator { policy: "alwaysOn" }
+        VerticalLayout {
+            for i in 0..20 { Rectangle { height: 30 } }
+        }
+    }
+}

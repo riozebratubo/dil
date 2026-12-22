@@ -1,0 +1,7 @@
+// expect: 'peek' reads 'title' through a handle, so a binding cannot call it
+Card : Rectangle { property string title: "x" }
+Screen : VerticalLayout {
+    property Card last
+    function peek() -> string { return last.title }
+    Text { text: peek() }
+}

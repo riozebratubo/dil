@@ -1,0 +1,6 @@
+DangerZone : Flow {
+    spacing: 8
+    Button { text: "Delete"; background: Theme.error; textColor: Theme.onError }
+    Button { text: "Square"; cornerRadius: 0; outline: Theme.outline; outlineWidth: 1; flat: true }
+    Button { text: "Roomy"; horizontalPadding: 40; fontSize: Theme.titleFontSize }
+}

@@ -1,0 +1,4 @@
+// The context file of probe 12: its migration is broken on purpose.
+Database { id: lib
+    Migration { version: 1; sql: "CREATE TABLE (" }
+}

@@ -1,0 +1,23 @@
+// Probe: a delegate declares `property bool selected` of its own; an inner
+// element reads `selected`. the reference scoping says the declared property wins; the
+// TableView cell-state intercept is expected NOT to shadow it.
+struct P { name: string, done: bool }
+
+TableShadow : Item {
+    id: root
+    property list<P> people: [{ name: "a", done: true }, { name: "b", done: false }]
+
+    TableView {
+        id: table
+        width: 300
+        height: 200
+        model: root.people
+        columns: ["name", "done"]
+        delegate: Rectangle {
+            property bool selected: model.done
+            implicitWidth: 100
+            implicitHeight: 30
+            Text { text: selected ? "X" : "-" }
+        }
+    }
+}

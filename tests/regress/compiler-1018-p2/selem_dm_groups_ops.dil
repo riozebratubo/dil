@@ -1,0 +1,31 @@
+// Probe: DelegateModel groups -- membership reads in the delegate, group ops
+// from handlers, filterOnGroup bound (non-literal), and modelIndex().
+Probe : Item {
+    property bool only: false
+    ListModel {
+        id: lm
+        ListElement { name: "a" }
+        ListElement { name: "b" }
+    }
+    DelegateModel {
+        id: dm
+        model: lm
+        filterOnGroup: only ? "picked" : "items"
+        groups: [
+            DelegateModelGroup { name: "picked"; includeByDefault: false }
+        ]
+        delegate: Text {
+            text: model.name + (dm.inPicked ? " *" : "")
+            TapHandler {
+                onTapped: {
+                    if (dm.inPicked) {
+                        dm.picked.remove(dm.modelIndex(index), 1)
+                    } else {
+                        dm.picked.add(dm.modelIndex(index), 1)
+                    }
+                }
+            }
+        }
+    }
+    ListView { width: 100; height: 100; model: dm }
+}

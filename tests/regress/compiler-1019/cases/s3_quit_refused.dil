@@ -1,0 +1,4 @@
+// expect: 'Dil.quit': an app is left by the system
+S3Quit : Item {
+    MouseArea { onClicked: { Dil.quit() } }
+}

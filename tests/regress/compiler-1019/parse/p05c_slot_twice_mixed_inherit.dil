@@ -1,0 +1,7 @@
+// inherit: one slot given as a clean struct literal (a prop) and again in the
+// element form (a child): neither the props check nor fill_slot() sees both.
+Case : Button {
+    text: "x"
+    background: Rectangle { color: "red" }
+    background: Rectangle { color: "blue"; Text { text: "b" } }
+}

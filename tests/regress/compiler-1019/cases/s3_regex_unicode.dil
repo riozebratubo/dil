@@ -1,0 +1,7 @@
+// expect: ok
+// Decided: a validator's \s and flag i are JavaScript's (Unicode), [\b] is a
+// backspace and \012 an octal escape -- all compiled into the ranges.
+S3RegexUnicode : Item {
+    TextInput { validator: RegularExpressionValidator { regularExpression: /[a-zé]+\s[\b]?\012?/i } }
+    TextInput { validator: RegularExpressionValidator { regularExpression: /^\S+\s*\d{1,3}$/ } }
+}

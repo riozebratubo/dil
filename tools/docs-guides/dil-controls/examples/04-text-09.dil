@@ -1,0 +1,10 @@
+Log : VerticalLayout {
+    property int lines: 0
+    spacing: 8
+
+    TextArea { id: log; readOnly: true; height: 200; font.family: "monospace" }
+    Button {
+        text: "Add a line"
+        onClicked: { lines += 1; log.append("line {lines}: all good") }
+    }
+}

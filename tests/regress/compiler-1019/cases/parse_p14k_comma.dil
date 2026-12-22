@@ -1,0 +1,5 @@
+// expect: DIL has no comma operator
+ParseP14k : Item {
+    property int n: 0
+    function e() { n = (1, 2) }
+}

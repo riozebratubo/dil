@@ -1,0 +1,25 @@
+// probe: property names that meet members dilc gives the generated class:
+// n1_ (the first unnamed element), n_box_ (the element with id box), rep0_,
+// state_ (a state machine), changed_, seen_content_, layout_dirty_, held.
+C05a : Item {
+    property int k1: 0
+    Text { text: "{k1}" }
+}
+
+C05b : Item {
+    property int n_box: 0
+    Rectangle { id: box; width: n_box }
+}
+
+C05c : Item {
+    id: root
+    property int rep0: 2
+    property int changed: 0
+    property int seen_content: 0
+    property int layout_dirty: 0
+    property bool dil_held: false
+    property int dil_given: 0
+    onChangedChanged: { rep0 = 1 }
+    for i in 0..root.rep0 { Text { text: "{i} {root.changed} {root.seen_content} {root.layout_dirty} {root.dil_held} {root.dil_given}" } }
+}
+

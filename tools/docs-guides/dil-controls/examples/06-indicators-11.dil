@@ -1,0 +1,13 @@
+Card : VerticalLayout {
+    spacing: 8
+
+    Rectangle {
+        width: fill
+        height: 140
+        radius: Theme.radius
+        color: Theme.surfaceContainer
+        Label { x: 16; y: 16; text: "Profile" }
+        ToastManager { id: toasts }          // fills the card; written last, drawn on top
+    }
+    Button { text: "Save profile"; onClicked: { toasts.show("Profile saved", Toast.Short) } }
+}

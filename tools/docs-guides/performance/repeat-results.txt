@@ -1,0 +1,36 @@
+step 1 still  #1  frame stats: 199 frames, avg 34.4 ms, max 505.2 ms, max after startup 104.5 ms, 199 over 16.7 ms
+step 1 flung  #1  frame stats: 239 frames, avg 35.9 ms, max 682.5 ms, max after startup 326.6 ms, 239 over 16.7 ms
+step 1 still  #2  frame stats: 199 frames, avg 95.8 ms, max 725.1 ms, max after startup 268.5 ms, 199 over 16.7 ms
+step 1 flung  #2  frame stats: 239 frames, avg 105.9 ms, max 7909.4 ms, max after startup 508.7 ms, 239 over 16.7 ms
+step 1 still  #3  frame stats: 199 frames, avg 197.0 ms, max 1175.3 ms, max after startup 950.8 ms, 199 over 16.7 ms
+step 1 flung  #3  frame stats: 239 frames, avg 76.2 ms, max 849.2 ms, max after startup 849.2 ms, 239 over 16.7 ms
+step 2 still  #1  frame stats: 199 frames, avg 6.5 ms, max 204.7 ms, max after startup 24.4 ms, 2 over 16.7 ms
+step 2 flung  #1  frame stats: 239 frames, avg 6.4 ms, max 158.6 ms, max after startup 34.1 ms, 6 over 16.7 ms
+step 2 still  #2  frame stats: 199 frames, avg 5.9 ms, max 86.1 ms, max after startup 7.1 ms, 1 over 16.7 ms
+step 2 flung  #2  frame stats: 239 frames, avg 5.8 ms, max 81.1 ms, max after startup 12.5 ms, 1 over 16.7 ms
+step 2 still  #3  frame stats: 199 frames, avg 6.0 ms, max 113.5 ms, max after startup 6.7 ms, 1 over 16.7 ms
+step 2 flung  #3  frame stats: 239 frames, avg 5.8 ms, max 89.0 ms, max after startup 10.3 ms, 1 over 16.7 ms
+step 3 still  #1  frame stats: 199 frames, avg 6.0 ms, max 97.6 ms, max after startup 5.7 ms, 1 over 16.7 ms
+step 3 flung  #1  frame stats: 239 frames, avg 6.1 ms, max 137.0 ms, max after startup 11.1 ms, 1 over 16.7 ms
+step 3 still  #2  frame stats: 199 frames, avg 6.0 ms, max 107.2 ms, max after startup 5.7 ms, 1 over 16.7 ms
+step 3 flung  #2  frame stats: 239 frames, avg 5.9 ms, max 98.8 ms, max after startup 6.7 ms, 1 over 16.7 ms
+step 3 still  #3  frame stats: 199 frames, avg 5.9 ms, max 88.1 ms, max after startup 6.6 ms, 1 over 16.7 ms
+step 3 flung  #3  frame stats: 239 frames, avg 5.9 ms, max 110.1 ms, max after startup 6.9 ms, 1 over 16.7 ms
+step 4 still  #1  frame stats: 199 frames, avg 5.9 ms, max 97.7 ms, max after startup 6.2 ms, 1 over 16.7 ms
+step 4 flung  #1  frame stats: 239 frames, avg 6.0 ms, max 91.6 ms, max after startup 47.5 ms, 2 over 16.7 ms
+step 4 still  #2  frame stats: 199 frames, avg 6.4 ms, max 172.0 ms, max after startup 24.8 ms, 3 over 16.7 ms
+step 4 flung  #2  frame stats: 239 frames, avg 6.1 ms, max 137.9 ms, max after startup 21.8 ms, 2 over 16.7 ms
+step 4 still  #3  frame stats: 199 frames, avg 6.1 ms, max 123.8 ms, max after startup 14.1 ms, 1 over 16.7 ms
+step 4 flung  #3  frame stats: 239 frames, avg 6.0 ms, max 125.1 ms, max after startup 12.8 ms, 1 over 16.7 ms
+step 5 still  #1  frame stats: 199 frames, avg 6.5 ms, max 205.5 ms, max after startup 16.7 ms, 1 over 16.7 ms
+step 5 flung  #1  frame stats: 239 frames, avg 6.2 ms, max 173.7 ms, max after startup 13.4 ms, 1 over 16.7 ms
+step 5 still  #2  frame stats: 199 frames, avg 6.2 ms, max 142.6 ms, max after startup 16.4 ms, 1 over 16.7 ms
+step 5 flung  #2  frame stats: 239 frames, avg 6.2 ms, max 171.1 ms, max after startup 13.9 ms, 1 over 16.7 ms
+step 5 still  #3  frame stats: 199 frames, avg 6.1 ms, max 130.4 ms, max after startup 12.4 ms, 1 over 16.7 ms
+step 5 flung  #3  frame stats: 239 frames, avg 5.9 ms, max 103.2 ms, max after startup 6.7 ms, 1 over 16.7 ms
+rank threaded=false  #1  frame stats: 299 frames, avg 7.5 ms, max 514.9 ms, max after startup 514.9 ms, 3 over 16.7 ms
+rank threaded=false  #2  frame stats: 299 frames, avg 7.7 ms, max 461.4 ms, max after startup 461.4 ms, 4 over 16.7 ms
+rank threaded=false  #3  frame stats: 299 frames, avg 8.3 ms, max 535.5 ms, max after startup 27.1 ms, 6 over 16.7 ms
+rank threaded=true  #1  frame stats: 299 frames, avg 6.7 ms, max 302.8 ms, max after startup 16.7 ms, 2 over 16.7 ms
+rank threaded=true  #2  frame stats: 299 frames, avg 5.9 ms, max 115.2 ms, max after startup 7.0 ms, 1 over 16.7 ms
+rank threaded=true  #3  frame stats: 299 frames, avg 6.0 ms, max 110.1 ms, max after startup 69.7 ms, 3 over 16.7 ms

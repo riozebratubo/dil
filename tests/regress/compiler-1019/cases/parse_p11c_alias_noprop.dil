@@ -1,0 +1,7 @@
+// expect: :5:5: error: an alias names an element and its property
+// P-11 (medium): `property alias a: box` with no property says so on its own
+// line.
+ParseP11c : Item {
+    property alias a: box
+    Rectangle { id: box; width: 10; height: 10 }
+}

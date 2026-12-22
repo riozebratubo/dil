@@ -1,0 +1,75 @@
+=== ELF sections (stripped view) ===
+.note.android.ident             152
+.dynsym                       5,040
+.gnu.version                    420
+.gnu.version_r                   96
+.gnu.hash                        32
+.dynstr                       3,110
+.rela.dyn                    99,864
+.rela.plt                     4,968
+.gcc_except_table             3,640
+.rodata                     133,108
+.eh_frame_hdr                 3,268
+.eh_frame                    23,420
+.text                       806,996
+.plt                          3,344
+.data.rel.ro                 37,368
+.fini_array                      16
+.init_array                      48
+.dynamic                        496
+.got                            208
+.got.plt                      1,680
+.relro_padding                2,616
+.data                         3,160
+.bss                          7,912
+.comment                        360
+.debug_loc                1,495,590
+.debug_abbrev                 9,248
+.debug_info               3,884,373
+.debug_ranges               440,336
+.debug_str                4,064,777
+.debug_frame                180,336
+.debug_line                 782,911
+
+=== Per-feature size (symbol bytes, by defining source file) ===
+feature                                                before      after     change
+generated: screen main_screen                         232,752    235,248     +2,496
+generated: controls library                           151,682    152,378       +696
+C++ runtime: exceptions, unwinder, demangler          147,798    147,842        +44
+unattributed (merged by LTO)                           68,872     57,837    -11,035
+libc++ templates (instantiated here)                   50,052     50,940       +888
+generated: screen controls_gallery                     45,406     45,278       -128
+views and models                                       38,888     39,016       +128
+runtime core (items, bindings, timers, loaders)        31,272     35,169     +3,897
+renderer: fonts and atlas                              15,228     23,764     +8,536
+platform support (Android glue, embedded dex)          21,960     23,120     +1,160
+text, rich text and text input                         22,020     22,084        +64
+images and decoders                                    21,917     21,973        +56
+app host (src/)                                        52,059     21,444    -30,615
+input and pointer handlers                             18,410     18,510       +100
+libc++ compiled (string.cpp, ...)                      14,969     14,969          0
+animation                                              13,920     13,960        +40
+shapes                                                 10,092     10,112        +20
+renderer: draw list                                     7,220      7,712       +492
+generated: screen platform_page                         7,525      7,553        +28
+scrolling                                               6,504      6,464        -40
+controls runtime (popups, nav, swipe, groups)           5,244      5,292        +48
+layouts (Row/Column/Grid/Flow/Stack)                    3,712      3,712          0
+renderer: GL backend                                    3,244      3,348       +104
+renderer: paths                                         2,944      2,964        +20
+NDK glue                                                2,616      2,604        -12
+platform (Screen, settings)                             2,185      2,201        +16
+other: aarch64                                          1,833      1,833          0
+generated: screen stat_card                             1,709      1,709          0
+generated: screen note_card                             1,313      1,333        +20
+accessibility                                             824        828         +4
+internationalization                                      540        540          0
+other: button_group                                        56         56          0
+other: stack_view                                          36         36          0
+other: swipe_delegate                                      20         20          0
+other: drawer                                               8          8          0
+other: tab_bar                                              4          4          0
+other: button                                               4          4          0
+other: switch                                               4          4          0
+other: radio_button                                         4          4          0
+other: check_box                                            4          4          0

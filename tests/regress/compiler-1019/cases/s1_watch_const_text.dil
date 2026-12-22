@@ -1,0 +1,7 @@
+// expect: ok
+// lead (from parse): a watch of a constant (text: "y" + onTextChanged) leaves its
+// _seen_ flag unread: [[maybe_unused]], no -Wunused-private-field.
+S1WatchConstText : Item {
+    property int n: 0
+    Text { text: "y"; onTextChanged: { n = 1 } }
+}

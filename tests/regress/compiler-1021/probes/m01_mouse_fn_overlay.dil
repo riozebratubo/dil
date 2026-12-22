@@ -1,0 +1,20 @@
+// expect: ok
+// A function taking a MouseEvent, written on an element drawn over a ListView
+// (not a delegate: it is not inlined), and called from a handler there.
+// mouse-strip's visit() treats every child of a ListView as "in a block", so
+// the function's `ev.accepted` becomes a bare `accepted` in a real function.
+M01MouseFnOverlay : Item {
+    width: 300; height: 300
+    property int n: 0
+    ListView {
+        anchors.fill: parent
+        model: 5
+        delegate: Text { text: "row " + index }
+        MouseArea {
+            id: over
+            anchors.fill: parent
+            function decide(ev: MouseEvent) { ev.accepted = ev.x > 10; n += 1 }
+            onPressed: (mouse) => decide(mouse)
+        }
+    }
+}

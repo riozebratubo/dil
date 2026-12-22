@@ -1,0 +1,31 @@
+// probe: `{x}` written inside an SQL string literal and inside an SQL comment.
+// A mark inside '...' is not a parameter to SQLite, so the statement has one
+// fewer parameter than dilc binds. Does dilc say so, or bind into nowhere?
+
+Database {
+    id: qdb
+    Migration {
+        version: 1
+        sql: "CREATE TABLE note(id INTEGER PRIMARY KEY, title TEXT NOT NULL)"
+    }
+}
+
+Notes {
+    database: qdb
+    table:    "note"
+
+    // The LIKE pattern an author would write in most SQL libraries.
+    Search {
+        property string q
+        query: "SELECT id, title FROM {{table}} WHERE title LIKE '%{q}%'"
+        returns: list
+    }
+
+    // A mark in a comment, and the same property bound twice.
+    Twice {
+        property int n
+        query: "SELECT id FROM {{table}} -- limited to {n}
+                WHERE id > {n} AND id < {n} + 10"
+        returns: list
+    }
+}

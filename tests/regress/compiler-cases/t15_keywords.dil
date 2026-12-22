@@ -1,0 +1,18 @@
+// probe: DIL names that are C++ keywords or reserved names in the generated code
+S : Item {
+    property int class: 1
+    property int int: 2
+    property string this: "t"
+    property bool delete: false
+    function new() -> int { return class + int }
+    function operator() { delete = true }
+    signal register(int x)
+    Rectangle { id: default; width: 10; height: 10 }
+    Rectangle { id: template; width: 10; height: 10 }
+    Component.onCompleted: {
+        let namespace = new()
+        let sizeof = 2
+        register(namespace + sizeof)
+        operator()
+    }
+}

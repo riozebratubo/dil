@@ -1,0 +1,43 @@
+// expect: ok
+// 2026-10-01 review: a map<string, V> indexed by a string literal (the C++ did
+// not compile); two literals compared (as pointers, to C++); a NUL in a string
+// (the string stopped there); a single-quoted string whose hole holds
+// double-quoted strings with braces in them; a regex first in a hole; a let
+// whose type runs into its `=`; `++` at the start of a line; a switch case
+// that ends in `continue`.
+Screen : Item {
+    id: root
+    property bool on: true
+    property string name: "x"
+    property map<string, int> counts
+    readonly property int apples: counts["apples"]
+    readonly property int picked: counts[on ? "a" : "b"]
+    readonly property bool same: (on ? "left" : "right") == "left"
+    readonly property bool before: "a" < "b"
+    readonly property int nul: "a\0b".length
+    readonly property string braces: '{on ? "}" : "{"} and {on ? "a \"q\"" : \'b\'}'
+    readonly property bool digits: "{/^\d+$/.test(name)}" == "true"
+
+    function eat() {
+        counts["apples"] = 3
+        counts["apples"] += 1
+        let xs: list<int>= [1]
+        let n = xs.length
+        eat2()
+        ++n
+        counts["n"] = n
+    }
+    function eat2() { }
+    function pick() -> int {
+        let t = 0
+        for (let j = 0; j < 10; j++) {
+            switch (j) {
+                case 3: continue
+                case 5: t += 100; break
+                default: t += 1
+            }
+        }
+        return t
+    }
+    Text { text: "{apples} {picked} {same} {before} {nul} {braces} {digits} {pick()}"; onClicked: eat() }
+}

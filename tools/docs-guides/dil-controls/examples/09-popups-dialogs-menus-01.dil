@@ -1,0 +1,18 @@
+Saved : Item {
+    Button {
+        text: "Save"
+        onClicked: { done.open() }
+
+        Popup {
+            id: done
+            modal: true
+            width: 280
+            VerticalLayout {
+                width: fill
+                spacing: Theme.spacing
+                Label { text: "Saved to your library."; width: fill; wrapMode: "WordWrap" }
+                Button { text: "OK"; flat: true; alignment: "end"; onClicked: { done.close() } }
+            }
+        }
+    }
+}

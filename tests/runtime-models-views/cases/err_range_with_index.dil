@@ -1,0 +1,4 @@
+// expect: a range gives each copy its number
+Screen : VerticalLayout {
+    for i[k] in 0..3 { Text { text: "a" } }
+}

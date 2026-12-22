@@ -1,0 +1,65 @@
+// Pressable -- the part of a control that hears a finger.
+//
+// Every control that can be pressed puts one of these over itself and reads
+// what it reports. It draws nothing: it is a MouseArea with the auto-repeat
+// on top, so each control says how a press looks rather than how it is heard.
+//
+//     Pressable {
+//         id: press
+//         anchors.fill: parent
+//         onClicked: { control.click() }
+//     }
+//
+// `pressX` and `pressY` are where the finger went down, in the control's own
+// dp, which is what a ripple grows from.
+
+Pressable : Item {
+    id: p
+
+    property bool autoRepeat: false
+    property int  autoRepeatDelay: 300
+    property int  autoRepeatInterval: 100
+
+    readonly property bool pressed: area.pressed
+    readonly property bool hovered: area.containsMouse
+    readonly property real pressX: area.mouseX
+    readonly property real pressY: area.mouseY
+
+    // No `pressed` callback: `pressed` is the property above, and a control
+    // that wants the moment reads it or takes `clicked`.
+    callback clicked()
+    callback released()
+    callback canceled()
+    callback pressAndHold()
+    callback doubleClicked()
+
+    // While a repeat is running a release is not another click.
+    property bool repeating: false
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: {
+            if !p.repeating { p.clicked() }
+            p.repeating = false
+        }
+        onReleased: { p.released() }
+        onCanceled: {
+            p.repeating = false
+            p.canceled()
+        }
+        onPressAndHold:  { p.pressAndHold() }
+        onDoubleClicked: { p.doubleClicked() }
+    }
+
+    Timer {
+        interval: p.repeating ? p.autoRepeatInterval : p.autoRepeatDelay
+        repeat: true
+        running: p.autoRepeat && area.pressed
+        onTriggered: {
+            p.repeating = true
+            p.clicked()
+        }
+    }
+}

@@ -1,0 +1,3 @@
+// probe: an import cycle whose paths are spelled differently each time round.
+import "sub/b.dil"
+A : Item { }

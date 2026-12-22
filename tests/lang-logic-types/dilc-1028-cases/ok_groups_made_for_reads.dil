@@ -1,0 +1,44 @@
+// expect: ok
+// emits: n_bare_.keys = &
+// emits: n_bare_.layer = &
+// emits: n_moved_.layer = &
+// emits: n_keyed_.keys = &
+// emits: n_grip_.drag = &
+// emits: (n_bare_.accessible ? n_bare_.accessible->name : decltype(n_bare_.accessible->name)())
+// emits: int8_t dil_rest
+// emits: n_grip_.drag->hot_x = (float)(dil_rest
+// omits: n_bare_.accessible = &
+// dilc review 2026-11-14c: the object a property lives in (`keys`, `layer`,
+// `drag`) is made for an element when anything names such a property of it --
+// a read, a watcher, a Behavior, a state -- not only a property line; an
+// Accessible.* read of an element that wrote none reads as nothing (and does
+// not make it a node of the accessibility tree); and what a state changing
+// Layout.fillWidth goes back to keeps "not written". (And a length a state
+// changes on an element that never wrote it goes back through a float: it
+// was a C4244 in the app's build.)
+GroupsMadeForReads : Item {
+    id: root
+    width: 200; height: 100
+    property bool keysOn: bare.Keys.enabled
+    property real corner: bare.clipRadius
+    property bool layered: bare.layer.enabled
+    property string said: bare.Accessible.name
+    property int clips: 0
+    Rectangle { id: bare; width: 20; height: 20 }
+    Rectangle {
+        id: moved; width: 20; height: 20
+        Behavior on clipRadius { NumberAnimation { duration: 100 } }
+        onClipRadiusChanged: { root.clips += 1 }
+    }
+    Rectangle { id: keyed; width: 20; height: 20 }
+    Rectangle { id: grip; width: 20; height: 20 }
+    RowLayout { Rectangle { id: side; width: 20; height: 20 } }
+    states: [
+        State {
+            name: "s"
+            PropertyChanges { target: keyed; Keys.enabled: false }
+            PropertyChanges { target: grip; Drag.hotSpot.x: 4 }
+            PropertyChanges { target: side; Layout.fillWidth: true }
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+// P2 probe: the same component name declared in two imported files.
+import "parse_dup_one.dil"
+import "parse_dup_two.dil"
+Main : Item {
+    Foo { }
+}

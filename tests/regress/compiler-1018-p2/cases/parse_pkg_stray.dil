@@ -1,0 +1,13 @@
+// expect: a Package goes on the delegate of a DelegateModel with an id
+// A Package as a plain view delegate, no DelegateModel: it survived into sema,
+// which only knew to say "unknown element 'Package'".
+Case : Item {
+    ListModel { id: lm; ListElement { name: "a" } }
+    ListView {
+        width: 100; height: 100
+        model: lm
+        delegate: Package {
+            Text { Package.name: "list"; text: model.name }
+        }
+    }
+}

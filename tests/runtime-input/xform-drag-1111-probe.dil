@@ -1,0 +1,141 @@
+// Dragging inside something scaled or turned (review 2026-11-11f, from a
+// comparison of DragHandler with the reference Quick's). What a finger moves is told in
+// the coordinates of whatever holds it: a target's x and y are its parent's,
+// a Flickable scrolls along its own axes. All of these read the distance off
+// the screen, so in a holder drawn twice the size a dragged thing ran ahead
+// of the finger, in one turned a quarter it went off sideways, and a list
+// turned a quarter did not scroll under a finger going along it at all.
+// xform_drag_1111_probe_dtest.cpp drags and reads the properties.
+XformDrag1111 : Item {
+    id: root
+    width: 400; height: 600
+
+    // Twice the size, from its top left: `a` is at (40, 40)..(120, 120) on screen.
+    Item {
+        id: zoomed
+        x: 0; y: 0; width: 200; height: 150
+        scale: 2
+        transformOrigin: Item.TopLeft
+        Rectangle {
+            id: a
+            x: 20; y: 20; width: 40; height: 40; color: "#c02020"
+            DragHandler { dragThreshold: 4 }
+        }
+        Rectangle {
+            id: p
+            x: 120; y: 20; width: 60; height: 60; color: "#c0c020"
+            PinchHandler { }
+        }
+    }
+
+    // A quarter turn about its middle, (120, 470): its x runs down the screen.
+    Item {
+        id: turned
+        x: 20; y: 420; width: 200; height: 100
+        rotation: 90
+        Rectangle {
+            id: b
+            x: 80; y: 30; width: 40; height: 40; color: "#20c020"
+            MouseArea { anchors.fill: parent; drag.target: b; drag.threshold: 4 }
+        }
+    }
+
+    // A list turned a quarter about (280, 470): its y runs towards the left
+    // of the screen, so a finger going right scrolls it on.
+    Item {
+        id: side
+        x: 230; y: 370; width: 100; height: 200
+        rotation: 90
+        Flickable {
+            id: fl
+            anchors.fill: parent
+            contentHeight: 1000
+            Rectangle { width: 100; height: 1000; color: "#2020c0" }
+        }
+    }
+
+    // ...and one at half size, at (0, 310)..(50, 410) on screen: the content
+    // goes twice as far, in its own units, as the finger does on screen.
+    Item {
+        id: half
+        x: 0; y: 310; width: 100; height: 200
+        scale: 0.5
+        transformOrigin: Item.TopLeft
+        Flickable {
+            id: fs
+            anchors.fill: parent
+            contentHeight: 1000
+            Rectangle { width: 100; height: 1000; color: "#20c0c0" }
+        }
+    }
+
+    readonly property real ax: a.x
+    readonly property real ay: a.y
+    readonly property real bx: b.x
+    readonly property real by: b.y
+    readonly property real px: p.x
+    readonly property real py: p.y
+    readonly property real sideY: fl.contentY
+    readonly property real halfY: fs.contentY
+}
+
+// Where the pointer is, told to what is inside something scaled: a
+// MouseArea's x and y (and so a Slider's handle), and a text field's cursor,
+// are in their own coordinates. They were the screen's less the item's
+// corner: a Slider drawn twice the size read a press at its middle as its
+// far end.
+XformPos1111 : Item {
+    id: root
+    width: 400; height: 600
+    property real pressX: -1
+    property real pressY: -1
+    Item {
+        x: 0; y: 0; width: 200; height: 300
+        scale: 2
+        transformOrigin: Item.TopLeft
+        // On screen the slider spans all 400 px, at y 40..136.
+        Slider { id: sl; x: 0; y: 20; width: 200; from: 0; to: 100; value: 0 }
+        // (40, 160)..(240, 280) on screen.
+        MouseArea {
+            id: ma
+            x: 20; y: 80; width: 100; height: 60
+            onPressed: { root.pressX = x; root.pressY = y }
+        }
+        // y 360 on screen, its letters twice as wide.
+        TextInput { id: ti; x: 0; y: 180; width: 200; text: "abcdefghijklmnopqrstuvwxyz"; font.pixelSize: 16 }
+    }
+    readonly property real value: sl.value
+    readonly property real mouseX: ma.mouseX
+    readonly property real mouseY: ma.mouseY
+    readonly property int  caret: ti.cursorPosition
+}
+
+// A throw in a turned holder (review 2026-11-13b: the same gestures, in the
+// holder's own coordinates, on controls in a holder as written, scaled,
+// turned and shifted). A Tumbler -- a PathView -- flicked in a holder turned a
+// quarter or upside down stayed where it was: the finger's speed was read in
+// the screen's axes against a path in the view's own. A MouseArea's
+// velocityX and velocityY were the screen's too, beside a mouseX in its own.
+XformThrow1113 : Item {
+    id: root
+    width: 400; height: 600
+    property int turn: 0
+    property real vx: 0
+    property real vy: 0
+    function set(t: int) { root.turn = t }
+    Item {
+        id: holder
+        width: 200; height: 200
+        x: root.turn == 90 ? 300 : root.turn == 180 ? 200 : 0
+        y: root.turn == 180 ? 200 : 0
+        rotation: root.turn
+        transformOrigin: Item.TopLeft
+        Tumbler { id: tu; x: 10; y: 10; width: 100; height: 60; model: 8; visibleItemCount: 3 }
+        MouseArea {
+            id: ma
+            x: 10; y: 100; width: 180; height: 90
+            onReleased: { root.vx = ma.velocityX; root.vy = ma.velocityY }
+        }
+    }
+    readonly property int row: tu.currentIndex
+}

@@ -1,0 +1,5 @@
+// expect: has no state 'nope'
+Screen : VerticalLayout {
+    states [ open : { dot.height: 20 } ]
+    Rectangle { id: dot; height: 4; onClicked: { state = nope } }
+}

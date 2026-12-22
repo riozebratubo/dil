@@ -1,0 +1,5 @@
+Writes : Item {
+    property int taps: 0
+    function bump() -> int { taps += 1; return taps }
+    Text { text: "{bump()}" }
+}

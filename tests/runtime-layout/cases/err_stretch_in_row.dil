@@ -1,0 +1,4 @@
+// expect: 'stretch' has no effect inside Row
+Screen : Item {
+    Row { Rectangle { width: 10; height: 10; stretch: 1 } }
+}

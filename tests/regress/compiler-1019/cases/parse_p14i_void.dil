@@ -1,0 +1,5 @@
+// expect: DIL has no void
+ParseP14i : Item {
+    property int n: 0
+    function f() { n = void 0 }
+}

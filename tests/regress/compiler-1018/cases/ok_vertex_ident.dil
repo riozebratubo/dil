@@ -1,0 +1,9 @@
+// expect: ok
+// A user struct named `vertex`, written as a literal: the lexer used to
+// swallow `vertex {` as a raw shader block wherever it stood.
+struct vertex { x: int, y: int }
+
+Case : Item {
+    property vertex v: vertex { x: 1, y: 2 }
+    Text { text: String(v.x) }
+}

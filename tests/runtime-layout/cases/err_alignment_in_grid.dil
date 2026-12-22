@@ -1,0 +1,4 @@
+// expect: 'alignment' has no effect inside Grid
+Screen : Item {
+    Grid { Rectangle { width: 10; height: 10; alignment: "center" } }
+}

@@ -1,0 +1,12 @@
+// expect: ok
+// P-11 (medium): `signal changed` with no parentheses is a signal
+// taking nothing, and the element on the next line stays an element.
+ParseP11 : Item {
+    signal changed
+    Rectangle { width: 10; height: 10 }
+}
+
+ParseP11Use : Item {
+    property int n: 0
+    ParseP11 { onChanged: { n = n + 1 } }
+}

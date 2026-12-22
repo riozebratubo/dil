@@ -1,0 +1,73 @@
+// expect: ok
+// v8 stage 4: add, move and populate on each positioner, ViewTransition.* in
+// their animations' values, a PropertyAction, a RotationAnimation and a
+// PropertyAnimation; and a positioner root with states, whose transitions are
+// its states' and whose add is its own.
+Lists : Column {
+    id: root
+    property int count: 3
+    spacing: 4
+
+    Row {
+        id: row
+        spacing: 8
+        add: Transition {
+            id: rowAdd
+            SequentialAnimation {
+                PauseAnimation { duration: ViewTransition.index * 20 }
+                NumberAnimation {
+                    properties: "x"
+                    from: ViewTransition.destination.x + 100
+                    duration: 300 + ViewTransition.targetIndexes.length * 10
+                    easing.type: Easing.OutBack
+                }
+            }
+            NumberAnimation { property: "opacity"; from: 0; duration: 300 }
+        }
+        move: Transition {
+            NumberAnimation { properties: "x,y"; duration: 400; easing.type: Easing.OutBounce }
+            RotationAnimation { from: -10; duration: 400; direction: RotationAnimation.Shortest }
+        }
+        populate: Transition {
+            PropertyAction { property: "scale"; value: 0.5 }
+            PropertyAnimation { property: "scale"; to: 1; duration: 200 }
+        }
+        for i in 0..root.count {
+            Rectangle { width: 40; height: 40; color: "#5a9ae0" }
+        }
+        Rectangle { id: last; width: 20; height: 20 }
+    }
+
+    Column {
+        move: Transition { NumberAnimation { duration: 200 } }
+        Rectangle { width: 10; height: 10; visible: root.count > 3 }
+        Rectangle { width: 10; height: 10 }
+    }
+
+    Flow {
+        add: Transition { NumberAnimation { properties: "y"; from: -20 } }
+        Rectangle { width: 30; height: 10 }
+    }
+
+    Grid {
+        columns: 2
+        populate: Transition { NumberAnimation { properties: "opacity, scale"; from: 0; duration: 150 } }
+        Rectangle { width: 10; height: 10 }
+        Rectangle { width: 10; height: 10 }
+    }
+
+    Text { text: "last at {last.x}" }
+
+    states: [ State { name: "big"; PropertyChanges { target: last; width: 40 } } ]
+    transitions: [ Transition { NumberAnimation { properties: "width"; duration: 100 } } ]
+    add: Transition { NumberAnimation { properties: "x"; from: 50 } }
+
+    Rectangle {
+        width: 30
+        height: 30
+        onClicked: {
+            root.count += 1
+            if root.state == "big" { root.state = "" } else { root.state = "big" }
+        }
+    }
+}

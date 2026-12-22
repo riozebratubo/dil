@@ -1,0 +1,4 @@
+import "card.dil"
+A : Item {
+    Card { title: dTr("A") }
+}

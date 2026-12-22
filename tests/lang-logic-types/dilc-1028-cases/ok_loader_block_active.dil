@@ -1,0 +1,16 @@
+// expect: ok
+// emits: shown_
+// A Loader's `active` written as a block, with two Components to choose
+// from: each choice's condition is a copy of it, which once lost the
+// block's statements -- `({} && (wide_ && true))`, C++ that did not compile,
+// and nothing followed `shown` (dilc review 2026-11-04h).
+Screen : Item {
+    property bool wide: true
+    property bool shown: true
+    Component { id: a; Text { text: "a" } }
+    Component { id: b; Text { text: "b" } }
+    Loader {
+        sourceComponent: wide ? a : b
+        active: { if (shown) return true; return false }
+    }
+}

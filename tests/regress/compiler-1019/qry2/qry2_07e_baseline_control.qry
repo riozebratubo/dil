@@ -1,0 +1,8 @@
+// qry2 probe 07e: control for 07a-d -- a DEFAULT that differs IS caught by the
+// proof (the chain says DEFAULT 1, the Baseline none). Expect a refusal.
+Database { id: d
+    versions: table "schema_version" column "version"
+    Migration { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER DEFAULT 1)" }
+    Baseline  { version: 1; sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, n INTEGER)" }
+}
+Q { query: "SELECT id, n FROM t"  returns: list }

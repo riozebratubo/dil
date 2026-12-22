@@ -1,0 +1,5 @@
+// expect: takes no value of its own
+Screen : Item {
+    property real p: 3 <=> r.opacity
+    Rectangle { id: r }
+}

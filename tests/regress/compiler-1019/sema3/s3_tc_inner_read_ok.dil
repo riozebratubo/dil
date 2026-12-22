@@ -1,0 +1,41 @@
+// sema3 probe (6f0ae01 testcase_inner_read): a TestCase
+// reading inside the instances it holds -- an inner instance's declared
+// property, enabled/visible/opacity of an inner instance and of a plain
+// inner element, two levels down, an alias on the instance itself, a
+// SignalSpy, tap() on an inner target and a touchEvent chain.
+// Expected: compiles, clang clean (c.inc().root().enabled etc. exist).
+Counter : Item {
+    id: cnt
+    property int count: 0
+    property alias label: lbl.text
+    signal bumped(n: int)
+    width: 100; height: 40
+    Button { id: inc; text: "inc"; enabled: cnt.count < 3
+             onClicked: { cnt.count = cnt.count + 1; cnt.bumped(cnt.count) } }
+    Text { id: lbl; text: "{cnt.count}"; visible: cnt.count > 0; opacity: 0.5 }
+    Rectangle { id: box; width: 10; height: 10 }
+}
+Panel : Item {
+    width: 100; height: 40
+    Counter { id: first }
+}
+Case : TestCase {
+    id: tc
+    Counter { id: c }
+    Panel { id: p }
+    SignalSpy { id: spy; target: c; signalName: "bumped" }
+    function test_inner() {
+        tap(c.inc)
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], 1)
+        compare(c.inc.text, "inc")
+        verify(c.inc.enabled)
+        verify(c.lbl.visible)
+        compare(c.lbl.opacity, 0.5)
+        compare(c.label, "1")
+        verify(p.first.inc.enabled)
+        touchEvent(c).press(0, c.inc, 5, 5).release(0, c.inc, 5, 5).commit()
+        spy.clear()
+        compare(spy.count, 0)
+    }
+}

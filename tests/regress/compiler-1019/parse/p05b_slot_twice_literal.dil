@@ -1,0 +1,7 @@
+// inherit: the same as p05, but each value reads as a clean struct literal
+// (no child inside), so it stays a prop and the given-twice check catches it.
+Case : Button {
+    text: "x"
+    background: Rectangle { color: "red" }
+    background: Rectangle { color: "blue" }
+}

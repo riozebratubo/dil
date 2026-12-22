@@ -1,0 +1,34 @@
+// expect: ok
+// emits: (uint32_t)(self.made_) + (uint32_t)(1)
+// emits: (uint32_t)(self.made_) - (uint32_t)(1)
+// dilc review 2026-11-14d: an Instantiator in a Menu is a Repeater, and its
+// onObjectAdded / onObjectRemoved are the way of putting each object in the
+// menu, which DIL's Menu does itself. The whole handlers went, with whatever
+// else they did; now only the calls that put the object in and take it out go.
+MenuInstantiatorRest : Item {
+    id: root
+    property int made: 0
+    Menu {
+        id: channels
+        MenuItem { text: "All" }
+        Instantiator {
+            model: 3
+            delegate: MenuItem {
+                required property int index
+                text: "Channel " + (index + 1)
+            }
+            onObjectAdded: (index, object) => { channels.insertItem(channels.count, object); root.made = root.made + 1 }
+            onObjectRemoved: (index, object) => { channels.removeItem(object); root.made = root.made - 1 }
+        }
+    }
+    // The idiom alone is nothing: no handler is left.
+    Menu {
+        id: plain
+        Instantiator {
+            model: 2
+            delegate: MenuItem { text: "Row" }
+            onObjectAdded: (index, object) => plain.insertItem(plain.count, object)
+            onObjectRemoved: (index, object) => plain.removeItem(object)
+        }
+    }
+}
