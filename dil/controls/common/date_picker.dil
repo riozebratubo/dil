@@ -524,7 +524,9 @@ DatePicker : Item {
             int v_ = 0;
             while (i_ < t_.size() && n_ < most_ && t_[i_] >= '0' && t_[i_] <= '9') { v_ = v_ * 10 + (t_[i_] - '0'); ++i_; ++n_; }
             if (n_ == 0) return dil::Date{};
-            if (slot_ == 0 && run_ == 2 && n_ <= 2) v_ += 2000;
+            // One or two digits of a year are this century's, whatever the
+            // format writes: 25 typed for a yyyy was the year 25.
+            if (slot_ == 0 && n_ <= 2) v_ += 2000;
             f_[slot_] = v_;
             p_ += run_;
         }

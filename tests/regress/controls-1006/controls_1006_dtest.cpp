@@ -241,8 +241,8 @@ DIL_TEST(ControlsPass4, page_indicator_moves_current)
     EXPECT_COMPARE((int)s->pindIndex(), 2);
 }
 
-// the Slider: 0.1 a key with no stepSize, and a horizontal one leaves Up
-// and Down alone.
+// the Slider: a tenth of the range (0 to 10 here) a key with no stepSize, and
+// a horizontal one leaves Up and Down alone.
 DIL_TEST(ControlsPass4, slider_keys)
 {
     Screen<Probe> s(opts());
@@ -250,10 +250,10 @@ DIL_TEST(ControlsPass4, slider_keys)
     s.call(&Probe::fn_ksFocus);
     s.key(dil::keys::Key_Right);
     EXPECT2(s.settle(), "the key settles");
-    EXPECT2(fabsf((float)s->ksVal() - 5.1f) < 0.001f, "Right stepped 0.1 (got " + std::to_string((float)s->ksVal()) + ")");
+    EXPECT2(fabsf((float)s->ksVal() - 6.0f) < 0.001f, "Right stepped a tenth of the range (got " + std::to_string((float)s->ksVal()) + ")");
     s.key(dil::keys::Key_Up);
     EXPECT2(s.settle(), "the key settles");
-    EXPECT2(fabsf((float)s->ksVal() - 5.1f) < 0.001f, "Up did nothing on a horizontal slider");
+    EXPECT2(fabsf((float)s->ksVal() - 6.0f) < 0.001f, "Up did nothing on a horizontal slider");
 }
 
 DIL_TEST(ControlsPass4, range_slider_and_spin_box_keys)

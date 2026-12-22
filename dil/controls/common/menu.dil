@@ -114,6 +114,8 @@ Menu : ControlBase {
     callback aboutToShow()
     callback aboutToHide()
     onOpenedChanged: {
+        control.dil_keyed = false
+        control.dil_heldRow = -1
         if control.opened {
             // At its top, however far the last showing was scrolled.
             sv.offset = 0
@@ -274,8 +276,30 @@ Menu : ControlBase {
         if top < 0 { return }
         let h: real = dil_rowHeight(currentIndex)
         let viewH: real = control.height
-        if top + h > sv.offset + viewH { sv.offset = top + h - viewH }
-        if top < sv.offset { sv.offset = top }
+        if top + h > sv.offset + viewH { control.dil_keyed = true; sv.offset = top + h - viewH }
+        if top < sv.offset { control.dil_keyed = true; sv.offset = top }
+    }
+
+    // Rows the keys scrolled under a resting pointer are hovered though it
+    // never moved, and each took the highlight back from the arrows. From such
+    // a scroll until the pointer MOVES a hovered row is only remembered
+    // (dil_joinMenu), and taken as it does.
+    property bool dil_keyed: false
+    property int  dil_heldRow: -1
+    HoverHandler { id: cardHover }
+    readonly property real dil_hx: cardHover.point.x
+    readonly property real dil_hy: cardHover.point.y
+    onDil_hxChanged: { control.dil_pointerMoved() }
+    onDil_hyChanged: { control.dil_pointerMoved() }
+    function dil_pointerMoved() {
+        if !control.dil_keyed { return }
+        control.dil_keyed = false
+        let i: int = control.dil_heldRow
+        control.dil_heldRow = -1
+        if i < 0 || !control.opened || !cardHover.hovered { return }
+        control.currentIndex = i
+        control.dil_hoverRow = i
+        control.dil_hoverTick = control.dil_hoverTick + 1
     }
 
     // Where row `i` of the column sits, in dp from the column's own top --
@@ -334,13 +358,23 @@ Menu : ControlBase {
     function dil_joinMenu() native {
         dil::menu_join(&self, &column,
                        +[](void* p_, int i_)
-                         { static_cast<decltype(&self)>(p_)->set_currentIndex(i_); },
+                         {
+                             // (-1: the row it was on is gone, whoever put it there)
+                             auto* s_ = static_cast<decltype(&self)>(p_);
+                             if (i_ < 0 || !s_->dil_keyed())
+                                 s_->set_currentIndex(i_);
+                         },
                        +[](void* p_, int i_, const dil::Ctx& c_)
                          { static_cast<decltype(&self)>(p_)->fn_dil_reopen(c_, i_); },
                        +[](void* p_) -> bool { return static_cast<decltype(&self)>(p_)->cascade(); },
                        +[](void* p_, int i_)
                          {
                              auto* s_ = static_cast<decltype(&self)>(p_);
+                             if (s_->dil_keyed())
+                             {
+                                 s_->set_dil_heldRow(i_);
+                                 return;
+                             }
                              s_->set_dil_hoverRow(i_);
                              s_->set_dil_hoverTick(s_->dil_hoverTick() + 1);
                          });
