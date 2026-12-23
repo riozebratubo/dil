@@ -202,13 +202,14 @@ $bad = @(
     @{ Name = 'dil in a platform file'; Files = @{ 'Manifest.json' = '{ "name": "x" }'; 'WindowsManifest.json' = '{ "dil": "1.0.0" }' }; P = 'windows'; Want = 'WindowsManifest.json: unknown key "dil"' }
 )
 $i = 0
-foreach ($c in $bad) {
+# (`$case`, not `$c`: that is the third app's folder, which the merges below read.)
+foreach ($case in $bad) {
     $i++
     $d = Join-Path $fx "bad$i"
-    Write-Fixture $d $c.Files
-    $r = Read-Manifest $d $c.P
+    Write-Fixture $d $case.Files
+    $r = Read-Manifest $d $case.P
     # CMake wraps a long message: compare it as one line.
-    Check "error: $($c.Name)" ((-not $r.Ok) -and ($r.Log -replace '\s+', ' ') -match $c.Want) $r.Log
+    Check "error: $($case.Name)" ((-not $r.Ok) -and ($r.Log -replace '\s+', ' ') -match $case.Want) $r.Log
 }
 
 # --- the three merges agree: CMake's, PowerShell's (Get-DilManifest), Python's (manifest_apps.py) ---

@@ -1107,7 +1107,7 @@ private:
             for (const Handler& h : el.handlers)
                 if ((!el.from_base || h.from_derived) &&
                     h.body.stmts.empty() && !h.is_native && h.kind != HandlerKind::FuncOverride &&
-                    h.kind != HandlerKind::BackPressed)
+                    h.kind != HandlerKind::BackPressed && h.kind != HandlerKind::AppClosing)
                     say("empty-handler", h.loc,
                         "'" + h.name + "' does nothing; if it is there to take the event from what is "
                         "under it (an overlay), `// dil-lint: disable empty-handler` on its line says so");

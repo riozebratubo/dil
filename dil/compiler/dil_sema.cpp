@@ -8164,7 +8164,8 @@ private:
         };
         std::function<void(Element&, Element*, Element*)> down = [&](Element& e, Element* parent,
                                                                     Element* grand) {
-            // An Instantiator in a Menu, adding each object with
+            // An Instantiator in a Menu -- or in a component based on one
+            // (in_menu: the loader's nest_derived_menus()) -- adding each object with
             // `menu.insertItem(menu.count, object)` and taking it out with
             // removeItem(): the way round a Menu putting a Repeater's items
             // after the static ones. DIL's Menu keeps them in place, so it is a
@@ -8172,7 +8173,7 @@ private:
             // handler does stays, as the Repeater's own handler: the whole
             // handler went, so a count kept there, or a mistake in it, went
             // without a word (review 2026-11-14d).
-            if (e.kind == "Instantiator" && parent && parent->kind == "Menu")
+            if (e.kind == "Instantiator" && (e.in_menu || (parent && parent->kind == "Menu")))
             {
                 e.kind = "Repeater";
                 for (size_t i = 0; i < e.handlers.size();)
@@ -8974,8 +8975,11 @@ private:
                           std::find(c.ancestors.begin(), c.ancestors.end(), "ApplicationWindow") !=
                               c.ancestors.end()))
                 {
+                    // The app's window: asked when the user closes it (the host,
+                    // through dil_window.h), and -- with no onBackPressed of
+                    // its own on the root -- at Back too, as a phone closes one.
                     lower(h, true);
-                    h.name = "onBackPressed";
+                    h.name = "onAppClosing";
                 }
             }
             for (ElementPtr& ch : e.children)
@@ -25436,7 +25440,7 @@ private:
         // A signal's handler sees the signal's parameters by name.
         if ((h.kind == HandlerKind::Signal || h.kind == HandlerKind::Keys) && h.signal_of)
             env.params = &h.signal_of->params;
-        if (h.kind == HandlerKind::BackPressed)
+        if (h.kind == HandlerKind::BackPressed || h.kind == HandlerKind::AppClosing)
             env.handler_ret = Type::Bool;
         // onDestruction: what it writes through a call of the component's own
         // functions, too (S3-8) -- "calls 'save', which assigns 'saved'".
@@ -26032,7 +26036,8 @@ private:
         // go away; onBackPressed is the screen's last word on Back, after the
         // layers above it have declined the key and before the app would
         // leave.
-        if (h.name == "onActivated" || h.name == "onSuspended" || h.name == "onBackPressed")
+        if (h.name == "onActivated" || h.name == "onSuspended" || h.name == "onBackPressed" ||
+            h.name == "onAppClosing")
         {
             if (&el != c.root.get())
             {
@@ -26042,6 +26047,7 @@ private:
             }
             h.kind = h.name == "onActivated"   ? HandlerKind::Activated
                    : h.name == "onSuspended"   ? HandlerKind::Suspended
+                   : h.name == "onAppClosing"  ? HandlerKind::AppClosing
                                                : HandlerKind::BackPressed;
             return true;
         }

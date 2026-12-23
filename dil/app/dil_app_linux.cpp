@@ -1084,6 +1084,13 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
             loop.dirty        = true;
             loop.save_geometry();
         }
+        // The user's close (not a quit): the window's onClosing may refuse it, to ask about
+        // unsaved work first. What it changed shows next frame.
+        if (loop.win->close_requested && !loop.quit && !dil::app_window::close_allowed())
+        {
+            loop.win->close_requested = false;
+            loop.dirty                = true;
+        }
         // A tray icon is up and asked for it (dil_app_window.h): the user's close hides the window.
         if (loop.win->close_requested && !loop.quit && dil::app_window::close_hides())
         {

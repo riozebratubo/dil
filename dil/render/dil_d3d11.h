@@ -86,6 +86,12 @@ bool present(WindowTarget* t, const ClipRect* dirty = nullptr, int sync = -1);
 // a wait already came through and no frame was presented since. A wait that
 // comes through must be told with frame_waited(): it took one of the frames
 // the chain allows, and waits without presents would use them up.
+// Whether the last present() showed nothing because nothing takes this
+// window's frames -- the screen is locked, the display is off. That present
+// did not wait for the display either, so a host that goes on asking for
+// frames holds them itself meanwhile; the frames after it are drawn whole.
+bool occluded(WindowTarget* t);
+
 void* frame_wait_handle(WindowTarget* t);
 void  frame_waited(WindowTarget* t);
 

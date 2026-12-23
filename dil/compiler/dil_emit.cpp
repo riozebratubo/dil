@@ -4801,6 +4801,8 @@ private:
 
         o << "#pragma once\n\n";
         o << "#include \"dil/runtime/dil.h\"\n";
+        // The app window's onClosing is given to dil::app_close_query_set().
+        o << "#include \"dil/runtime/dil_window.h\"\n";
         // A TestCase's generated class derives from TestCaseBase.
         bool any_testcase = false;
         for (const Info* info : own_infos_)
@@ -7198,7 +7200,7 @@ private:
     {
         if (h.kind == HandlerKind::FuncOverride && h.func_of)
             return cxx_type(h.func_of->ret);
-        return h.kind == HandlerKind::BackPressed ? "bool" : "void";
+        return h.kind == HandlerKind::BackPressed || h.kind == HandlerKind::AppClosing ? "bool" : "void";
     }
 
     static std::string handler_params(const Handler& h)
@@ -8746,7 +8748,8 @@ private:
         // A screen with onBackPressed also needs one, to take itself out
         // of the back-key registry before its root goes away.
         if (lifecycle_handler(info, HandlerKind::Destruction) ||
-            lifecycle_handler(info, HandlerKind::BackPressed))
+            lifecycle_handler(info, HandlerKind::BackPressed) ||
+            lifecycle_handler(info, HandlerKind::AppClosing))
             o << "    ~" << c.name << "() override;   // Component.onDestruction / onBackPressed\n";
         if (lifecycle_handler(info, HandlerKind::Destruction))
             o << "    void dil_on_destruction_() override;   // the host's quit, on the screen\n";
@@ -10558,6 +10561,16 @@ private:
         if (const Handler* back = lifecycle_handler(info, HandlerKind::BackPressed))
             o << "    dil::overlay::set_screen_back(&" << c.name << "::h" << back->index
               << "_, this, &" << c.root->var << ");\n";
+        // The app window's onClosing: the host asks it when the user closes
+        // the window (dil_window.h). With no onBackPressed written beside
+        // it, it is the screen's word on Back as well.
+        if (const Handler* closing = lifecycle_handler(info, HandlerKind::AppClosing))
+        {
+            o << "    dil::app_close_query_set(&" << c.name << "::h" << closing->index << "_, this);\n";
+            if (!lifecycle_handler(info, HandlerKind::BackPressed))
+                o << "    dil::overlay::set_screen_back(&" << c.name << "::h" << closing->index
+                  << "_, this, &" << c.root->var << ");\n";
+        }
         // A screen built while the app is already in the background must
         // not read that as having just been suspended.
         if (lifecycle_handler(info, HandlerKind::Activated))
@@ -10573,7 +10586,10 @@ private:
 
         {
             const Handler* gone = lifecycle_handler(info, HandlerKind::Destruction);
-            const Handler* back = lifecycle_handler(info, HandlerKind::BackPressed);
+            const Handler* closing = lifecycle_handler(info, HandlerKind::AppClosing);
+            const Handler* back    = lifecycle_handler(info, HandlerKind::BackPressed);
+            if (!back)
+                back = closing;   // registered as the screen's Back too
             if (gone || back)
             {
                 o << "\n" << c.name << "::~" << c.name << "()\n{\n";
@@ -10587,6 +10603,8 @@ private:
                 if (back)
                     o << "    // Nothing may reach onBackPressed once this is gone.\n"
                          "    dil::overlay::forget_screen_back(this);\n";
+                if (closing)
+                    o << "    dil::app_close_query_forget(this);\n";
                 o << "}\n";
             }
             if (gone)
@@ -10899,7 +10917,7 @@ private:
                     dl::cpp(o, opt_.debug_lines);   // the rest is dilc's own
                     stop_returns_value_ = false;
                 }
-                if (h.kind == HandlerKind::BackPressed &&
+                if ((h.kind == HandlerKind::BackPressed || h.kind == HandlerKind::AppClosing) &&
                     (h.is_native || h.body.stmts.empty() ||
                      h.body.stmts.back()->kind != StmtKind::Return))
                     o << "    return false;   // fell off the end: the key was not taken\n";

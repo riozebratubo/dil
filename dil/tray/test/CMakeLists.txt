@@ -24,6 +24,9 @@ add_library(dil_tray_lib STATIC
     "${REPO}/dil/tray/dil_tray_win32.cpp"
     # dil_tray.cpp sets app_window's close-hides guard (review 2026-11-20c).
     "${REPO}/dil/runtime/dil_app_window.cpp"
+    # ...which asks the runtime for the close hooks (ApplicationWindow's close()):
+    # this suite's own, since theirs come with the whole Window element.
+    "${CMAKE_CURRENT_LIST_DIR}/app_close_hooks.cpp"
     "${REPO}/dil/runtime/dil_jpeg.cpp"
     "${REPO}/dil/runtime/dil_png.cpp"
     "${REPO}/dil/runtime/dil_inflate.cpp")

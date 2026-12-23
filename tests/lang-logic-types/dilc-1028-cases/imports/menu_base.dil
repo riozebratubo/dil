@@ -1,0 +1,21 @@
+// The menus ok_menu_based.dil builds on: one based on Menu, one based on that,
+// and one with rows of its own from a model.
+BaseMenu : Menu {
+    id: baseMenu
+    MenuItem { text: "Base" }
+}
+
+RowsMenu : BaseMenu {
+    id: rowsMenu
+    property int rows: 2
+    MenuItem { text: "Before" }
+    Instantiator {
+        model: rowsMenu.rows
+        delegate: MenuItem { text: "Own row " + index }
+    }
+    // A submenu in a component based on a menu.
+    Menu {
+        title: "Own submenu"
+        MenuItem { text: "Inside" }
+    }
+}

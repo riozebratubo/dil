@@ -892,6 +892,13 @@ void AppLoop::tick()
         save_geometry();
     }
     lifecycle();
+    // The user's close (not a quit): the window's onClosing may refuse it, to ask about
+    // unsaved work first. What it changed shows next frame.
+    if (win && win->close_requested && !quit && !dil::app_window::close_allowed())
+    {
+        win->close_requested = false;
+        dirty                = true;
+    }
     // Closing hides it while dil::app_window says so (a tray icon, a bar that keeps running).
     if (win && win->close_requested && !quit && dil::app_window::close_hides())
     {

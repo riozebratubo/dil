@@ -1292,6 +1292,32 @@ struct CachedLayerSlot
 void layer_keys(const DrawList& dl, const std::vector<std::vector<int>>& of_pass,
                 const std::vector<int>& back_by, std::vector<uint64_t>& key);
 
+// One frame's layers, worked out once for whoever asks: which commands each
+// pass holds (`of_pass`), which command draws each pass back (`back_by`, -1:
+// none) and every layer's key. The damage tracker needs them to say what
+// changed and a backend to say which layers it can keep, and each used to
+// work them out for itself -- every vertex of every layer hashed twice a
+// frame, into vectors made anew each time.
+//
+// `made`, `hit` and `levels` are a backend's own for the frame it draws
+// (match_layers(), pass_levels()): here so a frame allocates nothing.
+struct LayerPlan
+{
+    std::vector<std::vector<int>> of_pass;
+    std::vector<int>              back_by;
+    std::vector<uint64_t>         key;
+    std::vector<int>              made;
+    std::vector<char>             hit;
+    std::vector<int>              levels;
+};
+
+// The plan of `dl`, for a backend about to draw it: what DamageTracker::frame()
+// worked out a moment ago when that was this list and no texture was written
+// since, worked out now otherwise. `made` is -1 and `hit` 0 for every pass,
+// `levels` filled. One at a time, on the frame thread: the next call makes it
+// another list's.
+LayerPlan& layer_plan(const DrawList& dl);
+
 // What names pass `pi` from frame to frame.
 inline const void* layer_identity(const DrawList& dl, size_t pi)
 {
@@ -1310,8 +1336,11 @@ void match_layers(const DrawList& dl, const std::vector<uint64_t>& key, std::vec
                   Targets& targets, std::vector<char>& hit, std::vector<int>& made)
 {
     const size_t n = dl.passes().size();
-    std::vector<CachedLayerSlot> next(n);
-    std::vector<char>            taken(cache.size(), 0);
+    // (The frame thread's, kept between frames: a frame allocates nothing.)
+    static std::vector<CachedLayerSlot> next;
+    static std::vector<char>            taken;
+    next.assign(n, CachedLayerSlot{});
+    taken.assign(cache.size(), 0);
     for (size_t pi = 1; pi < n; ++pi)
     {
         const void* id = layer_identity(dl, pi);

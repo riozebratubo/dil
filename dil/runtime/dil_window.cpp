@@ -191,6 +191,32 @@ void window_set(const Item* it, char what, double v)
     changed(w, what);
 }
 
+namespace {
+bool (*g_close_query)(void* self) = nullptr;
+void* g_close_query_self          = nullptr;
+bool (*g_close_action)()          = nullptr;
+} // namespace
+
+void app_close_query_set(bool (*refuses)(void* self), void* self)
+{
+    g_close_query      = refuses;
+    g_close_query_self = self;
+}
+
+void app_close_query_forget(void* self)
+{
+    if (g_close_query_self != self)
+        return;
+    g_close_query      = nullptr;
+    g_close_query_self = nullptr;
+}
+
+bool app_close_allowed() { return !g_close_query || !g_close_query(g_close_query_self); }
+
+void app_close_action_set(bool (*act)()) { g_close_action = act; }
+
+bool app_close() { return app_close_allowed() && g_close_action && g_close_action(); }
+
 void window_set_title(const Item* it, const std::string& t)
 {
     WindowState& w = window_of(it);

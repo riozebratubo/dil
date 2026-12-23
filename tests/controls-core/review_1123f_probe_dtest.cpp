@@ -10,7 +10,7 @@
 //
 //   .\tests\controls-core\review-1123f-dtest.ps1
 #include "review-1123f-probe.dil.h"
-#include "../review/dtest_bundle.h"
+#include "../regress/dtest_bundle.h"
 
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"

@@ -37,6 +37,7 @@
 #include <atomic>
 #include <mutex>
 
+#include <dirent.h>
 #include <dlfcn.h>
 #include <sched.h>
 #include <stdlib.h>
@@ -49,6 +50,7 @@
 
 #include "dil/render/dil_gpu.h"
 #include "dil/runtime/dil_pacing.h"
+#include "dil/runtime/dil_host_loop.h"
 #include "dil/runtime/dil_settings.h"
 #include "dil/support/dil_android.h"
 #if DIL_INBOUND
@@ -142,6 +144,7 @@ struct EglDamage
 struct AChoreographer;
 typedef void (*FrameCb64)(int64_t frame_ns, void* data);
 typedef void (*FrameCbLong)(long frame_ns, void* data);
+typedef void (*RateCb)(int64_t vsync_period_ns, void* data);
 
 struct Vsync
 {
@@ -152,18 +155,63 @@ struct Vsync
     bool     pending = false;   // a callback asked for and not yet heard
     double   last    = 0.0;     // the latest vsync heard, seconds
     uint32_t heard   = 0;       // how many have been heard
+    uint32_t* beat   = nullptr; // the loop's count of them (FrameSchedule::beat), kept in step
+
+    // The display's refresh period, seconds; 0 until it is known. The pacer
+    // used to learn it from the frames' own steps, which is the frames' rate,
+    // not the display's: an app whose frames took two periods each taught it
+    // a period twice too long, and what is sized by the period -- the
+    // performance hint's target, a skipped frame's hold, whether frames can
+    // keep up at all (FrameDivisor) -- was sized wrong. The choreographer
+    // says it where it can (AChoreographer_registerRefreshRateCallback, API
+    // 30), and again when the display changes rate; before that, and where it
+    // cannot, the vsyncs' own times do -- the shortest step between two of
+    // them, since every other is a whole number of those.
+    void (*register_rate)(AChoreographer*, RateCb, void*) = nullptr;
+    double   period     = 0.0;
+    bool     rate_asked = false;
+    bool     rate_told  = false;
+
+    static void rate(int64_t period_ns, void* data)
+    {
+        Vsync* v = (Vsync*)data;
+        if (period_ns > 2000000 && period_ns < 100000000)
+        {
+            v->period    = (double)period_ns / 1e9;
+            v->rate_told = true;
+        }
+    }
 
     static void heard64(int64_t ns, void* data)
     {
-        Vsync* v   = (Vsync*)data;
+        Vsync*       v = (Vsync*)data;
+        const double t = (double)ns / 1e9;
+        // (Told by the choreographer: not guessed.)
+        if (!v->rate_told && v->last > 0.0)
+        {
+            const double d = t - v->last;
+            if (d > 0.002 && d < 0.1)
+            {
+                // Shorter than what is known: that is the period. About the
+                // same: followed (a little, each time). A multiple of it: a
+                // vsync or more went unheard between the two, which says nothing.
+                if (v->period <= 0.0 || d < 0.8 * v->period)
+                    v->period = d;
+                else if (d < 1.2 * v->period)
+                    v->period += 0.1 * (d - v->period);
+            }
+        }
         v->pending = false;
-        v->last    = (double)ns / 1e9;
+        v->last    = t;
         ++v->heard;
+        if (v->beat)
+            *v->beat = v->heard;
     }
     static void heard_long(long ns, void* data) { heard64((int64_t)ns, data); }
 
-    // Asks for the next vsync's time; nothing when the platform cannot say.
-    void ask()
+    // Asks for the next vsync's time. False when the platform cannot say:
+    // no callback is coming.
+    bool ask()
     {
         if (!looked)
         {
@@ -175,18 +223,28 @@ struct Vsync
                 if (sizeof(long) == 8)
                     post_long = (void (*)(AChoreographer*, FrameCbLong, void*))dlsym(lib,
                                                                                       "AChoreographer_postFrameCallback");
+                register_rate = (void (*)(AChoreographer*, RateCb, void*))dlsym(
+                    lib, "AChoreographer_registerRefreshRateCallback");
             }
         }
-        if (pending || !get_instance || (!post64 && !post_long))
-            return;
+        if (pending)
+            return true;
+        if (!get_instance || (!post64 && !post_long))
+            return false;
         AChoreographer* ch = get_instance();   // this thread's: it has a looper
         if (!ch)
-            return;
+            return false;
+        if (!rate_asked && register_rate)
+        {
+            rate_asked = true;
+            register_rate(ch, &Vsync::rate, this);
+        }
         pending = true;
         if (post64)
             post64(ch, &Vsync::heard64, this);
         else
             post_long(ch, &Vsync::heard_long, this);
+        return true;
     }
 };
 
@@ -226,6 +284,7 @@ struct PerfHint
     bool      have_big  = false;
     bool      pinned    = false;
     double    until_ms  = 0.0;    // pinned until then, unless another heavy frame comes
+    double    swept_ms  = 0.0;    // when the other threads were last looked over (free_others())
     double    prop_ms   = -1e9;   // when debug.dil.bigcores was last read
     int       pin_mode  = -1;     // -1 by itself (no session), 0 never, 1 always
     // How heavy a frame is that keeps it (its work at least period / heavy_div),
@@ -268,19 +327,25 @@ struct PerfHint
         }
         if (lo <= 0 || hi <= lo)
             return;   // all the same, or unreadable
+        // What the thread may run on as it is: what it goes back to, and the
+        // most the bigger cores are chosen from.
         CPU_ZERO(&all);
+        if (sched_getaffinity(0, sizeof(cpu_set_t), &all) != 0)
+            return;
         CPU_ZERO(&big);
-        int nbig = 0;
+        int nbig = 0, nall = 0;
         for (int i = 0; i < n; ++i)
         {
-            CPU_SET(i, &all);
+            if (!CPU_ISSET(i, &all))
+                continue;
+            ++nall;
             if (cap[i] > lo)
             {
                 CPU_SET(i, &big);
                 ++nbig;
             }
         }
-        have_big = nbig > 0;
+        have_big = nbig > 0 && nbig < nall;
         if (have_big)
             dil::log_info("dil", "frame thread: %d of %d cores kept for heavy frames (no performance hint)", nbig, n);
     }
@@ -293,12 +358,56 @@ struct PerfHint
         {
             pinned = on;
             dil::trace::counter("dil big cores", on ? 1 : 0);
+            if (!on)
+                free_others();
         }
         else if (on)
             have_big = false;   // refused: not asked again
     }
 
-    // One frame's work, start to swap, on the frame thread, at `now_ms`.
+    // A thread started by the frame thread while it is kept on the bigger
+    // cores is born kept on them, and nothing ever lets it go: a worker, a
+    // decoder, a Java thread made under a JNI call. So each other thread of
+    // the process found with exactly that set is given the whole one back --
+    // when the frame thread is let go itself, and once a second while it is
+    // kept.
+    void free_others()
+    {
+        swept_ms = NowMs();
+        DIR* d = opendir("/proc/self/task");
+        if (!d)
+            return;
+        const pid_t self = gettid();
+        while (const dirent* e = readdir(d))
+        {
+            const pid_t tid = (pid_t)atoi(e->d_name);
+            if (tid <= 0 || tid == self)
+                continue;
+            cpu_set_t has;
+            CPU_ZERO(&has);
+            if (sched_getaffinity(tid, sizeof(cpu_set_t), &has) == 0 && CPU_EQUAL(&has, &big))
+                sched_setaffinity(tid, sizeof(cpu_set_t), &all);
+        }
+        closedir(d);
+    }
+
+    // Kept on the bigger cores until when (ms), or 0: what the loop's sleep is
+    // cut short for, so a thread gone idle is let go too.
+    double kept_until() const { return pinned ? until_ms : 0.0; }
+
+    // No frame was shown: the thread is let go once its time has passed.
+    void rest(double now_ms)
+    {
+        if (!pinned)
+            return;
+        if (now_ms > until_ms)
+            pin(false);
+        else if (now_ms - swept_ms > 1000.0)
+            free_others();
+    }
+
+    // One frame's work on the frame thread -- built, drawn and handed to the
+    // display, without any wait for the display itself -- at `now_ms`.
     void frame(double work_ms, double period_s, double now_ms)
     {
         if (now_ms - prop_ms > 1000.0)
@@ -329,9 +438,11 @@ struct PerfHint
         {
             until_ms = now_ms + hold_ms;
             pin(true);
+            if (pinned && now_ms - swept_ms > 1000.0)
+                free_others();
         }
-        else if (pinned && now_ms > until_ms)
-            pin(false);
+        else
+            rest(now_ms);
     }
 
     void hint(double work_ms, double period_s)
@@ -395,7 +506,11 @@ struct PerfHint
 // function pointers, so they find it through android_app::userData, which
 // native_app_glue leaves to the app.
 
-struct AppLoop
+// dirty / next / at / hold_until / fast_next, and what they make of a frame's
+// wants, are the FrameSchedule's (dil_host_loop.h), as every host's: a frame
+// is drawn when something marked the screen dirty or the last frame asked for
+// one, and otherwise the loop sleeps in ALooper_pollOnce() and nothing runs.
+struct AppLoop : dil::host::FrameSchedule
 {
     Application* owner   = nullptr;
     android_app* app     = nullptr;
@@ -411,30 +526,73 @@ struct AppLoop
     EGLSurface   parked      = EGL_NO_SURFACE;
     bool         surfaceless = false;
 
-    // Render on demand. A frame is drawn when something marked the screen
-    // dirty -- input, a lifecycle or configuration change, a new window, work
-    // finished on another thread -- or when the last frame asked for one:
-    // `next` as soon as the display can show it, or by frame time `at`
-    // (dil::kNever for no time at all). Otherwise the loop sleeps in
-    // ALooper_pollOnce() and nothing runs.
-    bool   dirty = true;
-    bool   next  = false;
-    double at    = dil::kNever;
-    double last  = 0.0;   // when the last frame was drawn
+    double last   = 0.0;     // when the last frame was drawn
+    bool   posted = false;   // the wake was a posted task's (the frame log's `post`)
 
     // A frame that changed nothing on screen is not swapped, and the swap is
     // what held the loop to the display: an animation nobody can see (a
     // spinner on a page out of view) then rebuilt the screen back to back, a
     // whole core (an app, 2026-10-20). So a skipped frame that wants the
-    // next holds it until the next vsync is heard, or a period has passed.
-    double   hold_until = 0.0;
-    uint32_t hold_vsync = 0;
-    bool held() const { return hold_until > 0.0 && vsync.heard == hold_vsync && NowSeconds() < hold_until; }
+    // next holds it until the next vsync is heard, or a period has passed
+    // (FrameSchedule::hold; its `beat` is the count of vsyncs heard).
+    bool held() const { return FrameSchedule::held(NowSeconds()); }
 
-    // Only fast animations asked for the next frame (dil.h, "Fast frames"),
-    // and the size the last full frame was built for.
-    bool  fast_next = false;
-    EGLint fast_fb_w = 0, fast_fb_h = 0;
+    // A frame is started when a vsync is heard, one frame a vsync, whatever
+    // asked for it. Started the moment it was asked for instead, frames went
+    // to the display faster than it took them whenever two fell in one
+    // period (a touch, then the animation it started), and from then on every
+    // frame was built and then waited most of a period for a buffer to draw
+    // into: on screen a period older than it need be, with the wait counted
+    // as the frame's work (measured 2026-12-22: 15 ms of a 16.7 ms period,
+    // after a 0.6 ms build). The wait is now before the build, in the loop's
+    // sleep, where input still arrives.
+    //
+    // `used_vsync` is the vsync the last frame was started for and
+    // `wait_since` when a due frame began waiting for the next: it is drawn
+    // anyway two periods on (a display that is off sends none), and at once
+    // where there is no choreographer -- the swap paces the loop then, as it
+    // did. `debug.dil.vsyncpace 0` turns it off, to compare.
+    uint32_t used_vsync = 0;
+    double   wait_since = 0.0;
+    bool wait_vsync();
+
+    // Frames that cannot keep up with the display (dil_pacing.h,
+    // FrameDivisor). A frame starts at the first vsync heard after the one
+    // before it was done, so frames of one steady cost are shown evenly by
+    // themselves -- each two periods after the last, when they cost a period
+    // and a half. Frames whose cost wanders about a period are not: one makes
+    // its vsync and the next misses it, and they go up one period apart, then
+    // two, then one, in no order, which looks rougher than the same animation
+    // shown evenly at half the rate. So, as the Windows host does with its
+    // presents, a frame is started `frame_every()` periods after the one
+    // before it while the frames cost about that much -- by the vsyncs' own
+    // times, since one that passes while a frame is built is not heard -- and
+    // since dt runs from vsync to vsync the animations step by as many
+    // periods without being told. `debug.dil.divisor 0`: the first vsync
+    // heard, as before.
+    dil::FrameDivisor divisor;
+    double   used_vsync_time = 0.0;   // the time of the vsync the last frame was started for
+    double   refresh = 0.0;     // the display's period as the pacer last had it
+    bool     in_run  = false;   // this frame follows another closely: one of a run (an animation, a drag)
+    uint32_t frame_every() const;
+    double   period() const { return pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0; }
+    // When a frame waiting for its vsync is drawn anyway.
+    double   wait_limit() const { return wait_since + 2.0 * period() * frame_every(); }
+    void     note_cost(double seconds);
+
+    // debug.dil.pace 1: a line a frame -- how long after the one before it
+    // began, its dt, whether it waited for a vsync, what became of it and how
+    // long its swap took (dil_host_loop.h, as the Windows host's DIL_PACE).
+    dil::host::PaceTrace pace_trace;
+
+    // Swaps that failed in a row, for a reason other than a lost context.
+    int swap_fails = 0;
+
+    // The window's size while the surface has not taken it yet, and the
+    // frames drawn to make it (draw_frame(), after the swap).
+    int32_t chase_w = 0, chase_h = 0;
+    int     chase_tries = 0;
+
 
     // dt from vsync to vsync, or snapped to the period (dil_pacing.h, P13).
     dil::FramePacer pacer;
@@ -475,8 +633,9 @@ struct AppLoop
     void term_display();
     void draw_frame();
     void frame_without_surface();
+    void idle_frame();
     int  sleep_ms() const;
-    bool frame_due() const;
+    bool frame_due() const { return ready && due(NowSeconds()); }
 };
 
 namespace {
@@ -487,187 +646,89 @@ AppLoop* loop_of(android_app* app) { return (AppLoop*)app->userData; }
 // Frame timings and debug switches
 //-----------------------------------------------------------------------------
 
-// Frame timings for the device checks, when asked for with
-// `adb shell setprop debug.dil.frames 1`. Logged once a second under
-// "dilframe" -- a second in which frames were drawn, that is: an idle screen
-// logs nothing, since it draws nothing.
-struct FrameLog
-{
-    bool   on        = false;
-    double window    = 0.0;   // when this second began
-    double checked   = 0.0;   // when the property was last read
-    int    frames    = 0;
-    int    slow      = 0;     // over 12 ms before the swap
-    int    partial   = 0;     // drawn only where they changed (P14)
-    int    skipped   = 0;     // unchanged: neither drawn nor swapped
-    int    fast      = 0;     // fast frames: last frame's list, rewritten (dil.h)
-    int    built     = 0;     // screens built, drawn or not -- what costs the CPU
-    double built_sum = 0.0;   // ...and their build time, ms
-    int    woke = 0, due = 0, asked = 0;   // why each was built: a wake, a time come, the frame before
-    int    refused = 0;                    // ...of which a fast frame was tried, and refused
-    dil::PhaseSteps steps;    // the builds' steps (dil::phase_mark), while `on`
-    double area      = 0.0;   // the share of the screen drawn, summed
-    double build_sum = 0.0, build_max = 0.0;
-    double gpu_max   = 0.0, swap_max = 0.0, all_max = 0.0;
-    // debug.dil.force (tools/scene-graph-measure): every frame built, so a
-    // build's cost can be split with nothing touched. 1 = as it is, 2 = and
-    // drawn whole, 3 = and every layout and recording thrown away first.
-    int    force     = 0;
-    double paint_sum = 0.0, damage_sum = 0.0;
-
-    void add(double build, double gpu, double swap)
-    {
-        ++frames;
-        build_sum += build;
-        build_max = build > build_max ? build : build_max;
-        gpu_max   = gpu > gpu_max ? gpu : gpu_max;
-        swap_max  = swap > swap_max ? swap : swap_max;
-        const double all = build + gpu;
-        all_max = all > all_max ? all : all_max;
-        if (all > 12.0)
-            ++slow;
-    }
-
-    void tick(double now)
-    {
-        if (now - checked > 1000.0)
-        {
-            checked = now;
-            char v[PROP_VALUE_MAX] = {};
-            __system_property_get("debug.dil.frames", v);
-            on = v[0] == '1';
-            char fv[PROP_VALUE_MAX] = {};
-            __system_property_get("debug.dil.force", fv);
-            force = atoi(fv);
-        }
-        if (now - window < 1000.0)
-            return;
-        if (on && (frames > 0 || fast > 0 || built > 0))
-            __android_log_print(ANDROID_LOG_INFO, "dilframe",
-                                "frames %d slow %d build avg %.2f max %.2f gpu max %.2f swap max %.2f cpu max %.2f"
-                                " | partial %d skipped %d drawn %.0f%% of the screen | fast %d | built %d (%.1f ms)"
-                                " woke %d due %d asked %d refused %d",
-                                frames, slow, build_sum / (frames > 0 ? frames : 1), build_max, gpu_max, swap_max, all_max, partial,
-                                skipped, frames > 0 ? 100.0 * area / frames : 0.0, fast, built, built_sum, woke,
-                                due, asked, refused);
-        const dil::PhaseTimes ph = dil::phase_times_take();
-        const dil::PhaseSteps st = dil::phase_steps_take(steps);
-        if (on && built > 0 && st.builds > 0)
-        {
-            char line[512];
-            int  at = snprintf(line, sizeof line, "steps per build (ms):");
-            for (int k = 0; k < dil::kPhaseCount && at < (int)sizeof line; ++k)
-                at += snprintf(line + at, sizeof line - at, " %s %.3f", dil::phase_name(k), st.ms[k] / st.builds);
-            __android_log_print(ANDROID_LOG_INFO, "dilframe", "%s", line);
-            __android_log_print(ANDROID_LOG_INFO, "dilframe",
-                                "phases per build: input %.3f layout %.3f paint %.3f end %.3f | damage %.3f ms"
-                                " | verts %llu cmds %llu per end",
-                                ph.input_ms / built, ph.layout_ms / built, paint_sum / built, ph.end_ms / built,
-                                damage_sum / built, ph.ends ? ph.verts / ph.ends : 0ull,
-                                ph.ends ? ph.cmds / ph.ends : 0ull);
-        }
-        const int keep_force = force;
-        *this = FrameLog{ on, now, checked };
-        force = keep_force;
-    }
-};
-FrameLog g_frame_log;
-
-int CountItems(const dil::Item& it)
-{
-    int n = 1;
-    if (const std::vector<dil::Item*>* kids = it.child_list())
-        for (const dil::Item* k : *kids)
-            n += CountItems(*k);
-    return n;
-}
-
-// The memory audit: what DIL itself holds on the CPU side, besides what
-// `dumpsys meminfo` sees from outside (GPU memory, the whole heap).
-void LogMemory(const AppLoop& loop)
-{
-    const dil::DrawList&          dl = dil::draw_list();
-    const dil::font::AtlasStats   a  = dil::font::atlas_stats();
-    const dil::PaintCacheCounters pc = dil::paint_cache_counters();
-    const size_t draw_bytes = dl.vertices().capacity() * sizeof(dil::DrawVert) +
-                              dl.indices().capacity() * sizeof(dil::DrawIdx) +
-                              dl.commands().capacity() * sizeof(dil::DrawCmd);
-    const size_t atlas_bytes = (size_t)a.pages * (size_t)a.page_w * (size_t)a.page_h;
-    const struct mallinfo mi = mallinfo();
-    __android_log_print(ANDROID_LOG_INFO, "dilmem",
-                        "items %d | draw list %zu B (%zu vtx, %zu idx, %zu cmds) | "
-                        "atlas %d pages %dx%d = %zu B, %d glyphs, %d faces | "
-                        "recordings %zu B | malloc in use %zu B",
-                        CountItems(loop.screen().root()), draw_bytes, dl.vertices().capacity(),
-                        dl.indices().capacity(), dl.commands().capacity(), a.pages, a.page_w,
-                        a.page_h, atlas_bytes, a.glyphs, a.faces, pc.bytes,
-                        (size_t)mi.uordblks);
-}
-
-// Debug switches the device checks set with `adb shell setprop`, read on every
-// frame drawn -- a system property is a shared-memory read -- and acted on when
-// one changes. An idle app draws nothing, so a check sets the property and then
-// wakes the app with any input (tests/runtime-platform uses a Shift key press).
+// The frame log and the debug switches, as every host's (dil_host_loop.h).
+// The switches are system properties here -- debug.dil.<name> for the switch
+// <name>, set with `adb shell setprop` -- read while the app runs, a few
+// times a second in which frames are made (a property is a shared-memory
+// read), and acted on when one changes. An idle app makes no frames, so a
+// check sets the property and then wakes the app with any input
+// (tests/runtime-platform uses a Shift key press).
 //
-//   debug.dil.theme dark|light   Theme.dark from C++
-//   debug.dil.mem   <anything>   log DIL's memory under "dilmem"
-//   debug.dil.cache 0|1          draw static subtrees from their recordings, or
-//                                paint them every frame -- what the two cost is
-//                                measured by turning it off
-//   debug.dil.layout 0|1         lay out only what changed, or the whole tree on
-//                                every pass (dil::set_incremental_layout)
-//   debug.dil.dyncache 0|1       keep any subtree that drew the same twice, or
-//                                only dilc's static ones (P1)
-//   debug.dil.partial 0|1        draw only what changed when the buffer kept the
-//                                rest, or whole frames (P14)
-//   debug.dil.fast 0|1           draw a spinner's frames by rewriting last frame's
-//                                list, or build every frame (dil.h, "Fast frames")
+//   debug.dil.frames 1           the frame log, under "dilframe"
+//   debug.dil.force 1|2|3        every frame built; 2 and drawn whole; 3 and
+//                                every layout and recording thrown away first
+//                                (tools/scene-graph-measure)
+//   debug.dil.pace 1             a line a frame: how it was paced
+//   debug.dil.partial 0|1        draw only what changed when the buffer kept
+//                                the rest, or whole frames (P14)
+//   debug.dil.fast 0|1           draw a spinner's frames by rewriting last
+//                                frame's list, or build every frame
+//   debug.dil.divisor 0|1        show frames that cannot keep up every second
+//                                (third, fourth) vsync, evenly, or start one
+//                                at every vsync whatever they cost
+//   debug.dil.cache 0|1          draw static subtrees from their recordings,
+//                                or paint them every frame
+//   debug.dil.dyncache 0|1       keep any subtree that drew the same twice,
+//                                or only dilc's static ones (P1)
+//   debug.dil.layout 0|1         lay out only what changed, or the whole tree
 //   debug.dil.flick 0|1          log every Flickable's motion under "dilflick"
-struct DebugProps
-{
-    char theme[PROP_VALUE_MAX] = {};
-    char mem[PROP_VALUE_MAX]   = {};
-    char cache[PROP_VALUE_MAX] = {};
-    char layout[PROP_VALUE_MAX] = {};
-    char dyncache[PROP_VALUE_MAX] = {};
-    char partial_[PROP_VALUE_MAX] = {};
-    char fast[PROP_VALUE_MAX]     = {};
-    char flick[PROP_VALUE_MAX]    = {};
-    bool partial = true;
+//   debug.dil.theme dark|light   Theme.dark from C++
+//   debug.dil.mem <anything>     log DIL's memory under "dilmem"
+//
+// and two of this host's own:
+//
+//   debug.dil.vsyncpace 0|1      start each frame when a vsync is heard, or the
+//                                moment it is asked for (AppLoop::wait_vsync)
+//   debug.dil.bigcores 0|1       see PerfHint
+//   debug.dil.cost <ms>          for tests: every frame takes this much longer
+//                                (a busy loop), to see how a slow app is paced
+//                                without having one -- the Windows host's
+//                                DIL_FRAME_COST_MS
+dil::host::FrameLog g_frame_log;
+dil::PhaseSteps     g_steps;   // the builds' steps (dil::phase_mark), while the log is on
 
-    static bool changed(const char* name, char (&last)[PROP_VALUE_MAX], char (&now)[PROP_VALUE_MAX])
+struct DebugProps : dil::host::Switches
+{
+    bool   pace_vsync = true;   // debug.dil.vsyncpace
+    double cost_ms    = 0.0;    // debug.dil.cost
+    double read_ms    = -1e9;   // when they were last read
+
+    static void from_property(const char* name, char* out)
     {
-        memset(now, 0, sizeof now);
-        __system_property_get(name, now);
-        if (strcmp(now, last) == 0)
-            return false;
-        memcpy(last, now, sizeof last);
-        return true;
+        char prop[64];
+        snprintf(prop, sizeof prop, "debug.dil.%s", name);
+        __system_property_get(prop, out);   // (PROP_VALUE_MAX is Switches::kValue)
     }
 
-    void tick(const AppLoop& loop)
+    void tick(const AppLoop& loop, double now_ms)
     {
-        char v[PROP_VALUE_MAX];
-        if (changed("debug.dil.theme", theme, v) && (strcmp(v, "dark") == 0 || strcmp(v, "light") == 0))
-            app_ui::Theme::set_dark(v[0] == 'd');
-        if (changed("debug.dil.mem", mem, v) && v[0])
-            LogMemory(loop);
-        if (changed("debug.dil.cache", cache, v) && v[0])
-            dil::set_paint_caching(v[0] != '0');
-        if (changed("debug.dil.layout", layout, v) && v[0])
-            dil::set_incremental_layout(v[0] != '0');
-        if (changed("debug.dil.dyncache", dyncache, v) && v[0])
-            dil::set_dynamic_paint_caching(v[0] != '0');
-        if (changed("debug.dil.partial", partial_, v) && v[0])
-            partial = v[0] != '0';
-        if (changed("debug.dil.fast", fast, v) && v[0])
-            dil::set_fast_frames(v[0] != '0');
-        if (changed("debug.dil.flick", flick, v))
-            dil::set_flick_trace(v[0] && v[0] != '0'
-                                     ? +[](const char* line) { __android_log_write(ANDROID_LOG_INFO, "dilflick", line); }
-                                     : nullptr);
+        if (now_ms - read_ms < 250.0)
+            return;
+        read_ms = now_ms;
+        flick   = +[](const char* line) { __android_log_write(ANDROID_LOG_INFO, "dilflick", line); };
+        read(&from_property);
+        g_frame_log.on    = frames;
+        g_frame_log.force = force;
+        char v[PROP_VALUE_MAX] = {};
+        __system_property_get("debug.dil.vsyncpace", v);
+        pace_vsync = v[0] != '0';
+        char c[PROP_VALUE_MAX] = {};
+        __system_property_get("debug.dil.cost", c);
+        cost_ms = c[0] ? atof(c) : 0.0;
+        if (theme_changed)
+        {
+            theme_changed = false;
+            app_ui::Theme::set_dark(theme[0] == 'd');
+        }
+        if (mem_changed)
+        {
+            mem_changed = false;
+            const struct mallinfo mi = mallinfo();
+            dil::host::log_memory(loop.screen().root(), (long long)mi.uordblks);
+        }
     }
 };
+static_assert(PROP_VALUE_MAX <= dil::host::Switches::kValue, "a property's value fits a switch's");
 DebugProps g_props;
 
 // Time to first frame. From the process starting, which is what a person
@@ -887,14 +948,33 @@ bool AppLoop::init_display()
 void AppLoop::draw_frame()
 {
     DIL_TRACE("dil frame");   // a system trace's view of the whole frame (dil_trace.h)
-    const bool woken = dirty;
-    dirty = false;
+    const bool woken      = dirty;
+    const bool was_posted = posted;
+    dirty  = false;
+    posted = false;
+    const bool waited_vsync = wait_since > 0.0;
+    used_vsync      = vsync.heard;   // this frame is that vsync's (wait_vsync())
+    used_vsync_time = vsync.last;
+    wait_since      = 0.0;
 
     const double now = NowSeconds();
     // The vsync this frame follows, when the choreographer said; the wall
     // clock snapped to the period otherwise.
+    if (vsync.period > 0.0)
+        pacer.set_period(vsync.period);   // the display's own, not one learned from the frames (Vsync::period)
     const float  dt  = pacer.step(now, vsync.last);
-    last = now;
+    in_run = last > 0.0 && now - last < 0.1;
+    last   = now;
+    // (Another rate -- 120 Hz to 60, a saver: what the frames cost is judged afresh.)
+    if (const double p = pacer.period(); p > 0.0)
+    {
+        if (refresh > 0.0 && fabs(p - refresh) > 0.05 * refresh)
+            divisor.reset();
+        refresh = p;
+    }
+    g_frame_log.paced((int)frame_every(), (double)dt * 1000.0);
+    if (g_props.cost_ms > 0.0)
+        for (const double until = NowMs() + g_props.cost_ms; NowMs() < until;) {}
 
     owner->dt_  = dt;
     owner->now_ = now;
@@ -908,30 +988,37 @@ void AppLoop::draw_frame()
     EGLint fb_w = 0, fb_h = 0;
     eglQuerySurface(display, surface, EGL_WIDTH, &fb_w);
     eglQuerySurface(display, surface, EGL_HEIGHT, &fb_h);
+    if (fb_w <= 0 || fb_h <= 0)
+    {
+        // Nothing to draw into yet, or any more. Nothing is asked of the next
+        // frame either, or the loop would come straight back here: the
+        // command that gives the surface a size earns the frame. That goes
+        // for a time asked for (a past `at` left standing woke the loop at
+        // every vsync) and for what was asked between frames, which nothing
+        // else takes while no frame is built.
+        dil::take_frame_wants();
+        drop();
+        return;
+    }
 
     // Only fast animations asked for this frame -- a spinner turning -- and
     // nothing woke the loop or came due: last frame's draw list, with what
     // they move rewritten, instead of building the screen ("Fast frames" in
     // dil.h). Refused, it is built as any other.
-    const bool due  = at < dil::kNever && now >= at;
-    const bool try_fast = fast_next && !woken && !due && !owner->per_frame_ && fb_w == fast_fb_w &&
-                          fb_h == fast_fb_h;
-    const bool fast = try_fast && dil::fast_frame(dt);
-    if (try_fast && !fast)
-        ++g_frame_log.refused;
+    const bool   due      = timed(now);
+    const bool   try_fast = may_fast(woken, due, fb_w, fb_h, owner->per_frame_ != nullptr);
+    const double fast0    = NowMs();
+    const bool   fast     = try_fast && dil::fast_frame(dt);
+    if (try_fast)
+        g_frame_log.fast_frame(NowMs() - fast0, fast);
     double build_ms = 0.0;
     if (fast)
     {
         // What the fast animations asked of the next frame; `at` stays the
         // last full frame's.
-        const dil::FrameWants w = dil::take_frame_wants();
-        next      = w.next;
-        fast_next = w.fast_only;
-        if (w.at < at)
-            at = w.at;
+        take_fast(dil::take_frame_wants());
         if (next)
             vsync.ask();
-        ++g_frame_log.fast;
     }
     else
     {
@@ -946,7 +1033,7 @@ void AppLoop::draw_frame()
             dil::repaint_all();
         }
         // The build's steps, only while the frame log is on (off, a mark reads no clock).
-        dil::phase_steps_use(g_frame_log.on ? &g_frame_log.steps : nullptr);
+        dil::phase_steps_use(g_frame_log.on ? &g_steps : nullptr);
         dil::phase_begin();
         dil::run_frame_tasks();
 
@@ -973,16 +1060,10 @@ void AppLoop::draw_frame()
         build_ms = NowMs() - built0;
         dil::end(f);
         dil::phase_mark(dil::kPhaseEnd);
-        ++g_frame_log.built;
-        g_frame_log.built_sum += build_ms;
-        ++(woken ? g_frame_log.woke : due ? g_frame_log.due : g_frame_log.asked);
+        using FL = dil::host::FrameLog;
+        g_frame_log.built(build_ms, woken ? (was_posted ? FL::Post : FL::Msg) : due ? FL::Due : FL::Asked);
 
-        const dil::FrameWants w = dil::take_frame_wants();
-        next      = w.next;
-        at        = w.at;
-        fast_next = w.fast_only;
-        fast_fb_w = fb_w;
-        fast_fb_h = fb_h;
+        take(dil::take_frame_wants(), fb_w, fb_h);
         // Another frame straight after this one: hear when its vsync is.
         if (next)
             vsync.ask();
@@ -996,7 +1077,6 @@ void AppLoop::draw_frame()
         dil::android::finish_keys();
         dil::phase_mark(dil::kPhaseHostAfter);
         dil::phase_steps_use(nullptr);   // this window's table: no one else's marks
-        g_frame_log.paint_sum += dil::paint_ms_take();
         if (g_frame_log.force)
         {
             next      = true;
@@ -1069,40 +1149,45 @@ void AppLoop::draw_frame()
     }
 
     // P14: what changed since the frame shown last -- the band's colour is
-    // part of what was drawn, so a new one makes the whole frame new.
-    bool all = false;
-    const uint32_t      key     = bg ^ (gap_rgb * 0x9E3779B1u) ^ ((uint32_t)gap_px << 20);
-    // A fast frame knows what it changed; a full one hashes the list to find it.
-    const double        dmg0    = NowMs();
-    const dil::ClipRect changed = fast ? damage.known(dil::fast_frame_damage(), all)
-                                       : damage.frame(dil::draw_list(), fb_w, fb_h, key, all);
-    if (!fast)
-        g_frame_log.damage_sum += NowMs() - dmg0;
-    if (!all && changed.empty())
+    // part of what was drawn, so a new one makes the whole frame new. (The
+    // sequence is every host's: dil_host_loop.h, FrameDamage.)
+    const uint32_t         key  = bg ^ (gap_rgb * 0x9E3779B1u) ^ ((uint32_t)gap_px << 20);
+    dil::host::FrameDamage dmg;
+    const double           dmg0 = NowMs();
+    dmg.begin(damage, fast, dil::draw_list(), fb_w, fb_h, key);
+    g_frame_log.damage(NowMs() - dmg0);
+    if (dmg.unchanged())
     {
-        // The screen already shows this frame: nothing to draw, nothing to swap.
-        damage.not_shown();
-        ++g_frame_log.skipped;
-        g_frame_log.tick(NowMs());
+        // The screen already shows this frame: nothing to draw, nothing to
+        // swap -- and it is on screen, for whoever waits to hear so (dil.h,
+        // "Frames on screen").
+        dmg.skipped(damage);
+        dil::note_frame_shown();
+        g_frame_log.skipped();
+        g_frame_log.tick(NowMs(), &g_steps);
+        g_props.tick(*this, NowMs());
+        hint.rest(NowMs());
         // Nothing swapped to wait on: the next frame waits for the vsync
-        // asked for above (or a period, when none comes).
+        // asked for above (or as long as a shown one would have stayed up,
+        // when none comes).
+        release();
         if (next)
-        {
-            const double p = pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0;
-            hold_until     = now + p;
-            hold_vsync     = vsync.heard;
-        }
+            hold(now + period() * frame_every());
+        pace_trace.frame("dilapp", now, dt, waited_vsync, "skipped", 0.0, next, held());
         return;
     }
-    hold_until = 0.0;
+    release();
+    // Asking a buffer's age takes the buffer, and waits for one when the
+    // display has not given one back yet: time that is not the frame's work
+    // (PerfHint), taken out of it below.
     EGLint age = 0;
+    const double age0 = NowMs();
     if (egl_damage.age && g_props.partial)
         eglQuerySurface(display, surface, EGL_BUFFER_AGE_EXT, &age);
-    const dil::ClipRect need = damage.for_age(age, all);
-    if (!all)
-        ++g_frame_log.partial;
-    g_frame_log.area += all ? 1.0
-                            : (double)((need.x1 - need.x0) * (need.y1 - need.y0)) / ((double)fb_w * (double)fb_h);
+    const double waited_ms = NowMs() - age0;
+    dmg.age(damage, age);
+    const bool           all  = dmg.all;
+    const dil::ClipRect& need = dmg.need;
     // GL's rows count from the bottom.
     auto gl_rect = [&](const dil::ClipRect& r, EGLint* out) {
         out[0] = (EGLint)floorf(r.x0);
@@ -1154,18 +1239,15 @@ void AppLoop::draw_frame()
     }
     glDisable(GL_SCISSOR_TEST);
 
-    // Only the damage is drawn when the buffer kept the rest; cleared above.
-    dil::DrawShared& shared = dil::draw_shared();
-    shared.partial       = !all;
-    shared.damage        = need;
-    shared.partial_clear = false;
+    // Only the damage is drawn when the buffer kept the rest; cleared above,
+    // by this host (the band is another colour), so the backend clears nothing.
+    dmg.draw_begin(nullptr);
     const double gpu0 = NowMs();
     {
         DIL_TRACE("gpu submit");
         dil::gpu::render(dil::draw_list(), fb_w, fb_h);
     }
-    shared.partial       = false;
-    shared.partial_clear = true;
+    dmg.draw_end();
     const double swap0 = NowMs();
     EGLBoolean shown;
     {
@@ -1173,7 +1255,7 @@ void AppLoop::draw_frame()
         if (!all && egl_damage.swap)
         {
             EGLint r[4];
-            gl_rect(changed, r);
+            gl_rect(dmg.changed, r);
             shown = egl_damage.swap(display, surface, r, 1);
         }
         else
@@ -1184,13 +1266,68 @@ void AppLoop::draw_frame()
     // The context was lost after all -- the system reclaimed it while it was
     // kept (park_display()), or the GPU was reset: a new one, and everything
     // uploads again into it.
-    if (!shown && eglGetError() == EGL_CONTEXT_LOST)
+    if (!shown)
     {
-        LOGI("the GL context was lost; starting a new one");
-        term_display();
-        if (app->window)
-            init_display();
+        const EGLint why = eglGetError();
+        if (why == EGL_CONTEXT_LOST)
+        {
+            LOGI("the GL context was lost; starting a new one");
+            term_display();
+            if (app->window)
+                init_display();
+            return;
+        }
+        // Not shown for another reason (a window on its way out, a buffer
+        // that could not be had): no buffer holds this frame, so nothing is
+        // known of any of them, and the next frame is a whole one. Tried
+        // again at once a few times, then left to whatever wakes the loop
+        // next -- a surface that never takes a frame is not drawn for ever.
+        damage.reset();
+        if (++swap_fails <= 3)
+        {
+            LOGE("the frame was not shown (EGL error 0x%x)", why);
+            dirty = true;
+        }
+        hint.rest(swapped);
+        pace_trace.frame("dilapp", now, dt, waited_vsync, "failed", swapped - swap0, next, false);
         return;
+    }
+    swap_fails = 0;
+    // On screen, for whoever waits to hear so (dil.h, "Frames on screen"):
+    // said by the host as it swaps, where it used to be taken as shown by the
+    // start of the next frame -- which a swap that failed was too, and which
+    // left last_frame_ms() at nothing on a phone.
+    dil::note_frame_shown();
+
+    // The surface takes a window's new size -- a rotation, a split screen --
+    // only as a frame is handed over, and says so only after: this frame was
+    // drawn at the old one, and the display stretches it into the new window
+    // until the next. NativeActivity reads the same size to decide whether to
+    // say the window was resized, so that may never come; and a frame nothing
+    // changed in is not drawn. So the next frame is asked for here, a whole
+    // one.
+    if (app->window)
+    {
+        const int32_t win_w = ANativeWindow_getWidth(app->window), win_h = ANativeWindow_getHeight(app->window);
+        if (win_w <= 0 || win_h <= 0 || (win_w == fb_w && win_h == fb_h))
+            chase_tries = 0;
+        else
+        {
+            // A few frames for each size the window takes, not for ever: a
+            // surface that keeps a size of its own is left to.
+            if (win_w != chase_w || win_h != chase_h)
+            {
+                chase_w     = win_w;
+                chase_h     = win_h;
+                chase_tries = 0;
+            }
+            if (chase_tries < 3)
+            {
+                ++chase_tries;
+                damage.reset();
+                dirty = true;
+            }
+        }
     }
 
     if (!first_shown)
@@ -1198,14 +1335,19 @@ void AppLoop::draw_frame()
         first_shown = true;
         LogStartup(swapped, started_ms);
     }
-    g_frame_log.add(build_ms, swap0 - gpu0, swapped - swap0);
-    hint.frame(swapped - now * 1000.0, pacer.period(), swapped);
+    // What the frame cost this thread: all of it but the wait for a buffer.
+    const double work_ms = swapped - now * 1000.0 - waited_ms;
+    g_frame_log.shown(build_ms, swap0 - gpu0, swapped - swap0, !all, dmg.share(fb_w, fb_h));
+    hint.frame(work_ms, pacer.period(), swapped);
+    note_cost(work_ms / 1000.0);
+    pace_trace.frame("dilapp", now, dt, waited_vsync, fast ? "fast" : "shown", swapped - swap0, next, false);
     // What moves dil::globals_epoch() shows in a trace: while it stands still, components
     // at rest and hidden ones skip their polls (dil.h).
     if (dil::trace::enabled())
         dil::trace::counter("dil globals epoch", (long long)dil::globals_epoch());
-    g_frame_log.tick(swapped);
-    g_props.tick(*this);
+    g_frame_log.tick(swapped, &g_steps);
+    g_props.tick(*this, swapped);
+    pace_trace.on = g_props.pace;
 }
 
 // One DIL frame with nothing to draw it into, run the moment the app is
@@ -1225,31 +1367,70 @@ void AppLoop::frame_without_surface()
     dil::settings::flush();    // whatever onSuspended persisted, on disk now
 }
 
-// How long the loop may sleep: not at all when a frame is due, until the time
-// the last frame asked to be woken at, or until something happens.
-int AppLoop::sleep_ms() const
+// What arrived off the frame thread, with no window to draw a frame into --
+// the app is off screen, behind the home screen or another app, and may well
+// go on working there (a player, a download, a link kept open by a foreground
+// service). The loop draws nothing then, and used to run nothing either: a
+// dil::net response, a dil::post from a worker or a dil::after timer waited
+// for the app to come back to the front, unless a dil::work task happened to
+// be pumping them. As the Windows host does for a minimised window, the frame
+// tasks run when something wakes the loop or a time they asked for comes, and
+// the loop sleeps until the next of those. No screen is built: what a .dil
+// shows is worked out when there is a window again.
+void AppLoop::idle_frame()
 {
-    if (!ready)
-        return -1;
-    if (dirty)
-        return 0;
-    // Held after a skipped frame: until the vsync callback wakes the loop, or
-    // the period runs out -- whichever is first, and never past `at`.
-    const double until = next ? (held() ? hold_until : 0.0) : at;
-    if (next && until <= 0.0)
-        return 0;
-    if (until >= dil::kNever)
-        return -1;
-    const double soonest = until < at ? until : at;
-    const double ms      = (soonest - NowSeconds()) * 1000.0;
-    if (ms <= 0.0)
-        return 0;
-    return ms > 3600000.0 ? 3600000 : (int)ceil(ms);
+    const double now = NowSeconds();
+    posted = false;
+    dil::set_frame_time(0.0f, now);
+    dil::run_frame_tasks();
+    // A task asking for "the next frame" is looked at again a period later, not at once.
+    take_idle(dil::take_frame_wants(), now, period());
 }
 
-bool AppLoop::frame_due() const
+// How long the loop may sleep: not at all when a frame is due, until the time
+// the last frame asked to be woken at, or until something happens
+// (FrameSchedule's, by this host's clock). Before the first frame there is
+// nothing to do without a window; after it, the frame tasks (idle_frame()).
+int AppLoop::sleep_ms() const
 {
-    return ready && (dirty || (next && !held()) || (at < dil::kNever && NowSeconds() >= at));
+    if (!ready && !first_shown)
+        return -1;
+    return FrameSchedule::sleep_ms(NowSeconds());
+}
+
+uint32_t AppLoop::frame_every() const { return g_props.divisor ? (uint32_t)divisor.divisor() : 1u; }
+
+// A frame took `seconds` of this thread to make. Of a run of frames (an
+// animation, a drag): the divisor is judged again -- a frame on its own, after
+// a quiet spell, says nothing about whether frames can keep up.
+void AppLoop::note_cost(double seconds)
+{
+    if (!g_props.divisor || !g_props.pace_vsync || !in_run || refresh <= 0.0)
+        return;
+    const int was = divisor.divisor();
+    // (A frame started at its vsync that took all but the whole period is still shown at the
+    // next one -- measured: 15 ms of cost on a 16.7 ms display, every vsync made -- so only
+    // frames past a period take the next divisor.)
+    const int k   = divisor.frame(seconds, refresh, 1.0);
+    if (k != was)
+        LOGI("frames are shown every %d refresh(es) now: they take %.1f ms, a refresh is %.1f ms", k,
+             divisor.average() * 1000.0, refresh * 1000.0);
+}
+
+// Whether the frame that is due waits for a vsync still: see `used_vsync`.
+// With a divisor, for one that many periods after the last frame's (half a
+// period short of it, for the clock's jitter).
+bool AppLoop::wait_vsync()
+{
+    if (!g_props.pace_vsync)
+        return false;
+    const uint32_t k = frame_every();
+    if (vsync.heard != used_vsync && (k <= 1 || vsync.last - used_vsync_time >= ((double)k - 0.5) * period()))
+        return false;
+    const double now = NowSeconds();
+    if (wait_since <= 0.0)
+        wait_since = now;
+    return now < wait_limit() && vsync.ask();
 }
 
 //-----------------------------------------------------------------------------
@@ -1278,7 +1459,9 @@ void OnAppCmd(android_app* app, int32_t cmd)
         }
         break;
     case APP_CMD_TERM_WINDOW:
-        dil::set_host_pumping(false);
+        // (The loop goes on running the frame tasks without a window --
+        // idle_frame() -- so it still says it pumps them: a dil::work runner
+        // does not pump them as well.)
         loop->park_display();   // the context stays for the next window
         break;
 
@@ -1288,6 +1471,14 @@ void OnAppCmd(android_app* app, int32_t cmd)
     case APP_CMD_WINDOW_RESIZED:
     case APP_CMD_CONTENT_RECT_CHANGED:
         dil::android::refresh_insets();
+        loop->damage.reset();   // drawn whole, and so shown: see draw_frame(), after the swap
+        break;
+
+    // The system wants the window drawn again -- it was resized, or what it
+    // held is gone. A frame nothing changed in would not be drawn, so the
+    // next is a whole one.
+    case APP_CMD_WINDOW_REDRAW_NEEDED:
+        loop->damage.reset();
         break;
 
     // Rotation, dark mode, the font-size and display-size settings: the
@@ -1296,6 +1487,7 @@ void OnAppCmd(android_app* app, int32_t cmd)
     case APP_CMD_CONFIG_CHANGED:
         dil::android::config_changed();
         dil::android::refresh_insets();
+        loop->damage.reset();   // a rotation: as for a resize
         break;
 
     case APP_CMD_START:        loop->started = true;  loop->push_lifecycle(); break;
@@ -1481,6 +1673,11 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
 #endif
     }
 
+    // The schedule's count of vsyncs is the choreographer's; and this host
+    // says when a frame is on screen (draw_frame(), as it swaps).
+    loop.vsync.beat = &loop.beat;
+    dil::host_notes_frames_shown();
+
     app_->userData             = &loop;
     app_->onAppCmd             = OnAppCmd;
     app_->onInputEvent         = OnInputEvent;
@@ -1492,6 +1689,22 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
         // Sleep until something happens or the screen's next change is due;
         // then take everything that is waiting before drawing.
         int timeout = loop.sleep_ms();
+        // A frame is due: it starts at the next vsync, whose callback ends
+        // the sleep (wait_vsync()).
+        if (timeout == 0 && loop.ready && loop.wait_vsync())
+        {
+            const double ms = (loop.wait_limit() - NowSeconds()) * 1000.0;
+            timeout = ms > 1.0 ? (int)ceil(ms) : 1;
+        }
+        // Kept on the bigger cores for a while after a heavy frame: the sleep
+        // ends when that does, so a thread gone idle is let go (PerfHint).
+        if (const double kept = loop.hint.kept_until(); kept > 0.0)
+        {
+            const double ms = kept - NowMs();
+            const int    k  = ms > 1.0 ? (int)ceil(ms) + 1 : 1;
+            if (timeout < 0 || timeout > k)
+                timeout = k;
+        }
         // A replaced instance only waits for its destroy, so it never wakes on
         // a frame timer of its own.
         if (g_current_app.load() != this)
@@ -1513,7 +1726,10 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
                 // newer one has already attached its own.
                 const dil::Application* self_ = this;
                 if (g_current_app.compare_exchange_strong(self_, nullptr))
+                {
                     dil::android::detach();
+                    dil::set_host_pumping(false);   // no loop runs the frame tasks any more
+                }
                 app_->userData = nullptr;
                 loop_          = nullptr;
                 // dil/support attached this thread to the VM for its JNI; a
@@ -1524,13 +1740,34 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
             timeout = 0;
         }
         if (dil::android::take_wake())
-            loop.dirty = true;
+            loop.dirty = loop.posted = true;
         // Replaced by a newer activity in this process: it draws nothing more
         // -- the renderer, the pictures and the input are the new screen's --
         // and only waits for Android to destroy it.
         if (g_current_app.load() != this)
             continue;
-        if (loop.frame_due())
+        loop.hint.rest(NowMs());
+        if (!loop.ready)
+        {
+            // No window: the frame tasks alone (idle_frame()), once the app
+            // has shown a frame.
+            if (loop.first_shown && loop.due(NowSeconds()))
+            {
+                std::lock_guard<std::mutex> hold(g_dil_lock);
+                if (g_current_app.load() == this)
+                    loop.idle_frame();
+            }
+            continue;
+        }
+        {
+            // What a command or an input event's handler asked for outside a
+            // frame (FrameSchedule::asked_between_frames), as the Windows
+            // host looks after its messages.
+            std::lock_guard<std::mutex> hold(g_dil_lock);
+            if (g_current_app.load() == this)
+                loop.asked_between_frames(NowSeconds());
+        }
+        if (loop.frame_due() && !loop.wait_vsync())
         {
             std::lock_guard<std::mutex> hold(g_dil_lock);
             // Asked again under the lock: a newer instance may have taken

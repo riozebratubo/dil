@@ -369,6 +369,7 @@ struct FileIndex
 {
     bool                     ok = false;
     std::vector<std::string> components;
+    std::vector<std::string> bases;   // what each of `components` is based on
     std::vector<std::string> imports;
 };
 std::map<std::string, FileIndex>& file_index()
@@ -762,6 +763,18 @@ fs::path component_file(const std::string& name, const fs::path& path, const dil
     return component_in_imports(name, path, imports, seen);
 }
 
+// A file's key in file_index(), as same_path() compares: case-insensitively
+// on Windows.
+std::string index_key(const fs::path& p)
+{
+    std::string key = p.generic_string();
+#ifdef _WIN32
+    for (char& ch : key)
+        ch = (char)std::tolower((unsigned char)ch);
+#endif
+    return key;
+}
+
 // The same search through `path`'s imports, read from the run's index.
 fs::path component_in_imports(const std::string& name, const fs::path& path,
                               const std::vector<std::string>& imports, std::vector<fs::path>& seen)
@@ -775,12 +788,7 @@ fs::path component_in_imports(const std::string& name, const fs::path& path,
         if (done)
             continue;
         seen.push_back(target);
-        // Keyed as same_path() compares: case-insensitively on Windows.
-        std::string key = target.generic_string();
-#ifdef _WIN32
-        for (char& ch : key)
-            ch = (char)std::tolower((unsigned char)ch);
-#endif
+        const std::string key = index_key(target);
         auto              at  = file_index().find(key);
         if (at == file_index().end())
         {
@@ -790,7 +798,10 @@ fs::path component_in_imports(const std::string& name, const fs::path& path,
             dilc::Diags               quiet(key);
             ix.ok = parse_only(target, theirs, toks, quiet);
             for (const dilc::Component& c : theirs.components)
+            {
                 ix.components.push_back(c.name);
+                ix.bases.push_back(c.base);
+            }
             for (const dilc::ImportDecl& i : theirs.imports)
                 ix.imports.push_back(i.path);
             at = file_index().emplace(key, std::move(ix)).first;
@@ -837,6 +848,104 @@ void prepend_natives(dilc::File& file, std::vector<dilc::NativeBlock>::const_ite
     }
 }
 
+// "Menu" or "MenuBar" when that is what an element of `kind`, written in
+// `file` at `path`, is or is based on, through however many components; ""
+// when it is neither.
+std::string menu_family(std::string kind, const fs::path& path, const dilc::File& file)
+{
+    const auto menu = [](const std::string& k) { return k == "Menu" || k == "MenuBar"; };
+    // Through this file's own components first. One whose bases are merged
+    // already says them in `ancestors`.
+    for (int depth = 0; depth <= 16; ++depth)
+    {
+        if (menu(kind))
+            return kind;
+        if (kind.empty() || dilc::runtime_class(kind))
+            return {};
+        const dilc::Component* own = nullptr;
+        for (const dilc::Component& c : file.components)
+            if (c.name == kind)
+                own = &c;
+        if (!own)
+            break;
+        for (const std::string& a : own->ancestors)
+            if (menu(a))
+                return a;
+        if (own->base == kind)
+            return {};
+        kind = own->base;
+    }
+    // ...then the files it imports, each name looked up from the file that
+    // says it.
+    std::vector<std::string> imports;
+    for (const dilc::ImportDecl& imp : file.imports)
+        imports.push_back(imp.path);
+    fs::path from = path;
+    for (int depth = 0; depth <= 16; ++depth)
+    {
+        if (menu(kind))
+            return kind;
+        if (kind.empty() || dilc::runtime_class(kind))
+            return {};
+        // In the file the last one was found in, else in what that imports.
+        fs::path at_file = from;
+        auto     at      = depth ? file_index().find(index_key(from)) : file_index().end();
+        if (at == file_index().end() ||
+            std::find(at->second.components.begin(), at->second.components.end(), kind) == at->second.components.end())
+        {
+            std::vector<fs::path> seen;
+            at_file = component_in_imports(kind, from, imports, seen);
+            if (at_file.empty())
+                return {};
+            at = file_index().find(index_key(at_file));
+            if (at == file_index().end())
+                return {};
+        }
+        const FileIndex& ix = at->second;
+        const size_t     n  = (size_t)(std::find(ix.components.begin(), ix.components.end(), kind) - ix.components.begin());
+        if (n >= ix.bases.size() || ix.bases[n] == kind)
+            return {};
+        kind    = ix.bases[n];
+        imports = ix.imports;
+        from    = at_file;
+    }
+    return {};
+}
+
+// What the parser does for elements written `Menu`, for components based on
+// one, which only the loader can tell: `BarMenu : Menu { }`, `PowerMenu : Menu
+// { }`.
+//   - A menu with a title in a menu is a submenu, and in a MenuBar an entry,
+//     whichever of the two is a component. It had no entry: nothing showed it.
+//   - An Instantiator in a menu is a Repeater (Element::in_menu). Its copies
+//     were nobody's children, and the menu showed none of them.
+// Before the component's bases are merged in: its root is still written as
+// what it is based on.
+void nest_derived_menus(dilc::Element& el, const fs::path& path, const dilc::File& file,
+                        const std::string& ids, std::map<std::string, std::string>& known, int& made)
+{
+    const auto family = [&](const std::string& kind) -> const std::string& {
+        auto at = known.find(kind);
+        if (at == known.end())
+            at = known.emplace(kind, menu_family(kind, path, file)).first;
+        return at->second;
+    };
+    for (dilc::ElementPtr& child : el.children)
+    {
+        if (!child)
+            continue;
+        const bool plain = child->slot_name.empty() && child->attached_as.empty();
+        if (plain && child->kind == "Instantiator")
+            child->in_menu = family(el.kind) == "Menu";
+        else if (plain && dilc::has_title(*child) && !family(el.kind).empty() && family(child->kind) == "Menu")
+            // (`ids` names the component: a base's ids and its derived one's
+            // become one tree, where no two may be the same.)
+            dilc::wrap_titled_menu(child, family(el.kind) == "MenuBar",
+                                   child->id.empty() ? ids + std::to_string(made++) : std::string());
+        nest_derived_menus(*child, path, file, ids, known, made);
+    }
+}
+
 // Merges the component each of `file`'s components is based on into it, for
 // every component whose base is not an element DIL has built in. `bases` gets
 // the files the merged bodies came from: they are loaded as imports too, for
@@ -863,6 +972,12 @@ bool merge_bases(dilc::Component& c, const fs::path& path, dilc::File& file, dil
     }
     chain.push_back(c.name);
     struct Pop { std::vector<std::string>& v; ~Pop() { v.pop_back(); } } pop{ chain };
+    if (c.root)
+    {
+        std::map<std::string, std::string> known;
+        int                                made = 0;
+        nest_derived_menus(*c.root, path, file, "dil_submenu_" + c.name + "_", known, made);
+    }
     while (dilc::runtime_class(c.base) == nullptr)
     {
         std::vector<fs::path> seen;

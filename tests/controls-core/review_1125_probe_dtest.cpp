@@ -24,7 +24,7 @@
 //
 //   .\tests\controls-core\review-1125-dtest.ps1 [-Style simple]
 #include "review-1125-probe.dil.h"
-#include "../review/dtest_bundle.h"
+#include "../regress/dtest_bundle.h"
 
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"

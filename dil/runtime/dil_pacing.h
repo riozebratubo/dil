@@ -143,7 +143,13 @@ public:
 
     // The frame just made cost `cost` seconds, on a display of `period`.
     // Answers the divisor for the frames from here on.
-    int frame(double cost, double period)
+    // `fits`: the most a frame may cost, as a part of the k periods it is
+    // shown for, before the next divisor is taken. A host whose frames go
+    // through a compositor that wants them early (Windows: DWM) keeps the
+    // default; one that starts each frame at a vsync and hands it straight to
+    // the display (Android) still shows a frame that took all but the whole
+    // period at the next vsync, and says 1.
+    int frame(double cost, double period, double fits_part = kFits)
     {
         if (!(period > 0.0) || !(cost >= 0.0))
             return k_;
@@ -153,8 +159,9 @@ public:
         const double most = (double)(k_ + 2) * period;
         const double c    = cost < most ? cost : most;
         avg_ += kBlend * (c - avg_);
-        const double fits = kFits * (double)k_ * period;                // more than this: too slow for k
-        const double room = kRoom * (double)(k_ - 1) * period;          // less than this: k - 1 would do
+        const double fits = fits_part * (double)k_ * period;            // more than this: too slow for k
+        // (Less than this: k - 1 would do. The same margin under `fits` whatever that is.)
+        const double room = (kRoom + fits_part - kFits) * (double)(k_ - 1) * period;
         if (k_ < kMax && avg_ > fits)
         {
             under_ = 0;

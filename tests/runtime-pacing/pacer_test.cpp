@@ -204,6 +204,18 @@ int main()
             d.reset();
             check(d.divisor() == 1 && d.average() == 0.0, "reset() starts over");
         }
+        // A host that starts each frame at a vsync (Android) says a frame fits
+        // up to the whole period: 0.97 of one stays at every refresh, where
+        // the default takes the next divisor; past the period it goes up.
+        {
+            dil::FrameDivisor d;
+            for (int i = 0; i < 600; ++i)
+                d.frame(0.97 * r, r, 1.0);
+            check(d.divisor() == 1, "fits 1.0: 0.97 of a period stays at every refresh");
+            for (int i = 0; i < 600; ++i)
+                d.frame(1.1 * r, r, 1.0);
+            check(d.divisor() == 2, "fits 1.0: 1.1 periods goes to every other refresh");
+        }
     }
 
     printf("%d of %d checks passed\n", g_checks - g_fails, g_checks);

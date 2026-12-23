@@ -9,7 +9,7 @@
 //
 //   .\tests\controls-core\menu-cascade-dtest.ps1
 #include "menu-cascade-probe.dil.h"
-#include "../review/dtest_bundle.h"
+#include "../regress/dtest_bundle.h"
 
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"

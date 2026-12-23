@@ -154,6 +154,8 @@ struct WindowTarget
     bool                           frame_token = false;
     // How many frames the chain was told it may have in flight (make_swap).
     UINT                           frame_latency = 1;
+    // The last present came straight back with nothing shown (present()).
+    bool                           occluded = false;
 
     void release_swap()
     {
@@ -1451,29 +1453,23 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
     free_targets();
     g_stats = FrameStats{};
 
-    std::vector<int> made(passes.size(), -1);
+    // The frame's plan (dil_draw.h): which commands each pass holds, what
+    // draws each back and every layer's key -- worked out once, by the damage
+    // tracker when it ran, and kept between frames so a frame allocates
+    // nothing (as dil_gl.cpp).
+    LayerPlan&        plan = layer_plan(dl);
+    std::vector<int>& made = plan.made;
     // The depths there are, deepest first (pass_levels()): not every number
     // down from the deepest, which is past 1000 with a detached layer.
-    std::vector<int> levels;
-    pass_levels(passes, levels);
+    const std::vector<int>& levels = plan.levels;
 
     const std::vector<DrawCmd>& cmds = dl.commands();
 
-    std::vector<std::vector<int>> of_pass(passes.size());
-    std::vector<int>              back_by(passes.size(), -1);
-    for (size_t ci = 0; ci < cmds.size(); ++ci)
-    {
-        const DrawCmd& c = cmds[ci];
-        if (c.pass >= 0 && (size_t)c.pass < passes.size())
-            of_pass[(size_t)c.pass].push_back((int)ci);
-        if (c.tex_pass > 0 && (size_t)c.tex_pass < passes.size())
-            back_by[(size_t)c.tex_pass] = (int)ci;
-    }
-
+    const std::vector<std::vector<int>>& of_pass = plan.of_pass;
+    const std::vector<int>&              back_by = plan.back_by;
     // Which layers are the same as last frame: the same key as dil_gl.cpp's.
-    std::vector<uint64_t> key(passes.size(), 0);
-    std::vector<char>     hit(passes.size(), 0);
-    layer_keys(dl, of_pass, back_by, key);
+    const std::vector<uint64_t>& key = plan.key;
+    std::vector<char>&           hit = plan.hit;
     // Last frame's texture for every layer whose key holds, found by
     // what drew it rather than by its number this frame.
     match_layers(dl, key, b.cache, b.targets, hit, made);
@@ -1540,6 +1536,13 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
             float last_premul = -1.0f, last_r8 = -1.0f;
             bool  consts_set  = false;   // the pass's projection is in the buffer
             Sampler bound_sampler = Sampler::Linear;
+            // Bound already, so a run of commands on one texture and one
+            // scissor -- most of a screen -- sets neither again (as
+            // dil_gl.cpp). `srv_known` is false while what is bound is not
+            // what the last ordinary command bound.
+            ID3D11ShaderResourceView* bound_srv = nullptr;
+            bool                      srv_known = false;
+            D3D11_RECT                last_sc{ -1, -1, -1, -1 };
             // Box pixels to target pixels: 1 unless the layer has a texture size of its own.
             const float kx = pi == 0 ? 1.0f : (float)vw / (p.box.x1 - p.box.x0);
             const float ky = pi == 0 ? 1.0f : (float)vh / (p.box.y1 - p.box.y0);
@@ -1575,7 +1578,12 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
                 if (fx1 <= fx0 || fy1 <= fy0)
                     continue;
                 D3D11_RECT sc{ (LONG)fx0, (LONG)fy0, (LONG)fx1, (LONG)fy1 };
-                cx->RSSetScissorRects(1, &sc);
+                if (sc.left != last_sc.left || sc.top != last_sc.top || sc.right != last_sc.right ||
+                    sc.bottom != last_sc.bottom)
+                {
+                    cx->RSSetScissorRects(1, &sc);
+                    last_sc = sc;
+                }
 
                 ID3D11ShaderResourceView* srv = nullptr;
                 float premul = 0.0f, r8 = 0.0f;
@@ -1609,6 +1617,8 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
                 // and the BlendShader drawing the finished pixels, blending off.
                 if (cmd.tex_pass >= 0 && blend_needs_shader(cmd.blend))
                 {
+                    srv_known = false;   // the copy and the two textures below bind their own
+                    last_sc   = D3D11_RECT{ -1, -1, -1, -1 };
                     ID3D11PixelShader* bps = variant_ps(Variant::BlendShader);
                     const DrawIdx      q   = dl.indices()[cmd.idx_offset];
                     auto corner = [&](DrawIdx i) {
@@ -1671,7 +1681,12 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
                     last_r8     = r8;
                     consts_set  = true;
                 }
-                bind_texture(srv);
+                if (!srv_known || srv != bound_srv)
+                {
+                    bind_texture(srv);
+                    bound_srv = srv;
+                    srv_known = true;
+                }
                 // A variant's second texture: the layer tagged
                 // tex1, at t1; white where there is none.
                 const bool t1_bound = vps && cmd.tex1;
@@ -2523,8 +2538,17 @@ bool present(WindowTarget* t, const ClipRect* dirty, int sync)
         hr = t->swap->Present(interval, 0);
     if (SUCCEEDED(hr) && hr != DXGI_STATUS_OCCLUDED)
         ++t->presented;
+    // Nothing takes this window's frames (the screen locked, the display
+    // off): the present came straight back, having waited for nothing and
+    // shown nothing. Which buffer holds what is no longer known, so the next
+    // frames are drawn whole; and the host is told (occluded()), to hold its
+    // frames itself -- with an animation running the loop otherwise built and
+    // presented without a pause, a core for as long as the screen was locked.
+    t->occluded = hr == DXGI_STATUS_OCCLUDED;
+    if (t->occluded)
+        t->presented = 0;
     // (A present that failed showed nothing: no frame of the next is spoken for.)
-    if (FAILED(hr))
+    if (FAILED(hr) || t->occluded)
         t->frame_token = false;
     if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
     {
@@ -2591,6 +2615,8 @@ void* frame_wait_handle(WindowTarget* t)
 {
     return t && t->swap && !t->frame_token ? (void*)t->frame_wait : nullptr;
 }
+
+bool occluded(WindowTarget* t) { return t && t->occluded; }
 
 void frame_waited(WindowTarget* t)
 {

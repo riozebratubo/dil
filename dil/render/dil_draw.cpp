@@ -2509,6 +2509,70 @@ uint32_t texture_version(TextureId t)
     return t < g_tex_ver.size() ? g_tex_ver[t] : 0u;
 }
 
+namespace {
+
+// The plan last worked out (dil_draw.h, LayerPlan), and what it was worked
+// out from: `g_plan_fresh` while DamageTracker::frame() left it for the
+// backend, which takes it only for the same list, begun no more since, with
+// the textures as they were -- another window's list lives at the same
+// address, and an atlas page written between the two has another version.
+LayerPlan       g_plan;
+bool            g_plan_fresh  = false;
+const DrawList* g_plan_of     = nullptr;
+uint64_t        g_plan_begins = 0;
+uint32_t        g_plan_tex    = 0;
+size_t          g_plan_sizes[4] = {};
+
+void plan_build(const DrawList& dl)
+{
+    const std::vector<DrawPass>& passes = dl.passes();
+    const std::vector<DrawCmd>&  cmds   = dl.commands();
+    LayerPlan&                   p      = g_plan;
+    if (p.of_pass.size() < passes.size())
+        p.of_pass.resize(passes.size());
+    for (size_t i = 0; i < passes.size(); ++i)
+        p.of_pass[i].clear();
+    p.back_by.assign(passes.size(), -1);
+    for (size_t ci = 0; ci < cmds.size(); ++ci)
+    {
+        const DrawCmd& c = cmds[ci];
+        if (c.pass >= 0 && (size_t)c.pass < passes.size())
+            p.of_pass[(size_t)c.pass].push_back((int)ci);
+        if (c.tex_pass > 0 && (size_t)c.tex_pass < passes.size())
+            p.back_by[(size_t)c.tex_pass] = (int)ci;
+    }
+    // (One pass is the screen alone: no layer, no key but its 0.)
+    if (passes.size() > 1)
+        layer_keys(dl, p.of_pass, p.back_by, p.key);
+    else
+        p.key.assign(passes.size(), 0);
+    g_plan_of       = &dl;
+    g_plan_begins   = draw_list_begins();
+    g_plan_tex      = g_tex_clock;
+    g_plan_sizes[0] = dl.vertices().size();
+    g_plan_sizes[1] = dl.indices().size();
+    g_plan_sizes[2] = cmds.size();
+    g_plan_sizes[3] = passes.size();
+}
+
+} // namespace
+
+LayerPlan& layer_plan(const DrawList& dl)
+{
+    const bool same = g_plan_fresh && g_plan_of == &dl && g_plan_begins == draw_list_begins() &&
+                      g_plan_tex == g_tex_clock && g_plan_sizes[0] == dl.vertices().size() &&
+                      g_plan_sizes[1] == dl.indices().size() && g_plan_sizes[2] == dl.commands().size() &&
+                      g_plan_sizes[3] == dl.passes().size();
+    if (!same)
+        plan_build(dl);
+    g_plan_fresh = false;   // for one drawing: the list may be written again after it
+    const size_t n = dl.passes().size();
+    g_plan.made.assign(n, -1);
+    g_plan.hit.assign(n, 0);
+    pass_levels(dl.passes(), g_plan.levels);
+    return g_plan;
+}
+
 ClipRect DamageTracker::frame(const DrawList& dl, int fb_w, int fb_h, uint32_t clear, bool& full)
 {
     DIL_TRACE("damage");
@@ -2541,31 +2605,13 @@ ClipRect DamageTracker::frame(const DrawList& dl, int fb_w, int fb_h, uint32_t c
 
     // The layers drawn back are part of what is drawn: their keys say what
     // they hold.
-    const std::vector<DrawPass>& passes = dl.passes();
     const std::vector<DrawCmd>&  cmds   = dl.commands();
     const std::vector<DrawVert>& vtx    = dl.vertices();
     const std::vector<DrawIdx>&  idx    = dl.indices();
-    static std::vector<uint64_t>         keys;
-    static std::vector<std::vector<int>> of_pass;
-    static std::vector<int>              back_by;
-    keys.clear();
-    if (passes.size() > 1)
-    {
-        if (of_pass.size() < passes.size())
-            of_pass.resize(passes.size());
-        for (size_t i = 0; i < passes.size(); ++i)
-            of_pass[i].clear();
-        back_by.assign(passes.size(), -1);
-        for (size_t ci = 0; ci < cmds.size(); ++ci)
-        {
-            const DrawCmd& c = cmds[ci];
-            if (c.pass >= 0 && (size_t)c.pass < passes.size())
-                of_pass[(size_t)c.pass].push_back((int)ci);
-            if (c.tex_pass > 0 && (size_t)c.tex_pass < passes.size())
-                back_by[(size_t)c.tex_pass] = (int)ci;
-        }
-        layer_keys(dl, of_pass, back_by, keys);
-    }
+    // (Kept for the backend that draws this list next: layer_plan().)
+    plan_build(dl);
+    g_plan_fresh = true;
+    const std::vector<uint64_t>& keys = g_plan.key;
 
     const auto lo = [](float p, float q) { return p < q ? p : q; };
     const auto hi = [](float p, float q) { return p > q ? p : q; };
@@ -2677,6 +2723,8 @@ ClipRect DamageTracker::frame(const DrawList& dl, int fb_w, int fb_h, uint32_t c
 
 ClipRect DamageTracker::known(ClipRect changed, bool& full)
 {
+    // The list was written in place since the last frame(): its plan is no longer its own.
+    g_plan_fresh = false;
     full = !have_ || tw_ <= 0 || th_ <= 0;
     ClipRect out{ 0.0f, 0.0f, 0.0f, 0.0f };
     if (full)

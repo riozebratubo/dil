@@ -41,6 +41,18 @@ bool close_hides();
 // desktop with no tray; review 2026-11-20c).
 void set_close_hides_guard(bool (*ok)());
 
+// Asked by the host as the user closes the window, before close_hides(): false
+// and the window stays as it is -- the ApplicationWindow's onClosing refused
+// (dil_window.h's app_close_query_set(), which dilc gives it to). True with no
+// onClosing. Application::quit() and quit() above are not a user's close, and
+// ask nothing.
+bool close_allowed();
+
+// What the user's close does, asked by the app itself (ApplicationWindow's
+// close()): onClosing first, then hidden where close_hides() says so, else the
+// app ends. False when onClosing refused, or the host has no window to close.
+bool close();
+
 // Asked before Application::run() (dil_main()): the window is not shown when the
 // app starts -- a server that starts in the tray, at login. show() brings it
 // up later. A host that cannot keep a window hidden shows it anyway.

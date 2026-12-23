@@ -1,0 +1,52 @@
+// expect: ok
+// also: imports/menu_base.dil
+// emits: fn_dil_openSubmenu(
+// omits: an Instantiator's copies
+// omits: // Instantiator
+// What dilc does for an element written `Menu` it does for a component based
+// on one, however far down and whichever file it is in: an Instantiator in it
+// is a Repeater (its rows are the menu's: they were nobody's children, and the
+// menu showed none), and a menu with a title in a menu is a submenu (it had no
+// row, so nothing opened it). An app's bar menus lost both when they were
+// given a base of their own (2026-12-23).
+import "imports/menu_base.dil"
+
+// Based on a Menu, here.
+LocalMenu : Menu {
+    id: localMenu
+    Instantiator {
+        model: 2
+        delegate: MenuItem { text: "Local row " + index }
+    }
+}
+
+MenuBased : Item {
+    id: root
+    property int made: 0
+
+    // Rows written where a based menu is used; the insertItem idiom too.
+    BaseMenu {
+        id: used
+        Instantiator {
+            model: 3
+            delegate: MenuItem { text: "Used row " + index }
+            onObjectAdded: (index, object) => { used.insertItem(used.count, object); root.made = root.made + 1 }
+            onObjectRemoved: (index, object) => used.removeItem(object)
+        }
+        // A based menu as the submenu of a based one, and of its own file's.
+        RowsMenu { title: "Imported" }
+        LocalMenu { title: "Local"; visible: root.made > 0 }
+        Menu {
+            title: "Plain"
+            MenuItem { text: "One" }
+        }
+    }
+    // ...and of a Menu.
+    Menu {
+        LocalMenu { title: "In a plain one" }
+    }
+    // In a MenuBar, an entry.
+    MenuBar {
+        LocalMenu { title: "&File" }
+    }
+}

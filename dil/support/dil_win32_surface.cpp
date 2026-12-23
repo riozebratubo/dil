@@ -338,6 +338,16 @@ HANDLE surface_frame_handle(Surface* s)
     return nullptr;
 }
 
+bool surface_occluded(Surface* s)
+{
+#ifdef DIL_HAVE_D3D11
+    if (s && s->api == GraphicsApi::D3D11)
+        return dil::gpu::d3d11::occluded(s->d3d);
+#endif
+    (void)s;
+    return false;
+}
+
 void surface_frame_waited(Surface* s)
 {
 #ifdef DIL_HAVE_D3D11

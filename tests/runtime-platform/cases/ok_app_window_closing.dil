@@ -1,0 +1,46 @@
+// expect: ok
+// The app's own window: onClosing is asked when the user closes it, apart
+// from onBackPressed when the root writes one too, and close() closes it from
+// the app once it has its answer.
+
+Main : ApplicationWindow {
+    id: main
+
+    property bool edited: false
+    property int backs: 0
+
+    function save() { edited = false }
+
+    // Back, on its own: the window's close does not come here.
+    onBackPressed: {
+        backs += 1
+        return backs < 2
+    }
+
+    // The close button, Alt+F4: refused while there is unsaved work.
+    onClosing: (close) => {
+        if (edited) {
+            close.accepted = false
+            saveFirst.open()
+        }
+    }
+
+    Dialog {
+        id: saveFirst
+        title: "Save the changes?"
+        standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
+        onAccepted: {
+            save()
+            main.close()
+        }
+        onDiscarded: {
+            main.edited = false
+            main.close()
+        }
+    }
+
+    Button {
+        text: "Edit"
+        onClicked: { main.edited = true }
+    }
+}

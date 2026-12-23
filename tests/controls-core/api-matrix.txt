@@ -31,7 +31,7 @@ icon.width: AbstractButton Button ToolButton RoundButton DelayButton CheckBox Ra
 icon.height: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton
 display: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton
 cornerRadius: Button ToolButton RoundButton DelayButton CheckDelegate ItemDelegate MenuBarItem SpinBox Pane Frame GroupBox Popup Dialog Menu ToolTip
-background: Button ToolButton RoundButton DelayButton CheckDelegate ItemDelegate SwipeDelegate MenuBarItem SpinBox Pane Frame GroupBox Page
+background: Button ToolButton RoundButton DelayButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuBarItem SpinBox Pane Frame GroupBox Page
 background{}: AbstractButton Button ToolButton RoundButton DelayButton CheckDelegate ItemDelegate MenuBarItem TabButton ComboBox TextField TextArea Pane Frame GroupBox Page ToolBar TabBar MenuBar Popup Dialog Menu Drawer ToolTip
 contentItem{}: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch ItemDelegate SwipeDelegate MenuBarItem TabButton SpinBox Tumbler TextField TextArea ProgressBar BusyIndicator Popup Dialog Menu Drawer ToolTip
 indicator{}: CheckBox RadioButton Switch CheckDelegate MenuItem

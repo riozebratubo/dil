@@ -1885,13 +1885,13 @@ void render(const DrawList& dl, int fb_w, int fb_h)
     // Which target each pass ended up in, as an index into b.targets: taking
     // another target can move the vector, so nothing holds a pointer across
     // one. -1 is "the screen", or "there was no room".
-    // The frame thread's, kept between frames so a frame allocates nothing.
-    static std::vector<int> made;
-    made.assign(passes.size(), -1);
+    // The frame's plan (dil_draw.h): worked out once, by the damage tracker
+    // when it ran, and kept between frames so a frame allocates nothing.
+    LayerPlan&        plan = layer_plan(dl);
+    std::vector<int>& made = plan.made;
     // The depths there are, deepest first (pass_levels()): not every number
     // down from the deepest, which is past 1000 with a detached layer.
-    static std::vector<int> levels;
-    pass_levels(passes, levels);
+    const std::vector<int>& levels = plan.levels;
 
     //-- which layers are the same as last frame -----------------------------
     //
@@ -1903,27 +1903,10 @@ void render(const DrawList& dl, int fb_w, int fb_h)
     const std::vector<DrawVert>& vtx  = dl.vertices();
     const std::vector<DrawIdx>&  idx  = dl.indices();
 
-    static std::vector<std::vector<int>> of_pass;
-    static std::vector<int>              back_by;
-    if (of_pass.size() < passes.size())
-        of_pass.resize(passes.size());
-    for (size_t pi = 0; pi < passes.size(); ++pi)
-        of_pass[pi].clear();
-    back_by.assign(passes.size(), -1);
-    for (size_t ci = 0; ci < cmds.size(); ++ci)
-    {
-        const DrawCmd& c = cmds[ci];
-        if (c.pass >= 0 && (size_t)c.pass < passes.size())
-            of_pass[(size_t)c.pass].push_back((int)ci);
-        if (c.tex_pass > 0 && (size_t)c.tex_pass < passes.size())
-            back_by[(size_t)c.tex_pass] = (int)ci;
-    }
-
-    static std::vector<uint64_t> key;
-    static std::vector<char>     hit;
-    key.assign(passes.size(), 0);
-    hit.assign(passes.size(), 0);
-    layer_keys(dl, of_pass, back_by, key);
+    const std::vector<std::vector<int>>& of_pass = plan.of_pass;
+    const std::vector<int>&              back_by = plan.back_by;
+    const std::vector<uint64_t>&         key     = plan.key;
+    std::vector<char>&                   hit     = plan.hit;
     // Last frame's texture for every layer whose key holds, found by
     // what drew it rather than by its number this frame.
     match_layers(dl, key, b.cache, b.targets, hit, made);

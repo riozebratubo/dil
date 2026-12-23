@@ -104,6 +104,10 @@ bool present_surface(Surface*, const dil::ClipRect* dirty = nullptr, int sync = 
 // such swap chain, or a wait already came through and nothing was presented
 // since. A wait that came through is told with surface_frame_waited().
 HANDLE surface_frame_handle(Surface*);
+// Whether the last present_surface() showed nothing because nothing takes the
+// window's frames (the screen locked, the display off; Direct3D 11): it did not
+// wait for the display, so the host holds the next frame itself.
+bool   surface_occluded(Surface*);
 void   surface_frame_waited(Surface*);
 
 // The displays changed (WM_DISPLAYCHANGE): a device drawing in software only

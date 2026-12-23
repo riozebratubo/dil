@@ -207,6 +207,24 @@ double      window_read(const Item* it, char what);
 std::string window_title(const Item* it);
 void        window_set(const Item* it, char what, double v);
 void        window_set_title(const Item* it, const std::string& t);
+
+// The app's own window being closed by the user (the close button, Alt+F4, the
+// taskbar). dilc gives the ApplicationWindow's onClosing to
+// app_close_query_set(): `refuses` answers true to keep the window up --
+// unsaved work it wants to ask about first. One screen holds it at a time;
+// app_close_query_forget() when that screen goes. A host asks
+// app_close_allowed() as the user closes the window (dil_app_window.h's
+// close_allowed()): true with no query set.
+void app_close_query_set(bool (*refuses)(void* self), void* self);
+void app_close_query_forget(void* self);
+bool app_close_allowed();
+// ApplicationWindow's close(): what the user's close does, asked by the app
+// itself -- the query first, then the action the host's side gave
+// (dil_app_window.cpp: hidden where a tray icon keeps the app, else the app
+// ends). False when the query refused, or with no host to close a window (a
+// phone, a test).
+void app_close_action_set(bool (*act)());
+bool app_close();
 uint32_t    window_revision(const Item* it);
 
 // Through any element: 'x' 'y' (from its parent), 'w' 'h' in px; 'v' its

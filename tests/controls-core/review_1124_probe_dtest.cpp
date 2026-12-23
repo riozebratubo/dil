@@ -19,7 +19,7 @@
 //
 //   .\tests\controls-core\review-1124-dtest.ps1 [-Style fluent]
 #include "review-1124-probe.dil.h"
-#include "../review/dtest_bundle.h"
+#include "../regress/dtest_bundle.h"
 
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"

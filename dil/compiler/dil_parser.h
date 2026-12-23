@@ -42,6 +42,15 @@ extern bool g_make_unused_components;
 File parse(const std::vector<Token>& toks, Diags& d, bool css_colors = false,
            int max_nest = kNestDefault);
 
+// Whether `title` is written on an element: what makes a Menu inside a Menu a
+// submenu, and one in a MenuBar an entry.
+bool has_title(const Element& el);
+
+// A menu with a title, wrapped in the entry that opens it: a MenuBarItem in a
+// MenuBar (`bar`), else a MenuItem, a submenu's row. `child` becomes the entry,
+// the menu inside it. `id`: the menu's, when it was written without one.
+void wrap_titled_menu(ElementPtr& child, bool bar, const std::string& id);
+
 // A string token's raw body with its escapes decoded (the lexer hands them
 // through untouched). Shared with the .nav front end, which re-encodes string
 // defaults for the overlay it writes (dilc review 2026-10-18).

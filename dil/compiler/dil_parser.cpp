@@ -2284,6 +2284,13 @@ private:
             nest_bar_menus(el);
     }
 
+    // The id a wrapped menu is given when it was written without one: its
+    // entry opens it by name.
+    std::string submenu_id(const Element& menu)
+    {
+        return menu.id.empty() ? "dil_submenu_" + std::to_string(submenus_++) : std::string();
+    }
+
     // MenuBar takes Menus: `MenuBar { Menu { title: "&File" ... } }`
     // is an entry named by the title that opens the menu. Written here as what
     // DIL's MenuBar holds -- a MenuBarItem with the Menu inside it, opening it
@@ -2297,59 +2304,8 @@ private:
     void nest_bar_menus(Element& el)
     {
         for (ElementPtr& child : el.children)
-        {
-            if (!child || child->kind != "Menu")
-                continue;
-            auto title = std::find_if(child->props.begin(), child->props.end(),
-                                      [](const Assignment& a) { return a.name == "title"; });
-            if (title == child->props.end())
-                continue;
-
-            ElementPtr item = std::make_unique<Element>();
-            item->loc       = child->loc;
-            item->kind      = "MenuBarItem";
-            item->tok_begin = child->tok_begin;
-
-            Assignment text;
-            text.loc   = title->loc;
-            text.name  = "text";
-            text.value = std::move(title->value);
-            child->props.erase(title);
-            item->props.push_back(std::move(text));
-
-            // `visible` and `enabled` written on the menu are its entry's.
-            for (auto it = child->props.begin(); it != child->props.end();)
-            {
-                if (it->name == "visible" || it->name == "enabled")
-                {
-                    item->props.push_back(std::move(*it));
-                    it = child->props.erase(it);
-                }
-                else
-                    ++it;
-            }
-
-            // (sema exempts the dil_submenu_ prefix from the reserved-name rule.)
-            if (child->id.empty())
-                child->id = "dil_submenu_" + std::to_string(submenus_++);
-
-            Handler h;
-            h.loc  = child->loc;
-            h.name = "onClicked";
-            StmtPtr call = std::make_unique<Stmt>();
-            call->kind  = StmtKind::Expr;
-            call->loc   = child->loc;
-            call->value = make(ExprKind::Call, child->loc);
-            call->value->text   = "open";
-            call->value->qual   = child->id;
-            call->value->object = make(ExprKind::Ident, child->loc);
-            call->value->object->text = child->id;
-            h.body.stmts.push_back(std::move(call));
-            item->handlers.push_back(std::move(h));
-
-            item->children.push_back(std::move(child));
-            child = std::move(item);
-        }
+            if (child && child->kind == "Menu" && has_title(*child))
+                wrap_titled_menu(child, true, submenu_id(*child));
     }
 
     // A submenu: a `Menu { title: "Save" ... }` written inside a Menu is a
@@ -2364,68 +2320,15 @@ private:
     //                Menu { id: sub ... } }
     //
     // A Menu inside a Menu with no title is left alone.
+    //
+    // Only what is written `Menu` is known here, one file being read: a
+    // component based on Menu (`BarMenu : Menu`), on either side, is the
+    // loader's (nest_derived_menus()).
     void nest_submenus(Element& el)
     {
         for (ElementPtr& child : el.children)
-        {
-            if (!child || child->kind != "Menu")
-                continue;
-            auto title = std::find_if(child->props.begin(), child->props.end(),
-                                      [](const Assignment& a) { return a.name == "title"; });
-            if (title == child->props.end())
-                continue;
-
-            ElementPtr row = std::make_unique<Element>();
-            row->loc       = child->loc;
-            row->kind      = "MenuItem";
-            row->tok_begin = child->tok_begin;
-
-            Assignment text;
-            text.loc   = title->loc;
-            text.name  = "text";
-            text.value = std::move(title->value);
-            child->props.erase(title);
-            row->props.push_back(std::move(text));
-
-            Assignment sub;
-            sub.loc        = child->loc;
-            sub.name       = "dil_submenu";
-            sub.value      = make(ExprKind::BoolLit, child->loc);
-            sub.value->bval = true;
-            row->props.push_back(std::move(sub));
-
-            // `visible` and `enabled` written on the submenu are its row's.
-            for (auto it = child->props.begin(); it != child->props.end();)
-            {
-                if (it->name == "visible" || it->name == "enabled")
-                {
-                    row->props.push_back(std::move(*it));
-                    it = child->props.erase(it);
-                }
-                else
-                    ++it;
-            }
-
-            if (child->id.empty())
-                child->id = "dil_submenu_" + std::to_string(submenus_++);
-
-            Handler h;
-            h.loc  = child->loc;
-            h.name = "onTriggered";
-            StmtPtr call = std::make_unique<Stmt>();
-            call->kind  = StmtKind::Expr;
-            call->loc   = child->loc;
-            call->value = make(ExprKind::Call, child->loc);
-            call->value->text   = "dil_openSubmenu";
-            call->value->qual   = child->id;
-            call->value->object = make(ExprKind::Ident, child->loc);
-            call->value->object->text = child->id;
-            h.body.stmts.push_back(std::move(call));
-            row->handlers.push_back(std::move(h));
-
-            row->children.push_back(std::move(child));
-            child = std::move(row);
-        }
+            if (child && child->kind == "Menu" && has_title(*child))
+                wrap_titled_menu(child, false, submenu_id(*child));
     }
 
     // `for i in 0..count { <one element> }`. The block itself is not an element;
@@ -5155,6 +5058,80 @@ private:
 };
 
 } // namespace
+
+bool has_title(const Element& el)
+{
+    return std::any_of(el.props.begin(), el.props.end(), [](const Assignment& a) { return a.name == "title"; });
+}
+
+void wrap_titled_menu(ElementPtr& child, bool bar, const std::string& id)
+{
+    auto title = std::find_if(child->props.begin(), child->props.end(),
+                              [](const Assignment& a) { return a.name == "title"; });
+    if (title == child->props.end())
+        return;
+
+    ElementPtr entry = std::make_unique<Element>();
+    entry->loc       = child->loc;
+    entry->kind      = bar ? "MenuBarItem" : "MenuItem";
+    entry->tok_begin = child->tok_begin;
+
+    Assignment text;
+    text.loc   = title->loc;
+    text.name  = "text";
+    text.value = std::move(title->value);
+    child->props.erase(title);
+    entry->props.push_back(std::move(text));
+
+    if (!bar)
+    {
+        Assignment sub;
+        sub.loc         = child->loc;
+        sub.name        = "dil_submenu";
+        sub.value       = std::make_unique<Expr>();
+        sub.value->kind = ExprKind::BoolLit;
+        sub.value->loc  = child->loc;
+        sub.value->bval = true;
+        entry->props.push_back(std::move(sub));
+    }
+
+    // `visible` and `enabled` written on the menu are its entry's.
+    for (auto it = child->props.begin(); it != child->props.end();)
+    {
+        if (it->name == "visible" || it->name == "enabled")
+        {
+            entry->props.push_back(std::move(*it));
+            it = child->props.erase(it);
+        }
+        else
+            ++it;
+    }
+
+    // (sema exempts the dil_submenu_ prefix from the reserved-name rule.)
+    if (child->id.empty())
+        child->id = id;
+
+    Handler h;
+    h.loc  = child->loc;
+    h.name = bar ? "onClicked" : "onTriggered";
+    StmtPtr call = std::make_unique<Stmt>();
+    call->kind   = StmtKind::Expr;
+    call->loc    = child->loc;
+    call->value  = std::make_unique<Expr>();
+    call->value->kind = ExprKind::Call;
+    call->value->loc  = child->loc;
+    call->value->text = bar ? "open" : "dil_openSubmenu";
+    call->value->qual = child->id;
+    call->value->object       = std::make_unique<Expr>();
+    call->value->object->kind = ExprKind::Ident;
+    call->value->object->loc  = child->loc;
+    call->value->object->text = child->id;
+    h.body.stmts.push_back(std::move(call));
+    entry->handlers.push_back(std::move(h));
+
+    entry->children.push_back(std::move(child));
+    child = std::move(entry);
+}
 
 File parse(const std::vector<Token>& toks, Diags& d, bool css_colors, int max_nest)
 {

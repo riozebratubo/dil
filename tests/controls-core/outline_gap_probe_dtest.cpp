@@ -10,7 +10,7 @@
 //
 //   .\tests\controls-core\outline-gap-dtest.ps1 -Style materialp
 #include "outline-gap-probe.dil.h"
-#include "../review/dtest_bundle.h"
+#include "../regress/dtest_bundle.h"
 
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"

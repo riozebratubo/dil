@@ -1026,6 +1026,7 @@ enum class HandlerKind
     Activated,   // onActivated, on the root: the app came to the foreground
     Suspended,   // onSuspended, on the root: no longer visible, and may be killed
     BackPressed, // onBackPressed, on the root: returns whether it took the key
+    AppClosing,  // onClosing on the app's window: returns whether it refuses the close
     Triggered,   // onTriggered, on a Timer
     Keys,        // Keys.onPressed, Keys.onReleased, Keys.on<Key>Pressed
     StateScript, // a StateChangeScript's script, run by the component when its state is entered
@@ -1269,6 +1270,12 @@ struct Element
     // The kind as written, when that was another name for it: ColumnLayout is a
     // VerticalLayout to everything in dilc, and a ColumnLayout in its messages.
     std::string             spelled;
+
+    // An Instantiator written in a Menu, or in a component based on one: a
+    // Repeater, whose copies are the menu's rows (sema's handler_events()).
+    // Set by the loader before the bases are merged: merged, a component's
+    // root is no longer the Menu it was written as.
+    bool                    in_menu = false;
 
     // Filled in by sema: the anchors that take effect once fill, centerIn and
     // The precedence are applied, in the order left, right, horizontalCenter,
