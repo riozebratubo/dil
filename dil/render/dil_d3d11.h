@@ -72,7 +72,27 @@ int buffer_age(WindowTarget* t);
 // dil::graphics_lost() have been called; begin() makes the device again).
 // `dirty`, when given, is the part of the frame that changed (Present1's
 // dirty rectangle, in the target's pixels): the rest is the frame before's.
-bool present(WindowTarget* t, const ClipRect* dirty = nullptr);
+// `sync`: how many refreshes the frame is shown for at least -- 1 waits for
+// the display, 2 to 4 keep the frame up that many refreshes (a host whose
+// frames cannot keep up shows each for two, evenly: dil::FrameDivisor), 0 does
+// not wait -- and -1 is the target's own way (the main window waits, the
+// others do not: the main one's frame paces the loop). The host asks it of
+// another window in a frame the main one did not present.
+bool present(WindowTarget* t, const ClipRect* dirty = nullptr, int sync = -1);
+
+// The main window's "the display can take a frame" handle, to wait on before
+// a frame is built instead of waiting inside present(): null when the swap
+// chain has none (an old system, DIL_NO_WAITABLE=1, another window's) or when
+// a wait already came through and no frame was presented since. A wait that
+// comes through must be told with frame_waited(): it took one of the frames
+// the chain allows, and waits without presents would use them up.
+void* frame_wait_handle(WindowTarget* t);
+void  frame_waited(WindowTarget* t);
+
+// The displays changed (WM_DISPLAYCHANGE). A device that fell back to the
+// software rasteriser because no hardware one could be made looks for the
+// hardware again; found, the next begin() makes everything again on it.
+void display_changed();
 
 // The frame just drawn, RGB top row first. Before present().
 bool read(WindowTarget* t, int x, int y, int w, int h, std::vector<uint8_t>& rgb);

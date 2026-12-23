@@ -6,6 +6,7 @@
 #if defined(_WIN32) && defined(DIL_GPU_DISPATCH)
 
 #include <GL/GL.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -34,6 +35,11 @@ struct Surface
     // OpenGL
     HDC   dc = nullptr;
     HGLRC rc = nullptr;   // the main window's, shared by every surface
+    // The swap interval last set for this window (it is the window's, not the
+    // context's), -1 for never: another window's was left at the driver's
+    // default -- 1, mostly -- so each one open added a wait for the display
+    // to every frame.
+    int   gl_interval = -1;
 
     // D3D11
 #ifdef DIL_HAVE_D3D11
@@ -56,12 +62,15 @@ Surface* g_main = nullptr;
 
 using SwapIntervalFn = BOOL(WINAPI*)(int);
 
-void set_gl_vsync(bool on)
+// How many refreshes a swap of the current window waits for (0: none).
+void set_gl_interval(int n)
 {
     static SwapIntervalFn fn = (SwapIntervalFn)::wglGetProcAddress("wglSwapIntervalEXT");
     if (fn)
-        fn(on ? 1 : 0);
+        fn(n);
 }
+
+void set_gl_vsync(bool on) { set_gl_interval(on ? 1 : 0); }
 
 Surface* create_gl_main(HWND hwnd, const SurfaceOptions& o)
 {
@@ -81,6 +90,7 @@ Surface* create_gl_main(HWND hwnd, const SurfaceOptions& o)
     if (!dil::gpu::init())
         printf("dil: DIL's renderer could not start; the window will be blank\n");
     set_gl_vsync(o.vsync);
+    s->gl_interval = o.vsync ? 1 : 0;
     const char* ver = (const char*)glGetString(GL_VERSION);
     const char* dev = (const char*)glGetString(GL_RENDERER);
     snprintf(s->text, sizeof s->text, "OpenGL %s (%s)", ver ? ver : "?", dev ? dev : "?");
@@ -295,19 +305,56 @@ void render_surface(Surface* s, const dil::DrawList& dl, int w, int h)
     dil::gpu::render(dl, w, h);
 }
 
-bool present_surface(Surface* s, const dil::ClipRect* dirty)
+bool present_surface(Surface* s, const dil::ClipRect* dirty, int sync)
 {
     if (!s)
         return false;
     if ((kHasGl && s->api == GraphicsApi::OpenGL))
     {
         (void)dirty;   // WGL has no partial present
+        // This window's swap interval (begin_surface() left its context current).
+        const int want = sync < 0 ? (s->vsync ? 1 : 0) : (sync > 4 ? 4 : sync);
+        if (want != s->gl_interval)
+        {
+            set_gl_interval(want);
+            s->gl_interval = want;
+        }
         return ::SwapBuffers(s->dc) != FALSE;
     }
 #ifdef DIL_HAVE_D3D11
-    return dil::gpu::d3d11::present(s->d3d, dirty);
+    return dil::gpu::d3d11::present(s->d3d, dirty, sync);
 #else
     return false;
+#endif
+}
+
+HANDLE surface_frame_handle(Surface* s)
+{
+#ifdef DIL_HAVE_D3D11
+    if (s && s->api == GraphicsApi::D3D11)
+        return (HANDLE)dil::gpu::d3d11::frame_wait_handle(s->d3d);
+#endif
+    (void)s;
+    return nullptr;
+}
+
+void surface_frame_waited(Surface* s)
+{
+#ifdef DIL_HAVE_D3D11
+    if (s && s->api == GraphicsApi::D3D11)
+        dil::gpu::d3d11::frame_waited(s->d3d);
+#else
+    (void)s;
+#endif
+}
+
+void displays_changed(Surface* s)
+{
+#ifdef DIL_HAVE_D3D11
+    if (s && s->api == GraphicsApi::D3D11)
+        dil::gpu::d3d11::display_changed();
+#else
+    (void)s;
 #endif
 }
 
@@ -378,6 +425,45 @@ bool composition_vsync(double now, double* vsync, double* period)
     if (period)
         *period = (double)t.rateRefresh.uiDenominator / (double)t.rateRefresh.uiNumerator;
     return true;
+}
+
+bool window_refresh_period(HWND hwnd, double* period)
+{
+    double     dwm      = 0.0;
+    const bool have_dwm = composition_vsync(0.0, nullptr, &dwm) && dwm > 0.0;
+
+    // The monitor's own rate, asked again when the window is on another one
+    // and once a second (a mode set while it stays): not at every frame.
+    static HMONITOR  seen = nullptr;
+    static ULONGLONG at   = 0;
+    static int       hz   = 0;
+    const HMONITOR   mon  = hwnd ? ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) : nullptr;
+    const ULONGLONG  tick = ::GetTickCount64();
+    if (mon && (mon != seen || tick - at > 1000))
+    {
+        seen = mon;
+        at   = tick;
+        hz   = 0;
+        MONITORINFOEXW mi{};
+        mi.cbSize = sizeof mi;
+        DEVMODEW dm{};
+        dm.dmSize = sizeof dm;
+        if (::GetMonitorInfoW(mon, (MONITORINFO*)&mi) && ::EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm) &&
+            dm.dmDisplayFrequency > 1)   // (0 and 1 are "the hardware's default")
+            hz = (int)dm.dmDisplayFrequency;
+    }
+    if (mon && hz > 1)
+    {
+        // A whole number of Hz, where DWM has the exact figure (59.94): DWM's
+        // when it is this monitor's rate, the monitor's when it is another's.
+        const bool same = have_dwm && fabs(1.0 / dwm - (double)hz) <= 1.0;
+        if (period)
+            *period = same ? dwm : 1.0 / (double)hz;
+        return true;
+    }
+    if (have_dwm && period)
+        *period = dwm;
+    return have_dwm;
 }
 
 } // namespace win32

@@ -113,4 +113,90 @@ private:
     int    n_ = 0;
 };
 
+// Frames that cannot keep up with the display.
+//
+// A frame that takes longer to make than a refresh period cannot be shown at
+// every refresh, whatever the swap chain is told: some frames stay up for one
+// refresh and some for two, in no order, and an animation looks rough -- far
+// rougher than the same animation shown evenly at half the rate (measured on
+// a 180 Hz display, tools/dil-pacing/win_vsync_probe.cpp: 15-25% of frames a
+// period off once a frame costs more than the period).
+//
+// So the host shows each frame for `divisor()` refreshes -- a present with
+// that sync interval -- and steps its animations by as many periods, where 1
+// is every refresh and 2 is every other one. This picks the divisor from what
+// the frames cost: up when their average no longer fits, down again when it
+// would fit the smaller one with room to spare, each only after a run of
+// frames that say so (a page that takes long to appear once is not a reason
+// to halve the rate, and a divisor that flapped would itself be a bump).
+//
+// `cost` is the time the frame took this thread to build and draw, without
+// any wait for the display.
+class FrameDivisor
+{
+public:
+    static constexpr int kMax = 4;   // (the most refreshes DXGI holds a frame for)
+
+    int divisor() const { return k_; }
+    // What the frames have cost lately, in seconds (0 before the first).
+    double average() const { return avg_; }
+
+    // The frame just made cost `cost` seconds, on a display of `period`.
+    // Answers the divisor for the frames from here on.
+    int frame(double cost, double period)
+    {
+        if (!(period > 0.0) || !(cost >= 0.0))
+            return k_;
+        // One long frame counts for no more than what would move the divisor
+        // two up, and the average starts from nothing: an app's first frames
+        // (its fonts, its first page) are not what its frames cost.
+        const double most = (double)(k_ + 2) * period;
+        const double c    = cost < most ? cost : most;
+        avg_ += kBlend * (c - avg_);
+        const double fits = kFits * (double)k_ * period;                // more than this: too slow for k
+        const double room = kRoom * (double)(k_ - 1) * period;          // less than this: k - 1 would do
+        if (k_ < kMax && avg_ > fits)
+        {
+            under_ = 0;
+            if (++over_ >= kUpAfter)
+            {
+                ++k_;
+                over_ = 0;
+            }
+        }
+        else if (k_ > 1 && avg_ < room)
+        {
+            over_ = 0;
+            if (++under_ >= kDownAfter)
+            {
+                --k_;
+                under_ = 0;
+            }
+        }
+        else
+            over_ = under_ = 0;
+        return k_;
+    }
+
+    // The display changed (another monitor, another rate): from the start.
+    void reset()
+    {
+        k_    = 1;
+        avg_  = 0.0;
+        over_ = under_ = 0;
+    }
+
+private:
+    static constexpr double kBlend     = 0.06;   // how much of the average each frame is
+    static constexpr double kFits      = 0.92;   // of k periods: the most a frame may cost
+    static constexpr double kRoom      = 0.72;   // of k - 1 periods: little enough to go back
+    static constexpr int    kUpAfter   = 8;      // frames in a row before going up
+    static constexpr int    kDownAfter = 40;     // ...and before coming back down
+
+    int    k_     = 1;
+    double avg_   = 0.0;
+    int    over_  = 0;
+    int    under_ = 0;
+};
+
 } // namespace dil

@@ -112,6 +112,100 @@ int main()
         check(worst < 1e-6, what);
     }
 
+    // dil::FrameDivisor: every how many refreshes a frame is shown, from what
+    // the frames cost (measured on the display by tools/dil-pacing; these are
+    // its rules).
+    {
+        const double r = 1.0 / 180.0;   // a 180 Hz display: the hard case
+        const auto settle = [&](dil::FrameDivisor& d, double cost, int frames) {
+            int changes = 0, was = d.divisor();
+            for (int i = 0; i < frames; ++i)
+            {
+                const int now = d.frame(cost, r);
+                changes += now != was;
+                was = now;
+            }
+            return changes;
+        };
+        // Frames that fit a period stay at every refresh.
+        const double quick[] = { 0.05, 0.5, 0.85 };
+        for (double part : quick)
+        {
+            dil::FrameDivisor d;
+            settle(d, part * r, 600);
+            snprintf(what, sizeof(what), "frames of %.2f period are shown every refresh (%d)", part, d.divisor());
+            check(d.divisor() == 1, what);
+        }
+        // Frames that do not, at the first divisor they fit -- reached once, kept.
+        const struct { double part; int want; } slow[] = { { 1.05, 2 }, { 1.5, 2 }, { 2.2, 3 }, { 3.2, 4 }, { 7.0, 4 } };
+        for (const auto& c : slow)
+        {
+            dil::FrameDivisor d;
+            const int changes = settle(d, c.part * r, 900);
+            snprintf(what, sizeof(what), "frames of %.2f periods are shown every %d refreshes (%d, after %d changes)",
+                     c.part, c.want, d.divisor(), changes);
+            check(d.divisor() == c.want && changes == c.want - 1, what);
+        }
+        // An app's first frames are long: the rate is not halved for them.
+        {
+            dil::FrameDivisor d;
+            for (int i = 0; i < 3; ++i)
+                d.frame(40.0 * r, r);
+            const int changes = settle(d, 0.3 * r, 300);
+            check(d.divisor() == 1 && changes == 0, "long first frames, then quick ones: every refresh throughout");
+        }
+        // One long frame in a run of quick ones changes nothing.
+        {
+            dil::FrameDivisor d;
+            settle(d, 0.4 * r, 200);
+            d.frame(30.0 * r, r);
+            const int changes = settle(d, 0.4 * r, 200);
+            check(d.divisor() == 1 && changes == 0, "a stall among quick frames: every refresh throughout");
+        }
+        // Frames whose cost jumps about under a period on average: no change.
+        {
+            dil::FrameDivisor d;
+            unsigned seed = 12345;
+            int      changes = 0, was = 1;
+            for (int i = 0; i < 20000; ++i)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                const double cost = (0.18 + 1.08 * (double)(seed >> 8) / (double)(1u << 24)) * r;   // 0.18..1.26, mean 0.72
+                const int    now  = d.frame(cost, r);
+                changes += now != was;
+                was = now;
+            }
+            snprintf(what, sizeof(what), "spiky frames, 0.72 period on average: every refresh (%d changes)", changes);
+            check(d.divisor() == 1 && changes == 0, what);
+        }
+        // Slow, then quick again: up, and back down -- once each.
+        {
+            dil::FrameDivisor d;
+            const int up   = settle(d, 1.5 * r, 300);
+            const int at   = d.divisor();
+            const int down = settle(d, 0.2 * r, 300);
+            snprintf(what, sizeof(what), "slow then quick: to %d (%d change), back to %d (%d change)", at, up, d.divisor(), down);
+            check(at == 2 && up == 1 && d.divisor() == 1 && down == 1, what);
+        }
+        // Just under and just over the line it went up at: it does not flap.
+        {
+            dil::FrameDivisor d;
+            settle(d, 1.2 * r, 300);
+            int changes = 0;
+            for (int i = 0; i < 40; ++i)
+                changes += settle(d, (i % 2 ? 0.80 : 0.95) * r, 50);
+            snprintf(what, sizeof(what), "cost wandering between 0.80 and 0.95 period once at 2: stays (%d changes)", changes);
+            check(d.divisor() == 2 && changes == 0, what);
+        }
+        // Another display: from the start.
+        {
+            dil::FrameDivisor d;
+            settle(d, 1.5 * r, 300);
+            d.reset();
+            check(d.divisor() == 1 && d.average() == 0.0, "reset() starts over");
+        }
+    }
+
     printf("%d of %d checks passed\n", g_checks - g_fails, g_checks);
     return g_fails ? 1 : 0;
 }

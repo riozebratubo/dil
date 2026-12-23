@@ -87,7 +87,28 @@ void render_surface(Surface*, const dil::DrawList& dl, int w, int h);
 // Shows what was drawn. False when the device was lost: DIL's textures are gone
 // (dil::gpu::lost() has been called) and the next begin_surface() rebuilds it.
 // `dirty` (P14): the part of the frame that changed since the one before.
-bool present_surface(Surface*, const dil::ClipRect* dirty = nullptr);
+// `sync`: how many refreshes the frame is shown for at least -- 1 waits for
+// the display, 2 to 4 keep it up that many (frames that cannot keep up, shown
+// evenly at a part of the rate: dil::FrameDivisor), 0 does not wait -- and -1
+// is the surface's own way: the main window's waits, another window's does
+// not (the main one's frame paces the loop). In a frame the main window did
+// not present, the host asks it of the first other window it presents: what
+// moves only in a window of its own (a menu opening, a bar's clock) is then
+// stepped by the display, not by a timer of the system's coarse tick.
+bool present_surface(Surface*, const dil::ClipRect* dirty = nullptr, int sync = -1);
+
+// The main surface's "the display can take a frame" handle (Direct3D 11, a
+// swap chain made with a frame-latency waitable object), for the host to wait
+// on with its messages before it builds a frame -- instead of the frame
+// waiting inside present_surface(). Null when there is none to wait on: no
+// such swap chain, or a wait already came through and nothing was presented
+// since. A wait that came through is told with surface_frame_waited().
+HANDLE surface_frame_handle(Surface*);
+void   surface_frame_waited(Surface*);
+
+// The displays changed (WM_DISPLAYCHANGE): a device drawing in software only
+// because no hardware one could be made looks for the hardware again.
+void displays_changed(Surface*);
 
 // The last frame's pixels, top row first, 3 bytes per pixel (RGB), for
 // screenshots. (x, y) counts from the top left. False if it cannot be read.
@@ -107,6 +128,13 @@ void simulate_device_loss(Surface*);
 // -- and the refresh period, both in seconds. False when DWM cannot say
 // (composition off, an old system): pace by the wall clock then.
 bool composition_vsync(double now, double* vsync, double* period);
+
+// The refresh period, in seconds, of the monitor `hwnd` is on: what a frame's
+// dt is snapped to. DWM's own figure is the primary display's, so with two
+// monitors of different rates a window on the other one was snapped to the
+// wrong period -- which is to say not at all. False when neither the monitor
+// nor DWM can say.
+bool window_refresh_period(HWND hwnd, double* period);
 
 } // namespace win32
 } // namespace desktop

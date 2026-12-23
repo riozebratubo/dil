@@ -23,6 +23,7 @@
 #include <d3d11_1.h>   // ID3D11DeviceContext1::ClearView (P14)
 #include <dcomp.h>
 #include <dxgi1_2.h>
+#include <dxgi1_3.h>   // IDXGISwapChain2: the frame-latency waitable object
 #include <wrl/client.h>
 
 #include <math.h>
@@ -132,7 +133,7 @@ struct WindowTarget
     // A see-through window's: its swap chain is a visual DWM composes with
     // the alpha it has, not the window's own surface.
     bool                           transparent = false;
-    ComPtr<IDCompositionDevice>    comp;
+    // (The composition device is the backend's, one for every such window.)
     ComPtr<IDCompositionTarget>    comp_target;
     ComPtr<IDCompositionVisual>    comp_visual;
 
@@ -140,6 +141,29 @@ struct WindowTarget
     // flipping in turn, the one drawn next was presented two frames ago once
     // both have been.
     int                            presented = 0;
+
+    // The main window's: a swap chain that says when the display can take a
+    // frame (DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT). The host
+    // waits on `frame_wait` in its message wait instead of inside Present, so
+    // a frame is built as late as it can be and the pump stays awake. A wait
+    // that came through takes one of the frames the chain allows (two, see
+    // make_swap): `frame_token` holds it until a Present gives it back, and
+    // nobody waits again before -- waits without presents would use them up.
+    UINT                           swap_flags  = 0;   // what ResizeBuffers must repeat
+    HANDLE                         frame_wait  = nullptr;
+    bool                           frame_token = false;
+    // How many frames the chain was told it may have in flight (make_swap).
+    UINT                           frame_latency = 1;
+
+    void release_swap()
+    {
+        if (frame_wait)
+            ::CloseHandle(frame_wait);
+        frame_wait  = nullptr;
+        frame_token = false;
+        swap.Reset();
+    }
+    ~WindowTarget() { release_swap(); }
 };
 
 namespace {
@@ -150,6 +174,9 @@ struct Backend
     ComPtr<ID3D11DeviceContext> ctx;
     ComPtr<IDXGIFactory2>       factory;
     bool                        warp = false;
+    // The see-through windows' composition device: one for all of them, made
+    // with the first (one each made every popup pay for a device as it opened).
+    ComPtr<IDCompositionDevice> comp;
 
     ComPtr<ID3D11VertexShader>  vs;
     ComPtr<ID3D11InputLayout>   layout;
@@ -229,6 +256,18 @@ double            g_early_made_ms = 0.0, g_early_waited_ms = 0.0, g_early_starte
 std::vector<WindowTarget*> g_windows;
 bool                       g_force_warp = false;
 DeviceInfo                 g_info;
+
+// On the software rasteriser though nobody asked for it: the hardware device
+// could not be made (make_device). When that was while making a lost device
+// again -- a driver being updated has no adapter for a few seconds -- nothing
+// ever looked for the hardware again and the app drew in software until it
+// was closed. So it is looked for: when the displays change (display_changed),
+// and for a minute after such a recovery (begin), every few seconds.
+bool   g_warp_fallback  = false;
+int    g_hw_probes_left = 0;
+double g_hw_probe_at_ms = 0.0;
+const double kHwProbeEveryMs = 5000.0;
+const int    kHwProbes       = 12;
 
 double clock_ms()
 {
@@ -364,7 +403,28 @@ bool make_device(bool force_warp, DeviceInfo& info)
     if (!info.text[0])
         snprintf(info.text, sizeof info.text, "Direct3D 11%s", b.warp ? " (WARP)" : "");
     info.warp = b.warp;
+    g_warp_fallback = b.warp && !force_warp;
     return b.factory != nullptr;
+}
+
+// Whether a hardware device could be made now: asked without making one (no
+// device asked back, D3D11CreateDevice answers S_FALSE when it could).
+bool hardware_back()
+{
+    const D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0 };
+    return SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                                       levels, (UINT)_countof(levels), D3D11_SDK_VERSION, nullptr, nullptr, nullptr));
+}
+
+// On the software rasteriser by fallback, and the hardware is there again: the
+// device is taken for lost, so the next begin() makes everything again on it.
+void leave_warp_if_possible()
+{
+    Backend& b = be_raw();
+    if (!g_warp_fallback || !b.dev || b.lost || !hardware_back())
+        return;
+    ::dil::log_info("dil", "Direct3D 11: a hardware adapter is back; leaving the software rasteriser");
+    b.lost = true;
 }
 
 ComPtr<ID3D11PixelShader> make_ps(const void* code, size_t size)
@@ -2039,6 +2099,7 @@ bool make_swap(WindowTarget* t)
         // swap chain stretches (it has no NONE), at the window's size anyway.
         d.Scaling   = DXGI_SCALING_STRETCH;
         d.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
+        t->release_swap();
         HRESULT hr  = b.factory->CreateSwapChainForComposition(b.dev.Get(), &d, nullptr, t->swap.GetAddressOf());
         if (FAILED(hr))
         {
@@ -2049,30 +2110,73 @@ bool make_swap(WindowTarget* t)
         // window, which takes only one.
         t->comp_visual.Reset();
         t->comp_target.Reset();
-        t->comp.Reset();
-        ComPtr<IDXGIDevice> dxgi;
-        hr = b.dev.As(&dxgi);
+        // The composition device: the backend's, shared, made with the first
+        // window that needs one (and again with the device: drop_all()).
+        if (!b.comp)
+        {
+            ComPtr<IDXGIDevice> dxgi;
+            hr = b.dev.As(&dxgi);
+            if (SUCCEEDED(hr))
+                hr = DCompositionCreateDevice(dxgi.Get(), IID_PPV_ARGS(b.comp.ReleaseAndGetAddressOf()));
+        }
         if (SUCCEEDED(hr))
-            hr = DCompositionCreateDevice(dxgi.Get(), IID_PPV_ARGS(t->comp.GetAddressOf()));
+            hr = b.comp->CreateTargetForHwnd(t->hwnd, TRUE, t->comp_target.GetAddressOf());
         if (SUCCEEDED(hr))
-            hr = t->comp->CreateTargetForHwnd(t->hwnd, TRUE, t->comp_target.GetAddressOf());
-        if (SUCCEEDED(hr))
-            hr = t->comp->CreateVisual(t->comp_visual.GetAddressOf());
+            hr = b.comp->CreateVisual(t->comp_visual.GetAddressOf());
         if (SUCCEEDED(hr))
             hr = t->comp_visual->SetContent(t->swap.Get());
         if (SUCCEEDED(hr))
             hr = t->comp_target->SetRoot(t->comp_visual.Get());
         if (SUCCEEDED(hr))
-            hr = t->comp->Commit();
+            hr = b.comp->Commit();
         if (FAILED(hr))
         {
             complain("DirectComposition", hr);
+            t->comp_visual.Reset();
+            t->comp_target.Reset();
             t->swap.Reset();
             return false;
         }
         return true;
     }
-    HRESULT hr = b.factory->CreateSwapChainForHwnd(b.dev.Get(), t->hwnd, &d, nullptr, nullptr, t->swap.GetAddressOf());
+    t->release_swap();
+    // The main window's (the one that paces the loop) says when the display
+    // can take a frame, where the system takes the flag (DIL_NO_WAITABLE=1:
+    // not asked). Two frames in flight at most, not one, as measured on a 180
+    // Hz display (tools/dil-pacing/win_vsync_probe.cpp, 2026-12-22):
+    //   paced inside Present (no flag): shown 4 periods after it began, even;
+    //   latency 2: shown 2 periods after, even up to a frame that takes the
+    //     whole period;
+    //   latency 1: 1 period after, but only while a frame takes under ~60%
+    //     of the period -- past that every other frame misses its refresh
+    //     (14-39% of frames a period off), which is what made an app's
+    //     elastic scroll bumpy when this was first tried with 1.
+    // DIL_FRAME_LATENCY=1 asks for 1 all the same (a display slow enough for
+    // the app's frames).
+    static const bool waitable_ok = getenv("DIL_NO_WAITABLE") == nullptr;
+    static const UINT frame_latency =
+        getenv("DIL_FRAME_LATENCY") && atoi(getenv("DIL_FRAME_LATENCY")) == 1 ? 1u : 2u;
+    HRESULT hr = E_FAIL;
+    t->swap_flags = 0;
+    if (t->vsync && waitable_ok)
+    {
+        d.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+        hr = b.factory->CreateSwapChainForHwnd(b.dev.Get(), t->hwnd, &d, nullptr, nullptr, t->swap.GetAddressOf());
+        if (SUCCEEDED(hr))
+        {
+            t->swap_flags = d.Flags;
+            ComPtr<IDXGISwapChain2> s2;
+            if (SUCCEEDED(t->swap.As(&s2)) && SUCCEEDED(s2->SetMaximumFrameLatency(frame_latency)))
+            {
+                t->frame_wait    = s2->GetFrameLatencyWaitableObject();
+                t->frame_latency = frame_latency;
+            }
+        }
+        else
+            d.Flags = 0;
+    }
+    if (FAILED(hr))
+        hr = b.factory->CreateSwapChainForHwnd(b.dev.Get(), t->hwnd, &d, nullptr, nullptr, t->swap.GetAddressOf());
     if (FAILED(hr))
     {
         complain("CreateSwapChainForHwnd", hr);
@@ -2261,7 +2365,7 @@ void resize(WindowTarget* t, int w, int h)
         return;
     t->rtv.Reset();
     be().ctx->OMSetRenderTargets(0, nullptr, nullptr);
-    const HRESULT hr = t->swap->ResizeBuffers(0, (UINT)w, (UINT)h, DXGI_FORMAT_UNKNOWN, 0);
+    const HRESULT hr = t->swap->ResizeBuffers(0, (UINT)w, (UINT)h, DXGI_FORMAT_UNKNOWN, t->swap_flags);
     if (FAILED(hr))
     {
         // The old size stays recorded, so the next begin() sees a mismatch and
@@ -2302,8 +2406,7 @@ static bool recover()
         t->rtv.Reset();
         t->comp_visual.Reset();
         t->comp_target.Reset();
-        t->comp.Reset();
-        t->swap.Reset();
+        t->release_swap();
     }
     // Every texture DIL uploaded is gone with the device.
     ::dil::graphics_lost();
@@ -2312,6 +2415,11 @@ static bool recover()
     DeviceInfo info;
     if (!make_device(g_force_warp, info))
         return false;
+    g_info = info;   // (the adapter may be another one now)
+    // Made again in software though hardware was wanted: looked for again for
+    // a while (begin), since what took it away is most likely passing.
+    g_hw_probes_left = g_warp_fallback ? kHwProbes : 0;
+    g_hw_probe_at_ms = clock_ms() + kHwProbeEveryMs;
     for (WindowTarget* t : wins)
         if (!make_swap(t) || !make_rtv(t))
             return false;
@@ -2324,6 +2432,13 @@ bool begin(WindowTarget* t, int w, int h, float r, float g, float bl, bool keep)
     g_in_frame = false;
     if (!t || w <= 0 || h <= 0)
         return false;
+    // In software since a recovery found no hardware: is it back? (g_warp_fallback)
+    if (g_hw_probes_left > 0 && clock_ms() >= g_hw_probe_at_ms)
+    {
+        --g_hw_probes_left;
+        g_hw_probe_at_ms = clock_ms() + kHwProbeEveryMs;
+        leave_warp_if_possible();
+    }
     if (!b.dev || b.lost || (b.dev && FAILED(b.dev->GetDeviceRemovedReason())))
     {
         if (!recover())
@@ -2358,12 +2473,34 @@ bool begin(WindowTarget* t, int w, int h, float r, float g, float bl, bool keep)
     return true;
 }
 
-bool present(WindowTarget* t, const ClipRect* dirty)
+bool present(WindowTarget* t, const ClipRect* dirty, int sync)
 {
     Backend& b = be();
     g_in_frame = false;
     if (!t || !t->swap)
         return false;
+    // (DXGI holds a frame for four refreshes at most.)
+    const UINT interval = sync < 0 ? (t->vsync ? 1u : 0u) : (UINT)(sync > 4 ? 4 : sync);
+    // The frames this window may still put in flight, counted before the
+    // present. Every present takes one "the display can take a frame" off the
+    // handle -- the one a wait took (frame_token) or, for a frame nobody waited
+    // for (the token was an earlier frame's, or the host did not wait), one
+    // taken here if there is one. What is left on the handle past what the
+    // chain allows is taken off too: after a pause the handle holds as many as
+    // the chain allows *and* a token may be held over, and with nothing
+    // counting them a pause in an animation was followed by four or five
+    // frames inside two milliseconds, each a refresh's worth of nothing
+    // (an app's elastic scroll, 2026-12-22). One frame more than was waited
+    // for is the most that follows now: the one that puts the loop a frame
+    // ahead again.
+    if (t->frame_wait)
+    {
+        UINT have = t->frame_token ? 1u : 0u;
+        while (have < t->frame_latency + 1 && ::WaitForSingleObject(t->frame_wait, 0) == WAIT_OBJECT_0)
+            ++have;
+        // (One is this present's; of the rest, one may stand for the next frame.)
+        t->frame_token = have >= 2 && t->frame_latency >= 2;
+    }
     HRESULT hr;
     if (dirty && !dirty->empty() && t->presented >= 2)
     {
@@ -2376,12 +2513,19 @@ bool present(WindowTarget* t, const ClipRect* dirty)
         DXGI_PRESENT_PARAMETERS pp{};
         pp.DirtyRectsCount = 1;
         pp.pDirtyRects     = &r;
-        hr = t->swap->Present1(t->vsync ? 1 : 0, 0, &pp);
+        // (Nothing left of it inside the target: the whole frame, then.)
+        if (r.right > r.left && r.bottom > r.top)
+            hr = t->swap->Present1(interval, 0, &pp);
+        else
+            hr = t->swap->Present(interval, 0);
     }
     else
-        hr = t->swap->Present(t->vsync ? 1 : 0, 0);
+        hr = t->swap->Present(interval, 0);
     if (SUCCEEDED(hr) && hr != DXGI_STATUS_OCCLUDED)
         ++t->presented;
+    // (A present that failed showed nothing: no frame of the next is spoken for.)
+    if (FAILED(hr))
+        t->frame_token = false;
     if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
     {
         b.lost = true;
@@ -2441,6 +2585,25 @@ void simulate_loss()
 {
     // What a driver reset does to the app: the next Present reports it.
     be().lost = true;
+}
+
+void* frame_wait_handle(WindowTarget* t)
+{
+    return t && t->swap && !t->frame_token ? (void*)t->frame_wait : nullptr;
+}
+
+void frame_waited(WindowTarget* t)
+{
+    if (t && t->frame_wait)
+        t->frame_token = true;
+}
+
+void display_changed()
+{
+    if (device_pending())
+        return;
+    be();   // (the thread that made the device, if it has only its return left)
+    leave_warp_if_possible();
 }
 
 void register_shader(const char* glsl_source, const unsigned char* bytecode, unsigned size)

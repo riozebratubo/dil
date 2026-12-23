@@ -258,6 +258,10 @@ struct FrameLog
     bool   on      = getenv("DIL_FRAMES") != nullptr;
     double window  = 0.0;
     int    built = 0, post = 0, msg = 0, due = 0, asked = 0, fast = 0, refused = 0, shown = 0, skipped = 0;
+    // How the frames were paced: the divisor (FrameDivisor) at the last one,
+    // and how far their dts moved the animations.
+    int    divisor = 1;
+    double dt_ms   = 0.0;
     double build_ms = 0.0, draw_ms = 0.0;
     double paint_ms = 0.0, damage_ms = 0.0, gpu_ms = 0.0, fast_ms = 0.0;
     // DIL_FORCE_BUILD (tools/scene-graph-measure): every frame built, so a
@@ -298,6 +302,10 @@ struct FrameLog
                           "shown %d (%.1f ms) skipped %d | paint %.1f fast %.1f damage %.1f draw %.1f ms",
                           built, build_ms, post, msg, due, asked, fast, refused, shown, draw_ms, skipped,
                           paint_ms, fast_ms, damage_ms, gpu_ms);
+        // (A line of its own: what reads the one above goes on reading it.)
+        if (built || fast || shown || skipped)
+            dil::log_info("dilframe", "pace: every %d refresh(es), animations moved %.0f ms in %.0f ms", divisor,
+                          dt_ms, now_ms - window);
         const dil::PhaseTimes ph = dil::phase_times_take();
         // This window's steps (each window keeps its own table): per build of it.
         const dil::PhaseSteps st = steps ? dil::phase_steps_take(*steps) : dil::PhaseSteps{};
@@ -404,12 +412,50 @@ struct AppLoop
     bool   fast_next = false;
     int    fast_fb_w = 0, fast_fb_h = 0;
     dil::FramePacer pacer;   // dt snapped to DWM's period (dil_pacing.h, P13)
+    // Frames that cannot keep up with the display are shown for two refreshes
+    // each (or three, or four), evenly, and the animations stepped by as much
+    // (dil_pacing.h, FrameDivisor): the presents take the divisor as their
+    // sync interval, and the pacer snaps the steps to as many periods (its
+    // period stays the display's own: told the divisor's multiple it snapped
+    // a frame a fifth of *that* off, and a frame past the last divisor ran
+    // its animations 11% slow).
+    // DIL_NO_DIVISOR=1: every refresh whatever the frames cost, as before.
+    dil::FrameDivisor divisor;
+    bool   divisor_on = getenv("DIL_NO_DIVISOR") == nullptr;
+    double refresh    = 0.0;     // the display's own period, last read
+    double prev_start = 0.0;     // when the frame before this one began
+    bool   in_run     = false;   // this frame follows another closely: one of a run (an animation, a drag)
+    // DIL_FRAME_COST_MS=<ms>: every frame takes this much longer (a busy loop),
+    // to see how a slow app is paced without having one (tests).
+    double test_cost  = getenv("DIL_FRAME_COST_MS") ? atof(getenv("DIL_FRAME_COST_MS")) / 1000.0 : 0.0;
+    // DIL_TRACE_PACE=1: a log line a frame -- how long after the one before
+    // it began, its dt, whether the loop waited for the display first, what
+    // became of it (shown, skipped) and how long its present took.
+    bool   trace_pace = getenv("DIL_TRACE_PACE") != nullptr;
+    bool   waited     = false;   // the loop waited for the display before this frame
+    double trace_prev = 0.0;
+    void   trace_frame(double start, float dt, const char* what, double present_ms);
+    void   note_cost(double seconds);
     // What changed from one frame to the next (P14), and whether only that
     // may be drawn (DIL_NO_PARTIAL=1 turns it off: whole frames, as before).
     dil::DamageTracker damage;
     bool partial_ok = getenv("DIL_NO_PARTIAL") == nullptr;
     bool   in_frame = false;
     bool   sizing   = false;   // inside the border-drag modal loop
+    bool   menu_loop = false;  // inside another loop not ours: the system menu's, OLE's drag
+    // The main window presented nothing this frame (nothing changed in it, or
+    // it is minimised): the first other window presented waits for the
+    // display instead (present_surface's `sync`), and says so. Without it,
+    // what moved only in a window of its own was stepped by hold_until -- a
+    // wait of a refresh period that the system's 15.6 ms tick rounded up to
+    // two, about 32 frames a second on a 60 Hz display.
+    bool   pace_others  = false;
+    bool   others_paced = false;
+    // Waiting for the display before a frame (surface_frame_handle): since
+    // when, 0 for not; and not again before this time, once a wait ran out
+    // (a window the display takes no frames from: covered, the screen locked).
+    double frame_wait_since = 0.0;
+    double frame_wait_off   = 0.0;
 
     double started_ms  = 0.0;
     bool   first_shown = false;
@@ -447,8 +493,12 @@ struct AppLoop
 
     dil::Component& screen() const { return *owner->screen_; }
     void draw_frame();
+    void after_messages();
+    void modal_tick();
+    HANDLE frame_handle() const;
     void build_frame(double now, uint32_t& bg);
     int  sleep_ms() const;
+    double sleep_seconds() const;
     bool frame_due() const;
     void feed_pointer(double t);
     void draw_windows(double now);
@@ -653,10 +703,12 @@ LRESULT WINAPI wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         L->mouse.changes.clear();
         L->mouse.left_down = false;
         w32::release_window_pointers();
-        ::SetTimer(hwnd, kModalFrameTimer, USER_TIMER_MINIMUM, nullptr);
+        L->menu_loop = true;   // (the timer's handler keeps it while this is set)
+        w32::modal_frames_start(hwnd, kModalFrameTimer);
         w32::run_drag_out();
-        ::KillTimer(hwnd, kModalFrameTimer);
-        L->dirty = true;
+        w32::modal_frames_stop(hwnd, kModalFrameTimer);
+        L->menu_loop = false;
+        L->dirty     = true;
         return 0;
     }
 
@@ -799,23 +851,40 @@ LRESULT WINAPI wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         // its page back, rows taking the new width), animations, timers, a
         // worker's post. WM_SIZE alone draws only as the mouse moves, a frame
         // behind. A timer the modal loop dispatches keeps the loop going.
-        ::SetTimer(hwnd, kModalFrameTimer, USER_TIMER_MINIMUM, nullptr);
+        w32::modal_frames_start(hwnd, kModalFrameTimer);
         return 0;
 
     case WM_EXITSIZEMOVE:
-        ::KillTimer(hwnd, kModalFrameTimer);
+        w32::modal_frames_stop(hwnd, kModalFrameTimer);
         L->sizing = false;
         L->save_geometry();
         L->dirty = true;
         return 0;
 
+    // The system menu (a right click on the title bar, Alt+Space): another
+    // loop of Windows', with the same timer.
+    case WM_ENTERMENULOOP:
+        L->menu_loop = true;
+        w32::modal_frames_start(hwnd, kModalFrameTimer);
+        break;
+    case WM_EXITMENULOOP:
+        L->menu_loop = false;
+        if (!L->sizing)
+            w32::modal_frames_stop(hwnd, kModalFrameTimer);
+        L->dirty = true;
+        break;
+
     case WM_TIMER:
         if (wp == kModalFrameTimer)
         {
-            if (g_woken.exchange(false, std::memory_order_acq_rel))
-                L->dirty = L->posted = true;
-            if (L->frame_due() && !L->in_frame)
-                L->draw_frame();
+            // Started by a press on the frame that no loop followed (or whose
+            // loop is over): done once nothing is held any more.
+            if (!L->sizing && !L->menu_loop && w32::mouse_buttons_up())
+            {
+                w32::modal_frames_stop(hwnd, kModalFrameTimer);
+                return 0;
+            }
+            L->modal_tick();
             return 0;
         }
         break;
@@ -923,11 +992,20 @@ LRESULT WINAPI wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         w32::dismiss_popup_windows();
         if (msg == WM_MOVE)
             w32::screens_check(false);   // on another monitor now?
+        // A press on the frame: Windows holds the thread from here until it
+        // knows what the press is (a drag begun, a click on a title bar's
+        // button let go) -- frames by the timer meanwhile, where that loop
+        // dispatches it; its handler stops it when nothing is held any more.
+        else
+            w32::modal_frames_start(hwnd, kModalFrameTimer);
         L->dirty = true;
         break;
 
     case WM_DISPLAYCHANGE:
         w32::screens_check(true);       // monitors came, went or changed
+        // (...and a device drawing in software for want of a hardware one
+        // looks for it again.)
+        w32::displays_changed(L->surface);
         L->dirty = true;
         break;
 
@@ -1026,6 +1104,7 @@ LRESULT WINAPI wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
 
     case WM_DESTROY:
+        w32::modal_frames_stop(hwnd, kModalFrameTimer);
         w32::uia::detach(hwnd);
         ::PostQuitMessage(0);
         return 0;
@@ -1186,7 +1265,20 @@ void AppLoop::draw_windows(double now)
             continue;
         }
         w32::render_surface(sf, dil::draw_list(), nw->fb_w, nw->fb_h);
-        w32::present_surface(sf);
+        // The main window presented nothing this frame: this one waits for
+        // the display in its place (pace_others), the rest do not.
+        const bool pace = pace_others && !others_paced;
+        if (!w32::present_surface(sf, nullptr, pace ? divisor.divisor() : -1))
+        {
+            // The device was lost here (the main window's own present finds
+            // it first, when it presents): drawn again once it is made again.
+            // Before, nothing asked for that frame.
+            w32::native_window_not_presented(*nw);
+            next = true;
+            continue;
+        }
+        if (pace)
+            others_paced = true;
         w32::native_window_presented(*nw);
     }
     w32::reap_native_windows();
@@ -1476,7 +1568,13 @@ void AppLoop::draw_frame()
 {
     if (in_frame)
         return;
-    if (!surface || fb_w <= 0 || fb_h <= 0 || ::IsIconic(hwnd))
+    // Minimised -- but with a window of its own still up that is owned by
+    // nothing (an independent Window): the frames go on, built and not drawn
+    // for the app's window (`main_down` below), drawn for the others. What a
+    // Window shows is worked out in the screen's build, so that is not skipped.
+    const bool iconic    = ::IsIconic(hwnd) != FALSE;
+    const bool main_down = iconic && surface && fb_w > 0 && fb_h > 0 && w32::native_windows_need_frames();
+    if (!surface || fb_w <= 0 || fb_h <= 0 || (iconic && !main_down))
     {
         // Nothing to draw into (minimised). Returning with `dirty` (or `next`,
         // or a past `at`) still set made sleep_ms() 0 and the loop spun a core
@@ -1517,11 +1615,42 @@ void AppLoop::draw_frame()
     // ~100 ms old on a high-refresh screen, and frames stepped by it stall and
     // then jump (tools/dil-pacing/win_vsync_probe.cpp: 48% of frames off by
     // the vblank, 0.4% by the snapped wall clock).
+    // The period is the window's own monitor's: DWM's figure is the primary
+    // display's, and a window on a monitor of another rate was snapped to the
+    // wrong one -- not at all, that is.
     double period = 0.0;
-    if (dil::desktop::win32::composition_vsync(now, nullptr, &period))
+    if (dil::desktop::win32::window_refresh_period(hwnd, &period))
+    {
+        // (Another display, another rate: what the frames cost is judged afresh.)
+        if (refresh > 0.0 && fabs(period - refresh) > 0.05 * refresh)
+            divisor.reset();
+        refresh = period;
         pacer.set_period(period);
-    const float dt = pacer.step(now);
-    last           = now;
+    }
+    float dt = pacer.step(now);
+    last     = now;
+    in_run   = prev_start > 0.0 && now - prev_start < 0.1;
+    // A frame of a run begun sooner than a refresh after the one before it is
+    // still shown a refresh after that one, whenever it was built -- so that
+    // is how far its animations move. (The frame that puts the loop a frame
+    // ahead of the display again after a pause begins right after the one
+    // before it, and the one after that part of a refresh later: by the clock
+    // they moved next to nothing, and showed nearly the same picture again.)
+    // With a divisor, `divisor` refreshes. Never less than the clock says: a
+    // frame that came late moved as far as it took.
+    if (in_run && refresh > 0.0 && now - prev_start < refresh * divisor.divisor())
+        dt = (float)(refresh * divisor.divisor());
+    prev_start = now;
+    g_frames.dt_ms += (double)dt * 1000.0;
+    g_frames.divisor = divisor.divisor();
+    if (test_cost > 0.0)
+        for (const double until = NowSeconds() + test_cost; NowSeconds() < until;) {}
+    // The size this frame is built for: a resize from inside it (full screen
+    // asked for by a handler, the window moved to a monitor of another scale)
+    // arrives as a WM_SIZE before the frame is drawn.
+    const int built_w = fb_w, built_h = fb_h;
+    pace_others  = false;
+    others_paced = false;
 
     owner->dt_  = dt;
     owner->now_ = now;
@@ -1594,14 +1723,35 @@ void AppLoop::draw_frame()
     g_frames.damage_ms += NowMs() - m0;
     g_frames.paint_ms += dil::paint_ms_take();
     const bool        shooting = !g_opt.shot.empty();
-    if (!all && changed.empty() && !shooting && !(g_opt.lose_at && owner->frames_ == g_opt.lose_at))
+    const bool unchanged =
+        !all && changed.empty() && !shooting && !(g_opt.lose_at && owner->frames_ == g_opt.lose_at);
+    // Resized from inside the frame (see built_w): the list is laid out for
+    // the old size, and drawn into the new one it showed for a frame as the
+    // old picture in a corner of the new window. Not drawn; the WM_SIZE has
+    // asked for the frame that is built for the new size.
+    const bool resized = fb_w != built_w || fb_h != built_h;
+    if (unchanged || main_down || resized)
     {
-        damage.not_shown();
-        dil::note_frame_shown();   // the window shows this frame already (dil.h)
+        if (unchanged)
+        {
+            damage.not_shown();
+            dil::note_frame_shown();   // the window shows this frame already (dil.h)
+        }
+        else
+            damage.reset();   // worked out and not shown: nothing to compare the next with
+        // Nothing of the app's window is presented: what paces the loop is the
+        // first other window that presents, if one does.
+        const double c1 = NowSeconds();
+        pace_others = true;
         other_windows(now, fast);
+        pace_others = false;
+        // (A window that waited for the display in there: its wait is no cost.)
+        note_cost((c1 - now) + (others_paced ? 0.0 : NowSeconds() - c1));
+        trace_frame(now, dt, main_down ? "down" : resized ? "resized" : "skipped", 0.0);
         ++g_frames.skipped;
         g_frames.tick(NowMs(), &steps_);
-        if (next)
+        hold_until = 0.0;
+        if (next && !others_paced)
         {
             const double p = pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0;
             hold_until     = now + p;
@@ -1638,12 +1788,20 @@ void AppLoop::draw_frame()
     // too: it was built against the old one's textures -- the atlas pages are made
     // again at the next frame's top -- and the partial frames after it never repainted
     // the text it drew as blocks (windows-suite's device-loss check, found by rdil R9).
-    const int generation = dil::graphics_generation();
-    if (!w32::begin_surface(surface, fb_w, fb_h, cr, cg, cb, !all) || dil::graphics_generation() != generation)
+    const int  generation = dil::graphics_generation();
+    const bool begun      = w32::begin_surface(surface, fb_w, fb_h, cr, cg, cb, !all);
+    if (!begun || dil::graphics_generation() != generation)
     {
         damage.reset();   // nothing was shown: the next frame is drawn whole
         in_frame = false;
         next     = true;
+        // Nothing to draw into, and no telling for how long (no device could
+        // be made again, no swap chain for the window): tried again in a
+        // while, not at once -- `next` alone had the loop try without a pause,
+        // a core spent for as long as it went on. (A device that was made
+        // again is drawn with at once: that is the other half of the test.)
+        if (!begun)
+            hold_until = now + 0.1;
         return;
     }
     dil::DrawShared& shared = dil::draw_shared();
@@ -1713,7 +1871,12 @@ void AppLoop::draw_frame()
 
     // Show the main window's frame first; a Window element's own windows
     // are drawn after it, each in a frame of its own.
-    if (!w32::present_surface(surface, all ? nullptr : &changed))
+    // (Shown for `divisor` refreshes when the frames cannot keep up with one.)
+    const double c1 = NowSeconds();
+    const bool   presented =
+        w32::present_surface(surface, all ? nullptr : &changed, divisor.divisor() > 1 ? divisor.divisor() : -1);
+    const double c2 = NowSeconds();
+    if (!presented)
     {
         next = true;   // device lost: draw again once it has been made again
         damage.reset();
@@ -1726,6 +1889,10 @@ void AppLoop::draw_frame()
     g_frames.tick(NowMs(), &steps_);
     const double o0 = NowMs();
     other_windows(now, fast);
+    // What the frame cost this thread: all of it but the present, which may
+    // have waited for the display.
+    note_cost((c1 - now) + (NowSeconds() - c2));
+    trace_frame(now, dt, fast ? "fast" : "shown", (c2 - c1) * 1000.0);
     if (g_trace_start && owner->frames_ <= 8)
         start_mark("frame %d: main window shown, its windows drawn in %.2f ms", owner->frames_, NowMs() - o0);
     if (g_trace_start && owner->frames_ == 1 && w32::main_device_note()[0])
@@ -1753,6 +1920,21 @@ void AppLoop::draw_frame()
     in_frame = false;
 }
 
+// How long the loop may sleep, exactly, in seconds: 0 for not at all, negative
+// for no limit (sleep_ms() is this in whole milliseconds, rounded up).
+double AppLoop::sleep_seconds() const
+{
+    if (dirty)
+        return 0.0;
+    const double until = next ? (held() ? hold_until : 0.0) : at;
+    if (next && until <= 0.0)
+        return 0.0;
+    if (until >= dil::kNever)
+        return -1.0;
+    const double s = (until < at ? until : at) - NowSeconds();
+    return s > 0.0 ? s : 0.0;
+}
+
 int AppLoop::sleep_ms() const
 {
     if (dirty)
@@ -1770,9 +1952,92 @@ int AppLoop::sleep_ms() const
     return ms > 3600000.0 ? 3600000 : (int)ceil(ms);
 }
 
+// A frame took `seconds` of this thread to make. Of a run of frames (an
+// animation, a drag): the divisor is judged again -- a frame on its own, after
+// a quiet spell, says nothing about whether frames can keep up.
+void AppLoop::trace_frame(double start, float dt, const char* what, double present_ms)
+{
+    if (!trace_pace)
+        return;
+    LOGI("pace +%6.2f ms dt %6.2f %s %-7s present %5.2f ms%s%s", (start - trace_prev) * 1000.0, (double)dt * 1000.0,
+         waited ? "waited" : "nowait", what, present_ms, next ? " next" : "", held() ? " held" : "");
+    trace_prev = start;
+}
+
+void AppLoop::note_cost(double seconds)
+{
+    if (!divisor_on || !in_run || refresh <= 0.0)
+        return;
+    const int was = divisor.divisor();
+    const int now = divisor.frame(seconds, refresh);
+    if (now != was)
+        LOGI("frames are shown every %d refresh(es) now: they take %.1f ms, a refresh is %.1f ms", now,
+             divisor.average() * 1000.0, refresh * 1000.0);
+}
+
 bool AppLoop::frame_due() const
 {
     return dirty || (next && !held()) || (at < dil::kNever && NowSeconds() >= at);
+}
+
+// What the loop looks at once the waiting messages are dispatched, before it
+// asks whether a frame is due -- run_()'s loop, and the timer that stands in
+// for it inside a loop of Windows' own (modal_tick), which looked only at the
+// wake: what a message's handler asked for outside a frame waited there for
+// the drag to end.
+void AppLoop::after_messages()
+{
+    if (g_woken.exchange(false, std::memory_order_acq_rel))
+        dirty = posted = true;
+    // Something those messages ran wants a frame (a model changed from a
+    // WinEvent hook, a global set from WM_COPYDATA): asked for outside a
+    // frame, nothing else would draw it until a timer did -- up to a
+    // second later (an app's active-window colour, after the clock's tick).
+    if (dil::next_frame_wanted())
+        next = true;
+    // And a time asked for from them (a dil::after() or a Timer started
+    // in a handler): the loop sleeps until then, not until its old `at`
+    // -- which left an app's refresh after a WinEvent waiting for the
+    // next wake, a second or the clock's minute later (2026-11-26).
+    // Counted from the last frame's time there (want_frame_in), so the
+    // wait meant is `asked - frame_time()`, from now.
+    if (const double asked = dil::take_frame_wanted_at(); asked < dil::kNever)
+    {
+        const double wait = asked - dil::frame_time();
+        const double due  = NowSeconds() + (wait > 0.0 ? wait : 0.0);
+        if (due < at)
+            at = due;
+    }
+}
+
+// The frame loop's turn from inside a loop of Windows' own (a border or title
+// bar dragged, the system menu, a drag going out), by the timer that loop
+// dispatches. A frame when one is due -- and, while frames go on being asked
+// for and nothing waits in the queue, the next ones too, each held to the
+// display by its own present: the timer alone comes 10 ms apart at best, 100
+// frames a second where the display may show 144.
+void AppLoop::modal_tick()
+{
+    if (in_frame)
+        return;
+    after_messages();
+    for (int n = 0; n < 4 && frame_due(); ++n)
+    {
+        draw_frame();
+        if (HIWORD(::GetQueueStatus(QS_ALLINPUT)) != 0)
+            break;
+    }
+}
+
+// The handle to wait on before the frame that is due (surface_frame_handle),
+// or null: none, the window not in sight (the display takes no frames from a
+// window that is hidden or minimised, so the wait would only run out), or a
+// wait ran out a moment ago.
+HANDLE AppLoop::frame_handle() const
+{
+    if (!surface || !first_shown || NowSeconds() < frame_wait_off || !::IsWindowVisible(hwnd) || ::IsIconic(hwnd))
+        return nullptr;
+    return w32::surface_frame_handle(surface);
 }
 
 //-----------------------------------------------------------------------------
@@ -1835,10 +2100,81 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
 
     for (;;)
     {
-        const int timeout = loop.sleep_ms();
-        const DWORD r = ::MsgWaitForMultipleObjectsEx(1, &g_wake_event, timeout < 0 ? INFINITE : (DWORD)timeout,
+        int timeout = loop.sleep_ms();
+        // A frame is due now: the display is waited for first, here, along
+        // with the messages -- not inside the frame's present, which held the
+        // thread with the frame already built (its input a frame old by the
+        // time it showed) and the pump asleep. The swap chain keeps one frame
+        // waiting at most, and its handle says when it can take another. It
+        // is signalled already when nothing was presented lately, so a frame
+        // after a quiet spell waits for nothing. A wait that does not come
+        // through in kFrameWaitMs is given up on for a second (frame_handle).
+        const double kFrameWaitMs = 50.0;
+        // (The display's handle goes first: of several that are signalled the
+        // wait answers the first, and a worker's wakes coming one after
+        // another would otherwise hide it for good.)
+        HANDLE       handles[2]   = { g_wake_event, nullptr };
+        DWORD        count        = 1;
+        bool         for_display  = false;
+        if (timeout == 0)
+            if (const HANDLE fh = loop.frame_handle())
+            {
+                if (loop.frame_wait_since <= 0.0)
+                    loop.frame_wait_since = NowSeconds();
+                const double left = kFrameWaitMs - (NowSeconds() - loop.frame_wait_since) * 1000.0;
+                if (left > 0.0)
+                {
+                    handles[0]  = fh;
+                    handles[1]  = g_wake_event;
+                    count       = 2;
+                    for_display = true;
+                    timeout          = (int)ceil(left);
+                }
+                else
+                {
+                    loop.frame_wait_off   = NowSeconds() + 1.0;
+                    loop.frame_wait_since = 0.0;
+                }
+            }
+        // A short sleep -- a frame held a refresh because the one before it
+        // changed nothing, a timer due in a moment -- is by a timer finer than
+        // the system's tick: the wait's own timeout is in whole ticks of 15.6
+        // ms, so "a refresh" (5.6 ms at 180 Hz, 16.7 at 60) came out as one to
+        // three of them, and every frame of an animation that moved less than
+        // a pixel was followed by a pause the eye could see.
+        static const HANDLE fine_timer =
+            ::CreateWaitableTimerExW(nullptr, nullptr, 0x00000002 /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */,
+                                     TIMER_ALL_ACCESS);
+        bool fine = false;
+        if (!for_display && fine_timer && timeout > 0 && timeout <= 40)
+        {
+            const double s = loop.sleep_seconds();
+            if (s > 0.0)
+            {
+                LARGE_INTEGER due;
+                due.QuadPart = -(LONGLONG)(s * 1e7);   // (relative, in 100 ns)
+                if (due.QuadPart > -1)
+                    due.QuadPart = -1;
+                if (::SetWaitableTimer(fine_timer, &due, 0, nullptr, nullptr, FALSE))
+                {
+                    handles[count++] = fine_timer;
+                    timeout += 16;   // (should the timer not come)
+                    fine = true;
+                }
+            }
+        }
+        const DWORD r = ::MsgWaitForMultipleObjectsEx(count, handles, timeout < 0 ? INFINITE : (DWORD)timeout,
                                                       QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        (void)r;
+        if (fine)
+            ::CancelWaitableTimer(fine_timer);
+        // The display is ready (the frame is built now), or only messages or
+        // a wake came: those are seen to, and the wait goes on next time round.
+        bool display_ready = !for_display;
+        if (for_display && r == WAIT_OBJECT_0)
+        {
+            w32::surface_frame_waited(loop.surface);
+            display_ready = true;
+        }
         MSG msg;
         while (::PeekMessageW(&msg, nullptr, 0U, 0U, PM_REMOVE))
         {
@@ -1854,29 +2190,14 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
             ::TranslateMessage(&msg);
             ::DispatchMessageW(&msg);
         }
-        if (g_woken.exchange(false, std::memory_order_acq_rel))
-            loop.dirty = loop.posted = true;
-        // Something those messages ran wants a frame (a model changed from a
-        // WinEvent hook, a global set from WM_COPYDATA): asked for outside a
-        // frame, nothing else would draw it until a timer did -- up to a
-        // second later (an app's active-window colour, after the clock's tick).
-        if (dil::next_frame_wanted())
-            loop.next = true;
-        // And a time asked for from them (a dil::after() or a Timer started
-        // in a handler): the loop sleeps until then, not until its old `at`
-        // -- which left an app's refresh after a WinEvent waiting for the
-        // next wake, a second or the clock's minute later (2026-11-26).
-        // Counted from the last frame's time there (want_frame_in), so the
-        // wait meant is `asked - frame_time()`, from now.
-        if (const double asked = dil::take_frame_wanted_at(); asked < dil::kNever)
+        loop.after_messages();
+        if (display_ready && loop.frame_due())
         {
-            const double wait = asked - dil::frame_time();
-            const double due  = NowSeconds() + (wait > 0.0 ? wait : 0.0);
-            if (due < loop.at)
-                loop.at = due;
-        }
-        if (loop.frame_due())
+            loop.frame_wait_since = 0.0;
+            loop.waited           = for_display;
             loop.draw_frame();
+            loop.waited = false;
+        }
     }
 }
 
@@ -2173,17 +2494,16 @@ struct AppHost
                     AppLoop* L = g_loop;
                     if (!L || L->in_frame)
                         return;
-                    if (g_woken.exchange(false, std::memory_order_acq_rel))
-                        L->dirty = L->posted = true;
                     if (resized)
                     {
+                        L->after_messages();
                         L->dirty = true;
                         L->draw_frame();
                         for (int extra = 0; L->next && extra < 3; ++extra)
                             L->draw_frame();
                     }
-                    else if (L->frame_due())
-                        L->draw_frame();
+                    else
+                        L->modal_tick();
                 } },
             loop.hwnd, true);
         loop.mouse.all_buttons = true;

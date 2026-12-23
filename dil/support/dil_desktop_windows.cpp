@@ -570,7 +570,8 @@ bool native_window_changed(NativeWin& nw, const dil::DrawList& dl)
             const uint32_t v = dil::texture_version(t);
             h = hash_bytes(h, &v, sizeof v);
         }
-    const bool effects = !dl.passes().empty();
+    // (Pass 0 is the screen, which every list has: a layer is a pass past it.)
+    const bool effects = dl.passes().size() > 1 || !dl.customs().empty();
     if (!nw.stale && !effects && h == nw.drawn)
         return false;
     nw.drawn = h;

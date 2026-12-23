@@ -1123,9 +1123,9 @@ constexpr uint32_t kWantLimits = 1u << 8;   // its minimum/maximum size changed
 constexpr uint32_t kWantDock   = 1u << 9;   // an AppBarWindow's edge, thickness or reserve changed
 constexpr uint32_t kWantHold   = 1u << 10;  // ...its hideForFullScreen alone (appbar_apply_hold)
 constexpr uint32_t kWantKeep   = 1u << 11;  // ...its autoHideHold alone (autohide_look)
-// An auto-hide AppBarWindow's own timers: the wait before it goes, and its slide.
+// An auto-hide AppBarWindow's own timer: the wait before it goes. (Its slide
+// is stepped by its frames: autohide_step.)
 const UINT_PTR     kAutoHideWaitTimer  = 0xD121;
-const UINT_PTR     kAutoHideSlideTimer = 0xD122;
 
 // AppBarWindow: the shell's callback message for every
 // bar, and whether docking also corrects the monitor's work area.
@@ -1545,21 +1545,41 @@ void autohide_slide_to(NativeWin& nw, float to)
     nw.ah_t0   = now_seconds();
     if (nw.w->appbar.slide_ms <= 0 || nw.ah_part == to)
     {
-        if (nw.ah_sliding)
-        {
-            ::KillTimer(nw.hwnd, kAutoHideSlideTimer);
-            nw.ah_sliding = false;
-        }
-        nw.ah_part = to;
+        nw.ah_sliding = false;
+        nw.ah_part    = to;
         autohide_show_part(nw);
         return;
     }
-    if (!nw.ah_sliding)
-    {
-        ::SetTimer(nw.hwnd, kAutoHideSlideTimer, USER_TIMER_MINIMUM, nullptr);
-        nw.ah_sliding = true;
-    }
+    // Stepped by its frames from here (autohide_step), one asked for now. It
+    // was a 10 ms timer's: steps at the system's tick, each one's region set
+    // a frame before the picture that goes with it was shown.
+    nw.ah_sliding = true;
+    dirty();
     trace_appbar("bar %p: auto-hide: %s", (void*)nw.hwnd, to > 0.0f ? "into sight" : "out of sight");
+}
+
+// A step of its slide, at its frame's top: how far it is by the clock, the
+// region for that, and another frame while it is still on its way.
+void autohide_step(NativeWin& nw)
+{
+    if (!nw.ah_sliding)
+        return;
+    const float ms = (float)(std::max)(1, nw.w ? nw.w->appbar.slide_ms : 1);
+    const float t  = (float)((now_seconds() - nw.ah_t0) * 1000.0) / ms;
+    if (!nw.ah_on || !nw.w || t >= 1.0f)
+    {
+        nw.ah_sliding = false;
+        nw.ah_part    = nw.ah_on ? nw.ah_to : 1.0f;
+    }
+    else
+    {
+        const float left = 1.0f - (std::max)(0.0f, t);
+        nw.ah_part       = nw.ah_from + (nw.ah_to - nw.ah_from) * (1.0f - left * left * left);   // eased out
+    }
+    if (nw.w)
+        autohide_show_part(nw);
+    if (nw.ah_sliding)
+        dirty();
 }
 
 // Whether it stays, looked at now: into sight at once, or -- nothing keeping
@@ -1587,29 +1607,12 @@ void autohide_look(NativeWin& nw)
 
 void autohide_timer(NativeWin& nw, UINT_PTR id)
 {
-    if (id == kAutoHideWaitTimer)
-    {
-        ::KillTimer(nw.hwnd, kAutoHideWaitTimer);
-        nw.ah_waiting = false;
-        if (nw.ah_on && nw.w && !autohide_stays(nw))
-            autohide_slide_to(nw, 0.0f);
+    if (id != kAutoHideWaitTimer)
         return;
-    }
-    const float ms = (float)(std::max)(1, nw.w ? nw.w->appbar.slide_ms : 1);
-    const float t  = (float)((now_seconds() - nw.ah_t0) * 1000.0) / ms;
-    if (!nw.ah_on || !nw.w || t >= 1.0f)
-    {
-        ::KillTimer(nw.hwnd, kAutoHideSlideTimer);
-        nw.ah_sliding = false;
-        nw.ah_part    = nw.ah_on ? nw.ah_to : 1.0f;
-    }
-    else
-    {
-        const float left = 1.0f - (std::max)(0.0f, t);
-        nw.ah_part       = nw.ah_from + (nw.ah_to - nw.ah_from) * (1.0f - left * left * left);   // eased out
-    }
-    if (nw.w)
-        autohide_show_part(nw);
+    ::KillTimer(nw.hwnd, kAutoHideWaitTimer);
+    nw.ah_waiting = false;
+    if (nw.ah_on && nw.w && !autohide_stays(nw))
+        autohide_slide_to(nw, 0.0f);
 }
 
 // Auto-hide on or off for a bar (appbar_dock). On: in sight until its first
@@ -1621,8 +1624,6 @@ void autohide_set(NativeWin& nw, bool on)
     nw.ah_on = on;
     if (nw.ah_waiting)
         ::KillTimer(nw.hwnd, kAutoHideWaitTimer);
-    if (nw.ah_sliding)
-        ::KillTimer(nw.hwnd, kAutoHideSlideTimer);
     nw.ah_waiting = nw.ah_sliding = false;
     nw.ah_part = nw.ah_from = nw.ah_to = 1.0f;
     autohide_show_part(nw);
@@ -2271,6 +2272,8 @@ void destroy_native(NativeWin& nw)
     if (!nw.hwnd)
         return;
     forget_cursor(nw.hwnd);
+    modal_frames_stop(nw.hwnd, kSizingFrameTimer);
+    nw.sizing = nw.menu_loop = false;
     if (g_backend.closing && nw.backend)
         g_backend.closing(nw);
     const HWND h = nw.hwnd;
@@ -2593,24 +2596,43 @@ LRESULT WINAPI win_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         // resize needs a frame more to settle, a worker's post).
         nw->sizing = true;
         dismiss_popup_windows();
-        ::SetTimer(hwnd, kSizingFrameTimer, USER_TIMER_MINIMUM, nullptr);
+        modal_frames_start(hwnd, kSizingFrameTimer);
         return 0;
 
     case WM_EXITSIZEMOVE:
-        ::KillTimer(hwnd, kSizingFrameTimer);
+        modal_frames_stop(hwnd, kSizingFrameTimer);
         nw->sizing = false;
         dirty();
         return 0;
 
+    // Its system menu: another loop of Windows', with the same timer.
+    case WM_ENTERMENULOOP:
+        nw->menu_loop = true;
+        modal_frames_start(hwnd, kSizingFrameTimer);
+        break;
+    case WM_EXITMENULOOP:
+        nw->menu_loop = false;
+        if (!nw->sizing)
+            modal_frames_stop(hwnd, kSizingFrameTimer);
+        dirty();
+        break;
+
     case WM_TIMER:
         if (wp == kSizingFrameTimer)
         {
+            // Started by a press on its frame that no loop followed (or whose
+            // loop is over): done once nothing is held any more.
+            if (!nw->sizing && !nw->menu_loop && mouse_buttons_up())
+            {
+                modal_frames_stop(hwnd, kSizingFrameTimer);
+                return 0;
+            }
             if (g_backend.modal_frame)
                 g_backend.modal_frame(false);
             return 0;
         }
-        // An auto-hide bar's wait before it goes, and its slide.
-        if (!popup && (wp == kAutoHideWaitTimer || wp == kAutoHideSlideTimer))
+        // An auto-hide bar's wait before it goes.
+        if (!popup && wp == kAutoHideWaitTimer)
         {
             autohide_timer(*nw, (UINT_PTR)wp);
             return 0;
@@ -2660,6 +2682,11 @@ LRESULT WINAPI win_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_NCRBUTTONDOWN:
         dismiss_popup_windows();
         dirty();
+        // Windows holds the thread from here until it knows what the press is
+        // (a drag, a click on a title bar's button): frames by the timer
+        // meanwhile, where that loop dispatches it. Its handler stops it.
+        if (!popup)
+            modal_frames_start(hwnd, kSizingFrameTimer);
         break;
 
     case WM_ERASEBKGND:
@@ -2690,6 +2717,8 @@ LRESULT WINAPI win_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         // with the window it belongs to. And it is held by none.
         unblock_for(*nw);
         forget_held(hwnd);
+        modal_frames_stop(hwnd, kSizingFrameTimer);
+        nw->sizing = nw->menu_loop = false;
         if (!popup)
         {
             uia::detach(hwnd);
@@ -3715,6 +3744,8 @@ void prepare_native_window(NativeWin& nw)
 void feed_native_window(NativeWin& nw, double t)
 {
     feed_pointer(nw.in, nw.held, nw.at, nw.hovering, t, nw.session);
+    // An auto-hide bar on its way in or out: this frame's step of the slide.
+    autohide_step(nw);
     // An auto-hide bar: whether it stays in sight, now that what its window's
     // messages said is in (the pointer on it or gone, its buttons held or let
     // go) -- and every popup's coming and going asked for this frame too.
@@ -3769,8 +3800,10 @@ bool native_window_changed(NativeWin& nw, const dil::DrawList& dl)
             h = hash_bytes(h, &v, sizeof v);
         }
     // A layer or an effect may change with nothing else doing so -- a shader's
-    // time: always drawn.
-    const bool effects = !dl.passes().empty();
+    // time: always drawn. (Pass 0 is the screen, which every list has: asking
+    // whether there were any passes at all was always true, and every window
+    // was drawn and presented again at every frame.)
+    const bool effects = dl.passes().size() > 1 || !dl.customs().empty();
     if (!nw.stale && !effects && h == nw.drawn)
         return false;
     nw.drawn = h;
@@ -3796,6 +3829,75 @@ void native_window_presented(NativeWin& nw)
     }
     apply_visibility(nw, nw.w ? nw.w->visibility : 2);
     report(nw);
+}
+
+void native_window_not_presented(NativeWin& nw)
+{
+    nw.stale = true;
+    nw.drawn = 0;
+}
+
+bool native_windows_need_frames()
+{
+    for (const NativeWin* nw : g_wins)
+    {
+        if (nw->dead || nw->kind != NativeWin::Kind::Window || !nw->w || !nw->w->independent)
+            continue;
+        // Not made or not shown yet (its first frame shows it), or up and not
+        // minimised itself.
+        if (!nw->hwnd || !nw->shown || (::IsWindowVisible(nw->hwnd) && !::IsIconic(nw->hwnd)))
+            return true;
+    }
+    return false;
+}
+
+namespace {
+
+// The system's timer tick made 1 ms, or given back: winmm's, looked up (as
+// dwmapi's above are) so that nothing new is linked.
+void fine_timer_tick(bool on)
+{
+    using Period = UINT(WINAPI*)(UINT);
+    static HMODULE winmm = ::LoadLibraryW(L"winmm.dll");
+    static Period  begin = winmm ? (Period)::GetProcAddress(winmm, "timeBeginPeriod") : nullptr;
+    static Period  end   = winmm ? (Period)::GetProcAddress(winmm, "timeEndPeriod") : nullptr;
+    if (on ? begin != nullptr : end != nullptr)
+        (on ? begin : end)(1);
+}
+
+// The windows whose modal-frame timer is on.
+std::vector<HWND> g_modal_timers;
+
+} // namespace
+
+void modal_frames_start(HWND hwnd, UINT_PTR timer_id)
+{
+    if (!hwnd)
+        return;
+    if (std::find(g_modal_timers.begin(), g_modal_timers.end(), hwnd) == g_modal_timers.end())
+    {
+        if (g_modal_timers.empty())
+            fine_timer_tick(true);
+        g_modal_timers.push_back(hwnd);
+    }
+    ::SetTimer(hwnd, timer_id, USER_TIMER_MINIMUM, nullptr);
+}
+
+void modal_frames_stop(HWND hwnd, UINT_PTR timer_id)
+{
+    const auto it = std::find(g_modal_timers.begin(), g_modal_timers.end(), hwnd);
+    if (it == g_modal_timers.end())
+        return;
+    ::KillTimer(hwnd, timer_id);
+    g_modal_timers.erase(it);
+    if (g_modal_timers.empty())
+        fine_timer_tick(false);
+}
+
+bool mouse_buttons_up()
+{
+    return !(::GetAsyncKeyState(VK_LBUTTON) & 0x8000) && !(::GetAsyncKeyState(VK_RBUTTON) & 0x8000) &&
+           !(::GetAsyncKeyState(VK_MBUTTON) & 0x8000);
 }
 
 void dismiss_popup_windows()

@@ -284,6 +284,7 @@ struct NativeWin
     float    declared_h = 0.0f;   //   last seen: a .dil writing them resizes it
     bool     full = false;        // a Window shown full screen
     bool     sizing = false;      // its border or title bar is being dragged (Windows' modal loop)
+    bool     menu_loop = false;   // its system menu is up (another loop of Windows')
     WINDOWPLACEMENT placement{};  //   and where it goes back to
     std::vector<HWND> disabled;   // what its modality disabled, to enable again
     uint32_t pending = 0;         // what a .dil asked of a Window, done before its next frame
@@ -311,7 +312,9 @@ struct NativeWin
 
     // An auto-hide AppBarWindow (WindowState::AppBar::auto_hide): how much of
     // it is in sight (0 its strip, 1 all of it), where that is sliding to, and
-    // the two timers of its window -- the wait before it goes, the slide.
+    // its window's timer for the wait before it goes. The slide is stepped by
+    // its frames (feed_native_window), so each step's region and picture are
+    // shown together, at the display's rate.
     bool     ah_on         = false;
     bool     ah_clipped    = false;   // its window has a region (less than all of it is there)
     float    ah_part       = 1.0f;
@@ -399,6 +402,29 @@ void feed_native_window(NativeWin& nw, double t);
 // whose draw list is the one last presented, into a window nothing has
 // uncovered or resized, need not be. `dl` is the frame's.
 bool native_window_changed(NativeWin& nw, const dil::DrawList& dl);
+// Its frame was drawn and could not be shown (a lost device): drawn again by
+// the next, whatever it comes out as.
+void native_window_not_presented(NativeWin& nw);
+
+// Whether one of these windows needs frames although the host's own window is
+// minimised: an independent Window (owned by nothing, so it stays up), or one
+// asked for and not shown yet. The host goes on building its frames then --
+// what a Window shows is worked out in the screen's build -- and draws only
+// the windows; before, such a window stood still until the app's was back.
+bool native_windows_need_frames();
+
+// Frames inside Windows' own loops. A border or a title bar dragged, a press
+// held on a title bar's button, the system menu: Windows runs a loop of its
+// own then and the host's stops. A timer that loop dispatches keeps the frames
+// coming; while one is on, the system's timer tick is the fine one (1 ms), or
+// "every 10 ms" came every 15.6 and a drag was drawn at 64 frames a second.
+// start() is safe to repeat; stop() without a start() does nothing.
+void modal_frames_start(HWND hwnd, UINT_PTR timer_id);
+void modal_frames_stop(HWND hwnd, UINT_PTR timer_id);
+// A press on a window's frame starts the timer before anyone knows whether a
+// loop follows: once no mouse button is held and no loop is known to run, the
+// timer's handler stops it. This is the first half.
+bool mouse_buttons_up();
 
 // After it was presented: a new one goes on screen now, never blank.
 void native_window_presented(NativeWin& nw);
