@@ -1486,6 +1486,24 @@ void OnAppCmd(android_app* app, int32_t cmd)
     if (!loop)
         return;
 
+    // An instance a newer activity has replaced answers for nothing but its own window going:
+    // the renderer, the insets, the configuration and the lifecycle a screen reads are the
+    // process's, and the newer instance's now. Its task brought back to the front (two tasks
+    // of one app, switched between) used to do all of it again from here --
+    //   - a window: a context of this thread's and DIL's renderer started in it, so the newer
+    //     instance's textures and shaders were another context's and its screen went blank;
+    //   - a resize: the insets asked of the newer activity's window from this thread, under
+    //     the lock both instances take, which never came back while the main thread waited
+    //     for the newer instance to let its own window go -- and that one waited for the
+    //     lock. Both tasks black, and the app not responding.
+    // Its own window stays empty: it draws nothing, and waits to be destroyed.
+    if (g_current_app.load() != loop->owner)
+    {
+        if (cmd == APP_CMD_TERM_WINDOW)
+            loop->park_display();   // (what it still holds of its own, let go: term_display())
+        return;
+    }
+
     // Every command can change what is on screen -- a window, a size, a
     // lifecycle state a screen shows -- so each earns a frame.
     loop->dirty = true;
