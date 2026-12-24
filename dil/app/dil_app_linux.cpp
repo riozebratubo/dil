@@ -13,6 +13,8 @@
 // dil_linux_app.h), the data directory, the remembered geometry, full screen and the log.
 
 #include "dil/runtime/dil_pacing.h"
+#include "dil/runtime/dil_host_loop.h"
+#include <malloc.h>
 #include "dil/runtime/dil_local_path.h"
 #include "dil/runtime/dil_i18n.h"
 #include "dil/debug/dil_inspect.h"
@@ -318,16 +320,15 @@ int desktop_entry(bool install)
 // The loop's state
 //-----------------------------------------------------------------------------
 
-struct AppLoop
+// When a frame is due -- dirty, next, at, the hold after a frame that was not shown, fast_next -- is
+// FrameSchedule's, as every host's (dil_host_loop.h); what is Linux's own is below.
+struct AppLoop : dil::host::FrameSchedule
 {
     Application*                 owner   = nullptr;
     std::unique_ptr<lx::Display> display;
     lx::Window*                  win     = nullptr;
 
-    bool   dirty = true;
     bool   others_drew = false;   // a window of a Window element or a popup was drawn since the main one's last frame
-    bool   next  = false;
-    double at    = dil::kNever;
     double last  = 0.0;
     bool   in_frame = false;
     // While a frame is owed and cannot be drawn -- a hidden or minimised
@@ -336,16 +337,15 @@ struct AppLoop
     // Player's end of track, a server's sockets): this is when the soonest of
     // their timers is due. kNever otherwise.
     double task_at = dil::kNever;
-    // A frame that changed nothing on screen is not swapped, and the swap (its
-    // frame callback) is what held the loop to the display: an animation nobody
-    // can see then rebuilt the screen back to back. So a skipped frame that
-    // wants the next holds it for a refresh period (see the Android host).
-    double hold_until = 0.0;
-    bool   held() const { return hold_until > 0.0 && NowSeconds() < hold_until; }
-    // Only fast animations asked for the next frame (dil.h, "Fast frames"),
-    // and the size the last full frame was built for.
-    bool   fast_next = false;
-    int    fast_fb_w = 0, fast_fb_h = 0;
+
+    // What changed since the frame shown last (P14), the frames' dt, and how long a present or a
+    // bind that failed waits before the next try.
+    dil::DamageTracker      damage;
+    dil::FramePacer         pacer;
+    dil::host::PresentRetry present_retry, bind_retry;
+    dil::host::PaceTrace    pace_trace;
+    bool                    partial_on = true;   // the `partial` switch
+    double period() const { return pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0; }
 
     double started_ms  = 0.0;
     bool   first_shown = false;
@@ -365,12 +365,46 @@ struct AppLoop
     void other_windows(double now, bool fast);
     int  sleep_ms(int repeat_ms) const;
     bool frame_due() const;
+    bool drawable() const;
+    void context_lost();
+    void retry_at(double wait);
     void save_geometry();
 };
 
 namespace {
 
 AppLoop* g_loop = nullptr;
+
+// The frame log and the debug switches, every host's (dil_host_loop.h): here from the environment, read
+// once as the loop starts -- DIL_FRAMES=1, DIL_FORCE=1|2|3, DIL_PACE=1, DIL_PARTIAL=0, DIL_FAST=0,
+// DIL_CACHE=0, DIL_DYNCACHE=0, DIL_LAYOUT=0, DIL_FLICK=1, DIL_THEME=dark|light, DIL_MEM=1. The names
+// this host had before still work: DIL_NO_PARTIAL, DIL_NO_FAST.
+dil::host::FrameLog g_frame_log;
+dil::PhaseSteps     g_steps;   // the builds' steps (dil::phase_mark), while the log is on
+dil::host::Switches g_switches;
+
+void switch_from_env(const char* name, char* out)
+{
+    char   var[64] = "DIL_";
+    size_t n       = 4;
+    for (const char* p = name; *p && n + 1 < sizeof var; ++p)
+        var[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 'a' + 'A' : *p);
+    var[n] = 0;
+    const char* v = getenv(var);
+    // The older names: one that turned something off reads as "0" here.
+    if (!v)
+    {
+        const char* old = strcmp(name, "partial") == 0 ? getenv("DIL_NO_PARTIAL")
+                          : strcmp(name, "fast") == 0  ? getenv("DIL_NO_FAST")
+                                                       : nullptr;
+        if (old && !(strcmp(name, "partial") == 0 && (!*old || *old == '0')))   // DIL_NO_PARTIAL=0 was "on"
+            v = "0";
+    }
+    if (v && !v[0] && strcmp(name, "frames") == 0)
+        v = "1";
+    if (v)
+        snprintf(out, dil::host::Switches::kValue, "%s", v);
+}
 bool     g_shown = false;   // the app's window, as dil::app_window last left it
 
 // The settings keys; the store is the one `persist property` uses.
@@ -450,17 +484,63 @@ void AppLoop::tasks_only()
     const dil::FrameWants w = dil::take_frame_wants();
     task_at = w.at;
     // A task asking for "the next frame" is looked at again a period later.
-    if (w.next && now + 1.0 / 60.0 < task_at)
-        task_at = now + 1.0 / 60.0;
+    if (w.next && now + period() < task_at)
+        task_at = now + period();
     in_frame = false;
+}
+
+// Whether the main window can take a frame now. Input waiting is drawn even while a spinner's frame
+// waits for the compositor (can_draw_for_input). Not while the app has its window off the screen (a tray
+// app that starts hidden, or X11's hide(): Display::shows()): nobody sees the frame, and nothing there
+// holds one back -- a hidden Wayland window is given no buffer and so no frame callback, and an
+// animation in it was built and drawn thousands of times a second. --hidden and --shot are tests that
+// draw without a window on purpose.
+bool AppLoop::drawable() const
+{
+    if (!win || win->fb_w <= 0 || win->fb_h <= 0)
+        return false;
+    if (first_shown && !display->shows() && !g_opt.hidden && g_opt.shot.empty())
+        return false;
+    return win->wants_frame ? display->can_draw_for_input() : display->can_draw();
+}
+
+// A present or a bind failed: tried again after `wait` seconds, by a whole frame.
+void AppLoop::retry_at(double wait)
+{
+    const double t = NowSeconds() + wait;
+    if (t < at)
+        at = t;
+}
+
+// The GL context is gone (EGL_CONTEXT_LOST), and every texture with it: a new one, the renderer
+// started again in it, and everything drawn whole. Before, the host only asked for the next frame, and
+// drew into the lost context back to back for good.
+void AppLoop::context_lost()
+{
+    LOGE("the graphics context was lost; starting a new one");
+    dil::graphics_lost();
+    if (!display->renew_context())
+        LOGE("no new graphics context could be made");
+    else if (!dil::gpu::init())
+        LOGE("the renderer could not start again");
+    damage.reset();
+    for (lx::NativeWin* nw : lx::native_windows())
+        nw->stale = true;
 }
 
 void AppLoop::draw_frame()
 {
     if (in_frame || !win)
         return;
-    // Input waiting is drawn now even while a spinner's frame waits for the compositor (can_draw_for_input).
-    if (win->fb_w <= 0 || win->fb_h <= 0 || !(win->wants_frame ? display->can_draw_for_input() : display->can_draw()))
+    // The main window cannot take a frame (hidden, minimised, on another workspace, behind another
+    // window: no frame callback comes) -- but a Window element's window or a popup may well be in plain
+    // view, and they are drawn after the main one's frame, by the same build of the screen (their
+    // bindings are the screen's). So with one up the screen is still built, the main window's frame is
+    // neither drawn nor shown and stays owed, and theirs are. Before, nothing was done at all here: a
+    // Window covering the main one stopped drawing and took no input (seen in rdil's host on GNOME,
+    // which stops a covered window's frame callbacks and then suspends it).
+    const bool unseen = !drawable();
+    if (unseen && (win->fb_w <= 0 || win->fb_h <= 0 || lx::native_windows().empty() || dil::gpu::owns_present()))
     {
         tasks_only();
         return;
@@ -480,16 +560,18 @@ void AppLoop::draw_frame()
 
     if (!dil::gpu::owns_present() && !display->make_current())
     {
+        // Tried again by a whole frame, at once the first time and then after a wait (PresentRetry):
+        // asking for the next frame here had the loop come straight back for as long as it failed.
         in_frame = false;
-        next     = true;
+        retry_at(bind_retry.failed());
         return;
     }
+    bind_retry.shown();
 
     const int    fb_w = win->fb_w, fb_h = win->fb_h;
     const double now  = NowSeconds();
     // The wall clock snapped to the display's period, learned from the frames
     // themselves (dil_pacing.h, P13): a loop's own wobble is not an animation's.
-    static dil::FramePacer pacer;
     const float  dt   = pacer.step(now);
     last              = now;
 
@@ -502,13 +584,29 @@ void AppLoop::draw_frame()
     // nothing woke the window or came due: last frame's draw list, with what
     // they move rewritten, instead of building the screen ("Fast frames" in
     // dil.h). Not with a scripted check running.
-    const bool due  = at < dil::kNever && now >= at;
-    const bool fast = fast_next && !woken && !due && !owner->per_frame_ && fb_w == fast_fb_w &&
-                      fb_h == fast_fb_h && g_opt.clicks.empty() &&
-                      g_opt.hovers.empty() && g_opt.shot.empty() && dil::fast_frame(dt);
-    float bar = 0.0f;
+    const bool due     = timed(now);
+    const bool blocked = unseen || owner->per_frame_ || !g_opt.clicks.empty() || !g_opt.hovers.empty() ||
+                         !g_opt.shot.empty() || g_frame_log.force > 0;
+    bool       fast    = false;
+    if (may_fast(woken, due, fb_w, fb_h, blocked))
+    {
+        const double fast0 = NowMs();
+        fast               = dil::fast_frame(dt);
+        g_frame_log.fast_frame(NowMs() - fast0, fast);
+    }
+    float  bar      = 0.0f;
+    double build_ms = 0.0;
     if (!fast)
     {
+        // The `force` switch at 3: every layout and recording thrown away first (dil_host_loop.h).
+        if (g_frame_log.force >= 3)
+        {
+            dil::relayout_all();
+            dil::repaint_all();
+        }
+        // The build's steps, only while the frame log is on (off, a mark reads no clock).
+        dil::phase_steps_use(g_frame_log.on ? &g_steps : nullptr);
+        dil::phase_begin();
         dil::run_frame_tasks();
 
         if (owner->per_frame_)
@@ -571,18 +669,20 @@ void AppLoop::draw_frame()
     }
 
     const uint32_t bg = app_ui::Theme::window().u32();   // 0xAABBGGRR
-    // P14: partial redraw unless DIL_NO_PARTIAL=1. GL draws only what changed into
-    // a buffer whose age EGL reports; Vulkan into its retained target (dil::gpu::set_retained).
-    static const bool partial_on = [] {
-        const char* v = getenv("DIL_NO_PARTIAL");
-        return !(v && *v && *v != '0');
-    }();
-    const bool vk = dil::gpu::owns_present();
+    // P14: partial redraw unless DIL_PARTIAL=0 (or the older DIL_NO_PARTIAL=1). GL draws only what changed
+    // into a buffer whose age EGL reports; Vulkan into its retained target (dil::gpu::set_retained).
+    const bool vk       = dil::gpu::owns_present();
+    const bool shooting = !g_opt.shot.empty();
+    // Vulkan presents to the window itself, whatever Display::swap() would have held back: a window
+    // that is to stay off the screen (--hidden, a tray app that starts hidden) is given no frame at all,
+    // or its first present put it up. (A --shot reads the frame back, so it is drawn.)
+    const bool hide_now  = first_shown ? !display->shows() : (g_opt.hidden || dil::app_window::start_hidden());
+    const bool vk_unseen = vk && hide_now && !shooting;
     if (vk)
         dil::gpu::set_retained(partial_on);
     // Vulkan: the swapchain image, acquired and cleared; false skips the frame (a swapchain being remade, a lost
     // device being rebuilt) and asks again shortly. GL: after the build, once the damage is known.
-    if (vk && !dil::gpu::frame_begin(fb_w, fb_h, (float)(bg & 0xFF) / 255.0f, (float)((bg >> 8) & 0xFF) / 255.0f,
+    if (vk && !vk_unseen && !dil::gpu::frame_begin(fb_w, fb_h, (float)(bg & 0xFF) / 255.0f, (float)((bg >> 8) & 0xFF) / 255.0f,
                                      (float)((bg >> 16) & 0xFF) / 255.0f, 1.0f))
     {
         in_frame = false;
@@ -594,26 +694,30 @@ void AppLoop::draw_frame()
     {
         // What the fast animations asked of the next frame; `at` stays the
         // last full frame's.
-        const dil::FrameWants w = dil::take_frame_wants();
-        next      = w.next;
-        fast_next = w.fast_only;
-        if (w.at < at)
-            at = w.at;
+        take_fast(dil::take_frame_wants());
     }
     else
     {
         dil::Frame f = dil::begin_fullscreen(dil::desktop::scale(), dil::desktop::safe_area());
+        dil::phase_mark(dil::kPhaseHostBefore);
+        const double built0 = NowMs();
         screen().build(f.ctx);
+        build_ms = NowMs() - built0;
         dil::end(f);
+        dil::phase_mark(dil::kPhaseEnd);
+        using FL = dil::host::FrameLog;
+        g_frame_log.built(build_ms, woken ? FL::Msg : due ? FL::Due : FL::Asked);
         // The shape this frame's hover pass found (MouseArea.cursorShape).
         display->show_cursor(*win, dil::input::cursor_shape());
 
-        const dil::FrameWants w = dil::take_frame_wants();
-        next      = w.next;
-        at        = w.at;
-        fast_next = w.fast_only;
-        fast_fb_w = fb_w;
-        fast_fb_h = fb_h;
+        take(dil::take_frame_wants(), fb_w, fb_h);
+        dil::phase_steps_use(nullptr);
+        // The `force` switch: every frame built; at 2, and drawn whole (below).
+        if (g_frame_log.force)
+        {
+            next      = true;
+            fast_next = false;
+        }
         // Scripted input (--click, --hover) waits for frames that an idle app would not draw.
         if (!g_opt.clicks.empty() || !g_opt.hovers.empty())
             next = true;
@@ -672,74 +776,102 @@ void AppLoop::draw_frame()
     if (!fast && bar > 0.0f)
         display->draw_titlebar(dil::draw_list(), bg);
 
-    // P14: what changed since the frame shown last, and what the buffer about to be drawn lacks.
-    static dil::DamageTracker damage;
+    if (unseen)
+    {
+        // The other windows' frames, from this build. The main window's is still owed: `dirty` keeps
+        // it (and keeps it a whole build), and it is drawn when the window can be again. Nothing here
+        // waits on the display, so what asked for the next frame -- a task, an animation in a window
+        // that is up -- gets it a period later, and a time asked for at that time.
+        other_windows(now, false);
+        task_at = at;
+        if (next && now + period() < task_at)
+            task_at = now + period();
+        if (task_at < now + 0.004)
+            task_at = now + 0.004;
+        dirty    = true;
+        in_frame = false;
+        g_frame_log.tick(NowMs(), &g_steps);
+        pace_trace.frame("dilapp", now, dt, false, "unseen", 0.0, next, false);
+        return;
+    }
+
+    // P14: what changed since the frame shown last, and what the buffer about to be drawn lacks (the
+    // sequence is every host's: dil_host_loop.h, FrameDamage).
     if (win->uncovered)
     {
         // What is on the screen is not the frame shown last.
         win->uncovered = false;
         damage.reset();
     }
-    bool                      all     = false;
-    const dil::ClipRect       changed = fast ? damage.known(dil::fast_frame_damage(), all)
-                                             : damage.frame(dil::draw_list(), fb_w, fb_h, bg, all);
-    const bool                shooting = !g_opt.shot.empty();
+    dil::host::FrameDamage dmg;
+    const double           dmg0 = NowMs();
+    dmg.begin(damage, fast, dil::draw_list(), fb_w, fb_h, bg);
+    g_frame_log.damage(NowMs() - dmg0);
     // This frame is drawn whole, and shown, however little changed, when another window's surface was drawn or
     // destroyed since this one was last drawn (a Window element's, a popup's). Both leave what the main surface's
     // buffer holds, and what the compositor shows, other than what the damage and the buffer age say: measured on X11,
     // regions that changed stayed as they were -- and on XWayland an unchanged frame that is not shown leaves the last
-    // one behind.
-    const bool whole = others_drew;
+    // one behind. (And with the `force` switch at 2 or more.)
+    const bool whole = others_drew || g_frame_log.force >= 2;
     others_drew      = false;
-    if (!vk && partial_on && !all && !whole && changed.empty() && !shooting)
+    if (!vk && partial_on && dmg.unchanged() && !whole && !shooting)
     {
         // The screen already shows this frame: nothing to draw, nothing to swap.
-        damage.not_shown();
+        dmg.skipped(damage);
+        g_frame_log.skipped();
         other_windows(now, fast);
+        release();
         if (next)
-        {
-            const double p = pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0;
-            hold_until     = now + p;
-        }
+            hold(now + period());
         in_frame = false;
+        g_frame_log.tick(NowMs(), &g_steps);
+        pace_trace.frame("dilapp", now, dt, false, "skipped", 0.0, next, held(now));
         return;
     }
-    hold_until = 0.0;
-    const int age = !partial_on || shooting || whole ? 0 : vk ? dil::gpu::retained_age() : display->buffer_age();
-    const dil::ClipRect need = damage.for_age(age, all);
-    // GL's rows count from the bottom.
-    int gl_need[4] = { 0, 0, fb_w, fb_h };
-    if (!all)
+    release();
+    const double gpu0 = NowMs();
+    if (vk_unseen)
     {
-        gl_need[0] = (int)floorf(need.x0);
-        gl_need[1] = fb_h - (int)ceilf(need.y1);
-        gl_need[2] = (int)ceilf(need.x1) - gl_need[0];
-        gl_need[3] = (int)ceilf(need.y1) - (int)floorf(need.y0);
+        // Built and not drawn: no buffer holds this frame, so the first one shown is whole.
+        damage.reset();
     }
-    if (!vk)
+    else
     {
-        if (!all)
-            display->set_damage(gl_need);   // before anything is drawn
-        const float cr = (float)(bg & 0xFF) / 255.0f, cg = (float)((bg >> 8) & 0xFF) / 255.0f,
-                    cb = (float)((bg >> 16) & 0xFF) / 255.0f;
-        if (all)
-            dil::gpu::frame_begin(fb_w, fb_h, cr, cg, cb, 1.0f);
-        else
-            dil::gpu::gl_begin_partial(fb_w, fb_h, cr, cg, cb, 1.0f, gl_need[0], gl_need[1], gl_need[2], gl_need[3]);
+        const int age = !partial_on || shooting || whole ? 0 : vk ? dil::gpu::retained_age() : display->buffer_age();
+        dmg.age(damage, age);
+        const float clear[4] = { (float)(bg & 0xFF) / 255.0f, (float)((bg >> 8) & 0xFF) / 255.0f,
+                                 (float)((bg >> 16) & 0xFF) / 255.0f, 1.0f };
+        if (!vk)
+        {
+            if (dmg.all)
+                dil::gpu::frame_begin(fb_w, fb_h, clear[0], clear[1], clear[2], 1.0f);
+            else
+            {
+                // GL's rows count from the bottom.
+                const dil::ClipRect& need = dmg.need;
+                int gl_need[4] = { (int)floorf(need.x0), fb_h - (int)ceilf(need.y1),
+                                   (int)ceilf(need.x1) - (int)floorf(need.x0),
+                                   (int)ceilf(need.y1) - (int)floorf(need.y0) };
+                display->set_damage(gl_need);   // before anything is drawn
+                dil::gpu::gl_begin_partial(fb_w, fb_h, clear[0], clear[1], clear[2], 1.0f, gl_need[0], gl_need[1],
+                                           gl_need[2], gl_need[3]);
+            }
+        }
+        // GL cleared the damage above; Vulkan clears it in its pass.
+        dmg.draw_begin(vk ? clear : nullptr);
+        dil::gpu::render(dil::draw_list(), fb_w, fb_h);
+        dmg.draw_end();
     }
-    dil::DrawShared& shared = dil::draw_shared();
-    shared.partial       = !all;
-    shared.damage        = need;
-    shared.partial_clear = vk;   // GL cleared it above; Vulkan clears it in its pass
-    dil::gpu::render(dil::draw_list(), fb_w, fb_h);
-    shared.partial       = false;
-    shared.partial_clear = true;
+    const double gpu_ms = NowMs() - gpu0;
 
     if (!first_shown)
         LOGI("first frame drawn %.1f ms after the app started (%s, %s)", NowMs() - started_ms, display->name(),
              dil::gpu::owns_present() ? "Vulkan" : "EGL");
 
-    if (g_opt.lose_at && owner->frames_ == g_opt.lose_at)
+    // --lose-device: Vulkan's backend fails its next present; GL's context is taken as lost by this
+    // frame's swap (below).
+    const bool losing = g_opt.lose_at && owner->frames_ == g_opt.lose_at;
+    if (losing)
     {
         LOGI("simulating a lost device on frame %d", owner->frames_);
         dil::gpu::simulate_loss();
@@ -751,7 +883,7 @@ void AppLoop::draw_frame()
     if (!g_opt.shot.empty() && ++frames_shot >= g_opt.shot_frames && NowMs() - started_ms >= (double)g_opt.shot_delay_ms)
     {
         std::vector<uint8_t> rgb;
-        bool ok = dil::gpu::frame_read_rgb(fb_h, 0, 0, fb_w, fb_h, rgb);
+        bool ok = !vk_unseen && dil::gpu::frame_read_rgb(fb_h, 0, 0, fb_w, fb_h, rgb);
         if (ok)
         {
             // A 24-bit BMP, top row last as the format wants (the Windows host's, byte for byte).
@@ -805,22 +937,45 @@ void AppLoop::draw_frame()
         }
     }
 
-    // Present. A lost context is made again from the next frame.
-    if (dil::gpu::owns_present())
+    // Present.
+    const double swap0 = NowMs();
+    bool         shown = true;
+    if (vk_unseen)
+        ;
+    else if (vk)
+        shown = dil::gpu::frame_end();
+    else if (!dmg.all)
     {
-        if (!dil::gpu::frame_end())
-            next = true;
-    }
-    else if (!all)
-    {
+        const dil::ClipRect& changed = dmg.changed;
         int gl_changed[4] = { (int)floorf(changed.x0), fb_h - (int)ceilf(changed.y1),
                               (int)ceilf(changed.x1) - (int)floorf(changed.x0),
                               (int)ceilf(changed.y1) - (int)floorf(changed.y0) };
-        if (!display->swap_damage(gl_changed))
-            next = true;
+        shown = display->swap_damage(gl_changed);
     }
-    else if (!display->swap())
-        next = true;
+    else
+        shown = display->swap();
+    if (!vk && losing)
+        shown = false;
+    const double present_ms = NowMs() - swap0;
+    if (!shown)
+    {
+        // Vulkan makes its device again from the next frame by itself; GL's context is made again
+        // here. Either way no buffer holds this frame: the next is whole, at once the first time and
+        // then after a wait -- never back to back, which spent a core for as long as it went on.
+        if (!vk)
+            context_lost();
+        damage.reset();
+        retry_at(present_retry.failed());
+    }
+    else
+    {
+        present_retry.shown();
+        g_frame_log.shown(build_ms, gpu_ms, present_ms, !dmg.all, dmg.share(fb_w, fb_h));
+    }
+    // Nothing went to the screen to wait on (a window not shown takes no buffer, and so no frame
+    // callback): the next frame is held a refresh period, as after a frame that changed nothing.
+    if (next && (vk_unseen || !display->shows()))
+        hold(now + period());
 
     // The windows of Window elements, each in a frame of its own after the main one.
     other_windows(now, fast);
@@ -868,6 +1023,14 @@ void AppLoop::draw_frame()
         dil::app_window::install(hk);
     }
     in_frame = false;
+    if (g_switches.mem_changed)
+    {
+        // DIL_MEM=1: what the app holds, once its first frame is up.
+        g_switches.mem_changed = false;
+        dil::host::log_memory(screen().root(), (long long)(unsigned)mallinfo().uordblks);
+    }
+    g_frame_log.tick(NowMs(), &g_steps);
+    pace_trace.frame("dilapp", now, dt, false, !shown ? "failed" : fast ? "fast" : "shown", present_ms, next, held(now));
 }
 
 // Something is owed a frame: input, a size, work from another thread, or the time the last frame asked for.
@@ -876,7 +1039,7 @@ bool AppLoop::frame_due() const
     for (const lx::NativeWin* nw : lx::native_windows())
         if (nw->win && nw->win->wants_frame)
             return true;
-    return dirty || (next && !held()) || (win && win->wants_frame) || (at < dil::kNever && NowSeconds() >= at);
+    return due(NowSeconds()) || (win && win->wants_frame);
 }
 
 // How long poll() may sleep. A frame that is due but must wait for the compositor's frame callback sleeps
@@ -906,6 +1069,7 @@ void AppLoop::draw_windows(double now)
     const uint32_t bg = app_ui::Theme::window().u32();   // 0xAABBGGRR
     const float    cr = (float)(bg & 0xFF) / 255.0f, cg = (float)((bg >> 8) & 0xFF) / 255.0f,
                    cb = (float)((bg >> 16) & 0xFF) / 255.0f;
+    bool           bound = false;   // a window's surface other than the main one's was bound
     for (size_t i = 0; i < lx::native_windows().size(); ++i)
     {
         lx::NativeWin* nw = lx::native_windows()[i];
@@ -914,16 +1078,14 @@ void AppLoop::draw_windows(double now)
             continue;
         nw->win->wants_frame = false;
         nw->win->resized     = false;
-        if (!nw->child->make_current())
-            continue;
-        others_drew = true;
+        // Built first, with whatever surface is bound (a build needs the context, for a glyph or a picture
+        // it uploads, and no surface): its own is bound only once the frame is known to have changed. Bound
+        // before, every Window on screen had the main window drawn whole and shown each frame (others_drew),
+        // changed or not -- no partial redraw and no unchanged frame skipped for as long as one was up.
         const int fw = nw->win->fb_w, fh = nw->win->fb_h;
         const dil::Rect r{ 0.0f, 0.0f, (float)fw, (float)fh };
         dil::set_display(r);
         lx::feed_native_window(*nw, now);
-        // A popup's window (Wayland's) is see-through round its content: cleared to nothing.
-        const bool clear = nw->kind == lx::NativeWin::Kind::Popup && lx::popups_see_through();
-        dil::gpu::gl_begin(fw, fh, clear ? 0.0f : cr, clear ? 0.0f : cg, clear ? 0.0f : cb, clear ? 0.0f : 1.0f);
         dil::Frame wf = dil::begin_region(r, lx::native_scale(*nw), nw->session);
         wf.ctx.px     = 1.0f;
         wf.app_screen = false;   // a window of its own: no toast drawn here too
@@ -951,21 +1113,39 @@ void AppLoop::draw_windows(double now)
             lx::native_window_presented(*nw);
             continue;
         }
+        if (!nw->child->make_current())
+        {
+            nw->stale = true;   // still owed
+            retry_at(0.1);
+            continue;
+        }
+        others_drew = bound = true;
+        // A popup's window (Wayland's) is see-through round its content: cleared to nothing.
+        const bool clear = nw->kind == lx::NativeWin::Kind::Popup && lx::popups_see_through();
+        dil::gpu::gl_begin(fw, fh, clear ? 0.0f : cr, clear ? 0.0f : cg, clear ? 0.0f : cb, clear ? 0.0f : 1.0f);
         dil::gpu::render(dil::draw_list(), fw, fh);
         if (!nw->child->swap())
-            next = true;
+        {
+            // The context is lost: made again, and every window is owed its frame.
+            context_lost();
+            dirty = true;
+            break;
+        }
         lx::native_window_presented(*nw);
     }
-    // A window's surface that went unbinds the context (eglDestroySurface): the main surface is bound again below, and
-    // what its back buffer holds is no longer what its age says.
+    // A window's surface that went unbinds the context (eglDestroySurface), and what the main surface's back buffer
+    // holds is no longer what its age says.
     {
         const size_t before = lx::native_windows().size();
         lx::reap_native_windows();
         if (lx::native_windows().size() != before)
-            others_drew = true;
+            others_drew = bound = true;
     }
     dil::set_display(dil::Rect{ 0.0f, 0.0f, (float)win->fb_w, (float)win->fb_h });
-    display->make_current();
+    // No window's surface is left bound (Display::release_current() says why); the main window's frame
+    // binds its own.
+    if (bound)
+        display->release_current();
 }
 
 int AppLoop::sleep_ms(int repeat_ms) const
@@ -973,7 +1153,7 @@ int AppLoop::sleep_ms(int repeat_ms) const
     int ms = -1;
     if (frame_due())
     {
-        if (win && win->fb_w > 0 && win->fb_h > 0 && (win->wants_frame ? display->can_draw_for_input() : display->can_draw()))
+        if (drawable())
             return 0;
         // Owed but not drawable: only the frame tasks' own timers wake it
         // (the compositor's frame callback is an event on the display's fd).
@@ -983,10 +1163,10 @@ int AppLoop::sleep_ms(int repeat_ms) const
             ms = d <= 0.0 ? 0 : (d > 3600000.0 ? 3600000 : (int)ceil(d));
         }
     }
-    else if (at < dil::kNever || (next && held()))
+    else if (at < dil::kNever || (next && held(NowSeconds())))
     {
         // Held after a skipped frame: until the period runs out, never past `at`.
-        const double until = next && held() && hold_until < at ? hold_until : at;
+        const double until = next && held(NowSeconds()) && hold_until < at ? hold_until : at;
         const double d     = (until - NowSeconds()) * 1000.0;
         ms = d <= 0.0 ? 0 : (d > 3600000.0 ? 3600000 : (int)ceil(d));
     }
@@ -1038,9 +1218,18 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
 #endif
 
     loop.dirty = true;
-    // DIL_NO_FAST=1: every frame built in full ("Fast frames" in dil.h).
-    if (getenv("DIL_NO_FAST"))
-        dil::set_fast_frames(false);
+    // The debug switches (dil_host_loop.h), once: the environment does not change.
+    g_switches.flick = +[](const char* line) { dil::log_info("dilflick", "%s", line); };
+    g_switches.read(&switch_from_env);
+    g_frame_log.on     = g_switches.frames;
+    g_frame_log.force  = g_switches.force;
+    loop.pace_trace.on = g_switches.pace;
+    loop.partial_on    = g_switches.partial;
+    if (g_switches.theme_changed)
+    {
+        g_switches.theme_changed = false;
+        app_ui::Theme::set_dark(g_switches.theme[0] == 'd');
+    }
     lx::Display& d = *loop.display;
 
     for (;;)
@@ -1078,6 +1267,10 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
         d.repeat_tick();
         if (g_woken.exchange(false, std::memory_order_acq_rel))
             loop.dirty = true;
+        // Something those events ran wants a frame, or one by a time (a D-Bus reply's handler, a tray
+        // menu's, a handler starting a Timer): asked for outside a frame, nothing drew it until
+        // something else woke the loop (dil_host_loop.h; the Windows and Android hosts ask here too).
+        loop.asked_between_frames(NowSeconds());
         if (loop.win->resized)
         {
             loop.win->resized = false;

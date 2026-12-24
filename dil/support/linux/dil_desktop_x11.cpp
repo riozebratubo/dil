@@ -238,7 +238,20 @@ public:
             x_->XFlush(dpy_);
         }
     }
+    bool        shows() override { return mapped_; }
     bool        make_current() override { return egl_.make_current(esurface_); }
+    void        release_current() override
+    {
+        if (!egl_.make_current(nullptr))
+            egl_.make_current(esurface_);
+    }
+    bool        renew_context() override
+    {
+        if (!egl_.renew() || !egl_.make_current(esurface_))
+            return false;
+        egl_.set_swap_interval(1);
+        return true;
+    }
     bool        swap() override { return egl_.swap(esurface_); }
     int         buffer_age() override { return egl_.buffer_age(esurface_); }
     void        set_damage(const int* r) override { egl_.set_damage(esurface_, r); }
@@ -250,7 +263,10 @@ public:
         h.window  = (unsigned long)xwin_;
         return dpy_ && xwin_;
     }
-    bool        can_draw() override { return win_.configured && esurface_; }
+    // Not while minimised (_NET_WM_STATE_HIDDEN): nobody sees the frame, and unlike Wayland nothing here
+    // holds a frame back -- an animation went on being built and drawn at the display's rate for as long
+    // as the window was down. What it owes is drawn when the state changes back (read_wm_state()).
+    bool        can_draw() override { return win_.configured && esurface_ && !win_.suspended; }
     void        set_keep_awake(bool) override {}
     std::string clipboard_text() override;
     void        set_clipboard_text(const std::string& text) override;
@@ -668,6 +684,10 @@ void X11Display::read_wm_state(Window* Wp, ::Window xw)
     Wp->fullscreen = full;
     const bool was  = Wp->suspended;
     Wp->suspended  = hidden;
+    // Back up: the frame it was owed while it was down (can_draw()), whether or not the server
+    // also sends an Expose for it.
+    if (was && !hidden)
+        Wp->wants_frame = Wp->uncovered = true;
     if (hidden != was)
         dil::desktop::set_lifecycle(hidden ? dil::app::State::Suspended
                                            : (Wp->active ? dil::app::State::Active : dil::app::State::Inactive));

@@ -572,6 +572,15 @@ bool native_window_changed(NativeWin& nw, const dil::DrawList& dl)
         }
     // (Pass 0 is the screen, which every list has: a layer is a pass past it.)
     const bool effects = dl.passes().size() > 1 || !dl.customs().empty();
+    // What the screen shows of it is not the frame drawn last (X11: exposed, or mapped again; the main
+    // window's is taken by its host's frame): drawn again though nothing in it changed. Nothing read
+    // this for a Window's window or a popup's, and where the server keeps no contents an unchanged
+    // one stayed as the server left it.
+    if (nw.win && nw.win->uncovered)
+    {
+        nw.win->uncovered = false;
+        nw.stale          = true;
+    }
     if (!nw.stale && !effects && h == nw.drawn)
         return false;
     nw.drawn = h;

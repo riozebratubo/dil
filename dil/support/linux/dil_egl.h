@@ -25,6 +25,9 @@ public:
     // logged, when there is no EGL, no display, no config or no context.
     bool create(Platform platform, void* native_display);
     void destroy();
+    // After EGL_CONTEXT_LOST: a new context on the same display and config; the surfaces stay. False
+    // when none could be made.
+    bool renew();
 
     bool ok() const;
     bool gles() const;             // the context is OpenGL ES 3, not desktop GL 3.3

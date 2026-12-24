@@ -104,7 +104,14 @@ public:
             win_.wants_frame = win_.uncovered = true;
         hidden_ = false;
     }
+    bool        shows() override { return !hidden_; }
     bool        make_current() override { return egl_.make_current(esurface_); }
+    void        release_current() override
+    {
+        if (!egl_.make_current(nullptr))
+            egl_.make_current(esurface_);
+    }
+    bool        renew_context() override;
     bool        swap() override;
     int         buffer_age() override;
     void        set_damage(const int* r) override;
@@ -244,6 +251,7 @@ public:
     uint32_t     wm_base_version_ = 1;
     Window* window_for_surface(wl_surface* s);
     void    rescale_children();
+    void    renew_children();
     int     scale120() const { return scale120_; }
     bool    fractional() const { return have_fractional_; }
 
@@ -321,6 +329,11 @@ private:
     bool           frame_pending_ = false;
     bool           deferred_ = false;
     bool           early_ = false;   // a frame was committed past the pending callback (can_draw_for_input)
+    // The integer buffer scale (no fractional-scale): what the window is drawn at, and what the surface
+    // was last told. Told with the buffer drawn at it (begin_present()), never before: a commit in between
+    // -- libdecor's, after a configure -- would pair the new scale with the old buffer, and a buffer whose
+    // size is no multiple of its scale is a protocol error (invalid_size) that ends the connection.
+    int            buffer_scale_want_ = 1, buffer_scale_set_ = 1;
 
     // libdecor.
     const dl::Libdecor* decor_lib_ = nullptr;
@@ -977,8 +990,7 @@ void WaylandDisplay::update_buffer_geometry()
         scale       = (float)s;
         fw          = lw * s;
         fh          = lh * s;
-        if (compositor_version_ >= 3)
-            wl_surface_set_buffer_scale(surface_, s);
+        buffer_scale_want_ = s;   // told with the first buffer of this size (begin_present())
     }
     if (fw != win_.fb_w || fh != win_.fb_h || scale != win_.scale)
     {
@@ -1296,6 +1308,12 @@ void WaylandDisplay::on_frame_done()
 // Ask to hear when the compositor wants the next frame, before the commit the buffer swap makes.
 void WaylandDisplay::begin_present()
 {
+    // The buffer about to be committed was drawn at this scale (see buffer_scale_want_).
+    if (buffer_scale_want_ != buffer_scale_set_ && compositor_version_ >= 3)
+    {
+        buffer_scale_set_ = buffer_scale_want_;
+        wl_surface_set_buffer_scale(surface_, buffer_scale_set_);
+    }
     // Drawn early, past a pending callback (can_draw_for_input): that callback, still to come, paces
     // the next frame; a second one would let the one after it go early too.
     if (frame_cb_)
@@ -1371,6 +1389,17 @@ bool WaylandDisplay::prepare()
         win_.close_requested = true;
         return false;
     }
+    return true;
+}
+
+// The context was lost (EGL_CONTEXT_LOST): a new one on the same display and config, which the
+// surfaces there are stay good for. The swap interval is each surface's own and is said again.
+bool WaylandDisplay::renew_context()
+{
+    if (!egl_.renew() || !egl_.make_current(esurface_))
+        return false;
+    egl_.set_swap_interval(0);
+    renew_children();
     return true;
 }
 
@@ -2703,9 +2732,28 @@ public:
     bool create();
 
     Window& window() override { return win_; }
-    bool    make_current() override { return d_->egl_.make_current(esurface_); }
+    bool    make_current() override
+    {
+        if (!d_->egl_.make_current(esurface_))
+            return false;
+        // Paced by frame callbacks, as the main window: the interval is each surface's own, and left
+        // at EGL's 1 the swap itself waits for the compositor's last frame callback -- for good, when
+        // the surface was unmapped meanwhile (drop_popup_role()) and that callback never comes.
+        if (!interval_set_)
+        {
+            interval_set_ = true;
+            d_->egl_.set_swap_interval(0);
+        }
+        return true;
+    }
     bool    swap() override
     {
+        // The buffer about to be committed was drawn at this scale (WaylandDisplay::buffer_scale_want_).
+        if (buffer_scale_want_ != buffer_scale_set_)
+        {
+            buffer_scale_set_ = buffer_scale_want_;
+            wl_surface_set_buffer_scale(surface_, buffer_scale_set_);
+        }
         frame_cb_ = wl_surface_frame(surface_);
         wl_callback_add_listener(frame_cb_, &kChildFrame, this);
         frame_pending_ = true;
@@ -2790,6 +2838,8 @@ public:
     egl::Surface*   esurface_ = nullptr;
     wl_callback*    frame_cb_ = nullptr;
     bool            frame_pending_ = false, deferred_ = false;
+    bool            interval_set_ = false;     // its swap interval is 0 (make_current())
+    int             buffer_scale_want_ = 1, buffer_scale_set_ = 1;
     xdg_activation_token_v1* token_ = nullptr;   // raise()'s, until the compositor answers
     int             scale120_ = 120;
     int             cfg_w_ = 0, cfg_h_ = 0;
@@ -2982,7 +3032,7 @@ void WlChild::apply_scale()
         scale = (float)s;
         fw = win_.logical_w * s;
         fh = win_.logical_h * s;
-        wl_surface_set_buffer_scale(surface_, s);
+        buffer_scale_want_ = s;   // told with the first buffer of this size (swap())
     }
     if (fw != win_.fb_w || fh != win_.fb_h || scale != win_.scale)
     {
@@ -2994,6 +3044,15 @@ void WlChild::apply_scale()
     }
     if (ew_)
         dl::WaylandEgl::get().wl_egl_window_resize(ew_, fw, fh, 0, 0);
+    // A Window's window is opaque, as the main one: the compositor need not blend it, and need not draw
+    // what it covers. A popup's is see-through round its content.
+    if (!popup_mode_)
+    {
+        wl_region* r = wl_compositor_create_region(d.compositor_);
+        wl_region_add(r, 0, 0, std::max(1, win_.logical_w), std::max(1, win_.logical_h));
+        wl_surface_set_opaque_region(surface_, r);
+        wl_region_destroy(r);
+    }
 }
 
 void WlChild::on_toplevel_configure(int32_t w, int32_t h, wl_array* states)
@@ -3404,6 +3463,12 @@ wl_surface* WaylandDisplay::surface_for(Window* w)
         if (&c->win_ == w)
             return c->surface_;
     return nullptr;
+}
+
+void WaylandDisplay::renew_children()
+{
+    for (WlChild* c : children_)
+        c->interval_set_ = false;
 }
 
 void WaylandDisplay::rescale_children()

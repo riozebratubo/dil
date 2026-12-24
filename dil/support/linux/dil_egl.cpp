@@ -180,6 +180,28 @@ bool Context::create(Platform platform, void* native_display)
     return true;
 }
 
+// A new context in place of one that was lost, on the same display and config: the window surfaces
+// made on them stay good. Nothing is current afterwards.
+bool Context::renew()
+{
+    if (!d->e || d->display == EGL_NO_DISPLAY)
+        return false;
+    const dl::Egl& e = *d->e;
+    e.eglMakeCurrent(d->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (d->context != EGL_NO_CONTEXT)
+        e.eglDestroyContext(d->display, d->context);
+    d->context = EGL_NO_CONTEXT;
+    if (!e.eglBindAPI(d->gles ? EGL_OPENGL_ES_API : EGL_OPENGL_API))
+        return false;
+    const EGLint desktop[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 3,
+                               EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE };
+    const EGLint es3[]     = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_NONE };
+    d->context = e.eglCreateContext(d->display, d->config, EGL_NO_CONTEXT, d->gles ? es3 : desktop);
+    if (d->context == EGL_NO_CONTEXT)
+        dil::log_error("dil", "EGL: no new context after a lost one (error 0x%x)", (unsigned)e.eglGetError());
+    return d->context != EGL_NO_CONTEXT;
+}
+
 void Context::destroy()
 {
     if (!d->e || d->display == EGL_NO_DISPLAY)

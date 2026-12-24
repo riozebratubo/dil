@@ -190,12 +190,12 @@ it. That is normal for an animation and suspicious anywhere else.
 | -- | (trace) `dil globals epoch`, `dil big cores` | Android: Perfetto counters -- what moves the globals' epoch (components at rest and hidden ones skip their polls while it stands still), and when the frame thread is kept off the small cores |
 | -- | `debug.dil.bigcores.div N` / `.hold MS` | Android: a frame is heavy at `period / N` of work (default 3); kept off the small cores `MS` after one (default 1000) |
 
-The Android and Windows hosts share these: one name per switch, `debug.dil.<name>` as a
-system property on a phone and `DIL_<NAME>` as an environment variable on Windows
+The Android, Windows and Linux hosts share these: one name per switch, `debug.dil.<name>` as a
+system property on a phone and `DIL_<NAME>` as an environment variable on Windows and Linux
 (`frames`, `force`, `pace`, `partial`, `fast`, `divisor`, `cache`, `dyncache`, `layout`,
-`flick`, `theme`, `mem`). The names Windows had before still work there (`DIL_NO_PARTIAL=1`,
-`DIL_NO_FAST=1`, `DIL_NO_DIVISOR=1`, `DIL_FORCE_BUILD`, `DIL_TRACE_PACE=1`), and are the ones
-the Linux and macOS hosts read.
+`flick`, `theme`, `mem`; Linux has no `divisor`). The names Windows had before still work
+there (`DIL_NO_PARTIAL=1`, `DIL_NO_FAST=1`, `DIL_NO_DIVISOR=1`, `DIL_FORCE_BUILD`,
+`DIL_TRACE_PACE=1`), as the first two do on Linux, and are the ones the macOS host reads.
 
 On the phone, a property is read on the next frame drawn, so send any input
 afterwards to wake the app (the tools use a Shift key press).
@@ -211,7 +211,7 @@ adb logcat -s dilframe
 frames 60 slow 2 build avg 4.10 max 13.20 gpu max 3.00 swap max 8.10 cpu max 15.40 | partial 41 skipped 3 drawn 37% of the screen | fast 0 | built 63 (258.3 ms) woke 2 due 0 asked 61 refused 0
 ```
 
-The same lines come from the Windows host with `DIL_FRAMES=1` (and `--log`): beside this
+The same lines come from the Windows and Linux hosts with `DIL_FRAMES=1` (and `--log`): beside this
 one there is a `built N (... post msg due asked) | fast | shown | skipped` line, a `pace:`
 line (the divisor, and how far the animations moved in how long) and the steps and phases
 per build. `slow` counts frames over 12 ms before the swap. `build` is the CPU time to

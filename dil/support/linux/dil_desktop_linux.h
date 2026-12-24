@@ -171,6 +171,18 @@ public:
     virtual void place(int /*x*/, int /*y*/) {}
     // The pixels size the host should lay out in, after the compositor's say.
     virtual bool make_current() = 0;
+    // After drawing another window: no window's surface stays bound, where the context can be current
+    // without one. Binding the main one again there has Mesa take its next back buffer at once, at the
+    // size of now, and a resize arriving before the next frame is then drawn into the old one (found in
+    // rdil's host: a maximised window left with its content off the top).
+    virtual void release_current() { make_current(); }
+    // The context was lost (swap() said so): a new one, current on the main window. False: none could
+    // be made.
+    virtual bool renew_context() { return false; }
+    // Whether the main window is on the screen as far as the app has asked: false before show() and
+    // after hide() where that really takes it off (X11 unmaps; a Wayland toplevel is only minimised,
+    // which its user can undo, so there this stays true after the first show()).
+    virtual bool shows() { return true; }
     virtual bool swap() = 0;                  // presents; false when the context is lost
     // Partial redraw (P14), EGL only: the age of the buffer about to be drawn (0:
     // draw it all), the damage set before drawing, and a present that names what changed. `r` is
