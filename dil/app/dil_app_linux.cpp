@@ -538,7 +538,11 @@ void AppLoop::retry_whole(double wait)
 {
     next      = false;
     fast_next = false;
-    retry_at(wait);
+    // The time is set, not the sooner of it and what stood: a time already past (the first try's,
+    // which is at once) left standing when the failure came before the build -- which is what
+    // takes a new one -- had the loop come back at once for as long as the device could not be
+    // made (review of rdil's port, 2026-12-24).
+    at = NowSeconds() + wait;
 }
 
 // The GL context is gone (EGL_CONTEXT_LOST), and every texture with it: a new one, the renderer
