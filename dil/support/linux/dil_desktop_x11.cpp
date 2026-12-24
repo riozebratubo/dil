@@ -254,6 +254,7 @@ public:
     }
     bool        swap() override { return egl_.swap(esurface_); }
     int         buffer_age() override { return egl_.buffer_age(esurface_); }
+    double      refresh_period() override { return refresh_hz_ >= 10.0 && refresh_hz_ <= 1000.0 ? 1.0 / refresh_hz_ : 0.0; }
     void        set_damage(const int* r) override { egl_.set_damage(esurface_, r); }
     bool        swap_damage(const int* r) override { return egl_.swap_damage(esurface_, r); }
     bool        native_handles(NativeHandles& h) override
@@ -404,6 +405,7 @@ private:
     Window       win_;
     WindowSpec   spec_;
     float        scale_ = 1.0f;
+    double       refresh_hz_ = 0.0;   // the primary screen's, from RandR (0: not known)
     Keyboard     kbd_;
     std::vector<unsigned> down_;   // keycodes held, to tell a repeat from a press
     std::vector<X11Child*> children_;
@@ -1691,6 +1693,18 @@ void X11Display::read_screens()
                                                ? rr.GetCrtcInfo(dpy_, res, info->crtc) : nullptr;
                     if (crtc && crtc->width && crtc->height)
                     {
+                        // The first screen's refresh (the primary's: it is listed first), from
+                        // its mode's timings: what refresh_period() answers.
+                        if (list.empty())
+                        {
+                            refresh_hz_ = 0.0;
+                            for (int m = 0; m < res->nmode; ++m)
+                            {
+                                const DilXRRModeInfo& mi = res->modes[m];
+                                if (mi.id == crtc->mode && mi.hTotal && mi.vTotal)
+                                    refresh_hz_ = (double)mi.dotClock / ((double)mi.hTotal * (double)mi.vTotal);
+                            }
+                        }
                         dil::screen::Info s;
                         s.name   = std::string(info->name, (size_t)info->nameLen);
                         s.x      = (float)crtc->x / scale_;

@@ -42,7 +42,7 @@ enum Op : uint16_t
     OpConstant = 43, OpConstantComposite = 44, OpConstantNull = 46, OpFunction = 54, OpFunctionParameter = 55,
     OpFunctionEnd = 56, OpFunctionCall = 57, OpVariable = 59, OpLoad = 61, OpStore = 62, OpAccessChain = 65,
     OpDecorate = 71, OpMemberDecorate = 72, OpVectorExtractDynamic = 77, OpVectorShuffle = 79,
-    OpCompositeConstruct = 80, OpCompositeExtract = 81, OpImageSampleExplicitLod = 88, OpConvertFToU = 109,
+    OpCompositeConstruct = 80, OpCompositeExtract = 81, OpImageSampleImplicitLod = 87, OpImageSampleExplicitLod = 88, OpConvertFToU = 109,
     OpConvertFToS = 110, OpConvertSToF = 111, OpConvertUToF = 112, OpBitcast = 124, OpSNegate = 126,
     OpFNegate = 127, OpIAdd = 128, OpFAdd = 129, OpISub = 130, OpFSub = 131, OpIMul = 132, OpFMul = 133,
     OpUDiv = 134, OpSDiv = 135, OpFDiv = 136, OpUMod = 137, OpSRem = 138, OpMatrixTimesVector = 145,
@@ -257,6 +257,7 @@ struct Gen
     Module&     m;
     Shader&     sh;
     SpirvStage  stage;
+    bool        implicit_lod = false;   // texture() by the implicit lookup (a built-in fragment shader)
 
     // The current function.
     Words    vars, body;
@@ -825,6 +826,13 @@ struct Gen
             const uint32_t uv   = rv(*e.args[0]);
             const uint32_t simg = sampled_image_type();
             const uint32_t img  = emit(OpLoad, simg, { e.var->id });
+            // A built-in fragment shader (the main program, a variant) draws pictures and
+            // layers that may have a mip chain (Image.mipmap, layer.mipmap): the implicit
+            // lookup, as GL's texture() is. With Lod 0 for these too, Vulkan never read a
+            // level past the first -- a mipmapped picture drawn small was as aliased as
+            // one without (samples/gfx, "mipmap off / on": the same tile twice).
+            if (implicit_lod)
+                return emit(OpImageSampleImplicitLod, ty(e.type), { img, uv });
             // Explicit Lod 0 on purpose: an effect's source has no mip chain,
             // so this reads exactly what GL's implicit lookup reads (and the
             // HLSL side's SampleLevel(..., 0) matches).
@@ -1274,6 +1282,7 @@ SpirvResult translate(const std::string& glsl, bool builtin, SpirvStage stage,
     }
     Module m;
     Gen    g(m, pr.shader, stage);
+    g.implicit_lod = builtin && stage == SpirvStage::Fragment;   // (a vertex stage has no implicit lookup)
     if (!g.run(r.words, r.error))
     {
         r.words.clear();

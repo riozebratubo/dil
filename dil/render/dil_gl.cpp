@@ -13,6 +13,7 @@
 // so render() saves and restores every piece of state it touches.
 
 #include "dil/render/dil_gpu.h"
+#include "dil/render/dil_backend_shared.h"
 #include "dil/runtime/dil_log.h"
 
 #include <string>
@@ -205,6 +206,7 @@ typedef void   (APIENTRY* P_BlendFuncSeparate)(GLenum, GLenum, GLenum, GLenum);
 typedef void   (APIENTRY* P_GenBuffers)(GLsizei, GLuint*);
 typedef void   (APIENTRY* P_BindBuffer)(GLenum, GLuint);
 typedef void   (APIENTRY* P_BufferData)(GLenum, GLsizeiptr, const void*, GLenum);
+typedef void   (APIENTRY* P_BufferSubData)(GLenum, GLintptr, GLsizeiptr, const void*);
 typedef void   (APIENTRY* P_DeleteBuffers)(GLsizei, const GLuint*);
 typedef void   (APIENTRY* P_GenVertexArrays)(GLsizei, GLuint*);
 typedef void   (APIENTRY* P_BindVertexArray)(GLuint);
@@ -267,6 +269,7 @@ struct Entries
     P_GenBuffers                GenBuffers                = nullptr;
     P_BindBuffer                BindBuffer                = nullptr;
     P_BufferData                BufferData                = nullptr;
+    P_BufferSubData             BufferSubData             = nullptr;
     P_DeleteBuffers             DeleteBuffers             = nullptr;
     P_GenVertexArrays           GenVertexArrays           = nullptr;
     P_BindVertexArray           BindVertexArray           = nullptr;
@@ -403,6 +406,7 @@ bool load_entries()
     DIL_LOAD(GenBuffers)
     DIL_LOAD(BindBuffer)
     DIL_LOAD(BufferData)
+    DIL_LOAD(BufferSubData)
     DIL_LOAD(DeleteBuffers)
     DIL_LOAD(GenVertexArrays)
     DIL_LOAD(BindVertexArray)
@@ -640,6 +644,9 @@ struct Backend
     GLint  u_tex   = -1;
     GLuint vbo     = 0;
     GLuint ibo     = 0;
+    // How much each holds (stream_buffer()): they grow and are kept, as the Direct3D backend's are.
+    size_t vbo_cap = 0;
+    size_t ibo_cap = 0;
     GLuint vao     = 0;
     GLuint white   = 0;    // what a command with no texture samples
 
@@ -669,6 +676,7 @@ struct Backend
 
     std::vector<Target>      targets;
     std::vector<CachedLayer> cache;   // indexed by pass number
+    std::vector<CachedLayer> cache_aside;   // the screen's, while render_to_rgba() draws another list (shared::CacheAside)
     GLuint              fx_vbo = 0;   // the quad an effect pass is drawn with
     GLuint              fx_vao = 0;
 
@@ -1181,20 +1189,12 @@ GLuint sampler_object(Sampler s)
 int take_target(int w, int h)
 {
     Backend& b = be();
-    if (w <= 0 || h <= 0)
+    // The pool is every backend's (dil_backend_shared.h): this one makes the texture.
+    if (!shared::target_size(w, h))
         return -1;
-    // A layer larger than this is a mistake somewhere; the memory is real.
-    if (w > 4096) w = 4096;
-    if (h > 4096) h = 4096;
-
-    for (size_t i = 0; i < b.targets.size(); ++i)
-        if (!b.targets[i].busy && !b.targets[i].held &&
-            b.targets[i].w == w && b.targets[i].h == h)
-        {
-            b.targets[i].busy = true;
-            b.targets[i].idle = 0;
-            return (int)i;
-        }
+    const int free_one = shared::pool_take(b.targets, [&](const Target& t) { return t.w == w && t.h == h; });
+    if (free_one >= 0)
+        return free_one;
 
     Target t;
     t.w = w;
@@ -1230,8 +1230,7 @@ int take_target(int w, int h)
 
 void free_targets()
 {
-    for (Target& t : be().targets)
-        t.busy = false;
+    shared::pool_release(be().targets);
 }
 
 // A stencil for target `ti`, bound as its framebuffer is: made and attached the
@@ -1348,29 +1347,11 @@ struct HostStencil
 void trim_targets()
 {
     Backend& b = be();
-    std::vector<int> remap(b.targets.size(), -1);
-    std::vector<Target> kept;
-    kept.reserve(b.targets.size());
-    for (size_t i = 0; i < b.targets.size(); ++i)
-    {
-        Target& t = b.targets[i];
-        if (t.held || t.busy)
-            t.idle = 0;
-        else
-            ++t.idle;
-        if (t.idle <= 60)
-        {
-            remap[i] = (int)kept.size();
-            kept.push_back(t);
-            continue;
-        }
+    shared::pool_trim(b.targets, b.cache, b.cache_aside, [](Target& t) {
         if (t.tex) glDeleteTextures(1, &t.tex);
         if (t.fbo) GLX(DeleteFramebuffers)(1, &t.fbo);
         if (t.stencil) GLX(DeleteRenderbuffers)(1, &t.stencil);
-    }
-    b.targets.swap(kept);
-    for (CachedLayer& c : b.cache)
-        c.target = c.target >= 0 ? remap[(size_t)c.target] : -1;
+    });
 }
 
 } // namespace
@@ -1588,22 +1569,20 @@ void destroy_texture(TextureId tex)
 
 namespace {
 
-// An orthographic projection over a rectangle of framebuffer pixels, with the
-// origin at its top-left corner. Drawing into a layer's texture uses the layer's
-// box, so the vertices need no adjusting: they are already in these coordinates.
-void ortho(float x0, float y0, float x1, float y1, bool flip_y, float out[16])
+using shared::ortho;
+
+// The frame's vertices or indices into a buffer that keeps its size: the store is given back
+// to the driver at the size it has (which hands out another of that size from its pool, with
+// nothing to wait for), and the frame's bytes written into the new one. glBufferData with the
+// frame's own size made a store of another size at every frame whose list was another length
+// -- every frame of a scroll or an animation.
+void stream_buffer(GLenum target, size_t& cap, const void* data, size_t bytes)
 {
-    const float L = x0, R = x1;
-    const float T = flip_y ? y1 : y0;
-    const float B = flip_y ? y0 : y1;
-    const float m[16] = {
-        2.0f / (R - L), 0.0f,           0.0f, 0.0f,
-        0.0f,           2.0f / (T - B), 0.0f, 0.0f,
-        0.0f,           0.0f,          -1.0f, 0.0f,
-        (R + L) / (L - R), (T + B) / (B - T), 0.0f, 1.0f,
-    };
-    for (int k = 0; k < 16; ++k)
-        out[k] = m[k];
+    if (bytes > cap)
+        cap = (bytes + bytes / 2 + 0xFFFF) & ~(size_t)0xFFFF;
+    GLX(BufferData)(target, (GLsizeiptr)cap, nullptr, GL_STREAM_DRAW);
+    if (bytes)
+        GLX(BufferSubData)(target, 0, (GLsizeiptr)bytes, data);
 }
 
 // The quad an effect pass is drawn with: the whole of a target, in its own
@@ -1706,8 +1685,12 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
         glDisable(GL_SCISSOR_TEST);
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        // This target is the "screen" render() draws to and restores.
-        render(dl, w, h);
+        // This target is the "screen" render() draws to and restores. The screen's cached
+        // layers stay the screen's: this list's own are let go after it.
+        {
+            shared::CacheAside<Target> aside(b.targets, b.cache, b.cache_aside);
+            render(dl, w, h);
+        }
         GLX(BindFramebuffer)(GL_FRAMEBUFFER, fbo);
         std::vector<uint8_t> px((size_t)w * (size_t)h * 4);
         GLint pack = 4;   // the host's, put back afterwards
@@ -1719,25 +1702,8 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
         rgba.resize(px.size());
         const size_t stride = (size_t)w * 4;
         for (int y = 0; y < h; ++y)
-        {
-            const uint8_t* src = &px[(size_t)(h - 1 - y) * stride];
-            uint8_t*       dst = &rgba[(size_t)y * stride];
-            for (int x = 0; x < w; ++x)
-            {
-                const uint8_t a = src[x * 4 + 3];
-                if (a == 0)
-                {
-                    dst[x * 4] = dst[x * 4 + 1] = dst[x * 4 + 2] = dst[x * 4 + 3] = 0;
-                    continue;
-                }
-                for (int c = 0; c < 3; ++c)
-                {
-                    const int v    = (src[x * 4 + c] * 255 + a / 2) / a;
-                    dst[x * 4 + c] = (uint8_t)(v > 255 ? 255 : v);
-                }
-                dst[x * 4 + 3] = a;
-            }
-        }
+            shared::unpack_px(&px[(size_t)(h - 1 - y) * stride], false, (size_t)w, &rgba[(size_t)y * stride], false,
+                              true);
     }
     GLX(BindFramebuffer)(GL_FRAMEBUFFER, (GLuint)prev_fbo);
     GLX(DeleteFramebuffers)(1, &fbo);
@@ -1746,6 +1712,367 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
     glViewport(prev_viewport[0], prev_viewport[1], prev_viewport[2], prev_viewport[3]);
     return ok;
 }
+
+// A frame as shared::draw_passes() draws it (dil_backend_shared.h): what a target, a pass, a
+// draw call and an effect's pass are in OpenGL. The order they come in is there.
+struct GlFrame
+{
+    const DrawList& dl;
+    Backend&        b;
+    int             fb_w, fb_h;
+    GLuint          screen_fbo;     // what pass 0 draws into: whatever was bound when render() was called
+    bool            screen_alpha;   // ...and whether that has an alpha channel (copy_backdrop())
+
+    // Which target each pass ended up in, as an index into b.targets (draw_passes() sets it).
+    const std::vector<int>* made = nullptr;
+
+    // The pass being drawn.
+    float   proj[16];
+    Sampler bound_sampler = Sampler::Linear;
+    // Bound already, so a run of commands on one texture and one scissor -- most of a screen --
+    // sets neither again.
+    GLuint  bound_tex = 0;
+    GLint   last_sc[4] = { -1, -1, -1, -1 };
+    // The effect being applied: its program.
+    const Program* pr = nullptr;
+    const Program* blur = nullptr;
+
+    auto& targets() { return b.targets; }
+    auto& cache() { return b.cache; }
+    FrameStats& stats() { return g_stats; }
+    int  take_target(int w, int h) { return dil::gpu::take_target(w, h); }
+    void trim() { trim_targets(); }
+    const ClipRect* screen_damage() const
+    {
+        const DrawShared& sh = draw_shared();
+        return sh.partial ? &sh.damage : nullptr;
+    }
+
+    // The texture of the layer tagged `key`, or white where there is none (yet).
+    GLuint layer_texture(const void* key) const
+    {
+        const int sp = key ? dl.pass_of(key) : -1;
+        if (sp > 0 && (size_t)sp < made->size() && (*made)[(size_t)sp] >= 0)
+            return b.targets[(size_t)(*made)[(size_t)sp]].tex;
+        return b.white;
+    }
+
+    bool begin_screen(shared::Pass& ps)
+    {
+        GLX(BindFramebuffer)(GL_FRAMEBUFFER, screen_fbo);
+        ortho(0.0f, 0.0f, (float)fb_w, (float)fb_h, false, proj);
+        // P14: only the damage is drawn; the rest of the target is
+        // last frame's. Cleared first, as the host would have cleared
+        // the whole of it.
+        const DrawShared& sh = draw_shared();
+        if (sh.partial && sh.partial_clear)
+        {
+            const GLint dx0 = (GLint)floorf(sh.damage.x0), dx1 = (GLint)ceilf(sh.damage.x1);
+            const GLint dy0 = (GLint)floorf(sh.damage.y0), dy1 = (GLint)ceilf(sh.damage.y1);
+            glViewport(0, 0, (GLsizei)fb_w, (GLsizei)fb_h);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(dx0, fb_h - dy1, dx1 - dx0, dy1 - dy0);
+            glClearColor(sh.clear[0], sh.clear[1], sh.clear[2], sh.clear[3]);
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
+        open(ps);
+        return true;
+    }
+
+    bool begin_layer(shared::Pass& ps, int ti)
+    {
+        const DrawPass& p = *ps.pass;
+        GLX(BindFramebuffer)(GL_FRAMEBUFFER, b.targets[(size_t)ti].fbo);
+        // Stencil-then-cover fills count in a stencil of the layer's
+        // own, from 0.
+        ps.stencil_ok = p.stencil && attach_stencil(b.targets[(size_t)ti]);
+        // Into the texture with y the other way up: the item's top
+        // lands in row 0, which is where v = 0 samples. Every effect
+        // pass keeps that, and drawing the layer back reads it so.
+        ortho(p.box.x0, p.box.y0, p.box.x1, p.box.y1, true, proj);
+        glViewport(0, 0, (GLsizei)b.targets[(size_t)ti].w, (GLsizei)b.targets[(size_t)ti].h);
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        if (ps.stencil_ok)
+        {
+            glStencilMask(0xFF);
+            glClearStencil(0);
+            glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        }
+        else
+            glClear(GL_COLOR_BUFFER_BIT);
+        glEnable(GL_SCISSOR_TEST);
+        open(ps);
+        return true;
+    }
+
+    // What every pass starts from: the main program over the frame's own buffers.
+    void open(const shared::Pass& ps)
+    {
+        glViewport(0, 0, (GLsizei)ps.vw, (GLsizei)ps.vh);
+        GLX(UseProgram)(b.program);
+        GLX(Uniform1i)(b.u_tex, 0);
+        GLX(UniformMatrix4fv)(b.u_proj, 1, GL_FALSE, proj);
+        bound_sampler = Sampler::Linear;
+        GLX(BindVertexArray)(b.vao);
+        GLX(BindBuffer)(GL_ARRAY_BUFFER, b.vbo);
+        GLX(BindBuffer)(GL_ELEMENT_ARRAY_BUFFER, b.ibo);
+        GLX(EnableVertexAttribArray)(2);
+        bound_tex  = 0;
+        last_sc[0] = last_sc[1] = last_sc[2] = last_sc[3] = -1;
+    }
+
+    void end_pass(const shared::Pass&)
+    {
+        if (bound_sampler != Sampler::Linear)
+            GLX(BindSampler)(0, 0);
+    }
+
+    void draw(const shared::Pass& ps, const DrawCmd& cmd, const shared::Scissor& sc, int src)
+    {
+        const std::vector<DrawVert>& vtx = dl.vertices();
+        const int vw = ps.vw, vh = ps.vh;
+        // The scissor's rows count from the top (dil_backend_shared.h). The screen counts its
+        // own from the bottom, and a layer is drawn the other way up, with the item's top in
+        // row 0, so its rows count from the top.
+        const GLint x = (GLint)sc.x0, w = (GLint)sc.w(), h = (GLint)sc.h();
+        const GLint y = ps.screen() ? (GLint)(vh - sc.y1) : (GLint)sc.y0;
+        if (x != last_sc[0] || y != last_sc[1] || w != last_sc[2] || h != last_sc[3])
+        {
+            glScissor(x, y, w, h);
+            last_sc[0] = x; last_sc[1] = y; last_sc[2] = w; last_sc[3] = h;
+        }
+
+        // A layer being drawn back is an ordinary textured quad of its target.
+        const GLuint t = src >= 0 ? b.targets[(size_t)src].tex : (GLuint)(cmd.tex ? cmd.tex : b.white);
+        if (bound_tex != t)
+        {
+            bound_tex = t;
+            glBindTexture(GL_TEXTURE_2D, t);
+        }
+
+        // How the texture is sampled: a sampler object
+        // only while a command asks for one.
+        if (cmd.sampler != bound_sampler)
+        {
+            GLX(BindSampler)(0, sampler_object(cmd.sampler));
+            bound_sampler = cmd.sampler;
+        }
+
+        // A layer drawn back with a blend mode that reads the backdrop:
+        // the target under it copied, bound second,
+        // and the BlendShader drawing the finished pixels, blending off.
+        if (src >= 0 && blend_needs_shader(cmd.blend))
+        {
+            const Program* bp = variant_program(Variant::BlendShader);
+            const DrawIdx  q  = dl.indices()[cmd.idx_offset];
+            // Corners in the target's pixels, rows from the top.
+            auto corner = [&](DrawIdx i) { return shared::to_target(ps.space, vtx[i].pos); };
+            const int sy_top = sc.y0;   // the scissor, rows from the top
+            BackdropRegion br;
+            int    cw = 0, ch = 0;
+            GLuint bt = 0;
+            if (bp && backdrop_region(corner(q), corner(q + 1), corner(q + 3), x, sy_top, x + w, sy_top + h, vw, vh,
+                                      br) &&
+                copy_backdrop(br, ps.screen(), screen_alpha, vh, cw, ch, bt))
+            {
+                VariantParams bvp;
+                backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, cw, ch, ps.screen(), bvp);
+                GLX(ActiveTexture)(GL_TEXTURE0 + 1);
+                glBindTexture(GL_TEXTURE_2D, bt);
+                GLX(ActiveTexture)(GL_TEXTURE0);
+                GLX(UseProgram)(bp->prog);
+                if (bp->u_proj >= 0)
+                    GLX(UniformMatrix4fv)(bp->u_proj, 1, GL_FALSE, proj);
+                if (bp->u_tex >= 0)
+                    GLX(Uniform1i)(bp->u_tex, 0);
+                if (bp->u_tex1 >= 0)
+                    GLX(Uniform1i)(bp->u_tex1, 1);
+                if (bp->u_p >= 0)
+                    GLX(Uniform4fv)(bp->u_p, 4, bvp.p);
+                glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)src].tex);
+                glDisable(GL_BLEND);
+                glDrawElements(GL_TRIANGLES, (GLsizei)cmd.elem_count, GL_UNSIGNED_INT,
+                               (const void*)(intptr_t)(cmd.idx_offset * sizeof(DrawIdx)));
+                glEnable(GL_BLEND);
+                GLX(UseProgram)(b.program);
+                bound_tex = b.targets[(size_t)src].tex;
+                return;
+            }
+            // No copy after all: whatever copy_backdrop() bound on its
+            // way out, the layer is what this command samples.
+            glBindTexture(GL_TEXTURE_2D, bound_tex);
+        }
+
+        // A shader variant: its own program for this one command, with
+        // its parameters, then back to the main one.
+        const Program* vp = cmd.variant != Variant::None ? variant_program(cmd.variant) : nullptr;
+        if (vp)
+        {
+            GLX(UseProgram)(vp->prog);
+            if (vp->u_proj >= 0)
+                GLX(UniformMatrix4fv)(vp->u_proj, 1, GL_FALSE, proj);
+            if (vp->u_tex >= 0)
+                GLX(Uniform1i)(vp->u_tex, 0);
+            if (vp->u_p >= 0 && cmd.vparams >= 0 && (size_t)cmd.vparams < dl.variant_params().size())
+                GLX(Uniform4fv)(vp->u_p, 4, dl.variant_params()[(size_t)cmd.vparams].p);
+            // Its second texture: the layer tagged
+            // tex1, on unit 1; white where there is none.
+            if (vp->u_tex1 >= 0)
+            {
+                GLX(Uniform1i)(vp->u_tex1, 1);
+                GLX(ActiveTexture)(GL_TEXTURE0 + 1);
+                glBindTexture(GL_TEXTURE_2D, layer_texture(cmd.tex1));
+                GLX(ActiveTexture)(GL_TEXTURE0);
+            }
+        }
+
+        // layer.blendMode: a blend state for this one
+        // command. The modes that read the backdrop are G4b's.
+        const bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
+        if (blended)
+            set_blend(cmd.blend);
+        if (cmd.stencil != StencilMode::None)
+            set_stencil(cmd.stencil);
+
+        glDrawElements(GL_TRIANGLES, (GLsizei)cmd.elem_count, GL_UNSIGNED_INT,
+                       (const void*)(intptr_t)(cmd.idx_offset * sizeof(DrawIdx)));
+
+        if (cmd.stencil != StencilMode::None)
+            set_stencil(StencilMode::None);
+        if (blended)
+            set_blend(BlendMode::Normal);
+        if (vp)
+            GLX(UseProgram)(b.program);
+    }
+
+    //-- effects --------------------------------------------------------------
+
+    bool fx_begin(const DrawList&, const EffectParams& fx, int si, int& tw, int& th)
+    {
+        pr = fx.kind == EffectKind::Custom ? custom_program(dl.shader(fx.program)) : effect_program(fx.kind);
+        if (!pr || !pr->prog)
+            return false;
+        tw = b.targets[(size_t)si].w;
+        th = b.targets[(size_t)si].h;
+        // Each pass replaces its target, so nothing blends and nothing is
+        // scissored until the effect is done.
+        glDisable(GL_SCISSOR_TEST);
+        glDisable(GL_BLEND);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        return true;
+    }
+
+    void fx_end()
+    {
+        glEnable(GL_BLEND);
+        glEnable(GL_SCISSOR_TEST);
+    }
+
+    // Target `ti` cleared and bound, `prog` in use. Flipped, like the layer pass: the quad's
+    // top, where v = 0 is sampled, is written into row 0. A pass that did not flip would turn
+    // the picture over.
+    void into(int ti, const Program& prog)
+    {
+        const int w = b.targets[(size_t)ti].w;
+        const int h = b.targets[(size_t)ti].h;
+        float m[16];
+        ortho(0.0f, 0.0f, (float)w, (float)h, true, m);
+        GLX(BindFramebuffer)(GL_FRAMEBUFFER, b.targets[(size_t)ti].fbo);
+        glViewport(0, 0, (GLsizei)w, (GLsizei)h);
+        glClear(GL_COLOR_BUFFER_BIT);
+        GLX(UseProgram)(prog.prog);
+        if (prog.u_proj >= 0)
+            GLX(UniformMatrix4fv)(prog.u_proj, 1, GL_FALSE, m);
+    }
+
+    bool fx_blur_ready()
+    {
+        blur = effect_program(EffectKind::Blur);
+        return blur && blur->prog;
+    }
+
+    void fx_blur_pass(const shared::BlurPass& bp)
+    {
+        into(bp.to, *blur);
+        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)bp.from].tex);
+        set_effect_uniforms(*blur, bp.fx, bp.w, bp.h, bp.step_x, bp.step_y);
+        draw_fx_quad(b, bp.w, bp.h);
+    }
+
+    void fx_shadow(const EffectParams& fx, int out, int down, int si, int tw, int th)
+    {
+        into(out, *pr);
+        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)down].tex);
+        set_effect_uniforms(*pr, fx, tw, th, 0.0f, 0.0f);
+        draw_fx_quad(b, tw, th);
+
+        glEnable(GL_BLEND);
+        float m[16];
+        ortho(0.0f, 0.0f, (float)tw, (float)th, true, m);
+        GLX(UseProgram)(b.program);
+        GLX(Uniform1i)(b.u_tex, 0);
+        GLX(UniformMatrix4fv)(b.u_proj, 1, GL_FALSE, m);
+        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)si].tex);
+        draw_fx_quad(b, tw, th);
+        glDisable(GL_BLEND);
+    }
+
+    void fx_filter(const DrawList&, const EffectParams& fx, int out, int si, int tw, int th)
+    {
+        // A ShaderEffect's numbers and its own textures (the graphics work
+        // C5): an Image's picture, or the layer its item was drawn
+        // into, on units 1..3; white where there is none.
+        const CustomEffect* ce = fx.kind == EffectKind::Custom && fx.custom >= 0 &&
+                                         (size_t)fx.custom < dl.customs().size()
+                                     ? &dl.customs()[(size_t)fx.custom] : nullptr;
+        // ...and its vertex stage over its mesh (C6), when it has one
+        // that compiles: drawn instead of the one quad.
+        const Program* vpr = ce && ce->vertex >= 0
+                                 ? custom_vs_program(dl.shader(ce->vertex), dl.shader(fx.program))
+                                 : nullptr;
+        into(out, vpr ? *vpr : *pr);
+        if (ce)
+            for (int k = 0; k < 3; ++k)
+            {
+                GLX(ActiveTexture)(GL_TEXTURE0 + 1 + k);
+                glBindTexture(GL_TEXTURE_2D, ce->tex[k] ? (GLuint)ce->tex[k] : layer_texture(ce->key[k]));
+            }
+        GLX(ActiveTexture)(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)si].tex);
+        set_effect_uniforms(vpr ? *vpr : *pr, fx, tw, th, 0.0f, 0.0f, ce);
+        if (vpr)
+        {
+            float m[16];
+            ortho(0.0f, 0.0f, (float)tw, (float)th, true, m);
+            scale_columns_dp(m, ce->dp);
+            if (vpr->u_mat >= 0)
+                GLX(UniformMatrix4fv)(vpr->u_mat, 1, GL_FALSE, m);
+            std::vector<float> mesh;
+            effect_mesh(*ce, tw, th, mesh);
+            GLX(BindVertexArray)(b.fx_vao);
+            GLX(BindBuffer)(GL_ARRAY_BUFFER, b.fx_vbo);
+            GLX(BufferData)(GL_ARRAY_BUFFER, (GLsizeiptr)(mesh.size() * sizeof(float)), mesh.data(), GL_STREAM_DRAW);
+            GLX(EnableVertexAttribArray)(0);
+            GLX(EnableVertexAttribArray)(1);
+            GLX(DisableVertexAttribArray)(2);
+            GLX(VertexAttribPointer)(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (const void*)0);
+            GLX(VertexAttribPointer)(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (const void*)(sizeof(float) * 2));
+            GLX(VertexAttrib4f)(2, 1.0f, 1.0f, 1.0f, 1.0f);
+            glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(mesh.size() / 4));
+        }
+        else
+            draw_fx_quad(b, tw, th);
+    }
+
+    // layer.mipmap: made in place.
+    int mipmap(int ti)
+    {
+        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)ti].tex);
+        GLX(GenerateMipmap)(GL_TEXTURE_2D);
+        return ti;
+    }
+};
 
 void render(const DrawList& dl, int fb_w, int fb_h)
 {
@@ -1866,573 +2193,17 @@ void render(const DrawList& dl, int fb_w, int fb_h)
     GLX(VertexAttribPointer)(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, (GLsizei)sizeof(DrawVert),
                              (const void*)offsetof(DrawVert, col));
 
-    GLX(BufferData)(GL_ARRAY_BUFFER,
-                    (GLsizeiptr)(dl.vertices().size() * sizeof(DrawVert)),
-                    dl.vertices().data(), GL_STREAM_DRAW);
-    GLX(BufferData)(GL_ELEMENT_ARRAY_BUFFER,
-                    (GLsizeiptr)(dl.indices().size() * sizeof(DrawIdx)),
-                    dl.indices().data(), GL_STREAM_DRAW);
+    stream_buffer(GL_ARRAY_BUFFER, b.vbo_cap, dl.vertices().data(), dl.vertices().size() * sizeof(DrawVert));
+    stream_buffer(GL_ELEMENT_ARRAY_BUFFER, b.ibo_cap, dl.indices().data(), dl.indices().size() * sizeof(DrawIdx));
 
     //-- the passes ----------------------------------------------------------
     //
-    // A layer has to be drawn before the command that draws it back, and that
-    // command is in the pass above it: deepest first does it, and passes at the
-    // same depth cannot see each other.
-    const std::vector<DrawPass>& passes = dl.passes();
+    // In the order every backend draws them (dil_backend_shared.h, draw_passes()); GlFrame, above,
+    // is what a pass and a draw call are here.
     free_targets();
     g_stats = FrameStats{};
-
-    // Which target each pass ended up in, as an index into b.targets: taking
-    // another target can move the vector, so nothing holds a pointer across
-    // one. -1 is "the screen", or "there was no room".
-    // The frame's plan (dil_draw.h): worked out once, by the damage tracker
-    // when it ran, and kept between frames so a frame allocates nothing.
-    LayerPlan&        plan = layer_plan(dl);
-    std::vector<int>& made = plan.made;
-    // The depths there are, deepest first (pass_levels()): not every number
-    // down from the deepest, which is past 1000 with a detached layer.
-    const std::vector<int>& levels = plan.levels;
-
-    //-- which layers are the same as last frame -----------------------------
-    //
-    // A layer's key covers its box, every vertex drawn into it, the keys of the
-    // layers drawn into it, and the effect it goes through on the way back --
-    // everything its result depends on, and nothing else. Worked out deepest
-    // first, since a layer's key includes the keys of those inside it.
-    const std::vector<DrawCmd>&  cmds = dl.commands();
-    const std::vector<DrawVert>& vtx  = dl.vertices();
-    const std::vector<DrawIdx>&  idx  = dl.indices();
-
-    const std::vector<std::vector<int>>& of_pass = plan.of_pass;
-    const std::vector<int>&              back_by = plan.back_by;
-    const std::vector<uint64_t>&         key     = plan.key;
-    std::vector<char>&                   hit     = plan.hit;
-    // Last frame's texture for every layer whose key holds, found by
-    // what drew it rather than by its number this frame.
-    match_layers(dl, key, b.cache, b.targets, hit, made);
-
-    for (const int level : levels)
-    {
-        for (size_t pi = 0; pi < passes.size(); ++pi)
-        {
-            const DrawPass& p = passes[pi];
-            if (p.depth != level)
-                continue;
-            if (hit[pi])
-            {
-                ++g_stats.layers_cached;
-                continue;   // last frame's texture is this frame's
-            }
-            if (pi > 0)
-                ++g_stats.layers_drawn;
-
-            int   vw = fb_w, vh = fb_h;
-            float proj[16];
-            bool  stencil_ok = false;   // this pass's target has a stencil
-
-            if (pi == 0)
-            {
-                GLX(BindFramebuffer)(GL_FRAMEBUFFER, (GLuint)last_fbo);
-                ortho(0.0f, 0.0f, (float)fb_w, (float)fb_h, false, proj);
-                // P14: only the damage is drawn; the rest of the target is
-                // last frame's. Cleared first, as the host would have cleared
-                // the whole of it.
-                const DrawShared& sh = draw_shared();
-                if (sh.partial && sh.partial_clear)
-                {
-                    const GLint dx0 = (GLint)floorf(sh.damage.x0), dx1 = (GLint)ceilf(sh.damage.x1);
-                    const GLint dy0 = (GLint)floorf(sh.damage.y0), dy1 = (GLint)ceilf(sh.damage.y1);
-                    glViewport(0, 0, (GLsizei)fb_w, (GLsizei)fb_h);
-                    glEnable(GL_SCISSOR_TEST);
-                    glScissor(dx0, fb_h - dy1, dx1 - dx0, dy1 - dy0);
-                    glClearColor(sh.clear[0], sh.clear[1], sh.clear[2], sh.clear[3]);
-                    glClear(GL_COLOR_BUFFER_BIT);
-                }
-            }
-            else
-            {
-                // layer.textureSize: a texture of its own size, the box drawn
-                // scaled to fill it.
-                vw = p.tex_w > 0 ? p.tex_w : (int)(p.box.x1 - p.box.x0 + 0.5f);
-                vh = p.tex_h > 0 ? p.tex_h : (int)(p.box.y1 - p.box.y0 + 0.5f);
-                const int ti = take_target(vw, vh);
-                made[pi] = ti;
-                if (ti < 0)
-                    continue;   // out of memory; the layer simply is not drawn
-                GLX(BindFramebuffer)(GL_FRAMEBUFFER, b.targets[(size_t)ti].fbo);
-                // Stencil-then-cover fills count in a stencil of the layer's
-                // own, from 0.
-                stencil_ok = p.stencil && attach_stencil(b.targets[(size_t)ti]);
-                // Into the texture with y the other way up: the item's top
-                // lands in row 0, which is where v = 0 samples. Every effect
-                // pass keeps that, and drawing the layer back reads it so.
-                ortho(p.box.x0, p.box.y0, p.box.x1, p.box.y1, true, proj);
-                glViewport(0, 0, (GLsizei)b.targets[(size_t)ti].w,
-                           (GLsizei)b.targets[(size_t)ti].h);
-                glDisable(GL_SCISSOR_TEST);
-                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-                if (stencil_ok)
-                {
-                    glStencilMask(0xFF);
-                    glClearStencil(0);
-                    glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-                }
-                else
-                    glClear(GL_COLOR_BUFFER_BIT);
-                glEnable(GL_SCISSOR_TEST);
-            }
-
-            glViewport(0, 0, (GLsizei)vw, (GLsizei)vh);
-            GLX(UseProgram)(b.program);
-            GLX(Uniform1i)(b.u_tex, 0);
-            GLX(UniformMatrix4fv)(b.u_proj, 1, GL_FALSE, proj);
-            Sampler bound_sampler = Sampler::Linear;
-            // Box pixels to target pixels: 1 unless the layer has a texture
-            // size of its own.
-            const float kx = pi == 0 ? 1.0f : (float)vw / (p.box.x1 - p.box.x0);
-            const float ky = pi == 0 ? 1.0f : (float)vh / (p.box.y1 - p.box.y0);
-            GLX(BindVertexArray)(b.vao);
-            GLX(BindBuffer)(GL_ARRAY_BUFFER, b.vbo);
-            GLX(BindBuffer)(GL_ELEMENT_ARRAY_BUFFER, b.ibo);
-            GLX(EnableVertexAttribArray)(2);
-
-            // Bound already, so a run of commands on one texture and one
-            // scissor -- most of a screen -- sets neither again.
-            GLuint bound_tex = 0;
-            GLint  last_sc[4] = { -1, -1, -1, -1 };
-
-            for (int ci : of_pass[pi])
-            {
-                const DrawCmd& cmd = cmds[(size_t)ci];
-                if (cmd.elem_count == 0 || cmd.clip.empty())
-                    continue;
-                // A fill by stencil and cover where there is no stencil would
-                // cover its whole box: not drawn at all instead.
-                if (cmd.stencil != StencilMode::None && !stencil_ok)
-                    continue;
-
-                // The scissor is in the target's pixels. The screen counts its
-                // rows from the bottom; a layer is drawn the other way up, with
-                // the item's top in row 0, so its rows count from the top.
-                const float ox = (pi == 0) ? 0.0f : p.box.x0;
-                const float oy = (pi == 0) ? 0.0f : p.box.y0;
-                // Whole pixels, rounded outward: truncating the width lost up
-                // to a pixel at the far edges, which is where a hairline drawn
-                // along a clipped item's edge sits -- a TextField's one-dp
-                // outline vanished under its layout's clip.
-                float fx0 = floorf((cmd.clip.x0 - ox) * kx);
-                float fx1 = ceilf((cmd.clip.x1 - ox) * kx);
-                float fy0 = (pi == 0) ? floorf((float)vh - (cmd.clip.y1 - oy))
-                                      : floorf((cmd.clip.y0 - oy) * ky);
-                float fy1 = (pi == 0) ? ceilf((float)vh - (cmd.clip.y0 - oy))
-                                      : ceilf((cmd.clip.y1 - oy) * ky);
-                // P14: the screen's commands only inside the damage.
-                if (pi == 0 && draw_shared().partial)
-                {
-                    const DrawShared& sh = draw_shared();
-                    fx0 = fmaxf(fx0, floorf(sh.damage.x0));
-                    fx1 = fminf(fx1, ceilf(sh.damage.x1));
-                    fy0 = fmaxf(fy0, (float)vh - ceilf(sh.damage.y1));
-                    fy1 = fminf(fy1, (float)vh - floorf(sh.damage.y0));
-                }
-                GLint x = (GLint)fx0;
-                GLint y = (GLint)fy0;
-                GLint w = (GLint)(fx1 - fx0);
-                GLint h = (GLint)(fy1 - fy0);
-                if (w <= 0 || h <= 0)
-                    continue;
-                if (x != last_sc[0] || y != last_sc[1] || w != last_sc[2] || h != last_sc[3])
-                {
-                    glScissor(x, y, w, h);
-                    last_sc[0] = x; last_sc[1] = y; last_sc[2] = w; last_sc[3] = h;
-                }
-
-                if (cmd.tex_pass >= 0)
-                {
-                    // A layer being drawn back. Whatever effect it carries has
-                    // already turned its texture into what is wanted, in the
-                    // loop below; here it is an ordinary textured quad.
-                    const int ti = (size_t)cmd.tex_pass < made.size()
-                                       ? made[(size_t)cmd.tex_pass] : -1;
-                    if (ti < 0)
-                        continue;
-                    if (bound_tex != b.targets[(size_t)ti].tex)
-                    {
-                        bound_tex = b.targets[(size_t)ti].tex;
-                        glBindTexture(GL_TEXTURE_2D, bound_tex);
-                    }
-                }
-                else
-                {
-                    const GLuint t = (GLuint)(cmd.tex ? cmd.tex : b.white);
-                    if (bound_tex != t)
-                    {
-                        bound_tex = t;
-                        glBindTexture(GL_TEXTURE_2D, t);
-                    }
-                }
-
-                // How the texture is sampled: a sampler object
-                // only while a command asks for one.
-                if (cmd.sampler != bound_sampler)
-                {
-                    GLX(BindSampler)(0, sampler_object(cmd.sampler));
-                    bound_sampler = cmd.sampler;
-                }
-
-                // A layer drawn back with a blend mode that reads the backdrop:
-                // the target under it copied, bound second,
-                // and the BlendShader drawing the finished pixels, blending off.
-                if (cmd.tex_pass >= 0 && blend_needs_shader(cmd.blend))
-                {
-                    const Program* bp = variant_program(Variant::BlendShader);
-                    const DrawIdx  q  = idx[cmd.idx_offset];
-                    // Corners in the target's pixels, rows from the top.
-                    auto corner = [&](DrawIdx i) {
-                        const Vec2 v = vtx[i].pos;
-                        return Vec2((v.x - ox) * kx, (v.y - oy) * ky);
-                    };
-                    const int sy_top = pi == 0 ? vh - (y + h) : y;   // the scissor, rows from the top
-                    BackdropRegion br;
-                    int    cw = 0, ch = 0;
-                    GLuint bt = 0;
-                    if (bp && backdrop_region(corner(q), corner(q + 1), corner(q + 3), x, sy_top, x + w,
-                                              sy_top + h, vw, vh, br) &&
-                        copy_backdrop(br, pi == 0, screen_alpha, vh, cw, ch, bt))
-                    {
-                        VariantParams bvp;
-                        backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, cw, ch, pi == 0,
-                                        bvp);
-                        GLX(ActiveTexture)(GL_TEXTURE0 + 1);
-                        glBindTexture(GL_TEXTURE_2D, bt);
-                        GLX(ActiveTexture)(GL_TEXTURE0);
-                        GLX(UseProgram)(bp->prog);
-                        if (bp->u_proj >= 0)
-                            GLX(UniformMatrix4fv)(bp->u_proj, 1, GL_FALSE, proj);
-                        if (bp->u_tex >= 0)
-                            GLX(Uniform1i)(bp->u_tex, 0);
-                        if (bp->u_tex1 >= 0)
-                            GLX(Uniform1i)(bp->u_tex1, 1);
-                        if (bp->u_p >= 0)
-                            GLX(Uniform4fv)(bp->u_p, 4, bvp.p);
-                        const int ti = made[(size_t)cmd.tex_pass];
-                        glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)ti].tex);
-                        glDisable(GL_BLEND);
-                        glDrawElements(GL_TRIANGLES, (GLsizei)cmd.elem_count, GL_UNSIGNED_INT,
-                                       (const void*)(intptr_t)(cmd.idx_offset * sizeof(DrawIdx)));
-                        glEnable(GL_BLEND);
-                        GLX(UseProgram)(b.program);
-                        bound_tex = b.targets[(size_t)ti].tex;
-                        continue;
-                    }
-                    // No copy after all: whatever copy_backdrop() bound on its
-                    // way out, the layer is what this command samples.
-                    glBindTexture(GL_TEXTURE_2D, bound_tex);
-                }
-
-                // A shader variant: its own program for this one command, with
-                // its parameters, then back to the main one.
-                const Program* vp = cmd.variant != Variant::None ? variant_program(cmd.variant) : nullptr;
-                if (vp)
-                {
-                    GLX(UseProgram)(vp->prog);
-                    if (vp->u_proj >= 0)
-                        GLX(UniformMatrix4fv)(vp->u_proj, 1, GL_FALSE, proj);
-                    if (vp->u_tex >= 0)
-                        GLX(Uniform1i)(vp->u_tex, 0);
-                    if (vp->u_p >= 0 && cmd.vparams >= 0 &&
-                        (size_t)cmd.vparams < dl.variant_params().size())
-                        GLX(Uniform4fv)(vp->u_p, 4, dl.variant_params()[(size_t)cmd.vparams].p);
-                    // Its second texture: the layer tagged
-                    // tex1, on unit 1; white where there is none.
-                    if (vp->u_tex1 >= 0)
-                    {
-                        GLuint t1 = b.white;
-                        const int sp = cmd.tex1 ? dl.pass_of(cmd.tex1) : -1;
-                        if (sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0)
-                            t1 = b.targets[(size_t)made[(size_t)sp]].tex;
-                        GLX(Uniform1i)(vp->u_tex1, 1);
-                        GLX(ActiveTexture)(GL_TEXTURE0 + 1);
-                        glBindTexture(GL_TEXTURE_2D, t1);
-                        GLX(ActiveTexture)(GL_TEXTURE0);
-                    }
-                }
-
-                // layer.blendMode: a blend state for this one
-                // command. The modes that read the backdrop are G4b's.
-                const bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
-                if (blended)
-                    set_blend(cmd.blend);
-                if (cmd.stencil != StencilMode::None)
-                    set_stencil(cmd.stencil);
-
-                glDrawElements(GL_TRIANGLES, (GLsizei)cmd.elem_count, GL_UNSIGNED_INT,
-                               (const void*)(intptr_t)(cmd.idx_offset * sizeof(DrawIdx)));
-
-                if (cmd.stencil != StencilMode::None)
-                    set_stencil(StencilMode::None);
-                if (blended)
-                    set_blend(BlendMode::Normal);
-                if (vp)
-                    GLX(UseProgram)(b.program);
-            }
-            if (bound_sampler != Sampler::Linear)
-                GLX(BindSampler)(0, 0);
-        }
-
-        // The effects on the layers just finished, applied before the level
-        // above draws them back. Every target is named by its index: taking
-        // another can move the vector they live in.
-        if (level == 0)
-            continue;
-        for (size_t lp = 1; lp < passes.size(); ++lp)
-        {
-            if (passes[lp].depth != level || back_by[lp] < 0)
-                continue;
-            const DrawCmd& cmd = cmds[(size_t)back_by[lp]];
-            if (cmd.tex_pass < 0 || !cmd.effect.any())
-                continue;
-            if ((size_t)cmd.tex_pass >= passes.size() ||
-                passes[(size_t)cmd.tex_pass].depth != level)
-                continue;
-            if (hit[(size_t)cmd.tex_pass])
-                continue;   // the cached texture already has its effect
-            const int si = made[(size_t)cmd.tex_pass];
-            if (si < 0)
-                continue;
-
-            const EffectParams& fx = cmd.effect;
-            const Program* pr = fx.kind == EffectKind::Custom
-                                    ? custom_program(dl.shader(fx.program))
-                                    : effect_program(fx.kind);
-            if (!pr || !pr->prog)
-                continue;
-
-            const int tw = b.targets[(size_t)si].w;
-            const int th = b.targets[(size_t)si].h;
-
-            // Each pass replaces its target, so nothing blends and nothing is
-            // scissored until the effect is done.
-            glDisable(GL_SCISSOR_TEST);
-            glDisable(GL_BLEND);
-            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-
-            // Flipped, like the layer pass: the quad's top, where v = 0 is
-            // sampled, is written into row 0. A pass that did not flip would
-            // turn the picture over.
-            auto into = [&](int ti, const Program& prog) {
-                const int w = b.targets[(size_t)ti].w;
-                const int h = b.targets[(size_t)ti].h;
-                float m[16];
-                ortho(0.0f, 0.0f, (float)w, (float)h, true, m);
-                GLX(BindFramebuffer)(GL_FRAMEBUFFER, b.targets[(size_t)ti].fbo);
-                glViewport(0, 0, (GLsizei)w, (GLsizei)h);
-                glClear(GL_COLOR_BUFFER_BIT);
-                GLX(UseProgram)(prog.prog);
-                if (prog.u_proj >= 0)
-                    GLX(UniformMatrix4fv)(prog.u_proj, 1, GL_FALSE, m);
-            };
-
-            int result = -1;
-
-            if (fx.kind == EffectKind::Blur || fx.kind == EffectKind::Shadow)
-            {
-                const Program* blur = effect_program(EffectKind::Blur);
-                if (!blur || !blur->prog)
-                {
-                    glEnable(GL_BLEND);
-                    glEnable(GL_SCISSOR_TEST);
-                    continue;
-                }
-
-                // Wider than a few pixels, a blur is run at half resolution:
-                // a quarter of the pixels and half the taps, and nothing a
-                // Gaussian that wide would show. The first pass reads the
-                // full-size layer between texels, which averages each 2 x 2
-                // block on the way down -- correct, because it is
-                // premultiplied.
-                // Wider still, it runs on a smaller copy: the
-                // layer halved, and halved again, each step a 2 x 2 average
-                // through the linear filter (a blur of radius 0 is a copy),
-                // until the blur fits its 24 taps -- down to a sixteenth, so
-                // 384 pixels. The first blur pass halves once more itself.
-                int want = fx.radius >= 8.0f ? 2 : 1;   // under it, a half-size copy is levels off
-                while (want < 16 && fx.radius * kBlurReach / (float)want > 24.0f)
-                    want *= 2;
-                int src = si, sw = tw, sh = th, got = 1;
-                while (got * 2 < want)
-                {
-                    const int dw = (sw + 1) / 2, dh = (sh + 1) / 2;
-                    const int d  = take_target(dw, dh);
-                    if (d < 0)
-                        break;
-                    EffectParams copy;
-                    copy.kind = EffectKind::Blur;
-                    into(d, *blur);
-                    glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)src].tex);
-                    set_effect_uniforms(*blur, copy, dw, dh, 0.0f, 0.0f);
-                    draw_fx_quad(b, dw, dh);
-                    src = d;
-                    sw  = dw;
-                    sh  = dh;
-                    got *= 2;
-                }
-                const bool  half = want > 1;
-                const int   bw   = half ? (sw + 1) / 2 : sw;
-                const int   bh   = half ? (sh + 1) / 2 : sh;
-                const float k    = (float)(half ? got * 2 : 1);
-
-                const int across = take_target(bw, bh);
-                const int down   = across >= 0 ? take_target(bw, bh) : -1;
-                if (down < 0)
-                {
-                    glEnable(GL_BLEND);
-                    glEnable(GL_SCISSOR_TEST);
-                    continue;
-                }
-
-                EffectParams b1 = fx;
-                b1.kind   = EffectKind::Blur;
-                b1.radius = fx.radius / k;
-
-                into(across, *blur);
-                glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)src].tex);
-                set_effect_uniforms(*blur, b1, bw, bh, (half ? 2.0f : 1.0f) / (float)sw, 0.0f);
-                draw_fx_quad(b, bw, bh);
-
-                into(down, *blur);
-                glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)across].tex);
-                set_effect_uniforms(*blur, b1, bw, bh, 0.0f, 1.0f / (float)bh);
-                draw_fx_quad(b, bw, bh);
-
-                if (fx.kind == EffectKind::Blur)
-                {
-                    // Drawn back as it is: the linear filter scales a half-size
-                    // blur up smoothly.
-                    result = down;
-                }
-                else
-                {
-                    // The shadow, full size, from the blurred alpha; then the
-                    // layer itself over it, premultiplied onto premultiplied.
-                    const int out = take_target(tw, th);
-                    if (out < 0)
-                    {
-                        glEnable(GL_BLEND);
-                        glEnable(GL_SCISSOR_TEST);
-                        continue;
-                    }
-                    into(out, *pr);
-                    glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)down].tex);
-                    set_effect_uniforms(*pr, fx, tw, th, 0.0f, 0.0f);
-                    draw_fx_quad(b, tw, th);
-
-                    glEnable(GL_BLEND);
-                    float m[16];
-                    ortho(0.0f, 0.0f, (float)tw, (float)th, true, m);
-                    GLX(UseProgram)(b.program);
-                    GLX(Uniform1i)(b.u_tex, 0);
-                    GLX(UniformMatrix4fv)(b.u_proj, 1, GL_FALSE, m);
-                    glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)si].tex);
-                    draw_fx_quad(b, tw, th);
-                    glDisable(GL_BLEND);
-
-                    result = out;
-                }
-            }
-            else
-            {
-                const int out = take_target(tw, th);
-                if (out < 0)
-                {
-                    glEnable(GL_BLEND);
-                    glEnable(GL_SCISSOR_TEST);
-                    continue;
-                }
-                // A ShaderEffect's numbers and its own textures (the graphics work
-                // C5): an Image's picture, or the layer its item was drawn
-                // into, on units 1..3; white where there is none.
-                const CustomEffect* ce = fx.kind == EffectKind::Custom && fx.custom >= 0 &&
-                                                 (size_t)fx.custom < dl.customs().size()
-                                             ? &dl.customs()[(size_t)fx.custom] : nullptr;
-                // ...and its vertex stage over its mesh (C6), when it has one
-                // that compiles: drawn instead of the one quad.
-                const Program* vpr = ce && ce->vertex >= 0
-                                         ? custom_vs_program(dl.shader(ce->vertex), dl.shader(fx.program))
-                                         : nullptr;
-                into(out, vpr ? *vpr : *pr);
-                if (ce)
-                    for (int k = 0; k < 3; ++k)
-                    {
-                        GLuint t = b.white;
-                        if (ce->tex[k])
-                            t = (GLuint)ce->tex[k];
-                        else if (ce->key[k])
-                        {
-                            const int sp = dl.pass_of(ce->key[k]);
-                            if (sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0)
-                                t = b.targets[(size_t)made[(size_t)sp]].tex;
-                        }
-                        GLX(ActiveTexture)(GL_TEXTURE0 + 1 + k);
-                        glBindTexture(GL_TEXTURE_2D, t);
-                    }
-                GLX(ActiveTexture)(GL_TEXTURE0);
-                glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)si].tex);
-                set_effect_uniforms(vpr ? *vpr : *pr, fx, tw, th, 0.0f, 0.0f, ce);
-                if (vpr)
-                {
-                    float m[16];
-                    ortho(0.0f, 0.0f, (float)tw, (float)th, true, m);
-                    scale_columns_dp(m, ce->dp);
-                    if (vpr->u_mat >= 0)
-                        GLX(UniformMatrix4fv)(vpr->u_mat, 1, GL_FALSE, m);
-                    std::vector<float> mesh;
-                    effect_mesh(*ce, tw, th, mesh);
-                    GLX(BindVertexArray)(b.fx_vao);
-                    GLX(BindBuffer)(GL_ARRAY_BUFFER, b.fx_vbo);
-                    GLX(BufferData)(GL_ARRAY_BUFFER, (GLsizeiptr)(mesh.size() * sizeof(float)), mesh.data(),
-                                    GL_STREAM_DRAW);
-                    GLX(EnableVertexAttribArray)(0);
-                    GLX(EnableVertexAttribArray)(1);
-                    GLX(DisableVertexAttribArray)(2);
-                    GLX(VertexAttribPointer)(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (const void*)0);
-                    GLX(VertexAttribPointer)(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
-                                             (const void*)(sizeof(float) * 2));
-                    GLX(VertexAttrib4f)(2, 1.0f, 1.0f, 1.0f, 1.0f);
-                    glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(mesh.size() / 4));
-                }
-                else
-                    draw_fx_quad(b, tw, th);
-                result = out;
-            }
-
-            made[(size_t)cmd.tex_pass] = result;
-            ++g_stats.effect_passes;
-            glEnable(GL_BLEND);
-            glEnable(GL_SCISSOR_TEST);
-        }
-
-        // layer.mipmap: the finished texture's mipmaps, before
-        // the level above draws it back. A cached one has them already.
-        for (size_t pi = 1; pi < passes.size(); ++pi)
-        {
-            if (passes[pi].depth != level || !passes[pi].mipmap || hit[pi] || made[pi] < 0)
-                continue;
-            glBindTexture(GL_TEXTURE_2D, b.targets[(size_t)made[pi]].tex);
-            GLX(GenerateMipmap)(GL_TEXTURE_2D);
-        }
-    }
-
-    //-- keep what was drawn for next frame --------------------------------
-    for (size_t pi = 1; pi < passes.size(); ++pi)
-    {
-        if (hit[pi] || made[pi] < 0)
-            continue;
-        b.cache[pi].key    = key[pi];
-        b.cache[pi].target = made[pi];
-        b.targets[(size_t)made[pi]].held = true;
-    }
-    trim_targets();
+    GlFrame frame{ dl, b, fb_w, fb_h, (GLuint)last_fbo, screen_alpha };
+    shared::draw_passes(dl, fb_w, fb_h, frame);
 
     //-- put it back ---------------------------------------------------------
     GLX(BindFramebuffer)(GL_FRAMEBUFFER, (GLuint)last_fbo);

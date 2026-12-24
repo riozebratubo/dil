@@ -180,7 +180,7 @@ it. That is normal for an animation and suspicious anywhere else.
 | `DIL_PARTIAL=0` | `debug.dil.partial 0` | draws whole frames instead of only the damage |
 | `DIL_NO_WAITABLE=1` | -- | Windows: a plain swap chain for the main window, paced inside its present (a frame shows about four refreshes after it began), instead of one the loop waits on before it builds a frame (about two) |
 | `DIL_FRAME_LATENCY=1` | -- | Windows: one frame in flight instead of two -- a frame shows one refresh after it began, but only smoothly while frames take well under a refresh period |
-| `DIL_DIVISOR=0` | `debug.dil.divisor 0` | a frame for every refresh whatever the frames cost. By default frames that cannot keep up are shown for two refreshes each (or three, or four), evenly, and the animations stepped to match; the log says when that changes. Windows takes the next divisor when a frame costs about 0.9 of a period (the compositor wants it early); Android, where a frame starts at its vsync and steady frames are even by themselves, only past a whole period -- there it is what stops frames whose cost wanders about a period going up one period apart, then two |
+| `DIL_DIVISOR=0` | `debug.dil.divisor 0` | a frame for every refresh whatever the frames cost. By default frames that cannot keep up are shown for two refreshes each (or three, or four), evenly, and the animations stepped to match; the log says when that changes. Windows takes the next divisor when a frame costs about 0.9 of a period (the compositor wants it early); Android, where a frame starts at its vsync and steady frames are even by themselves, only past a whole period -- there it is what stops frames whose cost wanders about a period going up one period apart, then two. Linux judges as Windows does, and only where the window system says what a refresh is (the output's mode on Wayland, RandR on X11) |
 | `DIL_FRAME_COST_MS=<ms>` | `debug.dil.cost <ms>` | for tests: every frame takes this much longer, to see how a slow app is paced (`tools\dil-pacing\host-pacing-test.ps1` on Windows, `tools/android-pacing-test.sh` on a phone) |
 | `DIL_FAST=0` | `debug.dil.fast 0` | builds every frame, even a spinner's (fast frames, §10) |
 | `DIL_PACE=1` | `debug.dil.pace 1` | not a switch-off: logs a line a frame -- how long after the one before it began, its dt, whether it waited for the display, what became of it (shown, fast, skipped) and how long its swap or present took |
@@ -193,7 +193,7 @@ it. That is normal for an animation and suspicious anywhere else.
 The Android, Windows and Linux hosts share these: one name per switch, `debug.dil.<name>` as a
 system property on a phone and `DIL_<NAME>` as an environment variable on Windows and Linux
 (`frames`, `force`, `pace`, `partial`, `fast`, `divisor`, `cache`, `dyncache`, `layout`,
-`flick`, `theme`, `mem`; Linux has no `divisor`). The names Windows had before still work
+`flick`, `theme`, `mem`). The names Windows had before still work
 there (`DIL_NO_PARTIAL=1`, `DIL_NO_FAST=1`, `DIL_NO_DIVISOR=1`, `DIL_FORCE_BUILD`,
 `DIL_TRACE_PACE=1`), as the first two do on Linux, and are the ones the macOS host reads.
 
@@ -957,8 +957,14 @@ changed a part draws only that part, when the buffer kept the rest:
   95% to about 25% (UI performance round, 2026-10-15).
 - **Windows**, Direct3D 11: a flip-sequential swap chain and `Present1` with the
   dirty rectangle. OpenGL through WGL skips unchanged frames but draws whole ones.
-- **Linux** (EGL), **Vulkan** and **Metal**: written and type-checked, but not
-  yet run (see the reference).
+- **Linux**, OpenGL through EGL: buffer age, `eglSetDamageRegionKHR` and
+  `eglSwapBuffersWithDamage`, as on Android (the extension lookup and the
+  rectangles are one piece of code for both, `dil/support/dil_egl_damage.h`).
+- **Linux**, Vulkan (`--renderer vulkan`): a retained target the frame is drawn
+  into and copied from. Unchanged frames are skipped here too since 2026-12-24;
+  before, the host began the Vulkan frame ahead of the build, so every frame was
+  presented and every texture upload of a frame was done synchronously.
+- **Metal**: written and type-checked, but not yet run (see the reference).
 
 So a blinking caret in a corner costs a corner, not a screen. A full-screen
 animated background makes every frame a full frame; give it a reason.
@@ -1048,6 +1054,10 @@ wall clock snapped to the display's period otherwise (`dil/runtime/dil_pacing.h`
   in every DIL app's animations. Since 2026-10-18, `dil_app_win32.cpp` and the
   preview take only the *period* from DWM and step the pacer with the wall clock.
   The probe is `tools/dil-pacing/win_vsync_probe.cpp`.
+
+- **Linux**: the period is the output's own where the window system gives it
+  (`wl_output`'s mode, RandR's on X11) and learned from the frames otherwise.
+  Only a period that was given is used for the frame divisor.
 
 If an animation looks uneven, check the pacing before the animation.
 `--frame-time 16ms` in the preview makes every frame claim exactly 16 ms, so

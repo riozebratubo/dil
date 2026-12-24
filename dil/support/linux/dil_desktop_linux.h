@@ -187,6 +187,9 @@ public:
     // Partial redraw (P14), EGL only: the age of the buffer about to be drawn (0:
     // draw it all), the damage set before drawing, and a present that names what changed. `r` is
     // x, y, w, h in GL's rows (from the bottom).
+    // The refresh period of the output the main window is on, in seconds; 0 when the window
+    // system does not say (the host then learns it from its frames: dil_pacing.h).
+    virtual double refresh_period() { return 0.0; }
     virtual int  buffer_age() { return 0; }
     virtual void set_damage(const int* /*r*/) {}
     virtual bool swap_damage(const int* /*r*/) { return swap(); }

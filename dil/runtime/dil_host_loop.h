@@ -20,9 +20,12 @@
 #pragma once
 
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <vector>
 
 #include "dil/render/dil_draw.h"
 #include "dil/render/dil_font.h"
@@ -95,10 +98,15 @@ struct FrameSchedule
     int sleep_ms(double now) const
     {
         const double s = sleep_seconds(now);
-        if (s < 0.0)
-            return -1;
-        const double ms = s * 1000.0;
-        return ms > 3600000.0 ? 3600000 : (int)ceil(ms);
+        return s < 0.0 ? -1 : ms_until(now + s, now);
+    }
+
+    // From `now` to the time `until`, in whole milliseconds rounded up: 0 for a
+    // time that has come, an hour at most.
+    static int ms_until(double until, double now)
+    {
+        const double ms = (until - now) * 1000.0;
+        return ms <= 0.0 ? 0 : ms > 3600000.0 ? 3600000 : (int)ceil(ms);
     }
 
     // Whether this frame may be a fast one: only fast animations asked for
@@ -598,6 +606,111 @@ inline void log_memory(const dil::Item& root, long long malloc_in_use)
                   "atlas %d pages %dx%d = %zu B, %d glyphs, %d faces | recordings %zu B%s",
                   count_items(root), draw_bytes, dl.vertices().capacity(), dl.indices().capacity(),
                   dl.commands().capacity(), a.pages, a.page_w, a.page_h, atlas_bytes, a.glyphs, a.faces, pc.bytes, heap);
+}
+
+//-----------------------------------------------------------------------------
+// Frames with nothing to draw into
+//-----------------------------------------------------------------------------
+
+// The frame tasks alone: what arrived off the frame thread -- a dil::net
+// response, a dil::post from a worker, a dil::after timer -- run with no
+// screen built, for a host whose window cannot take a frame (minimised, off
+// screen, hidden). What they asked of the next frame is the answer.
+inline dil::FrameWants run_tasks_only(double now)
+{
+    dil::set_frame_time(0.0f, now);
+    dil::run_frame_tasks();
+    return dil::take_frame_wants();
+}
+
+// When such tasks are looked at again: the time they asked for, or -- "the
+// next frame" -- a refresh period from now, not at once.
+inline double tasks_due_at(const dil::FrameWants& wants, double now, double period)
+{
+    return wants.next && now + period < wants.at ? now + period : wants.at;
+}
+
+// The whole of it for a host that draws nothing meanwhile (Android with no
+// window, Windows minimised): the tasks, and the schedule left asleep until
+// they are next due or something wakes the loop.
+inline void idle_frame(FrameSchedule& schedule, double now, double period)
+{
+    schedule.take_idle(run_tasks_only(now), now, period);
+}
+
+//-----------------------------------------------------------------------------
+// The divisor, as a host keeps it (dil_pacing.h, FrameDivisor)
+//-----------------------------------------------------------------------------
+
+// The display's period as this frame found it: on another rate (120 Hz to 60,
+// a window moved to another monitor) what the frames cost is judged afresh.
+inline void divisor_period(dil::FrameDivisor& divisor, double& refresh, double period)
+{
+    if (!(period > 0.0))
+        return;
+    if (refresh > 0.0 && fabs(period - refresh) > 0.05 * refresh)
+        divisor.reset();
+    refresh = period;
+}
+
+// A frame took `seconds` of the frame thread to make, without any wait for the
+// display. Of a run of frames (`in_run`: an animation, a drag) the divisor is
+// judged again -- a frame on its own, after a quiet spell, says nothing about
+// whether frames can keep up -- and a change is logged under `tag`.
+// `fits_part` is FrameDivisor::frame()'s: 1 for a host that starts each frame
+// at a vsync and hands it straight to the display, negative for the default.
+inline void note_frame_cost(dil::FrameDivisor& divisor, bool in_run, double refresh, double seconds,
+                            double fits_part, const char* tag)
+{
+    if (!in_run || refresh <= 0.0)
+        return;
+    const int was = divisor.divisor();
+    const int now = fits_part > 0.0 ? divisor.frame(seconds, refresh, fits_part) : divisor.frame(seconds, refresh);
+    if (now != was)
+        dil::log_info(tag, "frames are shown every %d refresh(es) now: they take %.1f ms, a refresh is %.1f ms", now,
+                      divisor.average() * 1000.0, refresh * 1000.0);
+}
+
+//-----------------------------------------------------------------------------
+// --shot
+//-----------------------------------------------------------------------------
+
+// A frame read back (RGB, 3 bytes a pixel, top row first) as a 24-bit BMP into
+// `out`: the picture a host's --shot writes, the same bytes on every host.
+// False when not all of it could be written.
+inline bool write_bmp(FILE* out, const uint8_t* rgb, int w, int h)
+{
+    if (!out || !rgb || w <= 0 || h <= 0)
+        return false;
+    // Rows padded to four bytes, bottom row first, BGR.
+    const size_t stride = ((size_t)w * 3 + 3) & ~(size_t)3;
+    std::vector<uint8_t> bmp(stride * (size_t)h, 0);
+    for (int y = 0; y < h; ++y)
+    {
+        const uint8_t* s = rgb + (size_t)y * (size_t)w * 3;
+        uint8_t*       d = &bmp[(size_t)(h - 1 - y) * stride];
+        for (int x = 0; x < w; ++x, s += 3, d += 3)
+        {
+            d[0] = s[2];
+            d[1] = s[1];
+            d[2] = s[0];
+        }
+    }
+    const auto le32 = [](uint8_t* p, uint32_t v) {
+        p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+    };
+    uint8_t hdr[54] = {};
+    hdr[0] = 'B';
+    hdr[1] = 'M';
+    le32(hdr + 2, (uint32_t)(sizeof hdr + bmp.size()));   // the file's size
+    le32(hdr + 10, (uint32_t)sizeof hdr);                 // where the pixels start
+    le32(hdr + 14, 40);                                   // BITMAPINFOHEADER
+    le32(hdr + 18, (uint32_t)w);
+    le32(hdr + 22, (uint32_t)h);
+    hdr[26] = 1;                                          // planes
+    hdr[28] = 24;                                         // bits a pixel
+    le32(hdr + 34, (uint32_t)bmp.size());
+    return fwrite(hdr, 1, sizeof hdr, out) == sizeof hdr && fwrite(bmp.data(), 1, bmp.size(), out) == bmp.size();
 }
 
 } // namespace host

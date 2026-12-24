@@ -114,6 +114,7 @@ public:
     bool        renew_context() override;
     bool        swap() override;
     int         buffer_age() override;
+    double      refresh_period() override;
     void        set_damage(const int* r) override;
     bool        swap_damage(const int* r) override;
     bool        native_handles(NativeHandles& h) override
@@ -169,7 +170,7 @@ public:
     void on_output_scale(wl_output* out, int32_t scale);
     // The screens there are.
     void on_output_geometry(wl_output* out, int32_t x, int32_t y, int32_t mm_w, const char* make, const char* model);
-    void on_output_mode(wl_output* out, uint32_t flags, int32_t w, int32_t h);
+    void on_output_mode(wl_output* out, uint32_t flags, int32_t w, int32_t h, int32_t refresh_mhz);
     void on_output_name(wl_output* out, const char* name);
     void push_screens();
     int  screen_index_of(Window* w);
@@ -311,6 +312,7 @@ private:
         // What a screen is made of.
         std::string name, make, model;
         int         x = 0, y = 0, mode_w = 0, mode_h = 0, mm_w = 0;
+        int         refresh_mhz = 0;   // the current mode's vertical refresh, in mHz (0: not said)
     };
     std::vector<Out>        outputs_;
     std::vector<wl_output*> entered_;
@@ -509,7 +511,9 @@ const wl_surface_listener kSurface = {
 const wl_output_listener kOutput = {
     [](void* d, wl_output* o, int32_t x, int32_t y, int32_t mm_w, int32_t, int32_t, const char* make, const char* model,
        int32_t) { D(d)->on_output_geometry(o, x, y, mm_w, make, model); },
-    [](void* d, wl_output* o, uint32_t flags, int32_t w, int32_t h, int32_t) { D(d)->on_output_mode(o, flags, w, h); },
+    [](void* d, wl_output* o, uint32_t flags, int32_t w, int32_t h, int32_t refresh) {
+        D(d)->on_output_mode(o, flags, w, h, refresh);
+    },
     [](void* d, wl_output*) { D(d)->push_screens(); },   // done
     [](void* d, wl_output* o, int32_t s) { D(d)->on_output_scale(o, s); },
     [](void* d, wl_output* o, const char* name) { D(d)->on_output_name(o, name); },
@@ -1101,16 +1105,32 @@ void WaylandDisplay::on_output_geometry(wl_output* out, int32_t x, int32_t y, in
         }
 }
 
-void WaylandDisplay::on_output_mode(wl_output* out, uint32_t flags, int32_t w, int32_t h)
+void WaylandDisplay::on_output_mode(wl_output* out, uint32_t flags, int32_t w, int32_t h, int32_t refresh_mhz)
 {
     if (!(flags & WL_OUTPUT_MODE_CURRENT))
         return;
     for (Out& o : outputs_)
         if (o.o == out)
         {
-            o.mode_w = w;
-            o.mode_h = h;
+            o.mode_w      = w;
+            o.mode_h      = h;
+            o.refresh_mhz = refresh_mhz;
         }
+}
+
+// The output the window is on (the first it entered; before it has entered any, the first
+// there is): its mode's refresh. 0 where the compositor gave none -- a nested or remote one.
+double WaylandDisplay::refresh_period()
+{
+    const Out* at = nullptr;
+    for (wl_output* e : entered_)
+        for (const Out& o : outputs_)
+            if (!at && o.o == e)
+                at = &o;
+    if (!at && !outputs_.empty())
+        at = &outputs_.front();
+    // (Anything from 10 Hz to 1 kHz: a mode outside that is not one to pace by.)
+    return at && at->refresh_mhz >= 10000 && at->refresh_mhz <= 1000000 ? 1000.0 / (double)at->refresh_mhz : 0.0;
 }
 
 void WaylandDisplay::on_output_name(wl_output* out, const char* name)

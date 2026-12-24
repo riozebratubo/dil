@@ -41,6 +41,8 @@
 #pragma comment(lib, "dcomp.lib")
 #endif
 
+#include "dil/render/dil_backend_shared.h"
+
 // fxc's output, one array per entry point (dil/cmake/dil_windows.cmake).
 #include "kVsMain.h"
 #include "kPsMain.h"
@@ -112,6 +114,7 @@ struct CustomShader
     ComPtr<ID3D11PixelShader>    ps;
     ComPtr<ID3D11VertexShader>   vs;      // the same text as a vertex stage
     bool                         tried = false;
+    bool                         vs_stage = false;   // custom_vs()'s entry: `vs`, or null for one that failed
 };
 
 struct FxVert
@@ -184,6 +187,14 @@ struct Backend
     ComPtr<ID3D11InputLayout>   layout;
     ComPtr<ID3D11PixelShader>   ps[6];   // main, blur, shadow, colorize, brightness, contrast
     ComPtr<ID3D11Buffer>        cb;
+    // An ordinary command's constants -- the pass's projection and the two flags that say how
+    // its texture is read -- one buffer per pair of flags (plain_consts()): a list that goes
+    // from text (the one-channel atlas) to a picture and back binds another buffer where it
+    // used to write the whole block again each time.
+    ComPtr<ID3D11Buffer>        cb_plain[4];
+    // ID3D11DeviceContext1, for ClearView (P14): asked for once a device.
+    ComPtr<ID3D11DeviceContext1> ctx1;
+    bool                         ctx1_tried = false;
     ComPtr<ID3D11Buffer>        cb_vs;     // a ShaderEffect vertex stage's dil_Matrix, made when first asked
     ComPtr<ID3D11Buffer>        mesh_vbo;  // ...and the grid it runs over
     size_t                      mesh_size = 0;
@@ -207,6 +218,7 @@ struct Backend
 
     std::vector<Target>      targets;
     std::vector<CachedLayer> cache;
+    std::vector<CachedLayer> cache_aside;   // the screen's, while render_to_rgba() draws another list (shared::CacheAside)
     std::vector<CustomShader> custom;
 
     // The backdrop copies a blend mode reads: one per format a
@@ -462,7 +474,7 @@ ID3D11PixelShader* custom_ps(const char* glsl)
         return nullptr;
     Backend& b = be();
     for (CustomShader& c : b.custom)
-        if (c.glsl == glsl)
+        if (!c.vs_stage && c.glsl == glsl)
             return c.ps.Get();
     CustomShader c;
     c.glsl  = glsl;
@@ -507,28 +519,35 @@ ID3D11VertexShader* custom_vs(const char* glsl)
     if (!glsl || !*glsl)
         return nullptr;
     Backend& b = be();
+    // Tried once, whatever came of it (`vs_stage`): a stage with no bytecode, or one the device
+    // would not take, was looked up, made and complained of again at every frame it was drawn.
     for (CustomShader& c : b.custom)
-        if (c.glsl == glsl && c.vs)
+        if (c.vs_stage && c.glsl == glsl)
             return c.vs.Get();
+    CustomShader c;
+    c.glsl     = glsl;
+    c.tried    = true;
+    c.vs_stage = true;
     for (const CustomShader& r : registry())
         if (r.glsl == glsl)
         {
-            CustomShader c;
-            c.glsl  = glsl;
-            c.tried = true;
-            c.code  = r.code;
-            const HRESULT hr = b.dev->CreateVertexShader(c.code.data(), c.code.size(), nullptr, c.vs.GetAddressOf());
-            if (FAILED(hr))
-            {
-                complain("CreateVertexShader", hr);
-                return nullptr;
-            }
-            b.custom.push_back(std::move(c));
-            return b.custom.back().vs.Get();
+            c.code = r.code;
+            break;
         }
-    ::dil::log_error("dil", "a ShaderEffect's vertex stage has no Direct3D 11 shader: dilc did not translate it "
-                             "(build with dilc --hlsl-fxc)");
-    return nullptr;
+    if (c.code.empty())
+        ::dil::log_error("dil", "a ShaderEffect's vertex stage has no Direct3D 11 shader: dilc did not translate it "
+                                 "(build with dilc --hlsl-fxc)");
+    else
+    {
+        const HRESULT hr = b.dev->CreateVertexShader(c.code.data(), c.code.size(), nullptr, c.vs.GetAddressOf());
+        if (FAILED(hr))
+        {
+            complain("CreateVertexShader", hr);
+            c.vs.Reset();
+        }
+    }
+    b.custom.push_back(std::move(c));
+    return b.custom.back().vs.Get();
 }
 
 //-----------------------------------------------------------------------------
@@ -538,19 +557,13 @@ ID3D11VertexShader* custom_vs(const char* glsl)
 int take_target(int w, int h, bool mips = false)
 {
     Backend& b = be();
-    if (w <= 0 || h <= 0)
+    // The pool is every backend's (dil_backend_shared.h): this one makes the texture.
+    if (!shared::target_size(w, h))
         return -1;
-    if (w > 4096) w = 4096;
-    if (h > 4096) h = 4096;
-
-    for (size_t i = 0; i < b.targets.size(); ++i)
-        if (!b.targets[i].busy && !b.targets[i].held && b.targets[i].w == w && b.targets[i].h == h &&
-            b.targets[i].mips == mips)
-        {
-            b.targets[i].busy = true;
-            b.targets[i].idle = 0;
-            return (int)i;
-        }
+    const int free_one =
+        shared::pool_take(b.targets, [&](const Target& t) { return t.w == w && t.h == h && t.mips == mips; });
+    if (free_one >= 0)
+        return free_one;
 
     Target t;
     t.w    = w;
@@ -583,8 +596,7 @@ int take_target(int w, int h, bool mips = false)
 
 void free_targets()
 {
-    for (Target& t : be().targets)
-        t.busy = false;
+    shared::pool_release(be().targets);
 }
 
 // Target `t`'s stencil, made the first time a pass needs one. False when it
@@ -708,25 +720,8 @@ ID3D11BlendState* blend_lcd()
 void trim_targets()
 {
     Backend& b = be();
-    std::vector<int>    remap(b.targets.size(), -1);
-    std::vector<Target> kept;
-    kept.reserve(b.targets.size());
-    for (size_t i = 0; i < b.targets.size(); ++i)
-    {
-        Target& t = b.targets[i];
-        if (t.held || t.busy)
-            t.idle = 0;
-        else
-            ++t.idle;
-        if (t.idle <= 60)
-        {
-            remap[i] = (int)kept.size();
-            kept.push_back(std::move(t));
-        }
-    }
-    b.targets.swap(kept);
-    for (CachedLayer& c : b.cache)
-        c.target = c.target >= 0 ? remap[(size_t)c.target] : -1;
+    // (Nothing to let go by hand: a Target's COM pointers release what they hold.)
+    shared::pool_trim(b.targets, b.cache, b.cache_aside, [](Target& t) { t = Target{}; });
 }
 
 //-----------------------------------------------------------------------------
@@ -795,6 +790,11 @@ bool make_state()
     cbd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     hr = b.dev->CreateBuffer(&cbd, nullptr, b.cb.GetAddressOf());
     if (FAILED(hr)) { complain("constant buffer", hr); return false; }
+    for (ComPtr<ID3D11Buffer>& plain : b.cb_plain)
+    {
+        hr = b.dev->CreateBuffer(&cbd, nullptr, plain.GetAddressOf());
+        if (FAILED(hr)) { complain("constant buffer", hr); return false; }
+    }
 
     D3D11_BLEND_DESC bd{};
     bd.RenderTarget[0].BlendEnable           = TRUE;
@@ -1164,6 +1164,27 @@ void destroy_texture(TextureId tex)
 
 namespace {
 
+// An ordinary command's constants: the pass's projection and how its texture is read, in the
+// buffer kept for that pair of flags -- written the first time the pass asks for the pair
+// (`have`, cleared at each pass: the projection is the pass's) and only bound after that.
+void plain_consts(const float proj[4], bool premul, bool r8, bool have[4])
+{
+    Backend&   b = be();
+    const int  k = (premul ? 1 : 0) | (r8 ? 2 : 0);
+    if (!have[k])
+    {
+        Consts c{};
+        memcpy(c.proj, proj, sizeof c.proj);
+        c.flags[0] = premul ? 1.0f : 0.0f;
+        c.flags[1] = r8 ? 1.0f : 0.0f;
+        upload(b.cb_plain[k].Get(), &c, sizeof c);
+        have[k] = true;
+    }
+    ID3D11Buffer* cbs[1] = { b.cb_plain[k].Get() };
+    b.ctx->VSSetConstantBuffers(0, 1, cbs);
+    b.ctx->PSSetConstantBuffers(0, 1, cbs);
+}
+
 void set_consts(const float proj[4], float premul, float r8, const EffectParams* fx, int w, int h, float step_x,
                 float step_y, const VariantParams* vp = nullptr, const CustomEffect* ce = nullptr)
 {
@@ -1403,19 +1424,462 @@ void clear(ID3D11RenderTargetView* rtv, float r, float g, float bl, float a)
 
 // P14: only the damage is drawn, so it is cleared first, as begin() would
 // have cleared the whole target.
+// The 11.1 context, or null on a runtime without it (Windows 7 with no platform update):
+// ClearView is the only way to clear part of a target, and a partial frame needs it.
+ID3D11DeviceContext1* context1()
+{
+    Backend& b = be();
+    if (!b.ctx1_tried && b.ctx)
+    {
+        b.ctx1_tried = true;
+        if (FAILED(b.ctx.As(&b.ctx1)))
+            b.ctx1.Reset();
+    }
+    return b.ctx1.Get();
+}
+
 void clear_damage(ID3D11RenderTargetView* screen)
 {
     const DrawShared& sh = draw_shared();
     if (!sh.partial || !sh.partial_clear)
         return;
-    ComPtr<ID3D11DeviceContext1> cx1;
-    if (SUCCEEDED(be().ctx.As(&cx1)))
+    // (Never null on a partial frame: buffer_age() says 0, a whole frame, where there is none.)
+    if (ID3D11DeviceContext1* cx1 = context1())
     {
         const D3D11_RECT r{ (LONG)floorf(sh.damage.x0), (LONG)floorf(sh.damage.y0),
                             (LONG)ceilf(sh.damage.x1), (LONG)ceilf(sh.damage.y1) };
         cx1->ClearView(screen, sh.clear, &r, 1);
     }
 }
+
+// A frame as shared::draw_passes() draws it (dil_backend_shared.h): what a target, a pass, a
+// draw call and an effect's pass are in Direct3D 11. The order they come in is there.
+struct D3dFrame
+{
+    const DrawList&         dl;
+    Backend&                b;
+    ID3D11DeviceContext*    cx;
+    ID3D11RenderTargetView* screen;   // the target of pass 0
+    int                     fb_w, fb_h;
+
+    // Which target each pass ended up in, as an index into b.targets (draw_passes() sets it).
+    const std::vector<int>* made = nullptr;
+
+    const float blend_factor[4] = { 1, 1, 1, 1 };
+    const UINT  stride = sizeof(DrawVert), zero = 0;
+
+    // The pass being drawn.
+    float proj[4];
+    int   cur_ti = -1;   // its target; -1 for the screen
+    float last_premul = -1.0f, last_r8 = -1.0f;
+    bool  consts_set  = false;   // an ordinary command's constants are what is bound
+    bool  plain_have[4] = { false, false, false, false };   // plain_consts(): written for this pass
+    Sampler bound_sampler = Sampler::Linear;
+    // Bound already, so a run of commands on one texture and one scissor -- most of a screen --
+    // sets neither again (as dil_gl.cpp). `srv_known` is false while what is bound is not what
+    // the last ordinary command bound.
+    ID3D11ShaderResourceView* bound_srv = nullptr;
+    bool                      srv_known = false;
+    D3D11_RECT                last_sc{ -1, -1, -1, -1 };
+    // The effect being applied: its shader, and a ShaderEffect's numbers and own textures.
+    ID3D11PixelShader*  pr   = nullptr;
+    ID3D11PixelShader*  blur = nullptr;
+    const EffectParams* cur_fx = nullptr;
+    const CustomEffect* ce   = nullptr;
+
+    auto& targets() { return b.targets; }
+    auto& cache() { return b.cache; }
+    FrameStats& stats() { return g_stats; }
+    int  take_target(int w, int h) { return d3d11::take_target(w, h); }
+    void trim() { trim_targets(); }
+    const ClipRect* screen_damage() const
+    {
+        const DrawShared& sh = draw_shared();
+        return sh.partial ? &sh.damage : nullptr;
+    }
+
+    // The texture of the layer tagged `key`, or white where there is none (yet).
+    ID3D11ShaderResourceView* layer_srv(const void* key) const
+    {
+        const int sp = key ? dl.pass_of(key) : -1;
+        if (sp > 0 && (size_t)sp < made->size() && (*made)[(size_t)sp] >= 0)
+            return b.targets[(size_t)(*made)[(size_t)sp]].srv.Get();
+        return b.white.Get();
+    }
+
+    // The frame's own vertices and indices: what a pass draws from.
+    void bind_frame_buffers()
+    {
+        ID3D11Buffer* vb[1] = { b.vbo.Get() };
+        cx->IASetVertexBuffers(0, 1, vb, &stride, &zero);
+        cx->IASetIndexBuffer(b.ibo.Get(), DXGI_FORMAT_R32_UINT, 0);
+    }
+
+    bool begin_screen(shared::Pass& ps)
+    {
+        cur_ti = -1;
+        set_target(screen);
+        proj_of(0.0f, 0.0f, (float)fb_w, (float)fb_h, proj);
+        clear_damage(screen);
+        open(ps);
+        return true;
+    }
+
+    bool begin_layer(shared::Pass& ps, int ti)
+    {
+        const DrawPass& p = *ps.pass;
+        cur_ti = ti;
+        proj_of(p.box.x0, p.box.y0, p.box.x1, p.box.y1, proj);
+        Target& t = b.targets[(size_t)ti];
+        // Stencil-then-cover fills count in a stencil of the layer's
+        // own, from 0.
+        ps.stencil_ok = p.stencil && attach_stencil(t);
+        if (ps.stencil_ok)
+        {
+            ID3D11RenderTargetView* r[1] = { t.rtv.Get() };
+            cx->OMSetRenderTargets(1, r, t.dsv.Get());
+            cx->ClearDepthStencilView(t.dsv.Get(), D3D11_CLEAR_STENCIL, 1.0f, 0);
+        }
+        else
+            set_target(t.rtv.Get());
+        clear(t.rtv.Get(), 0, 0, 0, 0);
+        open(ps);
+        return true;
+    }
+
+    // What every pass starts from: the main shader over the frame's own buffers.
+    void open(const shared::Pass& ps)
+    {
+        set_viewport(ps.vw, ps.vh);
+        bind_frame_buffers();
+        cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
+        cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+        last_premul = last_r8 = -1.0f;
+        consts_set  = false;
+        plain_have[0] = plain_have[1] = plain_have[2] = plain_have[3] = false;
+        bound_sampler = Sampler::Linear;
+        bound_srv     = nullptr;
+        srv_known     = false;
+        last_sc       = D3D11_RECT{ -1, -1, -1, -1 };
+    }
+
+    void end_pass(const shared::Pass&)
+    {
+        if (bound_sampler != Sampler::Linear)
+        {
+            ID3D11SamplerState* smp[1] = { b.sampler.Get() };
+            cx->PSSetSamplers(0, 1, smp);
+        }
+    }
+
+    void draw(const shared::Pass& ps, const DrawCmd& cmd, const shared::Scissor& scr, int src)
+    {
+        const std::vector<DrawVert>& vtx = dl.vertices();
+        // A command whose stencil state cannot be made: left out here, before anything
+        // is set for it. (Found further down, it was skipped with its variant's shader,
+        // blend state and second texture still set for the commands after it.)
+        ID3D11DepthStencilState* stencil = stencil_state(cmd.stencil);
+        if (cmd.stencil != StencilMode::None && !stencil)
+            return;
+
+        D3D11_RECT sc{ (LONG)scr.x0, (LONG)scr.y0, (LONG)scr.x1, (LONG)scr.y1 };
+        if (sc.left != last_sc.left || sc.top != last_sc.top || sc.right != last_sc.right ||
+            sc.bottom != last_sc.bottom)
+        {
+            cx->RSSetScissorRects(1, &sc);
+            last_sc = sc;
+        }
+
+        // A layer being drawn back is an ordinary textured quad of its target, premultiplied.
+        ID3D11ShaderResourceView* srv = nullptr;
+        float premul = 0.0f, r8 = 0.0f;
+        if (src >= 0)
+        {
+            srv    = b.targets[(size_t)src].srv.Get();
+            premul = 1.0f;
+        }
+        else if (cmd.tex && cmd.tex <= b.textures.size() && b.textures[cmd.tex - 1].srv)
+        {
+            srv = b.textures[cmd.tex - 1].srv.Get();
+            r8  = b.textures[cmd.tex - 1].fmt == Format::R8 ? 1.0f : 0.0f;
+        }
+        else
+            srv = b.white.Get();
+        if (cmd.sampler != bound_sampler)
+        {
+            ID3D11SamplerState* smp[1] = { sampler_for(cmd.sampler) };
+            cx->PSSetSamplers(0, 1, smp);
+            bound_sampler = cmd.sampler;
+        }
+
+        // A layer drawn back with a blend mode that reads the backdrop:
+        // the target under it copied, bound second,
+        // and the BlendShader drawing the finished pixels, blending off.
+        if (src >= 0 && blend_needs_shader(cmd.blend))
+        {
+            srv_known = false;   // the copy and the two textures below bind their own
+            last_sc   = D3D11_RECT{ -1, -1, -1, -1 };
+            ID3D11PixelShader* bps = variant_ps(Variant::BlendShader);
+            const DrawIdx      q   = dl.indices()[cmd.idx_offset];
+            auto corner = [&](DrawIdx i) { return shared::to_target(ps.space, vtx[i].pos); };
+            ComPtr<ID3D11Resource> under;
+            if (ps.screen())
+                screen->GetResource(under.GetAddressOf());
+            else
+                under = b.targets[(size_t)cur_ti].tex;
+            BackdropRegion br;
+            int cw = 0, ch = 0;
+            ID3D11ShaderResourceView* bsrv = nullptr;
+            if (bps && under &&
+                backdrop_region(corner(q), corner(q + 1), corner(q + 3), scr.x0, scr.y0, scr.x1, scr.y1, ps.vw, ps.vh,
+                                br))
+            {
+                D3D11_RENDER_TARGET_VIEW_DESC rd{};
+                if (ps.screen())
+                    screen->GetDesc(&rd);
+                const DXGI_FORMAT f = ps.screen() ? rd.Format : DXGI_FORMAT_R8G8B8A8_UNORM;
+                bsrv = copy_backdrop(under.Get(), f, br, cw, ch);
+            }
+            if (bsrv)
+            {
+                VariantParams bvp;
+                backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, cw, ch, false, bvp);
+                cx->PSSetShader(bps, nullptr, 0);
+                set_consts(proj, premul, r8, nullptr, 0, 0, 0.0f, 0.0f, &bvp);
+                consts_set = false;
+                ID3D11ShaderResourceView* two[2] = { srv, bsrv };
+                cx->PSSetShaderResources(0, 2, two);
+                cx->OMSetBlendState(b.blend_off.Get(), blend_factor, 0xFFFFFFFFu);
+                cx->DrawIndexed(cmd.elem_count, cmd.idx_offset, 0);
+                cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+                ID3D11ShaderResourceView* none[2] = { nullptr, nullptr };
+                cx->PSSetShaderResources(0, 2, none);
+                cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
+                return;
+            }
+        }
+
+        // A shader variant: its own pixel shader and parameters for this
+        // one command, then the main shader and constants again.
+        ID3D11PixelShader* vps = cmd.variant != Variant::None ? variant_ps(cmd.variant) : nullptr;
+        const VariantParams* vparams =
+            vps && cmd.vparams >= 0 && (size_t)cmd.vparams < dl.variant_params().size()
+                ? &dl.variant_params()[(size_t)cmd.vparams] : nullptr;
+        if (vps)
+        {
+            cx->PSSetShader(vps, nullptr, 0);
+            set_consts(proj, premul, r8, nullptr, 0, 0, 0.0f, 0.0f, vparams);
+            consts_set = false;   // the next ordinary command writes them again
+        }
+        else if (!consts_set || premul != last_premul || r8 != last_r8)
+        {
+            plain_consts(proj, premul != 0.0f, r8 != 0.0f, plain_have);
+            last_premul = premul;
+            last_r8     = r8;
+            consts_set  = true;
+        }
+        if (!srv_known || srv != bound_srv)
+        {
+            bind_texture(srv);
+            bound_srv = srv;
+            srv_known = true;
+        }
+        // A variant's second texture: the layer tagged
+        // tex1, at t1; white where there is none.
+        const bool t1_bound = vps && cmd.tex1;
+        if (t1_bound)
+        {
+            ID3D11ShaderResourceView* t1[1] = { layer_srv(cmd.tex1) };
+            cx->PSSetShaderResources(1, 1, t1);
+        }
+        // layer.blendMode: a blend state for this one command.
+        bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
+        if (blended)
+            cx->OMSetBlendState(blend_for(cmd.blend), blend_factor, 0xFFFFFFFFu);
+        else if (vps && cmd.variant == Variant::LcdText)
+        {
+            ID3D11BlendState* lcd = blend_lcd();
+            if (lcd)
+            {
+                cx->OMSetBlendState(lcd, blend_factor, 0xFFFFFFFFu);
+                blended = true;   // blend_on again after it
+            }
+        }
+        // Stencil-then-cover (dil_path_stencil.cpp): the counting
+        // writes no colour.
+        const bool counting = cmd.stencil == StencilMode::FillNonZero || cmd.stencil == StencilMode::FillEvenOdd;
+        if (stencil)
+        {
+            cx->OMSetDepthStencilState(stencil, 0);
+            if (counting)
+                cx->OMSetBlendState(blend_no_colour(), blend_factor, 0xFFFFFFFFu);
+        }
+        cx->DrawIndexed(cmd.elem_count, cmd.idx_offset, 0);
+        if (stencil)
+        {
+            cx->OMSetDepthStencilState(b.depth_off.Get(), 0);
+            if (counting)
+                cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+        }
+        if (blended)
+            cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+        if (t1_bound)
+        {
+            ID3D11ShaderResourceView* none[1] = { nullptr };
+            cx->PSSetShaderResources(1, 1, none);
+        }
+        if (vps)
+            cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
+    }
+
+    //-- effects --------------------------------------------------------------
+
+    bool fx_begin(const DrawList&, const EffectParams& fx, int si, int& tw, int& th)
+    {
+        pr = fx.kind == EffectKind::Custom ? custom_ps(dl.shader(fx.program)) : effect_ps(fx.kind);
+        if (!pr)
+            return false;
+        tw = b.targets[(size_t)si].w;
+        th = b.targets[(size_t)si].h;
+        cur_fx = &fx;
+        // A ShaderEffect's numbers and own textures.
+        ce = fx.kind == EffectKind::Custom && fx.custom >= 0 && (size_t)fx.custom < dl.customs().size()
+                 ? &dl.customs()[(size_t)fx.custom] : nullptr;
+        // Each pass replaces its target: nothing blends until the effect is done.
+        cx->OMSetBlendState(b.blend_off.Get(), blend_factor, 0xFFFFFFFFu);
+        return true;
+    }
+
+    void fx_end()
+    {
+        cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+        // The next pass draws from the frame's own buffers again.
+        bind_frame_buffers();
+    }
+
+    // Target `ti` cleared and bound, `ps` in use with the effect's constants.
+    void into(int ti, ID3D11PixelShader* ps)
+    {
+        const int w = b.targets[(size_t)ti].w;
+        const int h = b.targets[(size_t)ti].h;
+        float m[4];
+        proj_of(0.0f, 0.0f, (float)w, (float)h, m);
+        set_target(b.targets[(size_t)ti].rtv.Get());
+        clear(b.targets[(size_t)ti].rtv.Get(), 0, 0, 0, 0);
+        set_viewport(w, h);
+        full_scissor(w, h);
+        cx->PSSetShader(ps, nullptr, 0);
+        set_consts(m, 0.0f, 0.0f, cur_fx, w, h, 0.0f, 0.0f, nullptr, ce);
+    }
+
+    bool fx_blur_ready()
+    {
+        blur = effect_ps(EffectKind::Blur);
+        return blur != nullptr;
+    }
+
+    void fx_blur_pass(const shared::BlurPass& bp)
+    {
+        float m[4];
+        proj_of(0.0f, 0.0f, (float)bp.w, (float)bp.h, m);
+        set_target(b.targets[(size_t)bp.to].rtv.Get());
+        clear(b.targets[(size_t)bp.to].rtv.Get(), 0, 0, 0, 0);
+        set_viewport(bp.w, bp.h);
+        full_scissor(bp.w, bp.h);
+        cx->PSSetShader(blur, nullptr, 0);
+        set_consts(m, 0.0f, 0.0f, &bp.fx, bp.w, bp.h, bp.step_x, bp.step_y);
+        bind_texture(b.targets[(size_t)bp.from].srv.Get());
+        draw_fx_quad(bp.w, bp.h);
+    }
+
+    void fx_shadow(const EffectParams&, int out, int down, int si, int tw, int th)
+    {
+        into(out, pr);
+        bind_texture(b.targets[(size_t)down].srv.Get());
+        draw_fx_quad(tw, th);
+
+        // The layer itself over it, premultiplied onto premultiplied.
+        cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
+        float m[4];
+        proj_of(0.0f, 0.0f, (float)tw, (float)th, m);
+        cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
+        set_consts(m, 1.0f, 0.0f, nullptr, 0, 0, 0.0f, 0.0f);
+        bind_texture(b.targets[(size_t)si].srv.Get());
+        draw_fx_quad(tw, th);
+    }
+
+    void fx_filter(const DrawList&, const EffectParams&, int out, int si, int tw, int th)
+    {
+        into(out, pr);
+        bind_texture(b.targets[(size_t)si].srv.Get());
+        // Its own textures at t1..t3: an Image's picture, or the layer
+        // its item was drawn into; white where there is none.
+        // Its vertex stage over its mesh, when it has one.
+        ID3D11VertexShader* cvs = ce && ce->vertex >= 0 ? custom_vs(dl.shader(ce->vertex)) : nullptr;
+        if (ce)
+        {
+            ID3D11ShaderResourceView* ex[3] = {};
+            for (int k = 0; k < 3; ++k)
+                ex[k] = ce->tex[k] && ce->tex[k] <= b.textures.size() && b.textures[ce->tex[k] - 1].srv
+                            ? b.textures[ce->tex[k] - 1].srv.Get() : layer_srv(ce->key[k]);
+            cx->PSSetShaderResources(1, 3, ex);
+        }
+        if (cvs)
+        {
+            // dil_Matrix: dp to clip space over the target, y down, column-major as GL's.
+            float m[16] = { 2.0f / (float)tw, 0, 0, 0, 0, -2.0f / (float)th, 0, 0,
+                            0, 0, 0, 0, -1.0f, 1.0f, 0, 1.0f };
+            scale_columns_dp(m, ce->dp);
+            static size_t have_cb = 0;
+            if (!b.cb_vs)
+                have_cb = 0;
+            if (ensure_buffer(b.cb_vs, have_cb, sizeof m, D3D11_BIND_CONSTANT_BUFFER))
+            {
+                upload(b.cb_vs.Get(), m, sizeof m);
+                ID3D11Buffer* cbs[1] = { b.cb_vs.Get() };
+                cx->VSSetConstantBuffers(1, 1, cbs);
+            }
+            std::vector<float> mesh;
+            effect_mesh(*ce, tw, th, mesh);
+            std::vector<FxVert> vtx_mesh(mesh.size() / 4);
+            for (size_t q = 0; q < vtx_mesh.size(); ++q)
+                vtx_mesh[q] = FxVert{ mesh[q * 4], mesh[q * 4 + 1], mesh[q * 4 + 2], mesh[q * 4 + 3], 0xFFFFFFFFu };
+            if (!b.mesh_vbo)
+                b.mesh_size = 0;
+            if (ensure_buffer(b.mesh_vbo, b.mesh_size, vtx_mesh.size() * sizeof(FxVert), D3D11_BIND_VERTEX_BUFFER))
+            {
+                upload(b.mesh_vbo.Get(), vtx_mesh.data(), vtx_mesh.size() * sizeof(FxVert));
+                const UINT st = sizeof(FxVert), off = 0;
+                ID3D11Buffer* vb[1] = { b.mesh_vbo.Get() };
+                cx->IASetVertexBuffers(0, 1, vb, &st, &off);
+                cx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+                cx->VSSetShader(cvs, nullptr, 0);
+                cx->Draw((UINT)vtx_mesh.size(), 0);
+                cx->VSSetShader(b.vs.Get(), nullptr, 0);
+            }
+        }
+        else
+            draw_fx_quad(tw, th);
+        if (ce)
+        {
+            ID3D11ShaderResourceView* none[3] = {};
+            cx->PSSetShaderResources(1, 3, none);
+        }
+    }
+
+    // layer.mipmap: the finished texture copied into one with a mip chain, which is then made.
+    int mipmap(int ti)
+    {
+        const int dst = d3d11::take_target(b.targets[(size_t)ti].w, b.targets[(size_t)ti].h, true);
+        if (dst < 0)
+            return -1;
+        set_target(nullptr);
+        cx->CopySubresourceRegion(b.targets[(size_t)dst].tex.Get(), 0, 0, 0, 0, b.targets[(size_t)ti].tex.Get(), 0,
+                                  nullptr);
+        cx->GenerateMips(b.targets[(size_t)dst].srv.Get());
+        return dst;
+    }
+};
 
 // Draws the frame into `screen`, the target of pass 0.
 void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, int fb_h)
@@ -1449,567 +1913,12 @@ void render_into(const DrawList& dl, ID3D11RenderTargetView* screen, int fb_w, i
     const float blend_factor[4] = { 1, 1, 1, 1 };
     cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
 
-    const std::vector<DrawPass>& passes = dl.passes();
+    // The passes, in the order every backend draws them (dil_backend_shared.h, draw_passes());
+    // D3dFrame, above, is what a pass and a draw call are here.
     free_targets();
     g_stats = FrameStats{};
-
-    // The frame's plan (dil_draw.h): which commands each pass holds, what
-    // draws each back and every layer's key -- worked out once, by the damage
-    // tracker when it ran, and kept between frames so a frame allocates
-    // nothing (as dil_gl.cpp).
-    LayerPlan&        plan = layer_plan(dl);
-    std::vector<int>& made = plan.made;
-    // The depths there are, deepest first (pass_levels()): not every number
-    // down from the deepest, which is past 1000 with a detached layer.
-    const std::vector<int>& levels = plan.levels;
-
-    const std::vector<DrawCmd>& cmds = dl.commands();
-
-    const std::vector<std::vector<int>>& of_pass = plan.of_pass;
-    const std::vector<int>&              back_by = plan.back_by;
-    // Which layers are the same as last frame: the same key as dil_gl.cpp's.
-    const std::vector<uint64_t>& key = plan.key;
-    std::vector<char>&           hit = plan.hit;
-    // Last frame's texture for every layer whose key holds, found by
-    // what drew it rather than by its number this frame.
-    match_layers(dl, key, b.cache, b.targets, hit, made);
-
-    const UINT stride = sizeof(DrawVert), zero = 0;
-
-    for (const int level : levels)
-    {
-        for (size_t pi = 0; pi < passes.size(); ++pi)
-        {
-            const DrawPass& p = passes[pi];
-            if (p.depth != level)
-                continue;
-            if (hit[pi])
-            {
-                ++g_stats.layers_cached;
-                continue;
-            }
-            if (pi > 0)
-                ++g_stats.layers_drawn;
-
-            int   vw = fb_w, vh = fb_h;
-            float proj[4];
-            bool  stencil_ok = false;   // this pass's target has a stencil
-            if (pi == 0)
-            {
-                set_target(screen);
-                proj_of(0.0f, 0.0f, (float)fb_w, (float)fb_h, proj);
-                clear_damage(screen);
-            }
-            else
-            {
-                // layer.textureSize: a texture of its own size, the box drawn
-                // scaled to fill it.
-                vw = p.tex_w > 0 ? p.tex_w : (int)(p.box.x1 - p.box.x0 + 0.5f);
-                vh = p.tex_h > 0 ? p.tex_h : (int)(p.box.y1 - p.box.y0 + 0.5f);
-                const int ti = take_target(vw, vh);
-                made[pi] = ti;
-                if (ti < 0)
-                    continue;
-                proj_of(p.box.x0, p.box.y0, p.box.x1, p.box.y1, proj);
-                Target& t = b.targets[(size_t)ti];
-                // Stencil-then-cover fills count in a stencil of the layer's
-                // own, from 0.
-                stencil_ok = p.stencil && attach_stencil(t);
-                if (stencil_ok)
-                {
-                    ID3D11RenderTargetView* r[1] = { t.rtv.Get() };
-                    cx->OMSetRenderTargets(1, r, t.dsv.Get());
-                    cx->ClearDepthStencilView(t.dsv.Get(), D3D11_CLEAR_STENCIL, 1.0f, 0);
-                }
-                else
-                    set_target(t.rtv.Get());
-                clear(t.rtv.Get(), 0, 0, 0, 0);
-            }
-            set_viewport(vw, vh);
-
-            ID3D11Buffer* vb[1] = { b.vbo.Get() };
-            cx->IASetVertexBuffers(0, 1, vb, &stride, &zero);
-            cx->IASetIndexBuffer(b.ibo.Get(), DXGI_FORMAT_R32_UINT, 0);
-            cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
-            cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
-
-            float last_premul = -1.0f, last_r8 = -1.0f;
-            bool  consts_set  = false;   // the pass's projection is in the buffer
-            Sampler bound_sampler = Sampler::Linear;
-            // Bound already, so a run of commands on one texture and one
-            // scissor -- most of a screen -- sets neither again (as
-            // dil_gl.cpp). `srv_known` is false while what is bound is not
-            // what the last ordinary command bound.
-            ID3D11ShaderResourceView* bound_srv = nullptr;
-            bool                      srv_known = false;
-            D3D11_RECT                last_sc{ -1, -1, -1, -1 };
-            // Box pixels to target pixels: 1 unless the layer has a texture size of its own.
-            const float kx = pi == 0 ? 1.0f : (float)vw / (p.box.x1 - p.box.x0);
-            const float ky = pi == 0 ? 1.0f : (float)vh / (p.box.y1 - p.box.y0);
-
-            // This pass's commands only (of_pass, as dil_gl.cpp walks them):
-            // every command for every pass was passes x commands a frame.
-            for (int ci : of_pass[pi])
-            {
-                const DrawCmd& cmd = cmds[(size_t)ci];
-                if (cmd.elem_count == 0 || cmd.clip.empty())
-                    continue;
-                // A fill by stencil and cover where there is no stencil would
-                // cover its whole box: not drawn at all instead.
-                if (cmd.stencil != StencilMode::None && !stencil_ok)
-                    continue;
-
-                const float ox = (pi == 0) ? 0.0f : p.box.x0;
-                const float oy = (pi == 0) ? 0.0f : p.box.y0;
-                // Whole pixels, rounded outward (see dil_gl.cpp).
-                float fx0 = floorf((cmd.clip.x0 - ox) * kx);
-                float fx1 = ceilf((cmd.clip.x1 - ox) * kx);
-                float fy0 = floorf((cmd.clip.y0 - oy) * ky);
-                float fy1 = ceilf((cmd.clip.y1 - oy) * ky);
-                // P14: the screen's commands only inside the damage.
-                if (pi == 0 && draw_shared().partial)
-                {
-                    const DrawShared& sh = draw_shared();
-                    fx0 = fmaxf(fx0, floorf(sh.damage.x0));
-                    fx1 = fminf(fx1, ceilf(sh.damage.x1));
-                    fy0 = fmaxf(fy0, floorf(sh.damage.y0));
-                    fy1 = fminf(fy1, ceilf(sh.damage.y1));
-                }
-                if (fx1 <= fx0 || fy1 <= fy0)
-                    continue;
-                D3D11_RECT sc{ (LONG)fx0, (LONG)fy0, (LONG)fx1, (LONG)fy1 };
-                if (sc.left != last_sc.left || sc.top != last_sc.top || sc.right != last_sc.right ||
-                    sc.bottom != last_sc.bottom)
-                {
-                    cx->RSSetScissorRects(1, &sc);
-                    last_sc = sc;
-                }
-
-                ID3D11ShaderResourceView* srv = nullptr;
-                float premul = 0.0f, r8 = 0.0f;
-                if (cmd.tex_pass >= 0)
-                {
-                    const int ti = (size_t)cmd.tex_pass < made.size() ? made[(size_t)cmd.tex_pass] : -1;
-                    if (ti < 0)
-                        continue;
-                    srv    = b.targets[(size_t)ti].srv.Get();
-                    premul = 1.0f;
-                }
-                else
-                {
-                    if (cmd.tex && cmd.tex <= b.textures.size() && b.textures[cmd.tex - 1].srv)
-                    {
-                        srv = b.textures[cmd.tex - 1].srv.Get();
-                        r8  = b.textures[cmd.tex - 1].fmt == Format::R8 ? 1.0f : 0.0f;
-                    }
-                    else
-                        srv = b.white.Get();
-                }
-                if (cmd.sampler != bound_sampler)
-                {
-                    ID3D11SamplerState* smp[1] = { sampler_for(cmd.sampler) };
-                    cx->PSSetSamplers(0, 1, smp);
-                    bound_sampler = cmd.sampler;
-                }
-
-                // A layer drawn back with a blend mode that reads the backdrop:
-                // the target under it copied, bound second,
-                // and the BlendShader drawing the finished pixels, blending off.
-                if (cmd.tex_pass >= 0 && blend_needs_shader(cmd.blend))
-                {
-                    srv_known = false;   // the copy and the two textures below bind their own
-                    last_sc   = D3D11_RECT{ -1, -1, -1, -1 };
-                    ID3D11PixelShader* bps = variant_ps(Variant::BlendShader);
-                    const DrawIdx      q   = dl.indices()[cmd.idx_offset];
-                    auto corner = [&](DrawIdx i) {
-                        const Vec2 v = vtx[i].pos;
-                        return Vec2((v.x - ox) * kx, (v.y - oy) * ky);
-                    };
-                    ComPtr<ID3D11Resource> src;
-                    if (pi == 0)
-                        screen->GetResource(src.GetAddressOf());
-                    else
-                        src = b.targets[(size_t)made[pi]].tex;
-                    BackdropRegion br;
-                    int cw = 0, ch = 0;
-                    ID3D11ShaderResourceView* bsrv = nullptr;
-                    if (bps && src &&
-                        backdrop_region(corner(q), corner(q + 1), corner(q + 3), (int)fx0, (int)fy0, (int)fx1,
-                                        (int)fy1, vw, vh, br))
-                    {
-                        D3D11_RENDER_TARGET_VIEW_DESC rd{};
-                        if (pi == 0)
-                            screen->GetDesc(&rd);
-                        const DXGI_FORMAT f = pi == 0 ? rd.Format : DXGI_FORMAT_R8G8B8A8_UNORM;
-                        bsrv = copy_backdrop(src.Get(), f, br, cw, ch);
-                    }
-                    if (bsrv)
-                    {
-                        VariantParams bvp;
-                        backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, cw, ch, false, bvp);
-                        cx->PSSetShader(bps, nullptr, 0);
-                        set_consts(proj, premul, r8, nullptr, 0, 0, 0.0f, 0.0f, &bvp);
-                        consts_set = false;
-                        ID3D11ShaderResourceView* two[2] = { srv, bsrv };
-                        cx->PSSetShaderResources(0, 2, two);
-                        cx->OMSetBlendState(b.blend_off.Get(), blend_factor, 0xFFFFFFFFu);
-                        cx->DrawIndexed(cmd.elem_count, cmd.idx_offset, 0);
-                        cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
-                        ID3D11ShaderResourceView* none[2] = { nullptr, nullptr };
-                        cx->PSSetShaderResources(0, 2, none);
-                        cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
-                        continue;
-                    }
-                }
-
-                // A shader variant: its own pixel shader and parameters for this
-                // one command, then the main shader and constants again.
-                ID3D11PixelShader* vps = cmd.variant != Variant::None ? variant_ps(cmd.variant) : nullptr;
-                const VariantParams* vparams =
-                    vps && cmd.vparams >= 0 && (size_t)cmd.vparams < dl.variant_params().size()
-                        ? &dl.variant_params()[(size_t)cmd.vparams] : nullptr;
-                if (vps)
-                {
-                    cx->PSSetShader(vps, nullptr, 0);
-                    set_consts(proj, premul, r8, nullptr, 0, 0, 0.0f, 0.0f, vparams);
-                    consts_set = false;   // the next ordinary command writes them again
-                }
-                else if (!consts_set || premul != last_premul || r8 != last_r8)
-                {
-                    set_consts(proj, premul, r8, nullptr, 0, 0, 0.0f, 0.0f);
-                    last_premul = premul;
-                    last_r8     = r8;
-                    consts_set  = true;
-                }
-                if (!srv_known || srv != bound_srv)
-                {
-                    bind_texture(srv);
-                    bound_srv = srv;
-                    srv_known = true;
-                }
-                // A variant's second texture: the layer tagged
-                // tex1, at t1; white where there is none.
-                const bool t1_bound = vps && cmd.tex1;
-                if (t1_bound)
-                {
-                    const int sp = dl.pass_of(cmd.tex1);
-                    ID3D11ShaderResourceView* t1[1] = {
-                        sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0
-                            ? b.targets[(size_t)made[(size_t)sp]].srv.Get() : b.white.Get() };
-                    cx->PSSetShaderResources(1, 1, t1);
-                }
-                // layer.blendMode: a blend state for this one command.
-                bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
-                if (blended)
-                    cx->OMSetBlendState(blend_for(cmd.blend), blend_factor, 0xFFFFFFFFu);
-                else if (vps && cmd.variant == Variant::LcdText)
-                {
-                    ID3D11BlendState* lcd = blend_lcd();
-                    if (lcd)
-                    {
-                        cx->OMSetBlendState(lcd, blend_factor, 0xFFFFFFFFu);
-                        blended = true;   // blend_on again after it
-                    }
-                }
-                // Stencil-then-cover (dil_path_stencil.cpp): the counting
-                // writes no colour.
-                ID3D11DepthStencilState* stencil = stencil_state(cmd.stencil);
-                const bool counting = cmd.stencil == StencilMode::FillNonZero || cmd.stencil == StencilMode::FillEvenOdd;
-                if (cmd.stencil != StencilMode::None && !stencil)
-                    continue;
-                if (stencil)
-                {
-                    cx->OMSetDepthStencilState(stencil, 0);
-                    if (counting)
-                        cx->OMSetBlendState(blend_no_colour(), blend_factor, 0xFFFFFFFFu);
-                }
-                cx->DrawIndexed(cmd.elem_count, cmd.idx_offset, 0);
-                if (stencil)
-                {
-                    cx->OMSetDepthStencilState(b.depth_off.Get(), 0);
-                    if (counting)
-                        cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
-                }
-                if (blended)
-                    cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu);
-                if (t1_bound)
-                {
-                    ID3D11ShaderResourceView* none[1] = { nullptr };
-                    cx->PSSetShaderResources(1, 1, none);
-                }
-                if (vps)
-                    cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
-            }
-            if (bound_sampler != Sampler::Linear)
-            {
-                ID3D11SamplerState* smp[1] = { b.sampler.Get() };
-                cx->PSSetSamplers(0, 1, smp);
-            }
-        }
-
-        if (level == 0)
-            continue;
-
-        // The effects on the layers just finished: each layer's own command
-        // drawing it back (back_by), not every command at every level -- a
-        // ShaderEffectSource's layer is 1000 levels deep (begin_layer), and
-        // each of those levels walked the whole list.
-        for (size_t lp = 1; lp < passes.size(); ++lp)
-        {
-            if (passes[lp].depth != level || back_by[lp] < 0)
-                continue;
-            const DrawCmd& cmd = cmds[(size_t)back_by[lp]];
-            if (cmd.tex_pass < 0 || !cmd.effect.any())
-                continue;
-            if ((size_t)cmd.tex_pass >= passes.size() || passes[(size_t)cmd.tex_pass].depth != level)
-                continue;
-            if (hit[(size_t)cmd.tex_pass])
-                continue;
-            const int si = made[(size_t)cmd.tex_pass];
-            if (si < 0)
-                continue;
-
-            const EffectParams& fx = cmd.effect;
-            ID3D11PixelShader* pr = fx.kind == EffectKind::Custom ? custom_ps(dl.shader(fx.program))
-                                                                  : effect_ps(fx.kind);
-            if (!pr)
-                continue;
-
-            const int tw = b.targets[(size_t)si].w;
-            const int th = b.targets[(size_t)si].h;
-
-            cx->OMSetBlendState(b.blend_off.Get(), blend_factor, 0xFFFFFFFFu);
-            ID3D11Buffer* fvb[1] = { b.fx_vbo.Get() };
-            (void)fvb;
-
-            // A ShaderEffect's numbers and own textures.
-            const CustomEffect* ce = fx.kind == EffectKind::Custom && fx.custom >= 0 &&
-                                             (size_t)fx.custom < dl.customs().size()
-                                         ? &dl.customs()[(size_t)fx.custom] : nullptr;
-            auto into = [&](int ti, ID3D11PixelShader* ps) {
-                const int w = b.targets[(size_t)ti].w;
-                const int h = b.targets[(size_t)ti].h;
-                float m[4];
-                proj_of(0.0f, 0.0f, (float)w, (float)h, m);
-                set_target(b.targets[(size_t)ti].rtv.Get());
-                clear(b.targets[(size_t)ti].rtv.Get(), 0, 0, 0, 0);
-                set_viewport(w, h);
-                full_scissor(w, h);
-                cx->PSSetShader(ps, nullptr, 0);
-                set_consts(m, 0.0f, 0.0f, &fx, w, h, 0.0f, 0.0f, nullptr, ce);
-            };
-            auto restore_blend = [&]() { cx->OMSetBlendState(b.blend_on.Get(), blend_factor, 0xFFFFFFFFu); };
-
-            int result = -1;
-
-            if (fx.kind == EffectKind::Blur || fx.kind == EffectKind::Shadow)
-            {
-                ID3D11PixelShader* blur = effect_ps(EffectKind::Blur);
-                if (!blur)
-                {
-                    restore_blend();
-                    continue;
-                }
-                // Wider still: on a copy halved and halved
-                // again until the blur fits its taps; see dil_gl.cpp.
-                int want = fx.radius >= 8.0f ? 2 : 1;   // under it, a half-size copy is levels off
-                while (want < 16 && fx.radius * kBlurReach / (float)want > 24.0f)
-                    want *= 2;
-                int src = si, sw = tw, sh = th, got = 1;
-                while (got * 2 < want)
-                {
-                    const int dw = (sw + 1) / 2, dh = (sh + 1) / 2;
-                    const int d  = take_target(dw, dh);
-                    if (d < 0)
-                        break;
-                    EffectParams copy;
-                    copy.kind = EffectKind::Blur;
-                    float m[4];
-                    proj_of(0.0f, 0.0f, (float)dw, (float)dh, m);
-                    set_target(b.targets[(size_t)d].rtv.Get());
-                    clear(b.targets[(size_t)d].rtv.Get(), 0, 0, 0, 0);
-                    set_viewport(dw, dh);
-                    full_scissor(dw, dh);
-                    cx->PSSetShader(blur, nullptr, 0);
-                    set_consts(m, 0.0f, 0.0f, &copy, dw, dh, 0.0f, 0.0f);
-                    bind_texture(b.targets[(size_t)src].srv.Get());
-                    draw_fx_quad(dw, dh);
-                    src = d;
-                    sw  = dw;
-                    sh  = dh;
-                    got *= 2;
-                }
-                const bool  half = want > 1;
-                const int   bw   = half ? (sw + 1) / 2 : sw;
-                const int   bh   = half ? (sh + 1) / 2 : sh;
-                const float k    = (float)(half ? got * 2 : 1);
-
-                const int across = take_target(bw, bh);
-                const int down   = across >= 0 ? take_target(bw, bh) : -1;
-                if (down < 0)
-                {
-                    restore_blend();
-                    continue;
-                }
-
-                EffectParams b1 = fx;
-                b1.kind   = EffectKind::Blur;
-                b1.radius = fx.radius / k;
-
-                auto blur_pass = [&](int to, int from, float sx, float sy) {
-                    float m[4];
-                    proj_of(0.0f, 0.0f, (float)bw, (float)bh, m);
-                    set_target(b.targets[(size_t)to].rtv.Get());
-                    clear(b.targets[(size_t)to].rtv.Get(), 0, 0, 0, 0);
-                    set_viewport(bw, bh);
-                    full_scissor(bw, bh);
-                    cx->PSSetShader(blur, nullptr, 0);
-                    set_consts(m, 0.0f, 0.0f, &b1, bw, bh, sx, sy);
-                    bind_texture(b.targets[(size_t)from].srv.Get());
-                    draw_fx_quad(bw, bh);
-                };
-                blur_pass(across, src, (half ? 2.0f : 1.0f) / (float)sw, 0.0f);
-                blur_pass(down, across, 0.0f, 1.0f / (float)bh);
-
-                if (fx.kind == EffectKind::Blur)
-                {
-                    result = down;
-                }
-                else
-                {
-                    const int out = take_target(tw, th);
-                    if (out < 0)
-                    {
-                        restore_blend();
-                        continue;
-                    }
-                    into(out, pr);
-                    bind_texture(b.targets[(size_t)down].srv.Get());
-                    draw_fx_quad(tw, th);
-
-                    // The layer itself over it, premultiplied onto premultiplied.
-                    restore_blend();
-                    float m[4];
-                    proj_of(0.0f, 0.0f, (float)tw, (float)th, m);
-                    cx->PSSetShader(b.ps[0].Get(), nullptr, 0);
-                    set_consts(m, 1.0f, 0.0f, nullptr, 0, 0, 0.0f, 0.0f);
-                    bind_texture(b.targets[(size_t)si].srv.Get());
-                    draw_fx_quad(tw, th);
-                    result = out;
-                }
-            }
-            else
-            {
-                const int out = take_target(tw, th);
-                if (out < 0)
-                {
-                    restore_blend();
-                    continue;
-                }
-                into(out, pr);
-                bind_texture(b.targets[(size_t)si].srv.Get());
-                // Its own textures at t1..t3: an Image's picture, or the layer
-                // its item was drawn into; white where there is none.
-                // Its vertex stage over its mesh, when it has one.
-                ID3D11VertexShader* cvs = ce && ce->vertex >= 0 ? custom_vs(dl.shader(ce->vertex)) : nullptr;
-                if (ce)
-                {
-                    ID3D11ShaderResourceView* ex[3] = {};
-                    for (int k = 0; k < 3; ++k)
-                    {
-                        ex[k] = b.white.Get();
-                        if (ce->tex[k] && ce->tex[k] <= b.textures.size() && b.textures[ce->tex[k] - 1].srv)
-                            ex[k] = b.textures[ce->tex[k] - 1].srv.Get();
-                        else if (ce->key[k])
-                        {
-                            const int sp = dl.pass_of(ce->key[k]);
-                            if (sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0)
-                                ex[k] = b.targets[(size_t)made[(size_t)sp]].srv.Get();
-                        }
-                    }
-                    cx->PSSetShaderResources(1, 3, ex);
-                }
-                if (cvs)
-                {
-                    // dil_Matrix: dp to clip space over the target, y down, column-major as GL's.
-                    float m[16] = { 2.0f / (float)tw, 0, 0, 0, 0, -2.0f / (float)th, 0, 0,
-                                    0, 0, 0, 0, -1.0f, 1.0f, 0, 1.0f };
-                    scale_columns_dp(m, ce->dp);
-                    static size_t have_cb = 0;
-                    if (!b.cb_vs)
-                        have_cb = 0;
-                    if (ensure_buffer(b.cb_vs, have_cb, sizeof m, D3D11_BIND_CONSTANT_BUFFER))
-                    {
-                        upload(b.cb_vs.Get(), m, sizeof m);
-                        ID3D11Buffer* cbs[1] = { b.cb_vs.Get() };
-                        cx->VSSetConstantBuffers(1, 1, cbs);
-                    }
-                    std::vector<float> mesh;
-                    effect_mesh(*ce, tw, th, mesh);
-                    std::vector<FxVert> vtx_mesh(mesh.size() / 4);
-                    for (size_t q = 0; q < vtx_mesh.size(); ++q)
-                        vtx_mesh[q] = FxVert{ mesh[q * 4], mesh[q * 4 + 1], mesh[q * 4 + 2], mesh[q * 4 + 3], 0xFFFFFFFFu };
-                    if (!b.mesh_vbo)
-                        b.mesh_size = 0;
-                    if (ensure_buffer(b.mesh_vbo, b.mesh_size, vtx_mesh.size() * sizeof(FxVert), D3D11_BIND_VERTEX_BUFFER))
-                    {
-                        upload(b.mesh_vbo.Get(), vtx_mesh.data(), vtx_mesh.size() * sizeof(FxVert));
-                        const UINT st = sizeof(FxVert), off = 0;
-                        ID3D11Buffer* vb[1] = { b.mesh_vbo.Get() };
-                        cx->IASetVertexBuffers(0, 1, vb, &st, &off);
-                        cx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-                        cx->VSSetShader(cvs, nullptr, 0);
-                        cx->Draw((UINT)vtx_mesh.size(), 0);
-                        cx->VSSetShader(b.vs.Get(), nullptr, 0);
-                    }
-                }
-                else
-                    draw_fx_quad(tw, th);
-                if (ce)
-                {
-                    ID3D11ShaderResourceView* none[3] = {};
-                    cx->PSSetShaderResources(1, 3, none);
-                }
-                result = out;
-            }
-
-            made[(size_t)cmd.tex_pass] = result;
-            ++g_stats.effect_passes;
-            restore_blend();
-            // The next pass draws from the frame's own buffers again.
-            ID3D11Buffer* vb[1] = { b.vbo.Get() };
-            cx->IASetVertexBuffers(0, 1, vb, &stride, &zero);
-            cx->IASetIndexBuffer(b.ibo.Get(), DXGI_FORMAT_R32_UINT, 0);
-        }
-
-        // layer.mipmap: the finished texture copied into one
-        // with a mip chain, which is then made, before the level above draws
-        // it back. A cached one has them already.
-        for (size_t pi = 1; pi < passes.size(); ++pi)
-        {
-            if (passes[pi].depth != level || !passes[pi].mipmap || hit[pi] || made[pi] < 0)
-                continue;
-            const int src = made[pi];
-            const int dst = take_target(b.targets[(size_t)src].w, b.targets[(size_t)src].h, true);
-            if (dst < 0)
-                continue;
-            set_target(nullptr);
-            cx->CopySubresourceRegion(b.targets[(size_t)dst].tex.Get(), 0, 0, 0, 0,
-                                      b.targets[(size_t)src].tex.Get(), 0, nullptr);
-            cx->GenerateMips(b.targets[(size_t)dst].srv.Get());
-            made[pi] = dst;
-        }
-    }
-
-    for (size_t pi = 1; pi < passes.size(); ++pi)
-    {
-        if (hit[pi] || made[pi] < 0)
-            continue;
-        b.cache[pi].key    = key[pi];
-        b.cache[pi].target = made[pi];
-        b.targets[(size_t)made[pi]].held = true;
-    }
-    trim_targets();
+    D3dFrame frame{ dl, b, cx, screen, fb_w, fb_h };
+    shared::draw_passes(dl, fb_w, fb_h, frame);
 
     // Nothing left bound that a later draw might sample as its own target.
     bind_texture(nullptr);
@@ -2048,7 +1957,11 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
         return false;
     clear(rtv.Get(), 0, 0, 0, 0);
     set_viewport(w, h);
-    render_into(dl, rtv.Get(), w, h);
+    {
+        // The screen's cached layers stay the screen's: this list's own are let go after it.
+        shared::CacheAside<Target> aside(b.targets, b.cache, b.cache_aside);
+        render_into(dl, rtv.Get(), w, h);
+    }
 
     d.Usage          = D3D11_USAGE_STAGING;
     d.BindFlags      = 0;
@@ -2061,27 +1974,10 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
     if (FAILED(b.ctx->Map(stage.Get(), 0, D3D11_MAP_READ, 0, &m)))
         return false;
     rgba.resize((size_t)w * (size_t)h * 4);
+    // DIL draws premultiplied; the caller wants straight alpha.
     for (int y = 0; y < h; ++y)
-    {
-        const uint8_t* src = (const uint8_t*)m.pData + (size_t)y * m.RowPitch;
-        uint8_t*       dst = &rgba[(size_t)y * (size_t)w * 4];
-        for (int x = 0; x < w; ++x)
-        {
-            // DIL draws premultiplied; the caller wants straight alpha.
-            const uint8_t a = src[x * 4 + 3];
-            if (a == 0)
-            {
-                dst[x * 4] = dst[x * 4 + 1] = dst[x * 4 + 2] = dst[x * 4 + 3] = 0;
-                continue;
-            }
-            for (int c = 0; c < 3; ++c)
-            {
-                const int v    = (src[x * 4 + c] * 255 + a / 2) / a;
-                dst[x * 4 + c] = (uint8_t)(v > 255 ? 255 : v);
-            }
-            dst[x * 4 + 3] = a;
-        }
-    }
+        shared::unpack_px((const uint8_t*)m.pData + (size_t)y * m.RowPitch, false, (size_t)w,
+                          &rgba[(size_t)y * (size_t)w * 4], false, true);
     b.ctx->Unmap(stage.Get(), 0);
     return true;
 }
@@ -2406,6 +2302,11 @@ int buffer_age(WindowTarget* t)
     // only what changed onto the cleared buffer, the rest left background
     // until something else changed.
     if (!be().dev || FAILED(be().dev->GetDeviceRemovedReason()))
+        return 0;
+    // No ClearView, so the damage cannot be cleared before it is drawn again (clear_damage()):
+    // every frame whole. A partial frame there drew over what the buffer held -- anything
+    // translucent darker at each frame, and what had gone from the list never gone from the screen.
+    if (!context1())
         return 0;
     return t->presented >= 2 ? 2 : 0;
 }

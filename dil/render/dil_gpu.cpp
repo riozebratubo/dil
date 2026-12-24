@@ -245,7 +245,13 @@ bool frame_begin(int w, int h, float r, float g, float b, float a)
     ::dil::run_gpu_frame_begin_hook();
 #ifdef DIL_HAVE_VULKAN
     if (g_api == Api::Vulkan)
+    {
+        // The glyph atlas's pending rows, while the frame is not yet recording: queued, they go in
+        // at its head with every other upload. Left to render(), each band was uploaded on its own,
+        // synchronously (the frame's command buffer being taken by then).
+        run_before_render();
         return vulkan::frame_begin(w, h, r, g, b, a);
+    }
 #endif
 #ifdef DIL_HAVE_METAL
     if (g_api == Api::Metal)
@@ -285,7 +291,8 @@ bool owns_present() { return g_api == Api::Vulkan || g_api == Api::Metal; }
 void simulate_loss()
 {
 #ifdef DIL_HAVE_VULKAN
-    vulkan::simulate_loss();
+    if (g_api == Api::Vulkan)
+        vulkan::simulate_loss();
 #endif
 #ifdef DIL_HAVE_METAL
     if (g_api == Api::Metal)

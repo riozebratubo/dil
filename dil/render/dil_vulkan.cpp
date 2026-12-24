@@ -25,6 +25,7 @@
 
 #ifdef DIL_HAVE_VULKAN
 
+#include "dil/render/dil_backend_shared.h"
 #include "dil/runtime/dil_log.h"
 #include "dil/support/linux/dil_dl_vulkan.h"
 
@@ -50,12 +51,14 @@ using namespace ::dil::vk;
 namespace {
 
 namespace sp = ::dil::gpu::spirv;
+using shared::ortho;
+using shared::unpack_px;
 
 constexpr uint32_t kUboAlign   = 256;      // dynamic offsets are multiples of this (>= the device's limit)
-constexpr uint32_t kUboBlocks  = 4096;     // per frame
+constexpr uint32_t kUboBlocks  = 8192;     // per frame (equal blocks are written once: ubo_block())
+constexpr size_t   kUploadsStagedMax = 64u << 20;   // bytes of queued texture uploads before they are run at once
 constexpr uint32_t kFxQuads    = 1024;     // effect passes' quads per frame
 constexpr uint32_t kFrames     = 2;        // in flight at once (P9)
-constexpr int      kMaxTarget  = 4096;
 
 void complain(const char* what, const char* detail) { ::dil::log_error("dil", "vulkan: %s: %s", what, detail); }
 
@@ -159,6 +162,7 @@ struct Ctx
     VkSurfaceKHR   surface = VK_NULL_HANDLE;
     VkSwapchainKHR swap = VK_NULL_HANDLE;
     VkExtent2D     swap_extent{};
+    int            swap_w = 0, swap_h = 0;   // the size the host asked for when it was made (frame_begin())
     std::vector<VkImage>       swap_imgs;
     std::vector<VkImageView>   swap_views;
     std::vector<VkFramebuffer> swap_fbs;
@@ -188,6 +192,14 @@ struct Ctx
     VkFormat     stencil_fmt  = VK_FORMAT_UNDEFINED;
     bool         stencil_tried = false;
     VkPipeline   stencil_pipes[6] = {};
+    // The same for a variant's program drawn in such a layer: by its fragment module and mode.
+    struct StencilVariant
+    {
+        VkShaderModule frag = VK_NULL_HANDLE;
+        int            mode = 0;
+        VkPipeline     pipe = VK_NULL_HANDLE;
+    };
+    std::vector<StencilVariant> stencil_variants;
     Tex           backdrop;                                   // the copy a blend mode reads, grown
     VkImageLayout backdrop_layout = VK_IMAGE_LAYOUT_UNDEFINED;
     std::vector<std::pair<VkDescriptorSet, VkDescriptorPool>> frame_sets;   // this frame's, let go after its fence
@@ -271,6 +283,7 @@ struct Ctx
 
     std::vector<Target>      targets;
     std::vector<CachedLayer> cache;
+    std::vector<CachedLayer> cache_aside;   // the screen's, while render_to_rgba() draws another list (shared::CacheAside)
 
     int  gen = 1;
     bool ready = false;
@@ -1026,6 +1039,13 @@ bool upload(Tex& t, int x, int y, int w, int h, VkFormat fmt_bytes_per_px_hint, 
     c.uploads.push_back(std::move(u));
     if (c.frame_open)
         return flush_uploads_now();
+    // Queued for a frame that may be long in coming (the host draws none while nothing on screen
+    // changes): past this much staged, they go now rather than pile up.
+    size_t staged = 0;
+    for (const Ctx::PendingUpload& q : c.uploads)
+        staged += (size_t)q.stage.size;
+    if (staged > kUploadsStagedMax || c.uploads.size() > 256)
+        return flush_uploads_now();
     return true;
 }
 
@@ -1051,18 +1071,13 @@ void record_pending_uploads()
 int take_target(int w, int h, bool mips = false)
 {
     Ctx& c = V();
-    if (w <= 0 || h <= 0)
+    // Handed out by size and kept (dil_backend_shared.h): made only when none is free.
+    if (!shared::target_size(w, h))
         return -1;
-    if (w > kMaxTarget) w = kMaxTarget;
-    if (h > kMaxTarget) h = kMaxTarget;
-    for (size_t i = 0; i < c.targets.size(); ++i)
-        if (!c.targets[i].busy && !c.targets[i].held && c.targets[i].t.w == w && c.targets[i].t.h == h &&
-            c.targets[i].mips == mips)
-        {
-            c.targets[i].busy = true;
-            c.targets[i].idle = 0;
-            return (int)i;
-        }
+    const int free_one = shared::pool_take(
+        c.targets, [&](const Target& t) { return t.t.w == w && t.t.h == h && t.mips == mips; });
+    if (free_one >= 0)
+        return free_one;
     Target t;
     if (mips)
     {
@@ -1110,8 +1125,7 @@ int take_target(int w, int h, bool mips = false)
 
 void free_targets()
 {
-    for (Target& t : V().targets)
-        t.busy = false;
+    shared::pool_release(V().targets);
 }
 
 // rp_stencil: a layer's colour, as rp_layer has it, and a stencil cleared to
@@ -1232,45 +1246,41 @@ bool attach_stencil(Target& t)
     return true;
 }
 
-// The main program's pipeline for StencilMode `m` in rp_stencil.
+// The pipeline for StencilMode `m` in rp_stencil: the main program's, or -- `frag` another
+// module -- a variant's program's.
 VkPipeline stencil_pipe(StencilMode m, VkShaderModule frag)
 {
     Ctx& c = V();
     const int i = (int)m;
     if (i < 0 || i >= 6 || !c.rp_stencil || !frag)
         return VK_NULL_HANDLE;
-    if (!c.stencil_pipes[i])
-        c.stencil_pipes[i] = make_pipeline(frag, true, BlendMode::Normal, VK_NULL_HANDLE, i);
-    return c.stencil_pipes[i];
+    const Pipe* main = effect_pipe(EffectKind::None);
+    if (main && main->frag == frag)
+    {
+        if (!c.stencil_pipes[i])
+            c.stencil_pipes[i] = make_pipeline(frag, true, BlendMode::Normal, VK_NULL_HANDLE, i);
+        return c.stencil_pipes[i];
+    }
+    for (const Ctx::StencilVariant& v : c.stencil_variants)
+        if (v.frag == frag && v.mode == i)
+            return v.pipe;
+    Ctx::StencilVariant v;
+    v.frag = frag;
+    v.mode = i;
+    v.pipe = make_pipeline(frag, true, BlendMode::Normal, VK_NULL_HANDLE, i);   // null kept too: not tried again
+    c.stencil_variants.push_back(v);
+    return v.pipe;
 }
 
 void trim_targets()
 {
     Ctx& c = V();
-    std::vector<int> remap(c.targets.size(), -1);
-    std::vector<Target> kept;
-    kept.reserve(c.targets.size());
-    for (size_t i = 0; i < c.targets.size(); ++i)
-    {
-        Target& t = c.targets[i];
-        if (t.held || t.busy)
-            t.idle = 0;
-        else
-            ++t.idle;
-        if (t.idle <= 60)
-        {
-            remap[i] = (int)kept.size();
-            kept.push_back(t);
-            continue;
-        }
+    shared::pool_trim(c.targets, c.cache, c.cache_aside, [&](Target& t) {
         // Still maybe in the frame in flight: let go once it is done.
         c.dead.push_back({ t.t, t.fb });
         if (t.stencil.img || t.fb_stencil)
             c.dead.push_back({ t.stencil, t.fb_stencil });
-    }
-    c.targets.swap(kept);
-    for (CachedLayer& cl : c.cache)
-        cl.target = cl.target >= 0 ? remap[(size_t)cl.target] : -1;
+    });
 }
 
 //-----------------------------------------------------------------------------
@@ -1352,6 +1362,8 @@ void teardown(bool device_ok)
         }
         for (VkPipeline& p : c.stencil_pipes)
             if (p) VKT(vkDestroyPipeline)(c.dev, p, nullptr);
+        for (Ctx::StencilVariant& v : c.stencil_variants)
+            if (v.pipe) VKT(vkDestroyPipeline)(c.dev, v.pipe, nullptr);
         for (Tex& t : c.texs) if (t.used) destroy_tex(t, VK_NULL_HANDLE);
         destroy_tex(c.white, VK_NULL_HANDLE);
         for (Pipe& p : c.pipes) free_pipe(p);
@@ -2020,28 +2032,64 @@ void destroy_texture(TextureId tex)
 
 namespace {
 
-void ortho(float x0, float y0, float x1, float y1, float out[16])
-{
-    // y0 -> -1 (row 0, the top), y1 -> +1: GL's flipped projection, which is Vulkan's natural one.
-    const float L = x0, R = x1, T = y1, B = y0;
-    const float m[16] = {
-        2.0f / (R - L), 0.0f,           0.0f, 0.0f,
-        0.0f,           2.0f / (T - B), 0.0f, 0.0f,
-        0.0f,           0.0f,           1.0f, 0.0f,
-        (R + L) / (L - R), (T + B) / (B - T), 0.0f, 1.0f,
-    };
-    memcpy(out, m, sizeof m);
-}
-
 // Writes a block into the frame's uniform buffer and returns its dynamic offset.
+//
+// A block equal to one this frame already wrote is that one again (the projection of a target
+// drawn into more than once, a variant's parameters shared by a run of commands): a frame of
+// thousands of variant commands used to run past the frame's blocks, and what came after was
+// drawn with its first block. Found in a small table of the frame's latest blocks, kept on this
+// side -- the mapped buffer is not read back.
+struct UboSeen
+{
+    uint64_t hash  = 0;
+    uint32_t off   = 0;
+    uint32_t bytes = 0;   // 0: empty
+    uint32_t frame = 0;   // Ctx::ubo_frame it was written in
+    uint8_t  data[kUboAlign];
+};
+constexpr size_t kUboSeen = 128;
+UboSeen          g_ubo_seen[kUboSeen];
+uint32_t         g_ubo_frame = 1;   // moved on by begin_recording(): every entry of an older frame is stale
+
 uint32_t ubo_block(const void* data, size_t bytes)
 {
     Ctx& c = V();
+    if (bytes > kUboAlign)
+        bytes = kUboAlign;
+    uint64_t h = 0xcbf29ce484222325ull ^ bytes;
+    {
+        const uint8_t* p = (const uint8_t*)data;
+        size_t         i = 0;
+        for (; i + 8 <= bytes; i += 8)
+        {
+            uint64_t v;
+            memcpy(&v, p + i, 8);
+            h = (h ^ v) * 0x9E3779B97F4A7C15ull;
+            h ^= h >> 29;
+        }
+        for (; i < bytes; ++i)
+            h = (h ^ p[i]) * 0x100000001b3ull;
+    }
+    UboSeen& e = g_ubo_seen[(size_t)(h % kUboSeen)];
+    if (e.bytes == bytes && e.frame == g_ubo_frame && e.hash == h && memcmp(e.data, data, bytes) == 0)
+        return e.off;
     if (c.ubo_cursor >= c.ubo_end)
-        return c.slot * kUboBlocks * kUboAlign;   // a frame this complex is not drawn right; its first block is as good as any
+    {
+        // Past even that: not drawn right; the frame's first block is as good as any.
+        static bool said = false;
+        if (!said)
+            complain("uniform blocks", "a frame needs more than the backend keeps; some of it is drawn wrong");
+        said = true;
+        return c.slot * kUboBlocks * kUboAlign;
+    }
     const uint32_t off = c.ubo_cursor * kUboAlign;
     ++c.ubo_cursor;
-    memcpy((char*)c.ubo.map + off, data, bytes < kUboAlign ? bytes : kUboAlign);
+    memcpy((char*)c.ubo.map + off, data, bytes);
+    e.hash  = h;
+    e.off   = off;
+    e.bytes = (uint32_t)bytes;
+    e.frame = g_ubo_frame;
+    memcpy(e.data, data, bytes);
     return off;
 }
 
@@ -2094,6 +2142,13 @@ struct Recorder
     VkCommandBuffer cmd = VK_NULL_HANDLE;
     VkPipeline      cur_pipe = VK_NULL_HANDLE;
     bool            in_pass = false;
+    // What is bound and set, so a run of commands with the same texture and clip -- most of a
+    // screen: its text is one atlas page -- binds and sets them once, as the GL and Direct3D
+    // backends do. Forgotten at each begin_pass().
+    VkDescriptorSet cur_set = VK_NULL_HANDLE;
+    uint32_t        cur_offs[2] = { 0, 0 };
+    shared::Scissor cur_sc;
+    bool            sc_known = false;
 };
 
 void begin_pass(Recorder& r, VkFramebuffer fb, VkRenderPass rp, int w, int h, const float clear[4],
@@ -2117,6 +2172,33 @@ void begin_pass(Recorder& r, VkFramebuffer fb, VkRenderPass rp, int w, int h, co
     VKT(vkCmdSetScissor)(r.cmd, 0, 1, &sc);
     r.in_pass  = true;
     r.cur_pipe = VK_NULL_HANDLE;
+    r.cur_set  = VK_NULL_HANDLE;
+    r.cur_sc   = shared::Scissor{ 0, 0, w, h };
+    r.sc_known = true;
+}
+
+// The scissor, set when it is not the one already set.
+void set_scissor(Recorder& r, const shared::Scissor& sc)
+{
+    if (r.sc_known && r.cur_sc == sc)
+        return;
+    VkRect2D rc{ { sc.x0, sc.y0 }, { (uint32_t)sc.w(), (uint32_t)sc.h() } };
+    VKT(vkCmdSetScissor)(r.cmd, 0, 1, &rc);
+    r.cur_sc   = sc;
+    r.sc_known = true;
+}
+
+// Descriptor set `set` with its two dynamic offsets (the fragment block's, the vertex block's),
+// bound when it is not what is bound already.
+void bind_set(Recorder& r, VkDescriptorSet set, uint32_t frag_off, uint32_t vert_off)
+{
+    if (r.cur_set == set && r.cur_offs[0] == frag_off && r.cur_offs[1] == vert_off)
+        return;
+    const uint32_t offs[2] = { frag_off, vert_off };
+    VKT(vkCmdBindDescriptorSets)(r.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, V().pl, 0, 1, &set, 2, offs);
+    r.cur_set     = set;
+    r.cur_offs[0] = frag_off;
+    r.cur_offs[1] = vert_off;
 }
 
 void end_pass(Recorder& r)
@@ -2136,9 +2218,7 @@ void use_pipe(Recorder& r, VkPipeline p)
 
 void bind_tex(Recorder& r, const Tex& t, uint32_t frag_off, uint32_t vert_off, Sampler s = Sampler::Linear)
 {
-    const uint32_t  offs[2] = { frag_off, vert_off };
-    VkDescriptorSet set     = set_for(const_cast<Tex&>(t), s);
-    VKT(vkCmdBindDescriptorSets)(r.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, V().pl, 0, 1, &set, 2, offs);
+    bind_set(r, set_for(const_cast<Tex&>(t), s), frag_off, vert_off);
 }
 
 // An effect pass's quad: the whole of a target, in its own coordinates, sampling the whole of another.
@@ -2181,14 +2261,424 @@ void clear_damage(const Recorder& rec, const Screen& screen)
     VKT(vkCmdClearAttachments)(rec.cmd, 1, &ca, 1, &cr);
 }
 
+// A frame as shared::draw_passes() draws it (dil_backend_shared.h): what a target, a pass, a draw call and an
+// effect's pass are in Vulkan. The order they come in is there.
+struct VkFrame
+{
+    const DrawList& dl;
+    Ctx&            c;
+    const Screen&   screen;   // what the depth-0 pass goes into
+    Recorder        rec;
+    ClipRect        damage;   // screen.damage, as the scissor wants it
+
+    // Which target each pass ended up in, as an index into c.targets (draw_passes() sets it).
+    const std::vector<int>* made = nullptr;
+
+    // The pass being drawn.
+    const float transparent[4] = { 0, 0, 0, 0 };
+    float       proj[16];
+    Pipe*       main   = nullptr;
+    int         cur_ti = -1;                        // its target; -1 for the screen
+    uint32_t    off_f0 = 0, off_f1 = 0, off_v = 0;  // the main program's blocks: not premultiplied, premultiplied, the projection
+    // The effect being applied: its pipelines.
+    Pipe* pr   = nullptr;
+    Pipe* blur = nullptr;
+
+    auto& targets() { return c.targets; }
+    auto& cache() { return c.cache; }
+    FrameStats& stats() { return g_stats; }
+    int  take_target(int w, int h) { return vulkan::take_target(w, h); }
+    void trim() { trim_targets(); }
+    const ClipRect* screen_damage() const { return screen.partial ? &damage : nullptr; }
+
+    // The view of the layer tagged `key`, or white where there is none (yet).
+    VkImageView layer_view(const void* key) const
+    {
+        const int sp = key ? dl.pass_of(key) : -1;
+        if (sp > 0 && (size_t)sp < made->size() && (*made)[(size_t)sp] >= 0)
+            return c.targets[(size_t)(*made)[(size_t)sp]].t.view;
+        return c.white.view;
+    }
+
+    // `view` at binding `at` of `set`, through the linear sampler.
+    void write_view(VkDescriptorSet set, uint32_t at, VkImageView view)
+    {
+        VkDescriptorImageInfo bi{ c.sampler, view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+        VkWriteDescriptorSet  wb{};
+        wb.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        wb.dstSet          = set;
+        wb.dstBinding      = at;
+        wb.descriptorCount = 1;
+        wb.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        wb.pImageInfo      = &bi;
+        VKT(vkUpdateDescriptorSets)(c.dev, 1, &wb, 0, nullptr);
+    }
+
+    bool begin_screen(shared::Pass& ps)
+    {
+        cur_ti = -1;
+        begin_pass(rec, screen.fb, screen.rp, screen.w, screen.h, screen.clear);
+        ortho(0.0f, 0.0f, (float)screen.w, (float)screen.h, true, proj);
+        clear_damage(rec, screen);
+        return open(ps);
+    }
+
+    bool begin_layer(shared::Pass& ps, int ti)
+    {
+        const DrawPass& p = *ps.pass;
+        cur_ti = ti;
+        // Stencil-then-cover fills count in a stencil of the layer's
+        // own, from 0, through rp_stencil and its pipelines.
+        Target& t     = c.targets[(size_t)ti];
+        ps.stencil_ok = p.stencil && effect_pipe(EffectKind::None) && attach_stencil(t);
+        if (ps.stencil_ok)
+            begin_pass(rec, t.fb_stencil, c.rp_stencil, t.t.w, t.t.h, transparent, true);
+        else
+            begin_pass(rec, t.fb, c.rp_layer, t.t.w, t.t.h, transparent);
+        ortho(p.box.x0, p.box.y0, p.box.x1, p.box.y1, true, proj);
+        // (The target's own size: what the pass's coordinates are scaled to.)
+        ps.vw = t.t.w;
+        ps.vh = t.t.h;
+        return open(ps);
+    }
+
+    // What every pass starts from: the main program over the frame's own buffers.
+    bool open(const shared::Pass& ps)
+    {
+        main = effect_pipe(EffectKind::None);
+        if (!main)
+        {
+            vulkan::end_pass(rec);
+            return false;
+        }
+        use_pipe(rec, ps.stencil_ok ? stencil_pipe(StencilMode::None, main->frag) : main->blend_on);
+        const VkDeviceSize zero = 0;
+        VKT(vkCmdBindVertexBuffers)(rec.cmd, 0, 1, &c.vbuf.b, &zero);
+        VKT(vkCmdBindIndexBuffer)(rec.cmd, c.ibuf.b, 0, VK_INDEX_TYPE_UINT32);
+        const FragBlock f0 = frag_block(nullptr, 0, 0, 0, 0, false), f1 = frag_block(nullptr, 0, 0, 0, 0, true);
+        off_f0 = ubo_block(f0.d, sizeof f0.d);
+        off_f1 = ubo_block(f1.d, sizeof f1.d);
+        off_v  = ubo_block(proj, sizeof proj);
+        return true;
+    }
+
+    void end_pass(const shared::Pass&) { vulkan::end_pass(rec); }
+
+    void draw(const shared::Pass& ps, const DrawCmd& cmd, const shared::Scissor& sc, int src)
+    {
+        const std::vector<DrawVert>& vtx = dl.vertices();
+        const bool stencil_ok = ps.stencil_ok;
+        set_scissor(rec, sc);
+        const int tw = ps.space.tw, th = ps.space.th;
+
+        // A layer being drawn back is an ordinary textured quad of its target, premultiplied.
+        const Tex* tx     = src >= 0 ? &c.targets[(size_t)src].t : cmd.tex ? tex_of(cmd.tex) : nullptr;
+        const bool premul = src >= 0;
+        if (!tx)
+            tx = &c.white;
+        // A layer drawn back with a blend mode that reads the backdrop: the pass is
+        // ended, the target under the quad copied, the pass re-opened loading what is there, and
+        // the BlendShader writes the finished pixels, blending off.
+        // (Not in a layer with a stencil: its pass cannot be ended and opened again with
+        // the stencil kept, so there the layer is drawn back blended as any other.)
+        Pipe* bpipe = !stencil_ok && src >= 0 && blend_needs_shader(cmd.blend) ? variant_pipe(Variant::BlendShader)
+                                                                                : nullptr;
+        if (bpipe && bpipe->blend_off)
+        {
+            const DrawIdx q = dl.indices()[cmd.idx_offset];
+            auto corner = [&](DrawIdx i) { return shared::to_target(ps.space, vtx[i].pos); };
+            BackdropRegion br;
+            if (backdrop_region(corner(q), corner(q + 1), corner(q + 3), sc.x0, sc.y0, sc.x1, sc.y1, tw, th, br))
+            {
+                const bool    on_screen = ps.screen();
+                VkImage       img     = on_screen ? screen.img : c.targets[(size_t)cur_ti].t.img;
+                VkImageLayout img_fin = on_screen ? screen.final : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                VkRenderPass  rp_load = on_screen ? screen.rp_load : c.rp_layer_load;
+                VkFramebuffer fb      = on_screen ? screen.fb : c.targets[(size_t)cur_ti].fb;
+                // The copy, grown to hold the region.
+                if (!c.backdrop.img || c.backdrop.w < br.w || c.backdrop.h < br.h)
+                {
+                    if (c.backdrop.img)
+                        c.dead.push_back({ c.backdrop, VK_NULL_HANDLE });
+                    c.backdrop = Tex{};
+                    const int bw = ((std::max(br.w, 1) + 63) & ~63), bh = ((std::max(br.h, 1) + 63) & ~63);
+                    if (!make_image(c.backdrop, bw, bh, c.color, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, false))
+                        c.backdrop = Tex{};
+                    c.backdrop_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+                }
+                VkDescriptorSet set = VK_NULL_HANDLE;
+                VkDescriptorPool pool = VK_NULL_HANDLE;
+                if (c.backdrop.img && rp_load && alloc_set(set, pool))
+                {
+                    c.frame_sets.push_back({ set, pool });
+                    vulkan::end_pass(rec);
+                    const VkPipelineStageFlags xfer = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                    barrier_levels(rec.cmd, img, 0, 1, img_fin, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, xfer,
+                                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+                    barrier_levels(rec.cmd, c.backdrop.img, 0, 1, c.backdrop_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, xfer, VK_ACCESS_SHADER_READ_BIT,
+                                   VK_ACCESS_TRANSFER_WRITE_BIT);
+                    VkImageCopy cp{};
+                    cp.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+                    cp.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+                    cp.srcOffset      = { br.x, br.y, 0 };
+                    cp.extent         = { (uint32_t)br.w, (uint32_t)br.h, 1 };
+                    VKT(vkCmdCopyImage)(rec.cmd, img, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, c.backdrop.img,
+                                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &cp);
+                    barrier_levels(rec.cmd, c.backdrop.img, 0, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, xfer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
+                    c.backdrop_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                    barrier_levels(rec.cmd, img, 0, 1, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                   VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, xfer,
+                                   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT);
+                    begin_pass(rec, fb, rp_load, tw, th, transparent);
+                    set_scissor(rec, sc);
+
+                    fill_set(set, tx->view, c.sampler);
+                    write_view(set, 3, c.backdrop.view);
+
+                    VariantParams bvp;
+                    backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, c.backdrop.w, c.backdrop.h,
+                                    false, bvp);
+                    const FragBlock fb_ = frag_block(nullptr, 0, 0, 0, 0, true, &bvp);
+                    use_pipe(rec, bpipe->blend_off);
+                    bind_set(rec, set, ubo_block(fb_.d, sizeof fb_.d), off_v);
+                    VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
+                    use_pipe(rec, main->blend_on);
+                    return;
+                }
+            }
+        }
+
+        // A shader variant: its own pipeline and block for this one command.
+        Pipe* vpipe = cmd.variant != Variant::None ? variant_pipe(cmd.variant) : nullptr;
+        if (vpipe)
+        {
+            const VariantParams* vparams =
+                cmd.vparams >= 0 && (size_t)cmd.vparams < dl.variant_params().size()
+                    ? &dl.variant_params()[(size_t)cmd.vparams] : nullptr;
+            const FragBlock fv = frag_block(nullptr, 0, 0, 0, 0, premul, vparams);
+            // In a layer with a stencil the pass is rp_stencil: the variant's program
+            // through a pipeline made for that pass and the command's stencil mode. (Its
+            // own pipelines are rp_layer's, and binding one here was not valid.)
+            if (stencil_ok)
+            {
+                const VkPipeline sp = stencil_pipe(cmd.stencil, vpipe->frag);
+                if (!sp)
+                    return;
+                use_pipe(rec, sp);
+            }
+            else
+                use_pipe(rec, pipe_for(*vpipe, cmd.blend));
+            // Its second texture: the layer tagged tex1 at binding 3 of a set of this
+            // frame's; white where there is none.
+            VkDescriptorSet  set1  = VK_NULL_HANDLE;
+            VkDescriptorPool pool1 = VK_NULL_HANDLE;
+            if (cmd.tex1 && alloc_set(set1, pool1))
+            {
+                c.frame_sets.push_back({ set1, pool1 });
+                fill_set(set1, tx->view, cmd.sampler == Sampler::Linear ? c.sampler
+                                         : sampler_of(cmd.sampler == Sampler::Nearest ? 0 : 1));
+                write_view(set1, 3, layer_view(cmd.tex1));
+                bind_set(rec, set1, ubo_block(fv.d, sizeof fv.d), off_v);
+            }
+            else
+                bind_tex(rec, *tx, ubo_block(fv.d, sizeof fv.d), off_v, cmd.sampler);
+            VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
+            if (!stencil_ok)
+                use_pipe(rec, main->blend_on);
+            return;
+        }
+        bind_tex(rec, *tx, premul ? off_f1 : off_f0, off_v, cmd.sampler);
+        // In a layer with a stencil, everything is the main program
+        // through rp_stencil's pipelines: what the fill's three
+        // steps (dil_path_stencil.cpp) are drawn with.
+        if (stencil_ok)
+        {
+            const VkPipeline sp = stencil_pipe(cmd.stencil, main->frag);
+            if (!sp)
+                return;
+            use_pipe(rec, sp);
+            VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
+            return;
+        }
+        // layer.blendMode: a pipeline with that blend state for this one command.
+        const bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
+        if (blended)
+            use_pipe(rec, pipe_for(*main, cmd.blend));
+        VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
+        if (blended)
+            use_pipe(rec, main->blend_on);
+    }
+
+    //-- effects --------------------------------------------------------------
+
+    bool fx_begin(const DrawList&, const EffectParams& fx, int si, int& tw, int& th)
+    {
+        pr = fx.kind == EffectKind::Custom ? custom_pipe(dl.shader(fx.program)) : effect_pipe(fx.kind);
+        if (!pr)
+            return false;
+        tw = c.targets[(size_t)si].t.w;
+        th = c.targets[(size_t)si].t.h;
+        return true;
+    }
+
+    void fx_end() {}   // every pass of an effect is a render pass of its own, ended as it is drawn
+
+    // One pass of an effect into `ti`, left open: cleared, then the quad drawn with `pipe` reading `src`.
+    void into(int ti, VkPipeline pipe, const Tex& src, const FragBlock& fb)
+    {
+        const int w = c.targets[(size_t)ti].t.w, h = c.targets[(size_t)ti].t.h;
+        float m[16];
+        ortho(0.0f, 0.0f, (float)w, (float)h, true, m);
+        begin_pass(rec, c.targets[(size_t)ti].fb, c.rp_layer, w, h, transparent);
+        use_pipe(rec, pipe);
+        bind_tex(rec, src, ubo_block(fb.d, sizeof fb.d), ubo_block(m, sizeof m));
+        draw_fx_quad(rec, w, h);
+    }
+
+    bool fx_blur_ready()
+    {
+        blur = effect_pipe(EffectKind::Blur);
+        return blur != nullptr;
+    }
+
+    void fx_blur_pass(const shared::BlurPass& bp)
+    {
+        into(bp.to, blur->blend_off, c.targets[(size_t)bp.from].t, frag_block(&bp.fx, bp.w, bp.h, bp.step_x, bp.step_y, false));
+        vulkan::end_pass(rec);
+    }
+
+    void fx_shadow(const EffectParams& fx, int out, int down, int si, int tw, int th)
+    {
+        // The shadow from the blurred alpha, then the layer itself over it (premultiplied onto premultiplied).
+        into(out, pr->blend_off, c.targets[(size_t)down].t, frag_block(&fx, tw, th, 0.0f, 0.0f, false));
+        if (Pipe* over_pipe = effect_pipe(EffectKind::None))
+        {
+            float m[16];
+            ortho(0.0f, 0.0f, (float)tw, (float)th, true, m);
+            use_pipe(rec, over_pipe->blend_on);
+            const FragBlock over = frag_block(nullptr, 0, 0, 0, 0, true);
+            bind_tex(rec, c.targets[(size_t)si].t, ubo_block(over.d, sizeof over.d), ubo_block(m, sizeof m));
+            draw_fx_quad(rec, tw, th);
+        }
+        vulkan::end_pass(rec);
+    }
+
+    void fx_filter(const DrawList&, const EffectParams& fx, int out, int si, int tw, int th)
+    {
+        const CustomEffect* ce = fx.kind == EffectKind::Custom && fx.custom >= 0 &&
+                                         (size_t)fx.custom < dl.customs().size()
+                                     ? &dl.customs()[(size_t)fx.custom] : nullptr;
+        const int w = c.targets[(size_t)out].t.w, h = c.targets[(size_t)out].t.h;
+        const FragBlock fb = fx.kind == EffectKind::Custom ? custom_block(ce) : frag_block(&fx, tw, th, 0.0f, 0.0f, false);
+        // A vertex stage over a mesh: its pipeline, made from its SPIR-V with the fragment's.
+        VkPipeline vs_pipe = VK_NULL_HANDLE;
+        // Both texts make the key: a ShaderEffect with a vertex stage and no fragment
+        // text (the passthrough's `pr`) has no pipeline of its own -- and its null text
+        // added to a std::string crashed here.
+        if (ce && ce->vertex >= 0 && dl.shader(ce->vertex) && dl.shader(fx.program) && pr->frag)
+        {
+            const std::string vkey = std::string(dl.shader(ce->vertex)) + '\x01' + dl.shader(fx.program);
+            for (const Ctx::VsPipe& p : c.vs_pipes)
+                if (p.key == vkey)
+                    vs_pipe = p.pipe;
+            if (!vs_pipe)
+            {
+                Ctx::VsPipe np;
+                np.key = vkey;
+                for (CustomShader& s : c.customs)
+                    if (s.glsl == dl.shader(ce->vertex) && !s.words.empty())
+                        np.vs = make_module(s.words.data(), s.words.size() * 4);
+                if (np.vs)
+                    np.pipe = make_pipeline(pr->frag, false, BlendMode::Normal, np.vs);
+                vs_pipe = np.pipe;
+                c.vs_pipes.push_back(np);
+            }
+        }
+        const bool extras = vs_pipe || (ce && (ce->tex[0] || ce->tex[1] || ce->tex[2] || ce->key[0] || ce->key[1] || ce->key[2]));
+        VkDescriptorSet set = VK_NULL_HANDLE;
+        VkDescriptorPool pool = VK_NULL_HANDLE;
+        if (extras && alloc_set(set, pool))
+        {
+            // A ShaderEffect's own textures at bindings 3..5 of a set of this
+            // frame's: an Image's picture, or the layer its item was drawn into; white where none.
+            c.frame_sets.push_back({ set, pool });
+            fill_set(set, c.targets[(size_t)si].t.view, c.sampler);
+            for (int k = 0; k < 3; ++k)
+            {
+                const Tex* t = ce->tex[k] ? tex_of(ce->tex[k]) : nullptr;
+                write_view(set, (uint32_t)(3 + k), t ? t->view : layer_view(ce->key[k]));
+            }
+            float m[16];
+            ortho(0.0f, 0.0f, (float)w, (float)h, true, m);
+            begin_pass(rec, c.targets[(size_t)out].fb, c.rp_layer, w, h, transparent);
+            use_pipe(rec, vs_pipe ? vs_pipe : pr->blend_off);
+            if (vs_pipe)
+            {
+                // The vertex block: { mat4 dil_Matrix; vec4 dil_u0..3; float dil_Opacity; } (144 bytes),
+                // and the mesh, in a buffer let go after the frame's fence.
+                uint8_t vb[144] = {};
+                scale_columns_dp(m, ce->dp);
+                memcpy(vb, m, 64);
+                memcpy(vb + 64, ce->u, 64);
+                const float one = 1.0f;
+                memcpy(vb + 128, &one, 4);
+                bind_set(rec, set, ubo_block(fb.d, sizeof fb.d), ubo_block(vb, sizeof vb));
+                std::vector<float> mesh;
+                effect_mesh(*ce, w, h, mesh);
+                std::vector<DrawVert> dv(mesh.size() / 4);
+                for (size_t q = 0; q < dv.size(); ++q)
+                {
+                    dv[q].pos = Vec2(mesh[q * 4], mesh[q * 4 + 1]);
+                    dv[q].uv  = Vec2(mesh[q * 4 + 2], mesh[q * 4 + 3]);
+                    dv[q].col = 0xFFFFFFFFu;
+                }
+                Buf mb;
+                if (make_buffer(mb, (VkDeviceSize)(dv.size() * sizeof(DrawVert)), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true))
+                {
+                    memcpy(mb.map, dv.data(), dv.size() * sizeof(DrawVert));
+                    const VkDeviceSize zero_off = 0;
+                    VKT(vkCmdBindVertexBuffers)(rec.cmd, 0, 1, &mb.b, &zero_off);
+                    VKT(vkCmdDraw)(rec.cmd, (uint32_t)dv.size(), 1, 0, 0);
+                    c.upload_bufs.push_back(mb);
+                }
+            }
+            else
+            {
+                bind_set(rec, set, ubo_block(fb.d, sizeof fb.d), ubo_block(m, sizeof m));
+                draw_fx_quad(rec, w, h);
+            }
+        }
+        else
+            into(out, pr->blend_off, c.targets[(size_t)si].t, fb);
+        vulkan::end_pass(rec);
+    }
+
+    // layer.mipmap: the finished texture copied into one with a mip chain, made by blits. Outside any
+    // render pass, between them.
+    int mipmap(int ti)
+    {
+        if (rec.in_pass)
+            vulkan::end_pass(rec);
+        const int w   = c.targets[(size_t)ti].t.w, h = c.targets[(size_t)ti].t.h;
+        const int dst = vulkan::take_target(w, h, true);
+        if (dst < 0)
+            return -1;
+        record_mip_copy(rec.cmd, c.targets[(size_t)ti].t.img, c.targets[(size_t)dst].t.img, w, h,
+                        c.targets[(size_t)dst].t.levels);
+        return dst;
+    }
+};
+
 // Everything render() and render_to_rgba() share: records the draw list into the current command buffer, the
 // depth-0 pass going into `screen`.
 void draw_list(const DrawList& dl, const Screen& screen)
 {
     Ctx& c = V();
-    Recorder rec;
-    rec.cmd = c.cmd;
-    const int fb_w = screen.w, fb_h = screen.h;
     g_stats = FrameStats{};
 
     // The frame's vertices and indices, once.
@@ -2213,559 +2703,15 @@ void draw_list(const DrawList& dl, const Screen& screen)
     memcpy(c.vbuf.map, dl.vertices().data(), vb);
     memcpy(c.ibuf.map, dl.indices().data(), ib);
 
-    const std::vector<DrawPass>& passes = dl.passes();
+    // The passes, in the order every backend draws them (dil_backend_shared.h, draw_passes()); VkFrame, above,
+    // is what a pass and a draw call are here.
     free_targets();
-    std::vector<int> made(passes.size(), -1);
-    // The depths there are, deepest first (pass_levels()): not every number
-    // down from the deepest, which is past 1000 with a detached layer.
-    std::vector<int> levels;
-    pass_levels(passes, levels);
-
-    //-- which layers are the same as last frame (see dil_gl.cpp) -----------
-    const std::vector<DrawCmd>&  cmds = dl.commands();
-    const std::vector<DrawVert>& vtx  = dl.vertices();
-    const std::vector<DrawIdx>&  idx  = dl.indices();
-    std::vector<std::vector<int>> of_pass(passes.size());
-    std::vector<int>              back_by(passes.size(), -1);
-    for (size_t ci = 0; ci < cmds.size(); ++ci)
-    {
-        const DrawCmd& cm = cmds[ci];
-        if (cm.pass >= 0 && (size_t)cm.pass < passes.size())
-            of_pass[(size_t)cm.pass].push_back((int)ci);
-        if (cm.tex_pass > 0 && (size_t)cm.tex_pass < passes.size())
-            back_by[(size_t)cm.tex_pass] = (int)ci;
-    }
-    std::vector<uint64_t> key(passes.size(), 0);
-    std::vector<char>     hit(passes.size(), 0);
-    layer_keys(dl, of_pass, back_by, key);
-    // Last frame's texture for every layer whose key holds, found by
-    // what drew it rather than by its number this frame.
-    match_layers(dl, key, c.cache, c.targets, hit, made);
-
-    const float transparent[4] = { 0, 0, 0, 0 };
-
-    for (const int level : levels)
-    {
-        for (size_t pi = 0; pi < passes.size(); ++pi)
-        {
-            const DrawPass& p = passes[pi];
-            if (p.depth != level)
-                continue;
-            if (hit[pi])
-            {
-                ++g_stats.layers_cached;
-                continue;
-            }
-            if (pi > 0)
-                ++g_stats.layers_drawn;
-
-            int   vw = fb_w, vh = fb_h;
-            float proj[16];
-            bool  stencil_ok = false;   // this pass's target has a stencil, and draws through rp_stencil
-            if (pi == 0)
-            {
-                begin_pass(rec, screen.fb, screen.rp, fb_w, fb_h, screen.clear);
-                ortho(0.0f, 0.0f, (float)fb_w, (float)fb_h, proj);
-                clear_damage(rec, screen);
-            }
-            else
-            {
-                // layer.textureSize: a texture of its own size, the box drawn scaled to fill it.
-                vw = p.tex_w > 0 ? p.tex_w : (int)(p.box.x1 - p.box.x0 + 0.5f);
-                vh = p.tex_h > 0 ? p.tex_h : (int)(p.box.y1 - p.box.y0 + 0.5f);
-                const int ti = take_target(vw, vh);
-                made[pi] = ti;
-                if (ti < 0)
-                    continue;
-                // Stencil-then-cover fills count in a stencil of the layer's
-                // own, from 0, through rp_stencil and its pipelines.
-                Target& t  = c.targets[(size_t)ti];
-                stencil_ok = p.stencil && effect_pipe(EffectKind::None) && attach_stencil(t);
-                if (stencil_ok)
-                    begin_pass(rec, t.fb_stencil, c.rp_stencil, t.t.w, t.t.h, transparent, true);
-                else
-                    begin_pass(rec, t.fb, c.rp_layer, t.t.w, t.t.h, transparent);
-                ortho(p.box.x0, p.box.y0, p.box.x1, p.box.y1, proj);
-            }
-
-            Pipe* main = effect_pipe(EffectKind::None);
-            if (!main)
-            {
-                end_pass(rec);
-                continue;
-            }
-            use_pipe(rec, stencil_ok ? stencil_pipe(StencilMode::None, main->frag) : main->blend_on);
-            const VkDeviceSize zero = 0;
-            VKT(vkCmdBindVertexBuffers)(rec.cmd, 0, 1, &c.vbuf.b, &zero);
-            VKT(vkCmdBindIndexBuffer)(rec.cmd, c.ibuf.b, 0, VK_INDEX_TYPE_UINT32);
-            const FragBlock f0 = frag_block(nullptr, 0, 0, 0, 0, false), f1 = frag_block(nullptr, 0, 0, 0, 0, true);
-            const uint32_t  off_f0 = ubo_block(f0.d, sizeof f0.d), off_f1 = ubo_block(f1.d, sizeof f1.d);
-            const uint32_t  off_v  = ubo_block(proj, sizeof proj);
-            bool premul = false;
-
-            // This pass's commands only (of_pass, as dil_gl.cpp walks them):
-            // every command for every pass was passes x commands a frame.
-            for (int ci : of_pass[pi])
-            {
-                const DrawCmd& cmd = dl.commands()[(size_t)ci];
-                if (cmd.elem_count == 0 || cmd.clip.empty())
-                    continue;
-                // A fill by stencil and cover where there is no stencil would
-                // cover its whole box: not drawn at all instead.
-                if (cmd.stencil != StencilMode::None && !stencil_ok)
-                    continue;
-                const float ox = (pi == 0) ? 0.0f : p.box.x0;
-                const float oy = (pi == 0) ? 0.0f : p.box.y0;
-                // Whole pixels, rounded outward (see dil_gl.cpp). Vulkan's rows count from the top for both.
-                // Box pixels to target pixels: 1 unless the layer has a texture size of its own.
-                const float kx = pi == 0 ? 1.0f : (float)vw / (p.box.x1 - p.box.x0);
-                const float ky = pi == 0 ? 1.0f : (float)vh / (p.box.y1 - p.box.y0);
-                const float fx0 = floorf((cmd.clip.x0 - ox) * kx), fx1 = ceilf((cmd.clip.x1 - ox) * kx);
-                const float fy0 = floorf((cmd.clip.y0 - oy) * ky), fy1 = ceilf((cmd.clip.y1 - oy) * ky);
-                int x = (int)fx0, y = (int)fy0, w = (int)(fx1 - fx0), h = (int)(fy1 - fy0);
-                if (w <= 0 || h <= 0)
-                    continue;
-                // The scissor may not leave the target.
-                const int tw = pi == 0 ? fb_w : c.targets[(size_t)made[pi]].t.w;
-                const int th = pi == 0 ? fb_h : c.targets[(size_t)made[pi]].t.h;
-                if (x < 0) { w += x; x = 0; }
-                if (y < 0) { h += y; y = 0; }
-                if (x + w > tw) w = tw - x;
-                if (y + h > th) h = th - y;
-                // P14: the screen's commands only inside the damage.
-                if (pi == 0 && screen.partial)
-                {
-                    const int dx0 = screen.damage.offset.x, dy0 = screen.damage.offset.y;
-                    const int dx1 = dx0 + (int)screen.damage.extent.width;
-                    const int dy1 = dy0 + (int)screen.damage.extent.height;
-                    const int nx0 = std::max(x, dx0), ny0 = std::max(y, dy0);
-                    const int nx1 = std::min(x + w, dx1), ny1 = std::min(y + h, dy1);
-                    x = nx0;
-                    y = ny0;
-                    w = nx1 - nx0;
-                    h = ny1 - ny0;
-                }
-                if (w <= 0 || h <= 0)
-                    continue;
-                VkRect2D sc{ { x, y }, { (uint32_t)w, (uint32_t)h } };
-                VKT(vkCmdSetScissor)(rec.cmd, 0, 1, &sc);
-
-                const Tex* tx = nullptr;
-                if (cmd.tex_pass >= 0)
-                {
-                    const int ti = (size_t)cmd.tex_pass < made.size() ? made[(size_t)cmd.tex_pass] : -1;
-                    if (ti < 0)
-                        continue;
-                    tx     = &c.targets[(size_t)ti].t;
-                    premul = true;
-                }
-                else
-                {
-                    tx     = cmd.tex ? tex_of(cmd.tex) : nullptr;
-                    if (!tx)
-                        tx = &c.white;
-                    premul = false;
-                }
-                // A layer drawn back with a blend mode that reads the backdrop: the pass is
-                // ended, the target under the quad copied, the pass re-opened loading what is there, and
-                // the BlendShader writes the finished pixels, blending off.
-                Pipe* bpipe = cmd.tex_pass >= 0 && blend_needs_shader(cmd.blend) ? variant_pipe(Variant::BlendShader) : nullptr;
-                if (bpipe && bpipe->blend_off)
-                {
-                    const DrawIdx q = idx[cmd.idx_offset];
-                    auto corner = [&](DrawIdx i) {
-                        const Vec2 v = vtx[i].pos;
-                        return Vec2((v.x - ox) * kx, (v.y - oy) * ky);
-                    };
-                    BackdropRegion br;
-                    if (backdrop_region(corner(q), corner(q + 1), corner(q + 3), x, y, x + w, y + h, tw, th, br))
-                    {
-                        VkImage       src     = pi == 0 ? screen.img : c.targets[(size_t)made[pi]].t.img;
-                        VkImageLayout src_fin = pi == 0 ? screen.final : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                        VkRenderPass  rp_load = pi == 0 ? screen.rp_load : c.rp_layer_load;
-                        VkFramebuffer fb      = pi == 0 ? screen.fb : c.targets[(size_t)made[pi]].fb;
-                        // The copy, grown to hold the region.
-                        if (!c.backdrop.img || c.backdrop.w < br.w || c.backdrop.h < br.h)
-                        {
-                            if (c.backdrop.img)
-                                c.dead.push_back({ c.backdrop, VK_NULL_HANDLE });
-                            c.backdrop = Tex{};
-                            const int bw = ((std::max(br.w, 1) + 63) & ~63), bh = ((std::max(br.h, 1) + 63) & ~63);
-                            if (!make_image(c.backdrop, bw, bh, c.color, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, false))
-                                c.backdrop = Tex{};
-                            c.backdrop_layout = VK_IMAGE_LAYOUT_UNDEFINED;
-                        }
-                        VkDescriptorSet set = VK_NULL_HANDLE;
-                        VkDescriptorPool pool = VK_NULL_HANDLE;
-                        if (c.backdrop.img && rp_load && alloc_set(set, pool))
-                        {
-                            c.frame_sets.push_back({ set, pool });
-                            end_pass(rec);
-                            const VkPipelineStageFlags xfer = VK_PIPELINE_STAGE_TRANSFER_BIT;
-                            barrier_levels(rec.cmd, src, 0, 1, src_fin, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                           VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, xfer,
-                                           VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-                            barrier_levels(rec.cmd, c.backdrop.img, 0, 1, c.backdrop_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                           VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, xfer, VK_ACCESS_SHADER_READ_BIT,
-                                           VK_ACCESS_TRANSFER_WRITE_BIT);
-                            VkImageCopy cp{};
-                            cp.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-                            cp.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-                            cp.srcOffset      = { br.x, br.y, 0 };
-                            cp.extent         = { (uint32_t)br.w, (uint32_t)br.h, 1 };
-                            VKT(vkCmdCopyImage)(rec.cmd, src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, c.backdrop.img,
-                                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &cp);
-                            barrier_levels(rec.cmd, c.backdrop.img, 0, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, xfer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                           VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
-                            c.backdrop_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                            barrier_levels(rec.cmd, src, 0, 1, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                           VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, xfer,
-                                           VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                                           VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT);
-                            begin_pass(rec, fb, rp_load, tw, th, transparent);
-                            VKT(vkCmdSetScissor)(rec.cmd, 0, 1, &sc);
-
-                            fill_set(set, tx->view, c.sampler);
-                            VkDescriptorImageInfo bi{ c.sampler, c.backdrop.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-                            VkWriteDescriptorSet wb{};
-                            wb.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-                            wb.dstSet          = set;
-                            wb.dstBinding      = 3;
-                            wb.descriptorCount = 1;
-                            wb.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                            wb.pImageInfo      = &bi;
-                            VKT(vkUpdateDescriptorSets)(c.dev, 1, &wb, 0, nullptr);
-
-                            VariantParams bvp;
-                            backdrop_params(cmd.blend, corner(q), corner(q + 1), corner(q + 3), br, c.backdrop.w,
-                                            c.backdrop.h, false, bvp);
-                            const FragBlock fb_ = frag_block(nullptr, 0, 0, 0, 0, true, &bvp);
-                            const uint32_t  offs[2] = { ubo_block(fb_.d, sizeof fb_.d), off_v };
-                            use_pipe(rec, bpipe->blend_off);
-                            VKT(vkCmdBindDescriptorSets)(rec.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, c.pl, 0, 1, &set, 2, offs);
-                            VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
-                            use_pipe(rec, main->blend_on);
-                            continue;
-                        }
-                    }
-                }
-
-                // A shader variant: its own pipeline and block for this one command.
-                Pipe* vpipe = cmd.variant != Variant::None ? variant_pipe(cmd.variant) : nullptr;
-                if (vpipe)
-                {
-                    const VariantParams* vparams =
-                        cmd.vparams >= 0 && (size_t)cmd.vparams < dl.variant_params().size()
-                            ? &dl.variant_params()[(size_t)cmd.vparams] : nullptr;
-                    const FragBlock fv = frag_block(nullptr, 0, 0, 0, 0, premul, vparams);
-                    use_pipe(rec, pipe_for(*vpipe, cmd.blend));
-                    // Its second texture: the layer tagged tex1 at binding 3 of a set of this
-                    // frame's; white where there is none.
-                    VkDescriptorSet  set1  = VK_NULL_HANDLE;
-                    VkDescriptorPool pool1 = VK_NULL_HANDLE;
-                    if (cmd.tex1 && alloc_set(set1, pool1))
-                    {
-                        c.frame_sets.push_back({ set1, pool1 });
-                        fill_set(set1, tx->view, cmd.sampler == Sampler::Linear ? c.sampler
-                                                 : sampler_of(cmd.sampler == Sampler::Nearest ? 0 : 1));
-                        VkImageView v1 = c.white.view;
-                        const int   sp = dl.pass_of(cmd.tex1);
-                        if (sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0)
-                            v1 = c.targets[(size_t)made[(size_t)sp]].t.view;
-                        VkDescriptorImageInfo bi{ c.sampler, v1, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-                        VkWriteDescriptorSet  wb{};
-                        wb.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-                        wb.dstSet          = set1;
-                        wb.dstBinding      = 3;
-                        wb.descriptorCount = 1;
-                        wb.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                        wb.pImageInfo      = &bi;
-                        VKT(vkUpdateDescriptorSets)(c.dev, 1, &wb, 0, nullptr);
-                        const uint32_t offs[2] = { ubo_block(fv.d, sizeof fv.d), off_v };
-                        VKT(vkCmdBindDescriptorSets)(rec.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, c.pl, 0, 1, &set1, 2, offs);
-                    }
-                    else
-                        bind_tex(rec, *tx, ubo_block(fv.d, sizeof fv.d), off_v, cmd.sampler);
-                    VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
-                    use_pipe(rec, main->blend_on);
-                    continue;
-                }
-                bind_tex(rec, *tx, premul ? off_f1 : off_f0, off_v, cmd.sampler);
-                // In a layer with a stencil, everything is the main program
-                // through rp_stencil's pipelines: what the fill's three
-                // steps (dil_path_stencil.cpp) are drawn with.
-                if (stencil_ok)
-                {
-                    const VkPipeline sp = stencil_pipe(cmd.stencil, main->frag);
-                    if (!sp)
-                        continue;
-                    use_pipe(rec, sp);
-                    VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
-                    continue;
-                }
-                // layer.blendMode: a pipeline with that blend state for this one command.
-                const bool blended = cmd.blend != BlendMode::Normal && !blend_needs_shader(cmd.blend);
-                if (blended)
-                    use_pipe(rec, pipe_for(*main, cmd.blend));
-                VKT(vkCmdDrawIndexed)(rec.cmd, cmd.elem_count, 1, cmd.idx_offset, 0, 0);
-                if (blended)
-                    use_pipe(rec, main->blend_on);
-            }
-            end_pass(rec);
-        }
-
-        // The effects on the layers just finished, before the level above draws them back.
-        if (level == 0)
-            continue;
-        // Each layer's own command drawing it back (back_by), not every
-        // command at every level: a ShaderEffectSource's layer is 1000 levels
-        // deep (begin_layer), and each of those levels walked the whole list.
-        for (size_t lp = 1; lp < passes.size(); ++lp)
-        {
-            if (passes[lp].depth != level || back_by[lp] < 0)
-                continue;
-            const DrawCmd& cmd = dl.commands()[(size_t)back_by[lp]];
-            if (cmd.tex_pass < 0 || !cmd.effect.any())
-                continue;
-            if ((size_t)cmd.tex_pass >= passes.size() || passes[(size_t)cmd.tex_pass].depth != level)
-                continue;
-            if (hit[(size_t)cmd.tex_pass])
-                continue;
-            const int si = made[(size_t)cmd.tex_pass];
-            if (si < 0)
-                continue;
-
-            const EffectParams& fx = cmd.effect;
-            Pipe* pr = fx.kind == EffectKind::Custom ? custom_pipe(dl.shader(fx.program)) : effect_pipe(fx.kind);
-            if (!pr)
-                continue;
-            const int tw = c.targets[(size_t)si].t.w, th = c.targets[(size_t)si].t.h;
-
-            // One pass of an effect into `ti`: clear, then draw the quad with `pipe` reading `src`.
-            auto into = [&](int ti, VkPipeline pipe, const Tex& src, const FragBlock& fb) {
-                const int w = c.targets[(size_t)ti].t.w, h = c.targets[(size_t)ti].t.h;
-                float m[16];
-                ortho(0.0f, 0.0f, (float)w, (float)h, m);
-                begin_pass(rec, c.targets[(size_t)ti].fb, c.rp_layer, w, h, transparent);
-                use_pipe(rec, pipe);
-                bind_tex(rec, src, ubo_block(fb.d, sizeof fb.d), ubo_block(m, sizeof m));
-                draw_fx_quad(rec, w, h);
-            };
-
-            int result = -1;
-            if (fx.kind == EffectKind::Blur || fx.kind == EffectKind::Shadow)
-            {
-                Pipe* blur = effect_pipe(EffectKind::Blur);
-                if (!blur)
-                    continue;
-                // Wider still: on a copy halved and halved
-                // again until the blur fits its taps; see dil_gl.cpp.
-                int want = fx.radius >= 8.0f ? 2 : 1;   // under it, a half-size copy is levels off
-                while (want < 16 && fx.radius * kBlurReach / (float)want > 24.0f)
-                    want *= 2;
-                int src = si, sw = tw, sh = th, got = 1;
-                while (got * 2 < want)
-                {
-                    const int dw = (sw + 1) / 2, dh = (sh + 1) / 2;
-                    const int d  = take_target(dw, dh);
-                    if (d < 0)
-                        break;
-                    EffectParams copy;
-                    copy.kind = EffectKind::Blur;
-                    into(d, blur->blend_off, c.targets[(size_t)src].t, frag_block(&copy, dw, dh, 0.0f, 0.0f, false));
-                    end_pass(rec);
-                    src = d;
-                    sw  = dw;
-                    sh  = dh;
-                    got *= 2;
-                }
-                const bool  half = want > 1;
-                const int   bw   = half ? (sw + 1) / 2 : sw;
-                const int   bh   = half ? (sh + 1) / 2 : sh;
-                const float k    = (float)(half ? got * 2 : 1);
-                const int across = take_target(bw, bh);
-                const int down   = across >= 0 ? take_target(bw, bh) : -1;
-                if (down < 0)
-                    continue;
-                EffectParams b1 = fx;
-                b1.kind   = EffectKind::Blur;
-                b1.radius = fx.radius / k;
-
-                into(across, blur->blend_off, c.targets[(size_t)src].t,
-                     frag_block(&b1, bw, bh, (half ? 2.0f : 1.0f) / (float)sw, 0.0f, false));
-                end_pass(rec);
-                into(down, blur->blend_off, c.targets[(size_t)across].t, frag_block(&b1, bw, bh, 0.0f, 1.0f / (float)bh, false));
-                end_pass(rec);
-
-                if (fx.kind == EffectKind::Blur)
-                    result = down;
-                else
-                {
-                    const int out = take_target(tw, th);
-                    if (out < 0)
-                        continue;
-                    // The shadow from the blurred alpha, then the layer itself over it (premultiplied onto premultiplied).
-                    into(out, pr->blend_off, c.targets[(size_t)down].t, frag_block(&fx, tw, th, 0.0f, 0.0f, false));
-                    Pipe* main = effect_pipe(EffectKind::None);
-                    if (main)
-                    {
-                        float m[16];
-                        ortho(0.0f, 0.0f, (float)tw, (float)th, m);
-                        use_pipe(rec, main->blend_on);
-                        const FragBlock over = frag_block(nullptr, 0, 0, 0, 0, true);
-                        bind_tex(rec, c.targets[(size_t)si].t, ubo_block(over.d, sizeof over.d), ubo_block(m, sizeof m));
-                        draw_fx_quad(rec, tw, th);
-                    }
-                    end_pass(rec);
-                    result = out;
-                }
-            }
-            else
-            {
-                const int out = take_target(tw, th);
-                if (out < 0)
-                    continue;
-                const CustomEffect* ce = fx.kind == EffectKind::Custom && fx.custom >= 0 &&
-                                                 (size_t)fx.custom < dl.customs().size()
-                                             ? &dl.customs()[(size_t)fx.custom] : nullptr;
-                const FragBlock fb = fx.kind == EffectKind::Custom ? custom_block(ce) : frag_block(&fx, tw, th, 0.0f, 0.0f, false);
-                // A vertex stage over a mesh: its pipeline, made from its SPIR-V with the fragment's.
-                VkPipeline vs_pipe = VK_NULL_HANDLE;
-                // Both texts make the key: a ShaderEffect with a vertex stage and no fragment
-                // text (the passthrough's `pr`) has no pipeline of its own -- and its null text
-                // added to a std::string crashed here.
-                if (ce && ce->vertex >= 0 && dl.shader(ce->vertex) && dl.shader(fx.program) && pr->frag)
-                {
-                    const std::string vkey = std::string(dl.shader(ce->vertex)) + '\x01' + dl.shader(fx.program);
-                    for (const Ctx::VsPipe& p : c.vs_pipes)
-                        if (p.key == vkey)
-                            vs_pipe = p.pipe;
-                    if (!vs_pipe)
-                    {
-                        Ctx::VsPipe np;
-                        np.key = vkey;
-                        for (CustomShader& s : c.customs)
-                            if (s.glsl == dl.shader(ce->vertex) && !s.words.empty())
-                                np.vs = make_module(s.words.data(), s.words.size() * 4);
-                        if (np.vs)
-                            np.pipe = make_pipeline(pr->frag, false, BlendMode::Normal, np.vs);
-                        vs_pipe = np.pipe;
-                        c.vs_pipes.push_back(np);
-                    }
-                }
-                const bool extras = vs_pipe || (ce && (ce->tex[0] || ce->tex[1] || ce->tex[2] || ce->key[0] || ce->key[1] || ce->key[2]));
-                VkDescriptorSet set = VK_NULL_HANDLE;
-                VkDescriptorPool pool = VK_NULL_HANDLE;
-                if (extras && alloc_set(set, pool))
-                {
-                    // A ShaderEffect's own textures at bindings 3..5 of a set of this
-                    // frame's: an Image's picture, or the layer its item was drawn into; white where none.
-                    c.frame_sets.push_back({ set, pool });
-                    fill_set(set, c.targets[(size_t)si].t.view, c.sampler);
-                    VkDescriptorImageInfo ii[3];
-                    VkWriteDescriptorSet  wr[3]{};
-                    for (int k = 0; k < 3; ++k)
-                    {
-                        VkImageView view = c.white.view;
-                        if (const Tex* t = ce->tex[k] ? tex_of(ce->tex[k]) : nullptr)
-                            view = t->view;
-                        else if (ce->key[k])
-                        {
-                            const int sp = dl.pass_of(ce->key[k]);
-                            if (sp > 0 && (size_t)sp < made.size() && made[(size_t)sp] >= 0)
-                                view = c.targets[(size_t)made[(size_t)sp]].t.view;
-                        }
-                        ii[k] = { c.sampler, view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-                        wr[k].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-                        wr[k].dstSet          = set;
-                        wr[k].dstBinding      = (uint32_t)(3 + k);
-                        wr[k].descriptorCount = 1;
-                        wr[k].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                        wr[k].pImageInfo      = &ii[k];
-                    }
-                    VKT(vkUpdateDescriptorSets)(c.dev, 3, wr, 0, nullptr);
-                    const int w = c.targets[(size_t)out].t.w, h = c.targets[(size_t)out].t.h;
-                    float m[16];
-                    ortho(0.0f, 0.0f, (float)w, (float)h, m);
-                    begin_pass(rec, c.targets[(size_t)out].fb, c.rp_layer, w, h, transparent);
-                    use_pipe(rec, vs_pipe ? vs_pipe : pr->blend_off);
-                    if (vs_pipe)
-                    {
-                        // The vertex block: { mat4 dil_Matrix; vec4 dil_u0..3; float dil_Opacity; } (144 bytes),
-                        // and the mesh, in a buffer let go after the frame's fence.
-                        uint8_t vb[144] = {};
-                        scale_columns_dp(m, ce->dp);
-                        memcpy(vb, m, 64);
-                        memcpy(vb + 64, ce->u, 64);
-                        const float one = 1.0f;
-                        memcpy(vb + 128, &one, 4);
-                        const uint32_t offs[2] = { ubo_block(fb.d, sizeof fb.d), ubo_block(vb, sizeof vb) };
-                        VKT(vkCmdBindDescriptorSets)(rec.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, c.pl, 0, 1, &set, 2, offs);
-                        std::vector<float> mesh;
-                        effect_mesh(*ce, w, h, mesh);
-                        std::vector<DrawVert> dv(mesh.size() / 4);
-                        for (size_t q = 0; q < dv.size(); ++q)
-                        {
-                            dv[q].pos = Vec2(mesh[q * 4], mesh[q * 4 + 1]);
-                            dv[q].uv  = Vec2(mesh[q * 4 + 2], mesh[q * 4 + 3]);
-                            dv[q].col = 0xFFFFFFFFu;
-                        }
-                        Buf mb;
-                        if (make_buffer(mb, (VkDeviceSize)(dv.size() * sizeof(DrawVert)), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true))
-                        {
-                            memcpy(mb.map, dv.data(), dv.size() * sizeof(DrawVert));
-                            const VkDeviceSize zero_off = 0;
-                            VKT(vkCmdBindVertexBuffers)(rec.cmd, 0, 1, &mb.b, &zero_off);
-                            VKT(vkCmdDraw)(rec.cmd, (uint32_t)dv.size(), 1, 0, 0);
-                            c.upload_bufs.push_back(mb);
-                        }
-                    }
-                    else
-                    {
-                        const uint32_t offs[2] = { ubo_block(fb.d, sizeof fb.d), ubo_block(m, sizeof m) };
-                        VKT(vkCmdBindDescriptorSets)(rec.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, c.pl, 0, 1, &set, 2, offs);
-                        draw_fx_quad(rec, w, h);
-                    }
-                }
-                else
-                    into(out, pr->blend_off, c.targets[(size_t)si].t, fb);
-                end_pass(rec);
-                result = out;
-            }
-            made[(size_t)cmd.tex_pass] = result;
-            ++g_stats.effect_passes;
-        }
-
-        // layer.mipmap: the finished texture copied into one
-        // with a mip chain, made by blits, before the level above draws it
-        // back. Outside any render pass, between them.
-        for (size_t pi = 1; pi < passes.size(); ++pi)
-        {
-            if (passes[pi].depth != level || !passes[pi].mipmap || hit[pi] || made[pi] < 0)
-                continue;
-            if (rec.in_pass)
-                end_pass(rec);
-            const int src = made[pi];
-            const int w   = c.targets[(size_t)src].t.w, h = c.targets[(size_t)src].t.h;
-            const int dst = take_target(w, h, true);
-            if (dst < 0)
-                continue;
-            record_mip_copy(rec.cmd, c.targets[(size_t)src].t.img, c.targets[(size_t)dst].t.img, w, h,
-                            c.targets[(size_t)dst].t.levels);
-            made[pi] = dst;
-        }
-    }
-
-    for (size_t pi = 1; pi < passes.size(); ++pi)
-    {
-        if (hit[pi] || made[pi] < 0)
-            continue;
-        c.cache[pi].key    = key[pi];
-        c.cache[pi].target = made[pi];
-        c.targets[(size_t)made[pi]].held = true;
-    }
-    trim_targets();
+    VkFrame frame{ dl, c, screen };
+    frame.rec.cmd = c.cmd;
+    frame.damage  = ClipRect{ (float)screen.damage.offset.x, (float)screen.damage.offset.y,
+                              (float)(screen.damage.offset.x + (int)screen.damage.extent.width),
+                              (float)(screen.damage.offset.y + (int)screen.damage.extent.height) };
+    shared::draw_passes(dl, screen.w, screen.h, frame);
 }
 
 // Starts a recording: waits for the frame before it, lets go of what it kept alive, and opens the command buffer.
@@ -2807,6 +2753,7 @@ bool begin_recording()
     VkCommandBufferBeginInfo bi{};
     bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    ++g_ubo_frame;   // ubo_block(): nothing an older frame wrote is found again
     c.ubo_cursor = c.slot * kUboBlocks;
     c.ubo_end    = c.ubo_cursor + kUboBlocks;
     c.fx_cursor  = c.slot * kFxQuads;
@@ -2871,6 +2818,8 @@ bool make_swapchain(int w, int h)
         VKT(vkDestroySwapchainKHR)(c.dev, c.swap, nullptr);
     c.swap        = fresh;
     c.swap_extent = ext;
+    c.swap_w      = w;
+    c.swap_h      = h;
     // Dirty until every view, framebuffer and semaphore exists: a failure below
     // (out of memory) must make the next frame_begin() start over rather than
     // draw with a swapchain whose lists are short.
@@ -2931,7 +2880,12 @@ bool frame_begin(int w, int h, float r, float g, float b, float a)
         lost();
         return false;   // the next call builds it all again
     }
-    if (c.swap == VK_NULL_HANDLE || c.swap_dirty || (int)c.swap_extent.width != w || (int)c.swap_extent.height != h)
+    // Made again when the host's size moves on from the one it was made for -- not whenever it
+    // differs from the swapchain's own, which is the surface's: on X11 the two disagree for as long
+    // as a resize lasts (the host has heard of a size the surface has not taken), and that made a
+    // swapchain, with its wait for the device, at every frame of it. A surface that changes under
+    // the swapchain says so when an image is acquired (swap_dirty, VK_ERROR_OUT_OF_DATE_KHR).
+    if (c.swap == VK_NULL_HANDLE || c.swap_dirty || c.swap_w != w || c.swap_h != h)
         if (!make_swapchain(w, h))
             return false;
     if (!begin_recording())
@@ -3047,7 +3001,9 @@ void set_retained(bool on)
 {
     Ctx& c = V();
     c.retain_on = on;
-    if (!on && c.ready)
+    // Asked at every frame by the host: only a target that is there is waited for and freed
+    // (with partial redraw off this stalled every frame on vkDeviceWaitIdle).
+    if (!on && c.ready && (c.retain.img || c.retain_fb))
     {
         VKT(vkDeviceWaitIdle)(c.dev);
         free_retained();
@@ -3170,39 +3126,6 @@ bool frame_end()
     return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR || r == VK_ERROR_OUT_OF_DATE_KHR;
 }
 
-namespace {
-
-// The converted pixels of a read-back: BGRA or RGBA bytes of `fmt` into RGB rows (top first) or straight RGBA.
-void unpack_px(const uint8_t* src, bool bgra, int n, uint8_t* out, bool rgb, bool unpremultiply)
-{
-    for (int i = 0; i < n; ++i)
-    {
-        uint8_t r = src[i * 4 + (bgra ? 2 : 0)], g = src[i * 4 + 1], b = src[i * 4 + (bgra ? 0 : 2)], a = src[i * 4 + 3];
-        if (unpremultiply)
-        {
-            if (a == 0)
-                r = g = b = 0;
-            else
-            {
-                const int rr = (r * 255 + a / 2) / a, gg = (g * 255 + a / 2) / a, bb = (b * 255 + a / 2) / a;
-                r = (uint8_t)(rr > 255 ? 255 : rr);
-                g = (uint8_t)(gg > 255 ? 255 : gg);
-                b = (uint8_t)(bb > 255 ? 255 : bb);
-            }
-        }
-        if (rgb)
-        {
-            out[i * 3] = r; out[i * 3 + 1] = g; out[i * 3 + 2] = b;
-        }
-        else
-        {
-            out[i * 4] = r; out[i * 4 + 1] = g; out[i * 4 + 2] = b; out[i * 4 + 3] = a;
-        }
-    }
-}
-
-} // namespace
-
 // The finished frame, read back before it is presented: the copy is recorded after the draw, the frame is submitted
 // and waited for, and frame_end() then only presents.
 bool frame_read_rgb(int fb_h, int x, int y, int w, int h, std::vector<uint8_t>& rgb)
@@ -3240,7 +3163,7 @@ bool frame_read_rgb(int fb_h, int x, int y, int w, int h, std::vector<uint8_t>& 
     VKT(vkWaitForFences)(c.dev, 1, &c.fence, VK_TRUE, UINT64_MAX);
     c.fence_pending = false;
     rgb.resize((size_t)w * h * 3);
-    unpack_px((const uint8_t*)stage.map, c.color == VK_FORMAT_B8G8R8A8_UNORM, w * h, rgb.data(), true, false);
+    unpack_px((const uint8_t*)stage.map, c.color == VK_FORMAT_B8G8R8A8_UNORM, (size_t)w * (size_t)h, rgb.data(), true, false);
     free_buffer(stage);
     return true;
 }
@@ -3294,7 +3217,11 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
             end_pass(rec);
         }
         else
+        {
+            // The screen's cached layers stay the screen's: this list's own are let go after it.
+            shared::CacheAside<Target> aside(c.targets, c.cache, c.cache_aside);
             draw_list(dl, s);
+        }
         VkBufferImageCopy r{};
         r.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
         r.imageExtent      = { (uint32_t)w, (uint32_t)h, 1 };
@@ -3311,7 +3238,7 @@ bool render_to_rgba(const DrawList& dl, int w, int h, std::vector<uint8_t>& rgba
     if (good)
     {
         rgba.resize((size_t)w * h * 4);
-        unpack_px((const uint8_t*)out.map, c.color == VK_FORMAT_B8G8R8A8_UNORM, w * h, rgba.data(), false, true);
+        unpack_px((const uint8_t*)out.map, c.color == VK_FORMAT_B8G8R8A8_UNORM, (size_t)w * (size_t)h, rgba.data(), false, true);
     }
     free_buffer(out);
     if (fb) VKT(vkDestroyFramebuffer)(c.dev, fb, nullptr);

@@ -1540,12 +1540,10 @@ void AppLoop::draw_frame()
         // built again once the window is back (WM_SIZE marks it dirty).
         posted = false;
         in_frame = true;
-        const double now = NowSeconds();
-        dil::set_frame_time(0.0f, now);
-        dil::run_frame_tasks();
         // A task asking for "the next frame" (a response handled, a screen to
-        // redraw) is looked at again a refresh period later, not at once.
-        take_idle(dil::take_frame_wants(), now, pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0);
+        // redraw) is looked at again a refresh period later, not at once
+        // (dil_host_loop.h, as the Android host's frames without a window).
+        dil::host::idle_frame(*this, NowSeconds(), pacer.period() > 0.0 ? pacer.period() : 1.0 / 60.0);
         in_frame = false;
         return;
     }
@@ -1566,9 +1564,7 @@ void AppLoop::draw_frame()
     if (dil::desktop::win32::window_refresh_period(hwnd, &period))
     {
         // (Another display, another rate: what the frames cost is judged afresh.)
-        if (refresh > 0.0 && fabs(period - refresh) > 0.05 * refresh)
-            divisor.reset();
-        refresh = period;
+        dil::host::divisor_period(divisor, refresh, period);
         pacer.set_period(period);
     }
     float dt = pacer.step(now);
@@ -1758,28 +1754,13 @@ void AppLoop::draw_frame()
         bool ok = w32::read_surface(surface, 0, 0, fb_w, fb_h, rgb);
         if (ok)
         {
-            // A 24-bit BMP, top row last as the format wants.
-            const int stride = (fb_w * 3 + 3) & ~3;
-            std::vector<uint8_t> bmp((size_t)stride * (size_t)fb_h, 0);
-            for (int y = 0; y < fb_h; ++y)
-                for (int x = 0; x < fb_w; ++x)
-                {
-                    const uint8_t* s = &rgb[((size_t)y * (size_t)fb_w + (size_t)x) * 3];
-                    uint8_t*       d = &bmp[(size_t)(fb_h - 1 - y) * (size_t)stride + (size_t)x * 3];
-                    d[0] = s[2]; d[1] = s[1]; d[2] = s[0];
-                }
-            BITMAPFILEHEADER fh{};
-            BITMAPINFOHEADER ih{};
-            ih.biSize = sizeof ih; ih.biWidth = fb_w; ih.biHeight = fb_h; ih.biPlanes = 1; ih.biBitCount = 24;
-            ih.biCompression = BI_RGB; ih.biSizeImage = (DWORD)bmp.size();
-            fh.bfType = 0x4D42; fh.bfOffBits = sizeof fh + sizeof ih; fh.bfSize = fh.bfOffBits + ih.biSizeImage;
+            // A 24-bit BMP, the same bytes on every host (dil_host_loop.h).
             if (FILE* out = dil::open_local(g_opt.shot, "wb"))   // UTF-8, as --shot was read
             {
-                fwrite(&fh, sizeof fh, 1, out);
-                fwrite(&ih, sizeof ih, 1, out);
-                fwrite(bmp.data(), 1, bmp.size(), out);
+                ok = dil::host::write_bmp(out, rgb.data(), fb_w, fb_h);
                 fclose(out);
-                LOGI("wrote %s (%d x %d px, %s)", g_opt.shot.c_str(), fb_w, fb_h, w32::surface_description(surface));
+                if (ok)
+                    LOGI("wrote %s (%d x %d px, %s)", g_opt.shot.c_str(), fb_w, fb_h, w32::surface_description(surface));
             }
             else
                 ok = false;
@@ -1876,13 +1857,9 @@ void AppLoop::draw_frame()
 // a quiet spell, says nothing about whether frames can keep up.
 void AppLoop::note_cost(double seconds)
 {
-    if (!g_switches.divisor || !in_run || refresh <= 0.0)
-        return;
-    const int was = divisor.divisor();
-    const int now = divisor.frame(seconds, refresh);
-    if (now != was)
-        LOGI("frames are shown every %d refresh(es) now: they take %.1f ms, a refresh is %.1f ms", now,
-             divisor.average() * 1000.0, refresh * 1000.0);
+    // (Judged, and a change logged, as every host's: dil_host_loop.h.)
+    if (g_switches.divisor)
+        dil::host::note_frame_cost(divisor, in_run, refresh, seconds, -1.0, "dilapp");
 }
 
 

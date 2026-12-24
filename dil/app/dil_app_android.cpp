@@ -51,6 +51,7 @@
 #include "dil/render/dil_gpu.h"
 #include "dil/runtime/dil_pacing.h"
 #include "dil/runtime/dil_host_loop.h"
+#include "dil/support/dil_egl_damage.h"
 #include "dil/runtime/dil_settings.h"
 #include "dil/support/dil_android.h"
 #if DIL_INBOUND
@@ -105,17 +106,10 @@ double NowMs() { return NowSeconds() * 1000.0; }
 // time: postFrameCallback64 is API 29, postFrameCallback API 24 (whose `long`
 // is only wide enough on a 64-bit build).
 
-// Whether display `d` has the EGL extension `name`.
+// Whether display `d` has the EGL extension `name` (dil_egl_damage.h: as a whole word).
 bool egl_has(EGLDisplay d, const char* name)
 {
-    const char* ext = eglQueryString(d, EGL_EXTENSIONS);
-    if (!ext)
-        return false;
-    const size_t n = strlen(name);
-    for (const char* at = strstr(ext, name); at; at = strstr(at + 1, name))
-        if ((at == ext || at[-1] == ' ') && (at[n] == ' ' || at[n] == 0))
-            return true;
-    return false;
+    return dil::egl_damage::has_extension(eglQueryString(d, EGL_EXTENSIONS), name);
 }
 
 // P14: the EGL extensions partial redraw needs, looked up once per display.
@@ -129,15 +123,14 @@ struct EglDamage
     Rects set      = nullptr;   // eglSetDamageRegionKHR
     Rects swap     = nullptr;   // eglSwapBuffersWithDamageKHR / EXT
 
+    // Which of them the display has, and their entry points: the choice is every EGL
+    // host's (dil_egl_damage.h); the calls are this one's.
     void look(EGLDisplay d)
     {
-        auto has = [&](const char* name) { return egl_has(d, name); };
-        // KHR_partial_update brings the same query (EGL_BUFFER_AGE_KHR, 0x313D).
-        age  = has("EGL_EXT_buffer_age") || has("EGL_KHR_partial_update");
-        set  = has("EGL_KHR_partial_update") ? (Rects)eglGetProcAddress("eglSetDamageRegionKHR") : nullptr;
-        swap = has("EGL_KHR_swap_buffers_with_damage") ? (Rects)eglGetProcAddress("eglSwapBuffersWithDamageKHR")
-             : has("EGL_EXT_swap_buffers_with_damage") ? (Rects)eglGetProcAddress("eglSwapBuffersWithDamageEXT")
-                                                         : nullptr;
+        const dil::egl_damage::Caps c = dil::egl_damage::caps(eglQueryString(d, EGL_EXTENSIONS));
+        age  = c.age;
+        set  = c.set_proc ? (Rects)eglGetProcAddress(c.set_proc) : nullptr;
+        swap = c.swap_proc ? (Rects)eglGetProcAddress(c.swap_proc) : nullptr;
     }
 };
 
@@ -585,8 +578,9 @@ struct AppLoop : dil::host::FrameSchedule
     // long its swap took (dil_host_loop.h, as the Windows host's DIL_PACE).
     dil::host::PaceTrace pace_trace;
 
-    // Swaps that failed in a row, for a reason other than a lost context.
-    int swap_fails = 0;
+    // Swaps that failed in a row, for a reason other than a lost context: when the next is tried
+    // (dil_host_loop.h, as the Windows and Linux hosts' presents).
+    dil::host::PresentRetry swap_retry;
 
     // The window's size while the surface has not taken it yet, and the
     // frames drawn to make it (draw_frame(), after the swap).
@@ -628,6 +622,8 @@ struct AppLoop : dil::host::FrameSchedule
     dil::Component& screen() const { return *owner->screen_; }
 
     bool init_display();
+    bool open_display(bool with_window);
+    void prepare_display();
     bool resume_display();
     void park_display();
     void term_display();
@@ -860,12 +856,14 @@ bool AppLoop::resume_display()
     return true;
 }
 
-bool AppLoop::init_display()
+// The display, the config, the context and everything made in it once -- DIL's renderer (its
+// shaders), the system's fonts and the app's own. With a window: current on a surface for it,
+// ready to draw. Without one (`with_window` false): current on nothing
+// (EGL_KHR_surfaceless_context) or on a 1 x 1 pbuffer, exactly as park_display() leaves a
+// context whose window went -- resume_display() then only has to make the surface. False, with
+// everything torn down, when it cannot be had.
+bool AppLoop::open_display(bool with_window)
 {
-    // The context kept while there was no window (park_display()).
-    if (context != EGL_NO_CONTEXT && resume_display())
-        return true;
-
     const EGLint config_attrs[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE,    EGL_WINDOW_BIT,
@@ -881,6 +879,7 @@ bool AppLoop::init_display()
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr))
     {
         LOGE("eglInitialize failed");
+        display = EGL_NO_DISPLAY;
         return false;
     }
 
@@ -895,23 +894,36 @@ bool AppLoop::init_display()
         return false;
     }
 
-    // Match the window buffer format to the config we picked.
-    EGLint native_visual = 0;
-    eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &native_visual);
-    ANativeWindow_setBuffersGeometry(app->window, 0, 0, native_visual);
-
-    surface = eglCreateWindowSurface(display, config, app->window, nullptr);
     context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attrs);
-    if (surface == EGL_NO_SURFACE || context == EGL_NO_CONTEXT ||
-        !eglMakeCurrent(display, surface, surface, context))
+    bool current = false;
+    if (with_window)
     {
-        LOGE("EGL surface/context creation failed");
+        // Match the window buffer format to the config we picked.
+        EGLint native_visual = 0;
+        eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &native_visual);
+        ANativeWindow_setBuffersGeometry(app->window, 0, 0, native_visual);
+        surface = eglCreateWindowSurface(display, config, app->window, nullptr);
+        current = surface != EGL_NO_SURFACE && context != EGL_NO_CONTEXT &&
+                  eglMakeCurrent(display, surface, surface, context);
+        if (!current)
+            LOGE("EGL surface/context creation failed");
+    }
+    else if (context != EGL_NO_CONTEXT)
+    {
+        current = surfaceless && eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context);
+        if (!current)
+        {
+            const EGLint attrs[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
+            parked  = eglCreatePbufferSurface(display, config, attrs);
+            current = parked != EGL_NO_SURFACE && eglMakeCurrent(display, parked, parked, context);
+        }
+    }
+    if (!current)
+    {
         term_display();
         return false;
     }
-    eglSwapInterval(display, 1);
     egl_damage.look(display);
-    damage.reset();   // a new surface: its buffers hold nothing yet
     LOGI("partial redraw (P14): buffer age %s, partial update %s, swap with damage %s",
          egl_damage.age ? "yes" : "no", egl_damage.set ? "yes" : "no", egl_damage.swap ? "yes" : "no");
 
@@ -933,6 +945,35 @@ bool AppLoop::init_display()
     // the first frame so every screen -- and the app font main.cpp named -- has
     // them at once. Once: a new window after a pause finds them already there.
     dil::load_bundled_fonts();
+    return true;
+}
+
+// Before the first window comes. Android makes the activity's window on its own thread while
+// this one waits in the loop, and everything above but the surface needs no window: done now,
+// the first frame waits for a surface and nothing else, where it used to start with the
+// display, the context, the renderer's shaders and the fonts (as the Windows host makes its
+// device while its window is made). Where a context cannot be current without a window
+// (no surfaceless context and no pbuffer for the config) nothing is kept, and the window's
+// arrival does it all, as before.
+void AppLoop::prepare_display()
+{
+    if (context != EGL_NO_CONTEXT || app->window)
+        return;
+    const double t0 = NowMs();
+    if (open_display(false))
+        LOGI("the renderer was started before the window came (%.1f ms)", NowMs() - t0);
+}
+
+bool AppLoop::init_display()
+{
+    // The context kept while there was no window (park_display()), or made before the first
+    // one (prepare_display()).
+    if (context != EGL_NO_CONTEXT && resume_display())
+        return true;
+    if (!open_display(true))
+        return false;
+    eglSwapInterval(display, 1);
+    damage.reset();   // a new surface: its buffers hold nothing yet
 
     ready = true;
     dirty = true;
@@ -966,12 +1007,7 @@ void AppLoop::draw_frame()
     in_run = last > 0.0 && now - last < 0.1;
     last   = now;
     // (Another rate -- 120 Hz to 60, a saver: what the frames cost is judged afresh.)
-    if (const double p = pacer.period(); p > 0.0)
-    {
-        if (refresh > 0.0 && fabs(p - refresh) > 0.05 * refresh)
-            divisor.reset();
-        refresh = p;
-    }
+    dil::host::divisor_period(divisor, refresh, pacer.period());
     g_frame_log.paced((int)frame_every(), (double)dt * 1000.0);
     if (g_props.cost_ms > 0.0)
         for (const double until = NowMs() + g_props.cost_ms; NowMs() < until;) {}
@@ -1188,12 +1224,12 @@ void AppLoop::draw_frame()
     dmg.age(damage, age);
     const bool           all  = dmg.all;
     const dil::ClipRect& need = dmg.need;
-    // GL's rows count from the bottom.
+    // GL's rows count from the bottom (dil_egl_damage.h).
     auto gl_rect = [&](const dil::ClipRect& r, EGLint* out) {
-        out[0] = (EGLint)floorf(r.x0);
-        out[1] = fb_h - (EGLint)ceilf(r.y1);
-        out[2] = (EGLint)ceilf(r.x1) - out[0];
-        out[3] = (EGLint)ceilf(r.y1) - (EGLint)floorf(r.y0);
+        int q[4];
+        dil::egl_damage::rect(r, fb_h, q);
+        for (int i = 0; i < 4; ++i)
+            out[i] = (EGLint)q[i];
     };
     if (!all && egl_damage.set)
     {
@@ -1280,19 +1316,26 @@ void AppLoop::draw_frame()
         // Not shown for another reason (a window on its way out, a buffer
         // that could not be had): no buffer holds this frame, so nothing is
         // known of any of them, and the next frame is a whole one. Tried
-        // again at once a few times, then left to whatever wakes the loop
-        // next -- a surface that never takes a frame is not drawn for ever.
+        // again at once the first time, then a tenth of a second apart and
+        // from then on a second (PresentRetry) -- never back to back, and
+        // never given up on: three tries at once and then nothing left a
+        // window that took its first frame a moment late blank until
+        // something else woke the loop.
         damage.reset();
-        if (++swap_fails <= 3)
-        {
+        const bool   first = swap_retry.fails == 0;
+        const double wait  = swap_retry.failed();
+        if (first || swap_retry.fails == 5)
             LOGE("the frame was not shown (EGL error 0x%x)", why);
-            dirty = true;
-        }
+        // A whole build at that time (a time that has come is a frame due: FrameSchedule).
+        next      = false;
+        fast_next = false;
+        if (swapped / 1000.0 + wait < at)
+            at = swapped / 1000.0 + wait;
         hint.rest(swapped);
         pace_trace.frame("dilapp", now, dt, waited_vsync, "failed", swapped - swap0, next, false);
         return;
     }
-    swap_fails = 0;
+    swap_retry.shown();
     // On screen, for whoever waits to hear so (dil.h, "Frames on screen"):
     // said by the host as it swaps, where it used to be taken as shown by the
     // start of the next frame -- which a swap that failed was too, and which
@@ -1379,12 +1422,9 @@ void AppLoop::frame_without_surface()
 // shows is worked out when there is a window again.
 void AppLoop::idle_frame()
 {
-    const double now = NowSeconds();
     posted = false;
-    dil::set_frame_time(0.0f, now);
-    dil::run_frame_tasks();
-    // A task asking for "the next frame" is looked at again a period later, not at once.
-    take_idle(dil::take_frame_wants(), now, period());
+    // (dil_host_loop.h: a task asking for "the next frame" is looked at again a period later, not at once.)
+    dil::host::idle_frame(*this, NowSeconds(), period());
 }
 
 // How long the loop may sleep: not at all when a frame is due, until the time
@@ -1405,16 +1445,12 @@ uint32_t AppLoop::frame_every() const { return g_props.divisor ? (uint32_t)divis
 // a quiet spell, says nothing about whether frames can keep up.
 void AppLoop::note_cost(double seconds)
 {
-    if (!g_props.divisor || !g_props.pace_vsync || !in_run || refresh <= 0.0)
+    if (!g_props.divisor || !g_props.pace_vsync)
         return;
-    const int was = divisor.divisor();
     // (A frame started at its vsync that took all but the whole period is still shown at the
     // next one -- measured: 15 ms of cost on a 16.7 ms display, every vsync made -- so only
-    // frames past a period take the next divisor.)
-    const int k   = divisor.frame(seconds, refresh, 1.0);
-    if (k != was)
-        LOGI("frames are shown every %d refresh(es) now: they take %.1f ms, a refresh is %.1f ms", k,
-             divisor.average() * 1000.0, refresh * 1000.0);
+    // frames past a period take the next divisor: FrameDivisor::frame()'s `fits_part` is 1.)
+    dil::host::note_frame_cost(divisor, in_run, refresh, seconds, 1.0, "dilapp");
 }
 
 // Whether the frame that is due waits for a vsync still: see `used_vsync`.
@@ -1683,6 +1719,13 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
     app_->onInputEvent         = OnInputEvent;
     app_->inputPollSource.process = ProcessInput;
     app_->cmdPollSource.process   = ProcessCmd;
+
+    // The renderer and the fonts, while Android is still making the window (prepare_display()).
+    {
+        std::lock_guard<std::mutex> hold(g_dil_lock);
+        if (g_current_app.load() == this)
+            loop.prepare_display();
+    }
 
     for (;;)
     {

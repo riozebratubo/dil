@@ -1,6 +1,7 @@
 #include "dil/support/linux/dil_egl.h"
 
 #include "dil/runtime/dil_log.h"
+#include "dil/support/dil_egl_damage.h"
 #include "dil/support/linux/dil_dl_libs.h"
 
 #include <string.h>
@@ -162,18 +163,13 @@ bool Context::create(Platform platform, void* native_display)
         dil::log_error("dil", "EGL: no OpenGL 3.3 or OpenGL ES 3 context (error 0x%x)", (unsigned)e.eglGetError());
         return false;
     }
-    typedef EGLBoolean (*SwapDamage)(EGLDisplay, EGLSurface, EGLint*, EGLint);
-    d->swap_with_damage = (SwapDamage)e.eglGetProcAddress("eglSwapBuffersWithDamageKHR");
-    if (!d->swap_with_damage)
-        d->swap_with_damage = (SwapDamage)e.eglGetProcAddress("eglSwapBuffersWithDamageEXT");
+    // Partial redraw (P14): which extensions give it is every EGL host's choice (dil_egl_damage.h).
     {
-        const char* exts = e.eglQueryString(d->display, EGL_EXTENSIONS);
-        auto has = [&](const char* n) { return exts && strstr(exts, n) != nullptr; };
-        d->buffer_age = has("EGL_EXT_buffer_age") || has("EGL_KHR_partial_update");
-        if (has("EGL_KHR_partial_update"))
-            d->set_damage_region = (SwapDamage)e.eglGetProcAddress("eglSetDamageRegionKHR");
-        if (!has("EGL_KHR_swap_buffers_with_damage") && !has("EGL_EXT_swap_buffers_with_damage"))
-            d->swap_with_damage = nullptr;
+        typedef EGLBoolean (*Rects)(EGLDisplay, EGLSurface, EGLint*, EGLint);
+        const dil::egl_damage::Caps c = dil::egl_damage::caps(e.eglQueryString(d->display, EGL_EXTENSIONS));
+        d->buffer_age        = c.age;
+        d->set_damage_region = c.set_proc ? (Rects)e.eglGetProcAddress(c.set_proc) : nullptr;
+        d->swap_with_damage  = c.swap_proc ? (Rects)e.eglGetProcAddress(c.swap_proc) : nullptr;
     }
     dil::log_info("dil", "EGL %d.%d (%s), %s context", (int)major, (int)minor, vendor(),
                   d->gles ? "OpenGL ES 3" : "OpenGL 3.3 core");
@@ -293,7 +289,7 @@ int Context::buffer_age(Surface* s)
     if (!ok() || !s || !d->buffer_age)
         return 0;
     EGLint age = 0;
-    if (!d->e->eglQuerySurface(d->display, s->s, 0x313D /* EGL_BUFFER_AGE_EXT */, &age))
+    if (!d->e->eglQuerySurface(d->display, s->s, dil::egl_damage::kBufferAgeAttribute, &age))
         return 0;
     return age < 0 ? 0 : (int)age;
 }
