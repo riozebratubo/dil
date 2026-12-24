@@ -3123,7 +3123,11 @@ bool frame_end()
     }
     if (r == VK_SUBOPTIMAL_KHR || r == VK_ERROR_OUT_OF_DATE_KHR)
         c.swap_dirty = true;
-    return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR || r == VK_ERROR_OUT_OF_DATE_KHR;
+    // Out of date: the image was not presented, and the host hears so -- no buffer holds the frame,
+    // and it is drawn again, whole, into the swapchain frame_begin() makes next. Said to be shown,
+    // the last frame of a change stayed off the screen until something else changed: an unchanged
+    // frame after it is not drawn at all.
+    return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR;
 }
 
 // The finished frame, read back before it is presented: the copy is recorded after the draw, the frame is submitted

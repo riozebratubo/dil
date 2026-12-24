@@ -357,6 +357,14 @@ struct AppLoop : dil::host::FrameSchedule
     double            refresh    = 0.0;
     double            prev_start = 0.0;
     bool              in_run     = false;
+    // When the frame after a divided one was to start: frames `divisor` refreshes apart from
+    // start to start, counted from the frame that began the run and not from each frame's own
+    // start -- which the loop's wake-up moves about, and frames at uneven starts go up at uneven
+    // vsyncs. 0: no such frame.
+    double            pace_next  = 0.0;
+    // What of this frame was waiting for the display and not work: a swapchain image to be had,
+    // a buffer to come back. Not part of what the frame cost (note_frame_cost()).
+    double            waited     = 0.0;
     bool              divisor_on = true;   // the `divisor` switch
     int               frame_every() const { return divisor_on && refresh > 0.0 ? divisor.divisor() : 1; }
 
@@ -381,6 +389,7 @@ struct AppLoop : dil::host::FrameSchedule
     bool drawable() const;
     void context_lost();
     void retry_at(double wait);
+    void retry_whole(double wait);
     void save_geometry();
 };
 
@@ -520,6 +529,18 @@ void AppLoop::retry_at(double wait)
         at = t;
 }
 
+// The main window's frame failed -- no context, no device, no present: tried again `wait` from now,
+// by a whole build, and by nothing sooner. What the last frame asked of the next is dropped: left
+// set, `next` had the loop come straight back for as long as the failure lasted (an animation
+// running as the device went), and a fast frame would draw the old list's textures, which a
+// device made again no longer has. The frame built then asks again.
+void AppLoop::retry_whole(double wait)
+{
+    next      = false;
+    fast_next = false;
+    retry_at(wait);
+}
+
 // The GL context is gone (EGL_CONTEXT_LOST), and every texture with it: a new one, the renderer
 // started again in it, and everything drawn whole. Before, the host only asked for the next frame, and
 // drew into the lost context back to back for good.
@@ -571,7 +592,19 @@ void AppLoop::draw_frame()
         // Tried again by a whole frame, at once the first time and then after a wait (PresentRetry):
         // asking for the next frame here had the loop come straight back for as long as it failed.
         in_frame = false;
-        retry_at(bind_retry.failed());
+        retry_whole(bind_retry.failed());
+        return;
+    }
+    // Vulkan's device, lost with the frame before (frame_end(), or frame_begin() below): made again
+    // here, before the screen is built. frame_begin() makes it again too -- but by then the list is
+    // built, against a device that was not there: no glyph page and no picture could be uploaded
+    // for it (create_texture() answers 0), and the frame went up with its text and pictures
+    // missing, to stay until something else changed (review 2026-12-24; the Windows host
+    // compares the graphics generation around its begin for the same reason).
+    if (dil::gpu::owns_present() && !dil::gpu::ready() && !dil::gpu::init())
+    {
+        in_frame = false;
+        retry_whole(bind_retry.failed());
         return;
     }
     bind_retry.shown();
@@ -590,7 +623,8 @@ void AppLoop::draw_frame()
         refresh = 0.0;
     const float  dt   = pacer.step(now);
     last              = now;
-    in_run            = prev_start > 0.0 && now - prev_start < 0.1;
+    in_run            = prev_start > 0.0 && dil::host::frame_in_run(now - prev_start, refresh, frame_every());
+    waited            = 0.0;
     prev_start        = now;
     g_frame_log.paced(frame_every(), (double)dt * 1000.0);
 
@@ -833,6 +867,11 @@ void AppLoop::draw_frame()
     {
         // The screen already shows this frame: nothing to draw, nothing to swap.
         dmg.skipped(damage);
+        // What waits for the moment no frame is open (a grab put off: dil_grab.cpp) is run from
+        // gpu::frame_begin(), which a frame that is not drawn never reaches -- so here, where none
+        // is open either. (Vulkan's; GL has nothing put off.)
+        if (vk)
+            dil::run_gpu_frame_begin_hook();
         dil::note_frame_shown();   // the window shows this frame already (dil.h, "Frames on screen")
         g_frame_log.skipped();
         other_windows(now, fast);
@@ -861,7 +900,11 @@ void AppLoop::draw_frame()
         // and asks again shortly: the list was built for nothing, so no buffer holds it -- the next
         // frame is a whole one, and built again (a fast frame would draw this list's textures, which
         // a device made again no longer has).
-        if (vk && !dil::gpu::frame_begin(fb_w, fb_h, clear[0], clear[1], clear[2], 1.0f))
+        // (Where a frame waits for the display when it is ahead of it -- an image to acquire, the
+        // frame in flight -- as GL's does asking for its buffer's age: `waited`, not work.)
+        const double wait0 = NowSeconds();
+        const bool   begun = !vk || dil::gpu::frame_begin(fb_w, fb_h, clear[0], clear[1], clear[2], 1.0f);
+        if (!begun)
         {
             damage.reset();
             in_frame  = false;
@@ -873,6 +916,7 @@ void AppLoop::draw_frame()
         }
         // (After the frame is begun: a swapchain made again there has no retained target yet.)
         const int age = !partial_on || shooting || whole ? 0 : vk ? dil::gpu::retained_age() : display->buffer_age();
+        waited = NowSeconds() - wait0;
         dmg.age(damage, age);
         if (!vk)
         {
@@ -972,7 +1016,7 @@ void AppLoop::draw_frame()
         if (!vk)
             context_lost();
         damage.reset();
-        retry_at(present_retry.failed());
+        retry_whole(present_retry.failed());
     }
     else
     {
@@ -980,18 +1024,31 @@ void AppLoop::draw_frame()
         // On screen, for whoever waits to hear so (dil.h, "Frames on screen"): said as it is
         // presented, as the Android and Windows hosts say it -- not taken as shown by the start of
         // the next frame, which a present that failed was too.
-        if (!vk_unseen)
+        // (Not a window kept off the screen: its swap put nothing up, GL's as Vulkan's.)
+        if (!hide_now || shooting)
             dil::note_frame_shown();
         g_frame_log.shown(build_ms, gpu_ms, present_ms, !dmg.all, dmg.share(fb_w, fb_h));
-        // What the frame cost this thread, all of it but the present (which may have waited for
-        // the display), and the divisor judged by it: a frame of a run that cannot keep up is
-        // held for `divisor` refreshes from its start, less half of one for the clock's jitter.
+        // What the frame cost this thread -- all of it but the present and the waits for the
+        // display before it (`waited`), which are the display's pace and not the frame's work: with
+        // them counted, a cheap animation that only ever waited for its swapchain image read as a
+        // refresh of cost, and was shown at half rate -- and the divisor judged by it.
         if (divisor_on && refresh > 0.0 && !vk_unseen)
         {
-            dil::host::note_frame_cost(divisor, in_run, refresh, swap0 / 1000.0 - now, -1.0, "dilapp");
-            if (next && frame_every() > 1)
-                hold(now + ((double)frame_every() - 0.5) * refresh);
+            dil::host::note_frame_cost(divisor, in_run, refresh, swap0 / 1000.0 - now - waited, -1.0, "dilapp");
+            const int k = frame_every();
+            if (next && k > 1)
+            {
+                // The next frame `k` refreshes after this one was to start (pace_next, when this
+                // is the frame it named; this frame's own start otherwise).
+                const double base = in_run && pace_next > 0.0 && fabs(now - pace_next) < 0.5 * refresh ? pace_next : now;
+                pace_next         = base + (double)k * refresh;
+                hold(pace_next);
+            }
+            else
+                pace_next = 0.0;
         }
+        else
+            pace_next = 0.0;
     }
     // Nothing went to the screen to wait on (a window not shown takes no buffer, and so no frame
     // callback): the next frame is held a refresh period, as after a frame that changed nothing.

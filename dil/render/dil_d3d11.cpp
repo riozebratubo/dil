@@ -1543,6 +1543,10 @@ struct D3dFrame
         else
             set_target(t.rtv.Get());
         clear(t.rtv.Get(), 0, 0, 0, 0);
+        // (The target's own size, which is what the pass's coordinates are scaled to: the pool
+        // gives none past kMaxTargetSide, whatever was asked.)
+        ps.vw = t.w;
+        ps.vh = t.h;
         open(ps);
         return true;
     }

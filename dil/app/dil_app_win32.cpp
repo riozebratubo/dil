@@ -1569,7 +1569,7 @@ void AppLoop::draw_frame()
     }
     float dt = pacer.step(now);
     last     = now;
-    in_run   = prev_start > 0.0 && now - prev_start < 0.1;
+    in_run   = prev_start > 0.0 && dil::host::frame_in_run(now - prev_start, refresh, divisor.divisor());
     // A frame of a run begun sooner than a refresh after the one before it is
     // still shown a refresh after that one, whenever it was built -- so that
     // is how far its animations move. (The frame that puts the loop a frame

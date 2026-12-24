@@ -815,9 +815,12 @@ void AppLoop::park_display()
     bool kept = surfaceless && eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context);
     if (!kept)
     {
+        // (The one it is parked on already, when there is one: parked twice running -- or
+        // prepared before a window that never came -- made a second and lost the first.)
         const EGLint attrs[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
-        parked = eglCreatePbufferSurface(display, config, attrs);
-        kept   = parked != EGL_NO_SURFACE && eglMakeCurrent(display, parked, parked, context);
+        if (parked == EGL_NO_SURFACE)
+            parked = eglCreatePbufferSurface(display, config, attrs);
+        kept = parked != EGL_NO_SURFACE && eglMakeCurrent(display, parked, parked, context);
     }
     if (!kept)
     {
@@ -851,6 +854,7 @@ bool AppLoop::resume_display()
     parked = EGL_NO_SURFACE;
     eglSwapInterval(display, 1);
     damage.reset();   // a new surface: its buffers hold nothing yet
+    swap_retry.shown();   // ...and has failed no swap: the last window's failures are not its own
     ready = true;
     dirty = true;
     return true;
@@ -974,6 +978,7 @@ bool AppLoop::init_display()
         return false;
     eglSwapInterval(display, 1);
     damage.reset();   // a new surface: its buffers hold nothing yet
+    swap_retry.shown();   // ...and has failed no swap: the last window's failures are not its own
 
     ready = true;
     dirty = true;
@@ -1004,7 +1009,7 @@ void AppLoop::draw_frame()
     if (vsync.period > 0.0)
         pacer.set_period(vsync.period);   // the display's own, not one learned from the frames (Vsync::period)
     const float  dt  = pacer.step(now, vsync.last);
-    in_run = last > 0.0 && now - last < 0.1;
+    in_run = last > 0.0 && dil::host::frame_in_run(now - last, refresh, (int)frame_every());
     last   = now;
     // (Another rate -- 120 Hz to 60, a saver: what the frames cost is judged afresh.)
     dil::host::divisor_period(divisor, refresh, pacer.period());

@@ -653,6 +653,17 @@ inline void divisor_period(dil::FrameDivisor& divisor, double& refresh, double p
     refresh = period;
 }
 
+// Whether a frame begun `since_last` seconds after the one before it is one of
+// a run -- an animation, a drag -- whose cost says whether frames keep up: a
+// tenth of a second apart at most, or as far apart as the divisor itself puts
+// them. (By the tenth alone, frames shown every third refresh of a 30 Hz
+// display were never of a run, and the divisor, once there, never came down.)
+inline bool frame_in_run(double since_last, double refresh, int divisor)
+{
+    const double apart = ((double)(divisor > 1 ? divisor : 1) + 1.5) * (refresh > 0.0 ? refresh : 0.0);
+    return since_last < (apart > 0.1 ? apart : 0.1);
+}
+
 // A frame took `seconds` of the frame thread to make, without any wait for the
 // display. Of a run of frames (`in_run`: an animation, a drag) the divisor is
 // judged again -- a frame on its own, after a quiet spell, says nothing about

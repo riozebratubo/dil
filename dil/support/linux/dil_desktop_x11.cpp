@@ -405,7 +405,7 @@ private:
     Window       win_;
     WindowSpec   spec_;
     float        scale_ = 1.0f;
-    double       refresh_hz_ = 0.0;   // the primary screen's, from RandR (0: not known)
+    double       refresh_hz_ = 0.0;   // the screens', from RandR (0: not known, or not the same on all)
     Keyboard     kbd_;
     std::vector<unsigned> down_;   // keycodes held, to tell a repeat from a press
     std::vector<X11Child*> children_;
@@ -1693,17 +1693,23 @@ void X11Display::read_screens()
                                                ? rr.GetCrtcInfo(dpy_, res, info->crtc) : nullptr;
                     if (crtc && crtc->width && crtc->height)
                     {
-                        // The first screen's refresh (the primary's: it is listed first), from
-                        // its mode's timings: what refresh_period() answers.
-                        if (list.empty())
+                        // The screens' refresh, from each one's mode's timings: what
+                        // refresh_period() answers. One answer for the window whichever screen it
+                        // is on, so only where they all agree -- and not for an interlaced or
+                        // doubled mode, whose rate the timings alone do not give.
                         {
-                            refresh_hz_ = 0.0;
+                            double hz = 0.0;
                             for (int m = 0; m < res->nmode; ++m)
                             {
                                 const DilXRRModeInfo& mi = res->modes[m];
-                                if (mi.id == crtc->mode && mi.hTotal && mi.vTotal)
-                                    refresh_hz_ = (double)mi.dotClock / ((double)mi.hTotal * (double)mi.vTotal);
+                                if (mi.id == crtc->mode && mi.hTotal && mi.vTotal &&
+                                    !(mi.modeFlags & (0x10 /* RR_Interlace */ | 0x20 /* RR_DoubleScan */)))
+                                    hz = (double)mi.dotClock / ((double)mi.hTotal * (double)mi.vTotal);
                             }
+                            if (list.empty())
+                                refresh_hz_ = hz;
+                            else if (refresh_hz_ > 0.0 && !(hz > 0.0 && fabs(hz - refresh_hz_) < 0.01 * refresh_hz_))
+                                refresh_hz_ = 0.0;
                         }
                         dil::screen::Info s;
                         s.name   = std::string(info->name, (size_t)info->nameLen);

@@ -1802,6 +1802,10 @@ struct GlFrame
         else
             glClear(GL_COLOR_BUFFER_BIT);
         glEnable(GL_SCISSOR_TEST);
+        // (The target's own size, which is what the pass's coordinates are scaled to: the pool
+        // gives none past kMaxTargetSide, whatever was asked.)
+        ps.vw = b.targets[(size_t)ti].w;
+        ps.vh = b.targets[(size_t)ti].h;
         open(ps);
         return true;
     }
