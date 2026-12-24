@@ -16007,6 +16007,12 @@ private:
                    " = dil_v_; dil::bump_content_revision(); } }";
         }
 
+        // Kept where a SplitView's drag put it while the binding says what it
+        // said before the drag (dil::bound_preferred).
+        if (std::string(a.spec->field) == "layout->pref_w" || std::string(a.spec->field) == "layout->pref_h")
+            return gd + f + " = dil::bound_preferred(*" + element_item(e, on) + ".layout, " + f + ", " +
+                   length_ex(*a.value, member) + ", c.scale);";
+
         if (a.spec->length)
             return gd + f + " = " + length_ex(*a.value, member) + ";";
 

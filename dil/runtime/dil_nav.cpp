@@ -2350,7 +2350,19 @@ void split_drag(void* owner, Item& box, int i, float d, bool horizontal, float h
     for (int k : at)
         if (k != fill)
             if (LayoutAttached* L = panes[(size_t)k]->layout)
-                (horizontal ? L->pref_w : L->pref_h) = s.size[(size_t)k];
+            {
+                float& pref = horizontal ? L->pref_w : L->pref_h;
+                // What it said before the first move, for its binding to be
+                // told from a new wish (bound_preferred()).
+                if (s.scale > 0.0f)
+                {
+                    if (L->drag_scale != s.scale || pref != L->drag_to)
+                        L->drag_from = pref;
+                    L->drag_to    = s.size[(size_t)k];
+                    L->drag_scale = s.scale;
+                }
+                pref = s.size[(size_t)k];
+            }
     ask_of(panes, horizontal, s.asked);
 }
 

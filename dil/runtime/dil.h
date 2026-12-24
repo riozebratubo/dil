@@ -861,8 +861,38 @@ struct LayoutAttached
     // in an Item; across, it is Layout.alignment's centre.
     bool   center = false;
 
+    // A SplitView's drag writes the pane's size into pref_w (pref_h), over
+    // what its binding gave: `drag_from` is what the binding had said and
+    // `drag_to` what the drag left, both px at `drag_scale` (0: not dragged).
+    float  drag_from  = 0.0f;
+    float  drag_to    = 0.0f;
+    float  drag_scale = 0.0f;
+
     float margin(float m) const { return m > kUnsetMargin ? m : margins; }
 };
+
+// What a binding of Layout.preferredWidth (or Height; SplitView.* is the same)
+// leaves in `pref`, given that it works out to `v`. A binding that reads
+// geometry runs again whenever content changes anywhere -- a menu opening is
+// enough -- and one that says what it said before a SplitView's drag has
+// nothing new to ask: the dragged size stays.
+inline float bound_preferred(LayoutAttached& l, float pref, float v, float scale)
+{
+    if (l.drag_scale > 0.0f && scale > 0.0f && pref == l.drag_to)
+    {
+        const float k = scale / l.drag_scale;
+        const float d = v - l.drag_from * k;
+        if (d < 0.01f + 1.0e-4f * v && -d < 0.01f + 1.0e-4f * v)
+        {
+            l.drag_from  = v;
+            l.drag_to    = pref * k;
+            l.drag_scale = scale;
+            return l.drag_to;
+        }
+    }
+    l.drag_scale = 0.0f;
+    return v;
+}
 
 //-----------------------------------------------------------------------------
 // Item - the base of every element
