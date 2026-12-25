@@ -44,6 +44,9 @@ import "button_group.dil"
 native {
 #include "dil/runtime/dil_checkgroup.h"
 #include "dil/runtime/dil_input.h"
+#include "dil/runtime/dil_mnemonic.h"
+#include "dil/runtime/dil_focus.h"
+#include "dil/runtime/dil_keycodes.h"
 }
 
 // The padding family and `spacing` are ControlBase's (control_base.dil).
@@ -318,8 +321,42 @@ ButtonBase : ControlBase {
             control.dil_keyPressPoint()
             control.pressed()
             accepted = true
+        } else if (key == Dil.Key_Left || key == Dil.Key_Right || key == Dil.Key_Up || key == Dil.Key_Down)
+                  && modifiers == Dil.NoModifier && control.checkable
+                  && (control.autoExclusive || control.group.valid) {
+            // One of a set: the arrows go to the one before or after it and
+            // pick it, as a radio group's and a tab bar's do (controls review
+            // 2026-12-24: only Tab and Space reached them). Left and Right as
+            // they look; a key with nowhere to go is left for what is around.
+            let on: bool = key == Dil.Key_Down || (key == Dil.Key_Right) != control.LayoutMirroring.enabled
+            accepted = control.dil_arrowTo(key == Dil.Key_Up ? false : on)
         }
     }
+    // The next (or the one before) of the exclusive set this is one of, among
+    // what its parent holds, given the keyboard and picked as Space picks it.
+    // Whether there was one.
+    function dil_arrowTo(forward: bool) -> bool native {
+        dil::Item& me_ = self.root();
+        if (!me_.parent)
+            return false;
+        dil::Item* at_ = &me_;
+        for (int i_ = 0; i_ < 256; ++i_)
+        {
+            at_ = dil::focus::next_in_chain(*me_.parent, at_, forward);
+            if (!at_ || at_ == &me_)
+                return false;
+            if (dil::check_peer(&self, at_))
+                break;
+        }
+        if (!at_ || at_ == &me_ || !dil::check_peer(&self, at_))
+            return false;
+        at_->force_active_focus();
+        dil::focus::offer_key(c, *at_, *at_, dil::keys::Key_Space);
+        return true;
+    }
+    // The label as it is shown and said: without its mnemonic's mark
+    // ("&Delete" is "Delete"), for a screen reader's name.
+    function dil_plain(t: string) -> string reads() native { return dil::mnemonic::shown(t); }
     // Only a release whose press this button saw: a key release asks
     // `pressed` first, so a button the focus reached while Space was already
     // down -- a dialog's button, focus put back as a popup closes -- does not

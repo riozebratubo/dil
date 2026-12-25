@@ -29,6 +29,7 @@
 
 native {
 #include "dil/runtime/dil_popup.h"
+#include "dil/runtime/dil_focus.h"
 }
 
 Popup : ControlBase {
@@ -202,6 +203,12 @@ Popup : ControlBase {
         p_.ctx = &self;
         p_.open();
         self.set_opened(true);
+        // A modal popup has the keyboard while it is up, as a Dialog has:
+        // with nothing in it focused its layer took no keys, and Tab and
+        // Space went on working the page it covers (controls review
+        // 2026-12-24). Not from something in it that asked for the focus.
+        if (self.modal() && !dil::focus::active(self.root()))
+            self.root().force_active_focus();
     }
 
     function dismiss() native {

@@ -1806,8 +1806,13 @@ struct SlotDecl
     // an instance counts the copies it has to supply. `clicked pick`, written
     // after the holder, names a function of the component the element's
     // `clicked` runs with its index, as a ComboBox picks the row tapped.
+    // The range may also start at a property of the component (`for i in
+    // control.first..control.last`): a long list that makes copies only for
+    // the rows in sight. `from_prop` is that property, "" for a block that
+    // counts from 0; an instance's elements then run over the same range.
     Element*    repeat_block = nullptr;
     std::string count_prop;
+    std::string from_prop;
     std::string click_fn;
     Loc         click_loc;
 };

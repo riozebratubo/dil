@@ -235,6 +235,7 @@ the shared tip, about the element the handler is on.
 | `delay` | `Theme.toolTipDelay` (500) | ms `showDelayed()` waits |
 | `timeout` | `Theme.toolTipTimeout` (3000) | ms it stays |
 | `gap` | `Theme.toolTipGap` | between the tip and the item |
+| `maximumWidth` | 320 | the most its words take before they wrap |
 | `margin` | `Theme.popupMargin` | how close to the screen's edges |
 | `padding`, `horizontalPadding` | the style's | |
 | `color`, `textColor`, `cornerRadius`, `fontSize` | the style's (`toolTipColor` -- the inverse surface -- and kin) | |

@@ -6,6 +6,7 @@
 #include "wheel-1115-probe.dil.h"
 
 #include "dil/runtime/dil_popup.h"
+#include "dil/runtime/dil_text_edit.h"
 #include "dil/test/dil_test.h"
 #include "dil/test/dil_test_screen.h"
 
@@ -171,6 +172,9 @@ dil::Item* text_starting(dil::Item* it, const std::string& head)
     if (!it)
         return nullptr;
     if (dynamic_cast<dil::Text*>(it) && dil::test::Found(it, head).text().rfind(head, 0) == 0)
+        return it;
+    // (a MessageDialog's detailedText is a read-only editor, so it can be copied)
+    if (const auto* e = dynamic_cast<dil::TextInput*>(it); e && e->text().rfind(head, 0) == 0)
         return it;
     if (const std::vector<dil::Item*>* kids = it->child_list())
         for (dil::Item* k : *kids)

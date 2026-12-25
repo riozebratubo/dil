@@ -314,6 +314,20 @@ bool check_locked(void* self)
     return m->auto_exclusive;
 }
 
+bool check_peer(void* self, const Item* other)
+{
+    const Member* me = find_member(self);
+    if (!me || !other)
+        return false;
+    const Group* g = find_group(me->group);
+    if (g ? !g->exclusive : !me->auto_exclusive)
+        return false;
+    for (const auto& kv : members())
+        if (kv.second.item == other)
+            return together(*me, kv.second);
+    return false;
+}
+
 void check_leave(void* self)
 {
     auto& v  = members();

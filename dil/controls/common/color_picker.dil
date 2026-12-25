@@ -146,7 +146,7 @@ ColorPicker : VerticalLayout {
                 radius: 10
                 color: "#00000000"
                 border.width: 2
-                border.color: "#a0a0a0"
+                border.color: Theme.outline
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 4
@@ -174,7 +174,7 @@ ColorPicker : VerticalLayout {
                 radius: 10
                 color: "#00000000"
                 border.width: 2
-                border.color: "#a0a0a0"
+                border.color: Theme.outline
                 Checkers {
                     anchors.fill: parent
                     anchors.margins: 4

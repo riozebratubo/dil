@@ -12744,8 +12744,11 @@ private:
              "    {\n";
         if (rem)
             o << "        " << vec << "removed_.push_back(from + (int)" << vec << ".size() - 1);\n";
+        // (A slot's elements and its holders are paired by their place in
+        // the range, not by the index: a range that starts part way down a
+        // long list -- a window of it -- moves on with both left as they are.)
         if (feed)
-            o << "        " << feed_to << "(from + (int)" << vec << ".size() - 1, nullptr);\n";
+            o << "        " << feed_to << "((int)" << vec << ".size() - 1, nullptr);\n";
         o << "        " << vec << ".pop_back();\n"
              "    }\n"
              "    while ((int)" << vec << ".size() < n)\n"
@@ -12759,12 +12762,13 @@ private:
         for (const SlotDecl* s : held)
         {
             const std::string items = "dil_slot_" + s->cxx + "_items_";
-            o << "        if ((size_t)dil_at_ < " << items << ".size() && " << items << "[(size_t)dil_at_])\n"
-                 "            dil_new_->dil_fill_" << s->cxx << "_(" << items << "[(size_t)dil_at_]);\n";
+            o << "        if ((size_t)(dil_at_ - from) < " << items << ".size() && " << items
+              << "[(size_t)(dil_at_ - from)])\n"
+                 "            dil_new_->dil_fill_" << s->cxx << "_(" << items << "[(size_t)(dil_at_ - from)]);\n";
         }
         if (feed)
         {
-            o << "        " << feed_to << "(dil_at_, &dil_new_->item());\n";
+            o << "        " << feed_to << "(dil_at_ - from, &dil_new_->item());\n";
             const Element*   root = rep.children.empty() ? nullptr : rep.children[0].get();
             const Component* of   = root ? root->instance_of : nullptr;
             bool             has_clicked = false;

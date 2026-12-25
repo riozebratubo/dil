@@ -318,7 +318,10 @@ panel follows the finger, and letting go finishes the way the finger was going
 hears nothing, and a press on the dimmed part or Back closes it.
 
 - `edge` is `"left"` (default), `"right"`, `"top"` or `"bottom"` -- the usual
-  `Dil.LeftEdge` and the rest. Left and right ones are `drawerWidth` wide and as
+  `Dil.LeftEdge` and the rest -- or `"start"` or `"end"`, the left and the right
+  turned over in a right-to-left language. Left and right ones are `drawerWidth`
+  wide (less in a window too narrow for it, so some of the dimmed part is
+  always there to press) and as
   tall as the screen; top and bottom ones `drawerHeight` tall (half the screen
   by default) and as wide as it -- a bottom sheet.
 - `interactive: false` turns the drag off, leaving `open()` and `close()`: a
@@ -335,7 +338,7 @@ ToolButton { rotation: side.position * 90; icon.source: "icons/menu.svg" }
 
 | property | default | |
 |---|---|---|
-| `edge` | `"left"` | |
+| `edge` | `"left"` | also `"start"` and `"end"` |
 | `drawerWidth`, `drawerHeight` | `Theme.drawerWidth`, half the screen | |
 | `interactive`, `dragMargin` | true, `Theme.drawerDragMargin` (20) | |
 | `modal`, `dim`, `scrimOpacity` | true, `modal`, `Theme.scrimOpacity` | |

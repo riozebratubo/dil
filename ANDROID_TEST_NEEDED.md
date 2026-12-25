@@ -205,8 +205,7 @@ too. Sections 1-7 apply to an rdil build as written, with these differences:
   loop in `app.rs` (after the screen is built);
 - section 3: the error line is logged at the first failure and again at the
   fifth, as in DIL;
-- rdil logs no "first frame shown" line: `am start -W`'s TotalTime is what there
-  is to compare.
+- the "first frame shown" line is under `dilstart`, as DIL's.
 
 Use rdil's `samples/gfx` and `samples/effects` for section 7.
 
@@ -232,8 +231,30 @@ this phone confirms with a prompt of its own.) `samples/blank` and
 - [x] 7: the whole of `samples/gfx` at seven scroll offsets and
       `samples/effects`, every picture equal to the build before the port,
       pixel for pixel.
-- Not run for rdil: the simulated fallback and swap failures of sections 1 and
-  3 (the code is DIL's, ported), and section 6's network reply.
+- [x] 1, more: first frame (`dilstart`) 73.9 / 72.6 ms before and 75.8 / 72.2
+      after on blank, 126.1 / 125.2 and 123.1 / 123.3 on demo: rdil's start is
+      no faster for the early renderer. Font scale 1.3 and 330 dpi on blank:
+      the same pictures as before. Started with the screen off, then woken: the
+      right picture. The fallback simulated as DIL's was (blank): no early
+      line, no error, each leave logs "cannot be kept", the right picture
+      after home, recents x20, sleep and a rotation behind.
+- [x] 2, more: split screen (five ratios, left again).
+- [x] 3: none from stress (15 home-and-backs, 12 rotations, 6 sleep/wakes on
+      the animating page). Simulated: tried again at once, 0.1 s apart, then
+      once a second, logged at the first and the fifth, 0.4 % CPU; the right
+      picture within a second of the failures ending, and 0.5 s after a return
+      that followed 13 failures. (One of the 0.1 s waits was 17 ms at start-up:
+      another event woke the loop.)
+- [x] 4, more (demo): a list flung, a page scrolled, a menu, a popup and a
+      drawer opened and closed, tabs switched, text typed -- the picture a
+      whole redraw gives. (Two runs of one mode can differ by one level in some
+      forty text-edge pixels with the keyboard up, partial or whole alike.)
+- [x] 7, more: list flings on demo, build avg 1.96 / 2.02 ms before, 1.90 /
+      1.84 after, gpu max 0.23 / 0.22 and 0.29 / 0.25, no slow frame.
+- [ ] Still to run for rdil, each needing an app installed afresh (a tap on the
+      phone's prompt): section 6's network reply (samples/fetch), bundled
+      fonts (samples/materialyou), and the Canvas read-back of section 7 (a
+      copy of samples/gfx).
 
 ## Results
 

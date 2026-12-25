@@ -256,6 +256,7 @@ field.labelOverhang` to take that overhang into its bounds.
 | `cursorPosition`, `selectByMouse`, `persistentSelection`, `autoScroll`, `activeFocusOnPress` | | | the editor's |
 | `font.pixelSize`, `font.family`, `font.weight`, `font.bold`, `font.italic`, `font.strikeout`, `font.underline`, `font.capitalization` | | | Label's whole set, `Font.*` included; also on TextArea, ComboBox and SpinBox. `font.capitalization` is how the text is drawn: `text` and `displayText` stay as typed |
 | `color`, `textColor`, `placeholderColor` | color | | |
+| `invalid` | bool | `false` | DIL's own: what is in it is wrong -- the box and its floating label are drawn in `Theme.error`. The screen says when (`invalid: !field.acceptableInput`); also on TextArea |
 | `fontSize`, `font.pixelSize`, `font.family` | | `Theme.inputFontSize` | |
 | `padding`, `verticalPadding`, `leftPadding`, `rightPadding`, `topPadding`, `bottomPadding` | real | the style's | |
 | `floatingLabel`, `filledContainer`, `topInset` | | | the box (above) |

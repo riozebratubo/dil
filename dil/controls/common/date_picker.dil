@@ -79,10 +79,55 @@ DatePicker : Item {
     property bool   showSeconds: true
     property bool   is24Hour: !Dil.locale().timeFormat(Locale.ShortFormat).includes("AP")
     property bool   adjacentDaysSelectable: true
+    // The typed date is written the way the language writes a short one --
+    // day, month and year in its order, with its separators (22/11/1999,
+    // 11/22/1999, 22.11.1999) -- and yyyy-MM-dd where that is not plain
+    // numbers. It was yyyy-MM-dd for everyone (controls review 2026-12-24).
     // With the time: 24-hour or with AM/PM, as the spinner shows it.
-    property string inputFormat: !control.showTime || control.range ? "yyyy-MM-dd"
-                                 : control.is24Hour ? (control.showSeconds ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd HH:mm")
-                                 : (control.showSeconds ? "yyyy-MM-dd h:mm:ss AP" : "yyyy-MM-dd h:mm AP")
+    readonly property string dil_dateFormat: control.dil_patternOf(Dil.formatDate(Date.ymd(1999, 10, 22), Locale.ShortFormat))
+    // `dateFormat` is the date's part of it, for a screen that wants one way
+    // of writing the day whatever the language (`dateFormat: "yyyy-MM-dd"`)
+    // and still the time as the picker's switches have it.
+    property string dateFormat: control.dil_dateFormat
+    readonly property string dil_defaultFormat: !control.showTime || control.range ? control.dateFormat
+                                 : control.is24Hour ? control.dateFormat + (control.showSeconds ? " HH:mm:ss" : " HH:mm")
+                                 : control.dateFormat + (control.showSeconds ? " h:mm:ss AP" : " h:mm AP")
+    property string inputFormat: control.dil_defaultFormat
+    // 22 November 1999 as the language wrote it, read back as a pattern: its
+    // day, month and year found again and what is between them kept.
+    function dil_patternOf(sample: string) -> string reads() native {
+        const std::string& s_ = sample;
+        std::string out_;
+        bool d_ = false, m_ = false, y_ = false;
+        for (size_t i_ = 0; i_ < s_.size();)
+        {
+            const char ch_ = s_[i_];
+            if (ch_ >= '0' && ch_ <= '9')
+            {
+                size_t j_ = i_;
+                while (j_ < s_.size() && s_[j_] >= '0' && s_[j_] <= '9')
+                    ++j_;
+                const std::string n_ = s_.substr(i_, j_ - i_);
+                if (n_ == "22" && !d_) { out_ += "dd"; d_ = true; }
+                else if (n_ == "11" && !m_) { out_ += "MM"; m_ = true; }
+                else if ((n_ == "1999" || n_ == "99") && !y_) { out_ += "yyyy"; y_ = true; }
+                else return "yyyy-MM-dd";
+                i_ = j_;
+            }
+            else if (ch_ == '.' || ch_ == '/' || ch_ == '-' || ch_ == ' ')
+            {
+                out_ += ch_;
+                ++i_;
+            }
+            else
+            {
+                return "yyyy-MM-dd";   // a month's name, another script's digits
+            }
+        }
+        while (!out_.empty() && (out_.back() == '.' || out_.back() == '/' || out_.back() == '-' || out_.back() == ' '))
+            out_.pop_back();
+        return d_ && m_ && y_ ? out_ : std::string("yyyy-MM-dd");
+    }
     property real   cellSize: Theme.datePickerCellSize
     property real   fontSize: Theme.datePickerFontSize
     property real   headerFontSize: control.fontSize + 2
@@ -224,6 +269,22 @@ DatePicker : Item {
         control.shownMonth = moved.getMonth()
         control.shownYear = moved.getFullYear()
         control.dil_cursorToShown()
+        // The new month comes in from the side it is on (the earlier one
+        // from the left, turned over right to left): it was swapped in with
+        // nothing to say which way the calendar had gone.
+        control.dil_slideDir = (by > 0) != control.dil_mirrored ? 1 : -1
+        turnAnim.restart()
+    }
+    property real dil_slide: 0
+    property int  dil_slideDir: 1
+    NumberAnimation {
+        id: turnAnim
+        target: control
+        property: "dil_slide"
+        from: 1
+        to: 0
+        duration: 160
+        easing.type: Easing.OutCubic
     }
     function dil_cursorToShown() {
         let c = control.dil_cursor.isValid() ? control.dil_cursor : Date.today()
@@ -849,6 +910,8 @@ DatePicker : Item {
                 id: days
                 width: 7 * control.dil_cellW
                 height: 6 * control.dil_cellH
+                opacity: 1 - control.dil_slide * 0.7
+                transform: Translate { x: control.dil_slide * control.dil_slideDir * 24 }
 
                 MonthGrid {
                     id: grid

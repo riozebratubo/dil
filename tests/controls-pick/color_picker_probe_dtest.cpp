@@ -151,6 +151,11 @@ DIL_TEST(ColorPickerPalette, a_tap_picks_once)
     s.tap(400.0f + 40.0f, 20.0f + 40.0f);   // the gap between swatches (4 dp in: 36..44)
     s.frames(1);
     COMPARE(s->goodIndex(), 10);
+    // ...but a press just beside a swatch (2 dp off it, short of the gap's
+    // middle) is that swatch's.
+    s.tap(400.0f + 38.0f, 20.0f + 20.0f);
+    s.frames(1);
+    COMPARE(s->goodIndex(), 0);
 }
 
 DIL_TEST(ColorPickerPalette, arrow_keys_pick_like_a_radio_group)

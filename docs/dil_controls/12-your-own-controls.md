@@ -178,6 +178,14 @@ dilc compiles what the instance gives once per row, in a block of its own
 beside the instance, with `index` the row -- so the instance must sit in a
 layout of its own, not be a block's only element.
 
+The block holding the slot counts from 0, or from one of the component's own
+properties, to another of them. The second form is a **window** of a long
+list: `for i in control.first..control.last`, with `first` and `last` worked
+out from how far the list has scrolled and the room of the rows not made kept
+by a spacer above and below. The instance's elements run over the same range,
+so as the window moves on the rows there are take the next indices and none
+is made again -- which is how a ComboBox of a thousand rows builds a hundred.
+
 ## 4. Drawing with the style's artwork
 
 A control of your own looks native in every style when it is drawn with the

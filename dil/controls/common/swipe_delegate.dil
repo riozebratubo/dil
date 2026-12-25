@@ -32,6 +32,7 @@ import "item_delegate.dil"
 
 native {
 #include "dil/runtime/dil_swipe.h"
+#include "dil/runtime/dil_mnemonic.h"
 }
 
 SwipeDelegate : ControlBase {
@@ -88,7 +89,9 @@ SwipeDelegate : ControlBase {
     // ItemDelegate is: SwipeDelegate is an AbstractButton.
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: control.text
+    // The label as it is shown: without its mnemonic's mark.
+    Accessible.name: control.dil_plain(control.text)
+    function dil_plain(t: string) -> string reads() native { return dil::mnemonic::shown(t); }
 
     callback clicked()
     callback pressAndHold()

@@ -36,6 +36,11 @@ void check_clicked(void* self);
 // only toggles a button that is not the set's checked one.
 bool check_locked(void* self);
 
+// Whether the control that contributes `other` is one of the same exclusive
+// set as `self` -- the members of its exclusive ButtonGroup, or its
+// `autoExclusive` siblings: where an arrow key on one of a set may go.
+bool check_peer(void* self, const Item* other);
+
 void check_leave(void* self);
 
 // ---- the group's side ------------------------------------------------------

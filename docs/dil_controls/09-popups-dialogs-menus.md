@@ -223,7 +223,7 @@ Dialog {
 | `okText` ... `restoreDefaultsText` | English | a button's words |
 | `acceptText`, `rejectText` | `""` | DIL's two extra buttons |
 | `dil_shiftEnter` | `false` | Shift+Enter answers as Enter does (a delete asked by Shift+Delete) |
-| `modal`, `dim` | `Theme.dialogModal` (true in material2, fluent, cupertino) | |
+| `modal`, `dim` | `Theme.dialogModal` (true in every style) | |
 | `padding`, `topPadding`, `headerPadding`, `footerPadding`, `spacing`, `margin` | the style's (24, 16 at the top) | |
 | `color`, `cornerRadius`, `scrimOpacity`, `scrimColor`, `Material.elevation` | the style's | |
 | `implicitHeaderHeight`, `implicitFooterHeight`, `leftButtons`, `rightButtons`, `hasButtons` | | read only |

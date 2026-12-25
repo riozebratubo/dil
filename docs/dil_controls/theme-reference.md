@@ -101,7 +101,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `radius` | real | `12` | `10` | `4` | `overlayRadius` | `cardRadius` | `shapeLarge` |
 | `smallRadius` | real | `4` | `6` | `4` | `controlRadius` | `controlRadius` | `shapeExtraSmall` |
 | `controlHeight` | real | `40` | `36` | `36` | `compact ? 32 : 40` | `44` | `40` |
-| `touchTarget` | real | `48` | `40` | `48` | `compact ? 32 : 44` | `44` | `48` |
+| `touchTarget` | real | `48` | `44` | `48` | `compact ? 32 : 44` | `44` | `48` |
 | `fontSize` | real | `textSize(16sp)` | `textSize(16sp)` | `textSize(14sp * 8 / 7)` | `textSize(16sp)` | `textSize(17sp * 8 / 7)` | `textSize(16sp)` |
 | `smallFontSize` | real | `textSize(12sp * 8 / 7)` | `textSize(12sp * 8 / 7)` | `textSize(12sp * 8 / 7)` | `textSize(12sp * 8 / 7)` | `textSize(13sp * 8 / 7)` | `textSize(12sp * 8 / 7)` |
 | `largeFontSize` | real | `textSize(16sp * 8 / 7)` | `textSize(16sp * 8 / 7)` | `textSize(16sp * 8 / 7)` | `textSize(18sp * 8 / 7)` | `textSize(20sp * 8 / 7)` | `textSize(16sp * 8 / 7)` |
@@ -163,7 +163,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `indicatorSize` | real | `18` | `18` | `18` | `20` | `22` | `18` |
 | `radioIndicatorSize` | real | `indicatorSize` | `indicatorSize` | `20` | `indicatorSize` | `indicatorSize` | `20` |
 | `indicatorStroke` | real | `2` | `2` | `2` | `1` | `1.5` | `2` |
-| `indicatorRadius` | real | `2` | `4` | `2` | `controlRadius` | `11` | `2` |
+| `indicatorRadius` | real | `2` | `4` | `2` | `controlRadius` | `6` | `2` |
 | `indicatorSpacing` | real | `12` | `12` | `12` | `8` | `12` | `12` |
 | `indicatorPadding` | real | `(touchTarget - indicatorSize) * 0.5` | `(touchTarget - indicatorSize) * 0.5` | `(touchTarget - indicatorSize) * 0.5` | `(touchTarget - indicatorSize) * 0.5` | `(touchTarget - indicatorSize) * 0.5` | `(touchTarget - indicatorSize) * 0.5` |
 | `indicatorEndPadding` | real | `0` | `0` | `0` | `0` | `0` | `0` |
@@ -229,8 +229,8 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `navIconSelectedColor` | color | `onSecondaryContainer` | `onSecondaryContainer` | `primary` | `onSurface` | `accent` | `onSecondaryContainer` |
 | `navLabelColor` | color | `onSurfaceVariant` | `onSurfaceVariant` | `onSurfaceVariant` | `onSurfaceVariant` | `"#8e8e93"` | `onSurfaceVariant` |
 | `navLabelSelectedColor` | color | `onSurface` | `onSurface` | `primary` | `onSurface` | `accent` | `secondary` |
-| `navLabelFontSize` | real | `12` | `12` | `12` | `12` | `10` | `12` |
-| `navLabelSelectedFontSize` | real | `12` | `12` | `14` | `12` | `10` | `12` |
+| `navLabelFontSize` | real | `12sp` | `12sp` | `12sp` | `12sp` | `10sp` | `12sp` |
+| `navLabelSelectedFontSize` | real | `12sp` | `12sp` | `14sp` | `12sp` | `10sp` | `12sp` |
 | `navLabelWeight` | int | `500` | `500` | `400` | `400` | `500` | `500` |
 | `navLabelSelectedWeight` | int | `700` | `700` | `400` | `600` | `500` | `700` |
 | `navLabelGap` | real | `4` | `4` | `4` | `2` | `2` | `4` |
@@ -243,7 +243,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `navBadgeTextColor` | color | `onError` | `onError` | `onError` | `"#ffffff"` | `"#ffffff"` | `onError` |
 | `navBadgeSize` | real | `16` | `16` | `16` | `16` | `18` | `16` |
 | `navBadgeDotSize` | real | `6` | `6` | `8` | `6` | `8` | `6` |
-| `navBadgeFontSize` | real | `11` | `11` | `11` | `11` | `12` | `11` |
+| `navBadgeFontSize` | real | `11sp` | `11sp` | `11sp` | `11sp` | `12sp` | `11sp` |
 | `navSuiteBreakpoint` | real | `600` | `600` | `600` | `600` | `600` | `600` |
 | `appBarCollapsedHeight` | real | `64` | `64` | `56` | `48` | `44` | `64` |
 | `appBarMediumHeight` | real | `112` | `112` | `112` | `96` | `96` | `112` |
@@ -253,10 +253,10 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `appBarDivider` | color | `"#00000000"` | `"#00000000"` | `"#00000000"` | `"#00000000"` | `"#00000000"` | `"#00000000"` |
 | `appBarScrolledDivider` | color | `"#00000000"` | `"#00000000"` | `"#00000000"` | `outlineVariant` | `dark ? "#ffffff26" : "#0000004d"` | `"#00000000"` |
 | `appBarTitleColor` | color | `onSurface` | `onSurface` | `toolBarTextColor` | `onSurface` | `onSurface` | `onSurface` |
-| `appBarSmallTitleSize` | real | `22` | `22` | `titleFontSize` | `20` | `17` | `22` |
+| `appBarSmallTitleSize` | real | `22sp` | `22sp` | `titleFontSize` | `20sp` | `17sp` | `22sp` |
 | `appBarSmallTitleWeight` | int | `400` | `400` | `500` | `600` | `600` | `400` |
-| `appBarMediumTitleSize` | real | `24` | `24` | `headlineFontSize` | `24` | `34` | `26` |
-| `appBarLargeTitleSize` | real | `28` | `28` | `headlineFontSize` | `28` | `34` | `32` |
+| `appBarMediumTitleSize` | real | `24sp` | `24sp` | `headlineFontSize` | `24sp` | `34sp` | `26sp` |
+| `appBarLargeTitleSize` | real | `28sp` | `28sp` | `headlineFontSize` | `28sp` | `34sp` | `32sp` |
 | `appBarLargeTitleWeight` | int | `400` | `400` | `400` | `600` | `700` | `400` |
 | `appBarTitleCentered` | bool | `false` | `false` | `false` | `false` | `true` | `false` |
 | `appBarLargeTitleFades` | bool | `true` | `true` | `true` | `true` | `false` | `true` |
@@ -301,7 +301,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `dialogFooterHeight` | real | `0` | `0` | `52` | `compact ? 80 : 88` | `56` | `0` |
 | `dialogRadius` | real | `28` | `12` | `4` | `overlayRadius` | `sheetRadius` | `shapeExtraLarge` |
 | `dialogTitleFontSize` | real | `titleFontSize` | `titleFontSize` | `titleFontSize` | `titleFontSize` | `textSize(17sp * 8 / 7)` | `headlineFontSize` |
-| `dialogModal` | bool | `false` | `false` | `true` | `true` | `true` | `false` |
+| `dialogModal` | bool | `true` | `true` | `true` | `true` | `true` | `true` |
 | `dialogButtonColor` | color | `flatButtonTextColor` | `flatButtonTextColor` | `flatHighlightedButtonTextColor` | `accentText` | `tint` | `flatButtonTextColor` |
 | `menuWidth` | real | `220` | `200` | `200` | `compact ? 180 : 220` | `250` | `200` |
 | `menuFixedWidth` | bool | `false` | `false` | `false` | `false` | `false` | `false` |
@@ -336,7 +336,7 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `popupEnterScale` | real | `0.9` | `1` | `0.8` | `1` | `1` | `0.9` |
 | `toolTipFadeDuration` | real | `150` | `0` | `150` | `83` | `150` | `150` |
 | `toolTipDelay` | real | `500` | `500` | `500` | `500` | `500` | `500` |
-| `toolTipTimeout` | real | `3000` | `3000` | `1500` | `5000` | `5000` | `3000` |
+| `toolTipTimeout` | real | `3000` | `3000` | `3000` | `5000` | `5000` | `3000` |
 | `toolTipGap` | real | `4` | `4` | `16` | `4` | `4` | `4` |
 | `toolTipHorizontalPadding` | real | `toolTipPadding` | `toolTipPadding` | `16` | `toolTipPadding` | `toolTipPadding` | `toolTipPadding` |
 | `toolTipMinHeight` | real | `0` | `0` | `32` | `0` | `0` | `0` |
@@ -431,11 +431,11 @@ them. See [Styles and the Theme](01-styles-and-theme.md) for how to use them.
 | `timePickerPeriodColor` | color | `secondaryContainer` | `secondaryContainer` | `primaryContainer` | `secondaryContainer` | `secondaryContainer` | `tertiaryContainer` |
 | `timePickerOnPeriodColor` | color | `onSecondaryContainer` | `onSecondaryContainer` | `onPrimaryContainer` | `onSecondaryContainer` | `onSecondaryContainer` | `onTertiaryContainer` |
 | `timePickerBoxRadius` | real | `12` | `12` | `4` | `12` | `12` | `12` |
-| `timePickerDisplayFontSize` | real | `52` | `52` | `56` | `52` | `52` | `52` |
-| `timePickerNumberFontSize` | real | `18` | `18` | `16` | `18` | `18` | `18` |
+| `timePickerDisplayFontSize` | real | `52sp` | `52sp` | `56sp` | `52sp` | `52sp` | `52sp` |
+| `timePickerNumberFontSize` | real | `18sp` | `18sp` | `16sp` | `18sp` | `18sp` | `18sp` |
 | `datePickerCellSize` | real | `40` | `40` | `40` | `40` | `44` | `40` |
-| `datePickerFontSize` | real | `14` | `14` | `14` | `14` | `17` | `14` |
-| `datePickerHeadlineFontSize` | real | `28` | `26` | `32` | `24` | `28` | `32` |
+| `datePickerFontSize` | real | `14sp` | `14sp` | `14sp` | `14sp` | `17sp` | `14sp` |
+| `datePickerHeadlineFontSize` | real | `28sp` | `26sp` | `32sp` | `24sp` | `28sp` | `32sp` |
 | `datePickerCircle` | bool | `true` | `true` | `true` | `false` | `true` | `true` |
 | `datePickerCellRadius` | real | `20` | `20` | `20` | `4` | `22` | `20` |
 | `datePickerSelectedColor` | color | `accent` | `accent` | `primary` | `accent` | `accent` | `accent` |

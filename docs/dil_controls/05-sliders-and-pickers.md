@@ -352,8 +352,9 @@ AlarmEditor : VerticalLayout {
 - A press on the dial picks at once and a drag follows the finger (the dial
   keeps the drag from a page that scrolls); letting go in hour mode moves on to
   the minute, as Material does. `mode` is `"hour"` or `"minute"`.
-- `inputMode` is `"dial"` or `"keyboard"`. The control draws no toggle: the
-  screen puts its own button, as above.
+- `inputMode` is `"dial"` or `"keyboard"`. The screen puts its own button, as
+  above, or sets `showModeToggle: true` for the picker's own under the dial
+  (its words are `typeText` and `dialText`).
 - `edited` says **a person** changed the time, once per change -- a finger
   resting on one minute says nothing more; writing `hour` or `minute` does not
   say it, and a value out of range is clamped.

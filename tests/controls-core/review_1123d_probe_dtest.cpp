@@ -518,6 +518,119 @@ DIL_TEST(Ctl1123d, combo_current_past_new_end)
     VERIFY(s->comboIndex() < 2);
 }
 
+namespace {
+
+// The Texts under `it` that say exactly `words` (an open list's rows are in
+// its popup's tree, which a selector does not walk), and the first of them.
+void texts_saying(dil::Item* it, const std::string& words, std::vector<dil::Item*>& out)
+{
+    if (!it || !it->visible)
+        return;
+    if (dynamic_cast<dil::Text*>(it) && dil::test::Found(it, words).text() == words)
+        out.push_back(it);
+    if (const std::vector<dil::Item*>* kids = it->child_list())
+        for (dil::Item* k : *kids)
+            texts_saying(k, words, out);
+}
+
+int rows_saying(dil::Item* list, const std::string& words)
+{
+    std::vector<dil::Item*> found;
+    texts_saying(list, words, found);
+    return (int)found.size();
+}
+
+bool tap_row(S& s, dil::Item* list, const std::string& words)
+{
+    std::vector<dil::Item*> found;
+    texts_saying(list, words, found);
+    if (found.empty())
+        return false;
+    const dil::Rect r = dil::test::Found(found[0], words).rect();
+    s.tap(r.x + r.w * 0.5f, r.y + r.h * 0.5f);
+    s.frames(3);
+    return true;
+}
+
+}   // namespace
+
+// A long list makes a window of its rows, not all of them, and the window
+// goes with the scroll: the last row is there to be tapped once the keys have
+// gone to it (controls review 2026-12-24).
+DIL_TEST(Ctl1123d, combo_long_list_makes_the_rows_in_sight)
+{
+    S s(opts());
+    s.frames(2);
+    std::vector<std::string> rows;
+    for (int i = 0; i < 500; ++i)
+        rows.push_back("Row " + std::to_string(i));
+    s->set_comboRows(rows);
+    s.frames(3);
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_openCombo(c); });
+    s.frames(3);
+    s.advance(400);
+    dil::Item* const list = dil::popup_for(&s->combo()).content;
+    VERIFY(list != nullptr);
+    // Far fewer rows than values: the first are there, one far down is not.
+    COMPARE(rows_saying(list, "Row 1"), 1);
+    COMPARE(rows_saying(list, "Row 300"), 0);
+    // To the last row, as End takes the highlight there.
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_comboTo(c, 499); });
+    s.frames(3);
+    s.advance(400);
+    COMPARE(rows_saying(list, "Row 1"), 0);
+    VERIFY(tap_row(s, list, "Row 499"));
+    COMPARE(s->comboIndex(), 499);
+    COMPARE(s->comboText(), std::string("Row 499"));
+    // Back near the top with the keys, a row there.
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_openCombo(c); });
+    s.frames(3);
+    s.advance(400);
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_comboTo(c, 3); });
+    s.frames(3);
+    s.advance(400);
+    // (row 3 is at the list's top now; the one under it is in sight)
+    VERIFY(tap_row(s, list, "Row 4"));
+    COMPARE(s->comboIndex(), 4);
+}
+
+// The same with a `delegate:` of the screen's own: its elements run over the
+// window too, each showing the row it stands for, and a tap picks that row.
+DIL_TEST(Ctl1123d, combo_long_list_with_a_delegate)
+{
+    S s(opts());
+    s.frames(2);
+    std::vector<std::string> rows;
+    for (int i = 0; i < 400; ++i)
+        rows.push_back("Item " + std::to_string(i));
+    s->set_longRows(rows);
+    s.frames(3);
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_openLong(c); });
+    s.frames(3);
+    s.advance(400);
+    dil::Item* const list = dil::popup_for(&s->longCombo()).content;
+    VERIFY(list != nullptr);
+    COMPARE(s->longMade(), 100);
+    COMPARE(rows_saying(list, "d Item 1"), 1);
+    COMPARE(rows_saying(list, "d Item 300"), 0);
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_longTo(c, 399); });
+    s.frames(3);
+    s.advance(400);
+    COMPARE(rows_saying(list, "d Item 1"), 0);
+    VERIFY(tap_row(s, list, "d Item 399"));
+    COMPARE(s->longIndex(), 399);
+    COMPARE(s->longText(), std::string("Item 399"));
+    // A short list after a long one: every row, from the first.
+    s->set_longRows({ "a", "b", "c" });
+    s.frames(3);
+    s.call_with([](P& p, const dil::Ctx& c) { p.fn_openLong(c); });
+    s.frames(3);
+    s.advance(400);
+    COMPARE(s->longMade(), 3);
+    VERIFY(tap_row(s, list, "d b"));
+    COMPARE(s->longIndex(), 1);
+}
+
 DIL_TEST(Ctl1123d, tumbler_values_shrink)
 {
     S s(opts());

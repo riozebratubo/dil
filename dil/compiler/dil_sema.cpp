@@ -9470,6 +9470,20 @@ private:
                 rep->repeat_from->kind   = ExprKind::Number;
                 rep->repeat_from->is_int = true;
                 rep->repeat_from->loc    = ch->loc;
+                if (!s->from_prop.empty())
+                {
+                    // The block holding the slot starts at a property of the
+                    // component: these start there too (`inst.<from_prop>`).
+                    auto first  = std::make_unique<Expr>();
+                    first->kind = ExprKind::Ident;
+                    first->loc  = ch->loc;
+                    first->text = inst->id;
+                    rep->repeat_from         = std::make_unique<Expr>();
+                    rep->repeat_from->kind   = ExprKind::Member;
+                    rep->repeat_from->loc    = ch->loc;
+                    rep->repeat_from->text   = s->from_prop;
+                    rep->repeat_from->a.push_back(std::move(first));
+                }
                 auto obj  = std::make_unique<Expr>();
                 obj->kind = ExprKind::Ident;
                 obj->loc  = ch->loc;
@@ -9738,31 +9752,49 @@ private:
                 // supplies by counting what the block's range runs to. So the
                 // block is the component's own (not inside another), counts
                 // from 0, and ends at a property of the component.
+                // ...or from another property of the component to that one
+                // (`for i in control.first..control.last`): a window of a long
+                // list. The instance's elements run over the same range, and
+                // the two are paired by their place in it (emit's resize_def),
+                // so the window moves without anything being made again.
                 Element*    blk = h->owning_repeat;
                 std::string prop;
+                std::string from;
+                bool        from_ok = false;
+                // A property of the component, written bare or through its root's id.
+                const auto own_prop = [&](const Expr& x) -> std::string {
+                    std::string name;
+                    if (x.kind == ExprKind::Ident)
+                        name = x.text;
+                    else if (x.kind == ExprKind::Member && !x.a.empty() && x.a[0] &&
+                             x.a[0]->kind == ExprKind::Ident && c.root && c.root->has_id(x.a[0]->text))
+                        name = x.text;
+                    for (const PropDecl& p : c.props)
+                        if (!name.empty() && p.name == name)
+                            return name;
+                    return std::string();
+                };
                 if (blk->repeat_to && !blk->repeat_model && !blk->detached && !blk->in_view &&
-                    !blk->owning_repeat && blk->repeat_from &&
-                    blk->repeat_from->kind == ExprKind::Number && blk->repeat_from->num == 0)
+                    !blk->owning_repeat && blk->repeat_from)
                 {
-                    const Expr& to = *blk->repeat_to;
-                    if (to.kind == ExprKind::Ident)
-                        prop = to.text;
-                    else if (to.kind == ExprKind::Member && !to.a.empty() && to.a[0] &&
-                             to.a[0]->kind == ExprKind::Ident && c.root && c.root->has_id(to.a[0]->text))
-                        prop = to.text;
+                    if (blk->repeat_from->kind == ExprKind::Number && blk->repeat_from->num == 0)
+                        from_ok = true;
+                    else if (!(from = own_prop(*blk->repeat_from)).empty())
+                        from_ok = true;
+                    if (from_ok)
+                        prop = own_prop(*blk->repeat_to);
                 }
-                bool known = false;
-                for (const PropDecl& p : c.props)
-                    known = known || (!prop.empty() && p.name == prop);
-                if (!known)
+                if (prop.empty())
                 {
                     d_.error(s.loc, "'" + s.holder + "' is inside a repeated block; a slot there needs "
-                                    "the block to count from 0 to one of the component's own "
-                                    "properties, as in for i in 0..control.count");
+                                    "the block to count from 0, or from one of the component's own "
+                                    "properties, to one of the component's own properties, as in "
+                                    "for i in 0..control.count");
                     continue;
                 }
                 s.repeat_block = blk;
                 s.count_prop   = prop;
+                s.from_prop    = from;
             }
             if (!s.click_fn.empty())
             {

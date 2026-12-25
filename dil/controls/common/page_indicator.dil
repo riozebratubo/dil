@@ -110,20 +110,49 @@ PageIndicator : Item {
     // so a press a list steals (canceled) changes nothing.
     property int pressedIndex: -1
 
+    // Interactive, the row takes a press a touch target tall, though it is
+    // drawn no taller than its dots: `dil_reach` is how far over and under
+    // it the press area goes (controls review 2026-12-24: a 20 dp strip).
+    readonly property real dil_reach: control.interactive ? Math.max(0, (Theme.touchTarget - control.height) * 0.5) : 0
+
+    // ...and the keyboard: a Tab stop while interactive, Left and Right (as
+    // they look) to the page before and after, said as a tap is.
+    activeFocusOnTab: control.interactive
+    Keys.onLeftPressed:  { accepted = control.dil_keyStep(control.mirrored ? 1 : -1) }
+    Keys.onRightPressed: { accepted = control.dil_keyStep(control.mirrored ? -1 : 1) }
+    function dil_keyStep(by: int) -> bool {
+        if !control.interactive { return false }
+        let to: int = control.currentIndex + by
+        if to < 0 || to > control.count - 1 { return false }
+        control.currentIndex = to
+        control.tapped(to)
+        return true
+    }
+    Rectangle {
+        visible: control.activeFocus && control.interactive
+        anchors.fill: parent
+        radius: control.height * 0.5
+        color: "#00000000"
+        border.width: 2
+        border.color: Theme.accent
+    }
+
     MouseArea {
         id: area
         anchors.fill: parent
+        anchors.topMargin: -control.dil_reach
+        anchors.bottomMargin: -control.dil_reach
         enabled: control.interactive
         hoverEnabled: control.hoverEnabled
-        onPressed:         { control.pressedIndex = control.dil_at(x, y) }
-        onPositionChanged: { if area.pressed { control.pressedIndex = control.dil_at(x, y) } }
+        onPressed:         { control.pressedIndex = control.dil_at(x, y - control.dil_reach) }
+        onPositionChanged: { if area.pressed { control.pressedIndex = control.dil_at(x, y - control.dil_reach) } }
         onReleased: {
             // The dot under the finger now, which is the pressed one unless
             // the dots changed under it: with fewer pages than before (the
             // count went down while the finger was on the last dot) the dot
             // it had pressed was gone, and the release still made that page
             // past the end current (review 2026-11-23d).
-            let i: int = control.dil_at(x, y)
+            let i: int = control.dil_at(x, y - control.dil_reach)
             control.pressedIndex = -1
             if i >= 0 {
                 control.currentIndex = i
@@ -140,7 +169,9 @@ PageIndicator : Item {
     // there, so a finger dragged off the row releases without committing.
     function dil_at(x: real, y: real) -> int native {
         const dil::Rect& box_ = self.root().frame;
-        if (x < 0.0 || y < 0.0 || (float)x * c.scale > box_.w || (float)y * c.scale > box_.h)
+        const float reach_ = (float)self.dil_reach() * c.scale;
+        if (x < 0.0 || (float)y * c.scale < -reach_ || (float)x * c.scale > box_.w ||
+            (float)y * c.scale > box_.h + reach_)
             return -1;
         const float px_ = box_.x + (float)x * c.scale;
         int   best_ = -1;
