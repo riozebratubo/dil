@@ -6,9 +6,12 @@ check at the time was the NDK's clang with `-fsyntax-only` on
 `dil/app/dil_app_android.cpp`, `dil/render/dil_gl.cpp` and
 `dil/render/dil_gpu.cpp`.
 
-**Run on a phone the same day** (see Results at the end): one device, 60 and
-90 Hz, an Adreno GPU, Android 14. `[x]` passed there, `[ ]` still open, with the
-reason. "Before" is the commit before the refactor (`0b86f0c`), built and
+**Run on a phone the same day** (see Results at the end; rdil's last three
+checks the day after): one device, 60 and 90 Hz, an Adreno GPU, Android 14.
+`[x]` passed there, `[ ]` still open, with the reason. What is still open needs
+other hardware (a Mali or PowerVR phone, section 7; a phone with neither a
+surfaceless context nor a pbuffer, section 1) or a decision (section 2, the
+replaced instance's empty window). "Before" is the commit before the refactor (`0b86f0c`), built and
 installed the same way.
 
 Delete this file once the open items are done.
@@ -251,13 +254,30 @@ this phone confirms with a prompt of its own.) `samples/blank` and
       forty text-edge pixels with the keyboard up, partial or whole alike.)
 - [x] 7, more: list flings on demo, build avg 1.96 / 2.02 ms before, 1.90 /
       1.84 after, gpu max 0.23 / 0.22 and 0.29 / 0.25, no slow frame.
-- [ ] Still to run for rdil, each needing an app installed afresh (a tap on the
-      phone's prompt): section 6's network reply (samples/fetch), bundled
-      fonts (samples/materialyou), and the Canvas read-back of section 7 (a
-      copy of samples/gfx).
+- [x] 6, the network reply (samples/fetch, 2026-12-25). **This failed and is
+      fixed.** The slow request (3 s) sent and Home pressed at once: the loop
+      woke behind and rdil-net ran its callback, but the screen's handler ran
+      only as the app was returned to, 12 and 20 s later. A native callback
+      reaches its screen through `self.me().with(..)`, which queues the closure
+      for the screen's next built frame, and with no window no frame is built.
+      `idle_frame()` in `rdil-host-android/src/app.rs` now builds the screen
+      without drawing (as the loop does at Stop) when such closures are
+      waiting. After: the handler ran 4.0 s after the request, 8 s before the
+      return; 0.0 % CPU behind; the right picture on return. **The other rdil
+      hosts queue the same way and were not looked at** (a minimised window on
+      Windows, Linux and macOS).
+- [x] 1, bundled fonts (samples/materialyou): Roboto Flex is in the picture
+      taken as `am start -W` returns, and the same two seconds later. Checked
+      against a throwaway build without the fonts, whose text is the system's
+      (60 000 pixels differ).
+- [x] 7, the Canvas read-back: a Canvas that draws its left half, reads it with
+      `getImageData` and puts it on its right half, added to the top of a copy
+      of the gfx page. The right picture, the rest of the screen the same after
+      leaving and returning, and the whole app area equal, pixel for pixel, to
+      the same page built from the commit before the port (`c572459`).
 
 ## Results
 
 | Device | Android | GPU | Sections passed | Notes |
 |---|---|---|---|---|
-| Xiaomi 11 Lite 5G NE (2109119DG), 1080 x 2400, 60 / 90 Hz | 14 | Adreno (Snapdragon 778G) | DIL: 1 to 7. rdil: 1 to 7 | The EGL fallback and the failed swaps were simulated (throwaway builds). Open: a real fallback device, Mali / PowerVR |
+| Xiaomi 11 Lite 5G NE (2109119DG), 1080 x 2400, 60 / 90 Hz | 14 | Adreno (Snapdragon 778G) | DIL: 1 to 7. rdil: 1 to 7 | The EGL fallback and the failed swaps were simulated (throwaway builds). rdil's network reply behind failed and was fixed. Open: a real fallback device, Mali / PowerVR |
