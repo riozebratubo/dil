@@ -810,9 +810,40 @@ Item* next_in_chain(Item& root, Item* from, bool forward)
 }
 
 // One step along the tab chain from `from`: false when there is nowhere to go.
+namespace {
+bool        (*g_set_same)(const Item*, const Item*) = nullptr;
+const Item* (*g_set_checked)(const Item*)           = nullptr;
+}
+
+void set_tab_sets(bool (*same)(const Item* a, const Item* b), const Item* (*checked)(const Item* member))
+{
+    g_set_same    = same;
+    g_set_checked = checked;
+}
+
 bool tab_move(Item& tree, Item* from, bool forward)
 {
-    Item* const to = next_in_chain(tree, from, forward);
+    Item* to = next_in_chain(tree, from, forward);
+    if (g_set_same && g_set_checked)
+    {
+        // Out of the set `from` is one of...
+        for (int i = 0; i < 256 && to && from && to != from && g_set_same(from, to); ++i)
+            to = next_in_chain(tree, to, forward);
+        // ...and into another on its checked member, when that is a stop.
+        if (to && to != from)
+            if (const Item* const on = g_set_checked(to))
+            {
+                Item* at = to;
+                for (int i = 0; i < 256 && at && at != on; ++i)
+                {
+                    at = next_in_chain(tree, at, forward);
+                    if (at == to || (at && at != on && !g_set_same(to, at)))
+                        at = nullptr;
+                }
+                if (at)
+                    to = at;
+            }
+    }
     if (!to || to == from)
         return false;
     to->force_active_focus();
@@ -873,7 +904,8 @@ void deliver(const Ctx& c, Item& root, const InputEvent& e)
 
     // Back and Escape close what is open above the screen -- a combo
     // box's list, a row swiped aside -- before anything in the tree hears
-    // them, and the key goes no further, as closePolicy does. The
+    // them, and the key goes no further, as closePolicy does. (A page stack
+    // pops after the tree: take_back_key_late() below.) The
     // release that follows is taken as well: Android acts on that half, so
     // handing it back would close the popup and leave the app.
     static bool took_back = false;
@@ -926,6 +958,9 @@ void deliver(const Ctx& c, Item& root, const InputEvent& e)
     ev.accepted = false;
     if (press && !overridden && shortcuts_take(base, ev, c.time))
     {
+        // (Back's release goes with a press that was taken, as below)
+        if (e.key == keys::Key_Back || e.key == keys::Key_Escape)
+            took_back = true;
         input::note_key(e, true, c.session);
         return;
     }
@@ -983,10 +1018,17 @@ void deliver(const Ctx& c, Item& root, const InputEvent& e)
     // is taken with it, through the same `took_back` the overlay chain uses:
     // Android acts on the release, so handing that half back would run the
     // handler and leave the app.
-    if (!accepted && press && (e.key == keys::Key_Back || e.key == keys::Key_Escape))
+    if (press && (e.key == keys::Key_Back || e.key == keys::Key_Escape))
     {
-        took_back = overlay::take_screen_back(c, root);
-        accepted  = took_back;
+        // Taken in the tree: its release is taken too. Otherwise the page
+        // stacks, then the screen.
+        if (accepted)
+            took_back = true;
+        else
+        {
+            took_back = overlay::take_back_key_late(c) || overlay::take_screen_back(c, root);
+            accepted  = took_back;
+        }
     }
 
     input::note_key(e, accepted, c.session);

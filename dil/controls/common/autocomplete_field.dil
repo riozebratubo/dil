@@ -27,7 +27,7 @@
 // the model as given, in order, and the app changes it as the text changes.
 //
 // The list opens as the text is edited and there is something to show, and
-// on Down; it closes on Escape, on a pick, when the field loses the focus, on
+// on Down; it closes on Escape or Back, on a pick, when the field loses the focus, on
 // a press anywhere else, and when nothing matches. Taking a row writes its
 // text into the field and says `activated(index)` -- the index in `model`,
 // not in the filtered rows. Return with no row lit says `accepted()` as a
@@ -179,16 +179,9 @@ AutocompleteField : ControlBase {
             accepted = true
         }
     }
-    Keys.onEscapePressed: {
-        accepted = false
-        if control.opened {
-            control.close()
-            // Shut by Escape, it stays shut until something is typed: rows
-            // that came late (a lookup's answer) opened it again.
-            control.dil_escaped = true
-            accepted = true
-        }
-    }
+    // Shut by Escape or Back (the list's own layer takes them: open()), it
+    // stays shut until something is typed: rows that came late (a lookup's
+    // answer) opened it again.
     property bool dil_escaped: false
 
     // A model the app changes (filtering off, or a list that arrives later)
@@ -470,11 +463,16 @@ AutocompleteField : ControlBase {
         p_.menu_like = true;
         // On the monitor the field is on, not the one most of its window is on.
         p_.own_monitor = true;
-        p_.close_on_escape = false;   // Escape is the field's, above
+        // Escape and Back shut the list, and nothing under it: left to the
+        // field's own keys, they went first to whatever else was open -- a
+        // dialog the field is in closed, a pushed page was popped -- with the
+        // list still up (controls review 2026-12-25d).
+        p_.close_on_escape = true;
         p_.on_dismiss = +[](void* s_) {
             auto* d_ = static_cast<decltype(&self)>(s_);
             d_->set_opened(false);
             d_->set_highlightedIndex(-1);
+            d_->set_dil_escaped(true);
         };
         p_.ctx = &self;
         p_.open();

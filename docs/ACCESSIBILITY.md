@@ -1184,6 +1184,11 @@ Switch {
 }
 ```
 
+The shipped controls have the same switch for their own motion:
+`Theme.reduceMotion = true` makes popups, pages, drawers, sheets, a Switch's
+thumb, a field's floating label, the ripples and the rest go straight to
+where they rest. Set it from the same app setting.
+
 `samples/calculator` goes further, with one `lively` property every effect
 reads (`readonly property bool lively: !reduceMotion`). Things worth turning
 off with it: anything that moves by itself, parallax, large slides and zooms,

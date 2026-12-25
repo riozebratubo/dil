@@ -1039,6 +1039,11 @@ bool close_top(const Ctx* c)
             // as a layer, and must not hide an open popup beneath it from Back.
             if (!p->close_on_escape)
             {
+                if (p->on_back)
+                {
+                    p->on_back(p->ctx);
+                    return true;
+                }
                 if (p->modal)
                     return true;
                 continue;

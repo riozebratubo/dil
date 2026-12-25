@@ -470,10 +470,16 @@ DIL_TEST(Ctl1113, a_tab_bar_has_the_focus_its_tabs_have)
         s.frames(3);
         DIL_COMPARE(s->tabHas(), 0);
         DIL_VERIFY(s->barHas());   // false
-        s.key(Key_Tab);
+        // The arrows walk the tabs; Tab leaves the bar, which is one stop
+        // (controls review 2026-12-25d: each tab was a stop of its own).
+        s.key(Key_Right);
         s.frames(3);
         DIL_COMPARE(s->tabHas(), 1);
         DIL_VERIFY(s->barHas());
+        s.key(Key_Tab);
+        s.frames(3);
+        DIL_COMPARE(s->tabHas(), -1);
+        DIL_VERIFY(!s->barHas());
     }
     {
         Screen<ui::Ctl1113TabFocus> s(opts());

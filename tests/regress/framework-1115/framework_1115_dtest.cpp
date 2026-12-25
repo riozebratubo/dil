@@ -325,11 +325,14 @@ DIL_TEST(R1115Parity, tab_goes_round_every_control_and_shift_tab_back)
         s.frames(2);
         back += s->fn_focus() + " ";
     }
-    // A RangeSlider's two handles and a TabBar's three tabs are each a stop.
-    DIL_EXPECT_COMPARE(fwd, std::string("b0 b1 b2 c0 c1 sw r0 r1 r2 sl rs rs sp cb tf tb tb tb dl tm db d0 d1 mo go "
-                                        "b0 b1 b2 c0 c1 "));
-    DIL_EXPECT_COMPARE(back, std::string("c0 b2 b1 b0 go mo d1 d0 db tm dl tb tb tb tf cb sp rs rs sl r2 r1 r0 sw c1 "
-                                         "c0 b2 b1 b0 go "));
+    // A RangeSlider's two handles are each a stop; a set that keeps one
+    // checked -- the three radio buttons, a TabBar's three tabs -- is one,
+    // on its checked member, and the arrows walk it (controls review
+    // 2026-12-25d: each member was a stop, DIL's own departure here).
+    DIL_EXPECT_COMPARE(fwd, std::string("b0 b1 b2 c0 c1 sw r0 sl rs rs sp cb tf tb dl tm db d0 d1 mo go "
+                                        "b0 b1 b2 c0 c1 sw r0 sl rs "));
+    DIL_EXPECT_COMPARE(back, std::string("sl r0 sw c1 c0 b2 b1 b0 go mo d1 d0 db tm dl tb tf cb sp rs rs "
+                                         "sl r0 sw c1 c0 b2 b1 b0 go "));
 }
 
 // A click on a SpinBox's number lands in its (read-only) field, and Up and
@@ -793,11 +796,17 @@ DIL_TEST(R1115Parity, a_key_held_down_clicks_once)
         }
     }
     // Space: every button once; a ComboBox's list, a menu and a dialog stay up.
-    DIL_EXPECT_COMPARE(got, std::string("b0[b0 ] b1[b1 ] b2[b2 ] c0[c0 ] c1[c1 ] sw[sw ] r0[] r1[r1 ] r2[r2 ] sl[] rs[] rs[] "
-                                        "sp[] cb[] (up) tf[] tb[] tb[] tb[] dl[] tm[] db[] d0[d0 ] d1[d1 ] mo[] (up) go[] (up) "));
-    // Return is no button's key; a text field says `accepted` at each repeat.
-    DIL_EXPECT_COMPARE(ret, std::string("b0[] b1[] b2[] c0[] c1[] sw[] r0[] r1[] r2[] sl[] rs[] rs[] sp[] cb[] "
-                                        "tf[tf tf tf tf tf tf tf ] tb[] tb[] tb[] dl[] tm[] db[] d0[] d1[] mo[] go[] "));
+    // (Twenty-one stops a round now that a set of radio buttons or tabs is
+    // one: the twenty-five go round into the next.)
+    DIL_EXPECT_COMPARE(got, std::string("b0[b0 ] b1[b1 ] b2[b2 ] c0[c0 ] c1[c1 ] sw[sw ] r0[] sl[] rs[] rs[] "
+                                        "sp[] cb[] (up) tf[] tb[] dl[] tm[] db[] d0[d0 ] d1[d1 ] mo[] (up) go[] (up) "
+                                        "b0[b0 ] b1[b1 ] b2[b2 ] c0[c0 ] "));
+    // Return clicks a push button, once however long it is held (controls
+    // review 2026-12-25d; it was no button's key) -- not a checkable one; a
+    // text field says `accepted` at each repeat.
+    DIL_EXPECT_COMPARE(ret, std::string("c1[] sw[] r0[] sl[] rs[] rs[] sp[] cb[] "
+                                        "tf[tf tf tf tf tf tf tf ] tb[] dl[] tm[] db[] d0[d0 ] d1[] mo[] (up) go[] (up) "
+                                        "b0[b0 ] b1[] b2[b2 ] c0[] c1[] sw[] r0[] sl[] "));
 }
 
 

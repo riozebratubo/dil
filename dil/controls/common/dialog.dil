@@ -157,6 +157,14 @@ Dialog : ControlBase {
     property int  closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     property bool closeOnPressOutside: true
     property bool closeOnEscape: true
+    // How many times Back or Escape came while the dialog does not close on
+    // them (`closeOnEscape: false`, or a closePolicy without CloseOnEscape).
+    // The popup layer takes those keys before anything in the dialog hears
+    // them, so a control built on a Dialog whose content has a step of its
+    // own to go back first -- a DatePickerDialog's page of years -- turns
+    // closeOnEscape off for that while and watches this (controls review
+    // 2026-12-25d: Escape there cancelled the whole dialog).
+    property int dil_backs: 0
 
     // Round the content, and the room the title and the buttons keep to
     // themselves: a Dialog has 24 on all sides of its content but 16 at the top,
@@ -750,6 +758,12 @@ Dialog : ControlBase {
             d_->emit_aboutToHide();
             d_->set_opened(false);
             d_->emit_rejected();
+        };
+        // Back or Escape while it does not close on them: counted, for
+        // whoever holds the dialog (dil_backs).
+        p_.on_back = +[](void* s_) {
+            auto* d_ = static_cast<decltype(&self)>(s_);
+            d_->set_dil_backs(d_->dil_backs() + 1);
         };
         p_.ctx = &self;
         p_.open();

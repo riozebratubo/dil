@@ -217,6 +217,12 @@ $probes = @(
     # accents; a typed date read kindly; a year goes on to its months; a
     # TimePickerDialog; a long tip's time; a menu's radio rows.
     'controls-1225c|fix-probe.dil|fix_probe_dtest.cpp',
+    # Fix1225d -- the same day's fourth pass (tests\regress\controls-1225d):
+    # Enter clicks the focused button of a dialog's content; Escape shuts a
+    # field's suggestions before its dialog, is a pushed page's own before it
+    # pops, and is counted by a dialog that keeps it; an empty ComboBox opens
+    # nothing; a BottomSheet says opened once it is up; the months' keys.
+    'controls-1225d|fix-probe.dil|fix_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.

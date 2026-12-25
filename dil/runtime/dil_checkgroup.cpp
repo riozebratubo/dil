@@ -12,6 +12,7 @@
 // find the siblings: an item's parent is read as it is now, never cached.
 
 #include "dil/runtime/dil_checkgroup.h"
+#include "dil/runtime/dil_focus.h"
 
 #include <set>
 #include <unordered_map>
@@ -255,6 +256,11 @@ void only(Member& winner_in)
 
 } // namespace
 
+namespace {
+bool        tab_same_set(const Item* a, const Item* b);
+const Item* tab_set_checked(const Item* member);
+}
+
 void check_sync(void* self, Instance* inst, const Item* item,
                 void (*set)(void*, bool), bool checked, bool auto_exclusive,
                 HandleRef group)
@@ -266,6 +272,7 @@ void check_sync(void* self, Instance* inst, const Item* item,
             check_leave(self);
         return;
     }
+    focus::set_tab_sets(&tab_same_set, &tab_set_checked);
     if (!m)
     {
         m       = &members()[self];
@@ -313,6 +320,44 @@ bool check_locked(void* self)
         return g->exclusive;
     return m->auto_exclusive;
 }
+
+namespace {
+
+// focus::set_tab_sets()'s two questions, asked by the item a member gives.
+const Member* member_of(const Item* item)
+{
+    if (item)
+        for (const auto& kv : members())
+            if (kv.second.item == item)
+                return &kv.second;
+    return nullptr;
+}
+
+bool keeps_one(const Member& m)
+{
+    const Group* g = find_group(m.group);
+    return g ? g->exclusive : m.auto_exclusive;
+}
+
+bool tab_same_set(const Item* a, const Item* b)
+{
+    const Member* const ma = member_of(a);
+    const Member* const mb = member_of(b);
+    return ma && mb && keeps_one(*ma) && together(*ma, *mb);
+}
+
+const Item* tab_set_checked(const Item* member)
+{
+    const Member* const me = member_of(member);
+    if (!me || me->checked || !keeps_one(*me))
+        return nullptr;
+    for (const auto& kv : members())
+        if (kv.second.checked && together(*me, kv.second))
+            return kv.second.item;
+    return nullptr;
+}
+
+} // namespace
 
 bool check_peer(void* self, const Item* other)
 {

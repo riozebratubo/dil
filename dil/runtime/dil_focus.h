@@ -201,6 +201,15 @@ bool offer_key(const Ctx& c, Item& from, const Item& top, int key);
 // order with activeFocusOnTab that is shown and enabled, wrapping round.
 Item* next_in_chain(Item& root, Item* from, bool forward);
 
+// One Tab stop for an exclusive set -- radio buttons, the tabs of a bar, a
+// navigation bar's items -- as a desktop's are: Tab leaves the set from any of
+// its members and comes into it on the checked one, and the arrows walk it
+// (ButtonBase). `same` says whether two stops are of one set; `checked` the
+// set's checked member for one that is not it, or null. dil_checkgroup.cpp
+// gives them once a set exists; without them every stop is its own (controls
+// review 2026-12-25d: a bar of six tabs was six Tabs to cross).
+void set_tab_sets(bool (*same)(const Item* a, const Item* b), const Item* (*checked)(const Item* member));
+
 } // namespace focus
 
 } // namespace dil

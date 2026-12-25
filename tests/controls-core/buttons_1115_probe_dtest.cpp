@@ -242,11 +242,15 @@ DIL_TEST(Ctl1115Buttons, space_and_click_do_what_a_tap_does)
         r.s.frames(2);
         DIL_EXPECT_COMPARE(std::string(kind.id) + ":" + r.log(k), std::string(kind.id) + ":" + said(kind, kind.release, kind.click));
 
-        // Return is no button's key.
+        // Return clicks a push button, as a desktop's does (controls review
+        // 2026-12-25d; it was no button's key) -- not one that is checked
+        // and unchecked, nor a row whose Return is its menu's or its own.
         r.fresh();
         r.s.key(dil::keys::Key_Return);
         r.s.frames(2);
-        DIL_EXPECT_COMPARE(std::string(kind.id) + ":" + r.log(k), std::string(kind.id) + ":");
+        const std::string id = kind.id;
+        const bool push = id == "ab" || id == "bt" || id == "tb" || id == "rb" || id == "db" || id == "idl";
+        DIL_EXPECT_COMPARE(std::string(kind.id) + ":" + r.log(k), std::string(kind.id) + ":" + (push ? kind.click : ""));
 
         // click(): every one of them has it (RoundButton, DelayButton,
         // TabButton, SwipeDelegate and MenuBarItem had none), and a disabled

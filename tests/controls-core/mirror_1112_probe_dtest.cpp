@@ -60,7 +60,10 @@ DIL_TEST(Mirror1112, controls_follow_layout_mirroring)
     DIL_EXPECT(s->switchMirrored());                 // false
     DIL_EXPECT(s->spinMirrored());                   // false
 
-    // Left is towards the end of a mirrored slider, and of a mirrored dial.
+    // Left is towards the end of a mirrored slider. A dial's face is not
+    // turned over, so its keys are not either: Left turns it down in every
+    // language (controls review 2026-12-25d; it went up, the needle to the
+    // right).
     s.call_with([](P& p, const dil::Ctx& c) { p.fn_toSlider(c); });
     s.frames(2);
     key(s, dil::keys::Key_Left);
@@ -68,7 +71,7 @@ DIL_TEST(Mirror1112, controls_follow_layout_mirroring)
     s.call_with([](P& p, const dil::Ctx& c) { p.fn_toDial(c); });
     s.frames(2);
     key(s, dil::keys::Key_Left);
-    DIL_EXPECT_NEAR(s->dialValue(), 0.6, 0.001);     // 0.4
+    DIL_EXPECT_NEAR(s->dialValue(), 0.4, 0.001);
 
     // A press a quarter of the way along from the left is three quarters of
     // the way up a mirrored slider.

@@ -625,7 +625,15 @@ enum BackRank : int
     kBackRankPopup = 30,   // a popup, menu, drawer or combo box's list
 };
 void set_back_key(bool (*fn)(const Ctx&), int rank);
+// What is drawn over the screen and a row swiped aside (kBackRankSwipe and
+// up): asked before anything in the tree hears the key.
 bool take_back_key(const Ctx& c);
+// The page stacks (below kBackRankSwipe): asked once the tree and the
+// Shortcuts have left the key alone, so Escape on a pushed page is first the
+// focused control's -- a table's cell editor, a calendar's page of years, a
+// Shortcut that discards an edit -- and pops the page only when none wants it
+// (controls review 2026-12-25d: a pushed page's controls never heard Escape).
+bool take_back_key_late(const Ctx& c);
 
 // The screen's own last word on Back, after every layer above has
 // declined it and nothing in the tree took it -- a component's

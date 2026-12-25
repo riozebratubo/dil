@@ -141,6 +141,12 @@ public:
     // when it has as much room there. A menu, a combo box's list.
     bool  own_monitor = false;
     void (*on_dismiss)(void* ctx) = nullptr;
+    // Back or Escape came to it while it does not close on them
+    // (close_on_escape off): it takes the key, modal or not, and is told --
+    // a dialog whose content has a step of its own to go back first (a
+    // calendar's page of years). Unset: as before, taken in silence when
+    // modal, walked past when not.
+    void (*on_back)(void* ctx) = nullptr;
     void* ctx = nullptr;
 
     // Painted over the screen behind it: a modal popup dims what it covers.

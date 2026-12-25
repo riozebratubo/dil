@@ -1176,7 +1176,18 @@ bool take_back_key(const Ctx& c)
     // or a swiped row is the screen's, in the app's main window.
     const bool window = window_root(c) != nullptr;
     for (const BackKey& k : g_back_keys)
-        if (k.fn && (!window || k.rank == kBackRankPopup) && k.fn(c))
+        if (k.fn && k.rank >= kBackRankSwipe && (!window || k.rank == kBackRankPopup) && k.fn(c))
+            return true;
+    return false;
+}
+
+bool take_back_key_late(const Ctx& c)
+{
+    // The page stacks: the app's main window's, as above.
+    if (window_root(c) != nullptr)
+        return false;
+    for (const BackKey& k : g_back_keys)
+        if (k.fn && k.rank < kBackRankSwipe && k.fn(c))
             return true;
     return false;
 }
