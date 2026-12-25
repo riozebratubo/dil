@@ -48,10 +48,14 @@ unsigned long traits_of(AccessibleRole role)
     case AccessibleRole::Slider:       return UIAccessibilityTraitNone;
     case AccessibleRole::ProgressBar:  return UIAccessibilityTraitUpdatesFrequently;
     case AccessibleRole::ComboBox:     return UIAccessibilityTraitButton;
+    case AccessibleRole::PageTab:
+    case AccessibleRole::MenuItem:     return UIAccessibilityTraitButton;
     case AccessibleRole::Link:         return UIAccessibilityTraitLink;
     case AccessibleRole::Header:       return UIAccessibilityTraitHeader;
     case AccessibleRole::AlertMessage: return UIAccessibilityTraitStaticText;
     case AccessibleRole::ListItem:
+    case AccessibleRole::Dialog:
+    case AccessibleRole::List:
     case AccessibleRole::None:         break;
     }
     return UIAccessibilityTraitNone;

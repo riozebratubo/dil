@@ -44,7 +44,7 @@ autoExclusive: AbstractButton Button ToolButton RoundButton DelayButton CheckBox
 down: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton
 highlighted: Button ToolButton RoundButton DelayButton CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem
 flat: Button ToolButton RoundButton DelayButton MenuBarItem
-wheelEnabled: ComboBox SpinBox Slider Dial Tumbler TabBar
+wheelEnabled: ComboBox SpinBox Slider RangeSlider Dial Tumbler TabBar
 modal: Popup Dialog Menu Drawer ColorDialog MessageDialog
 dim: Popup Dialog Menu Drawer
 closePolicy: Popup Dialog Menu

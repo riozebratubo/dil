@@ -47,12 +47,15 @@ DIL_TEST(MobSkeleton, phase_runs_and_is_shared)
 {
     S s(opts());
     s.frames(2);
+    // The shimmer's: the band is drawn from it. (The pulse fades its bones by
+    // an animation of their opacity alone, on fast frames, and moves no phase.)
     s.advance(400);
-    const float a = (float)s->cardPhase();
+    const float a = (float)s->shimPhase();
     s.advance(300);
-    const float b = (float)s->cardPhase();
+    const float b = (float)s->shimPhase();
     VERIFY(a != b);
     VERIFY(a >= 0.0f && a < 1.0f && b >= 0.0f && b < 1.0f);
+    COMPARE((float)s->cardPhase(), 0.0f);
     // Held still: no phase.
     COMPARE((float)s->stillPhase(), 0.0f);
 }

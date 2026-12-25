@@ -237,6 +237,18 @@ const Info& screen_of(const Item* it);
 // another: what assigning a Window's `screen` does.
 void move_to_screen(const Item* it, const std::string& name);
 
+// A box inside which the system's insets are already kept clear: an
+// ApplicationWindow's body in an edge-to-edge window, which the window pads by
+// whatever of the safe area its own bars do not cover. A bar written inside
+// such a box -- a Page's header ToolBar, a NavigationBar at a page's foot --
+// asks inset_clear() and adds no inset of its own: it used to pad itself by
+// Screen.safeTop wherever it sat, so the status bar's height was counted twice
+// under a window with no header of its own (controls review 2026-12-25).
+void inset_clear_mark(const Item* box);
+void inset_clear_drop(const Item* box);
+// Whether `it` is inside a marked box (the box itself is not).
+bool inset_clear(const Item* it);
+
 } // namespace screen
 
 //-----------------------------------------------------------------------------

@@ -24,6 +24,8 @@ bool actionable(AccessibleRole role)
     case AccessibleRole::Switch:
     case AccessibleRole::ComboBox:
     case AccessibleRole::Link:
+    case AccessibleRole::PageTab:
+    case AccessibleRole::MenuItem:
         return true;
     default:
         return false;
@@ -287,6 +289,12 @@ const char* android_class_name(AccessibleRole role)
     case AccessibleRole::Header:       return "android.widget.TextView";
     case AccessibleRole::ListItem:     return "android.widget.TextView";
     case AccessibleRole::AlertMessage: return "android.widget.TextView";
+    // Android has no class for a tab or a menu's row: a button is what its
+    // own are. A dialog and a list have theirs.
+    case AccessibleRole::PageTab:      return "android.widget.Button";
+    case AccessibleRole::MenuItem:     return "android.widget.Button";
+    case AccessibleRole::Dialog:       return "android.app.Dialog";
+    case AccessibleRole::List:         return "android.widget.ListView";
     default:                           return "android.view.View";
     }
 }
@@ -346,6 +354,10 @@ const char* role_name(AccessibleRole role)
     case AccessibleRole::Header:       return "Header";
     case AccessibleRole::ListItem:     return "ListItem";
     case AccessibleRole::AlertMessage: return "AlertMessage";
+    case AccessibleRole::PageTab:      return "PageTab";
+    case AccessibleRole::MenuItem:     return "MenuItem";
+    case AccessibleRole::Dialog:       return "Dialog";
+    case AccessibleRole::List:         return "List";
     default:                           return "None";
     }
 }

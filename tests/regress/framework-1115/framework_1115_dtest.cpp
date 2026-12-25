@@ -230,6 +230,41 @@ const Variant kOthers[] = {
     { "4 frames apart", dil::PointerDevice::Touch, 0.0, 1.0f, 4 },
 };
 
+// The state without the dial's value (` dl=N`) and without the `moved` the
+// slider, the range slider and the dial said (the `sl`, `rs` and `dl` of the
+// log). A mouse's press on one of them moves it there and then, as a
+// desktop's does, where a finger's press waits for the drag and a tap on a
+// dial turns nothing (controls review 2026-12-25c): the one thing a mouse
+// and a finger are meant to do differently here -- a `moved` more, and a
+// dial turned by a click -- so it is left out of that comparison. Where the
+// slider and the range slider end up is still compared.
+std::string without_dial(const std::string& s)
+{
+    std::string out = s;
+    const size_t at = out.find(" dl=");
+    if (at != std::string::npos)
+    {
+        const size_t end = out.find(' ', at + 1);
+        out = out.substr(0, at) + (end == std::string::npos ? std::string() : out.substr(end));
+    }
+    const size_t log = out.find(" log=");
+    if (log == std::string::npos)
+        return out;
+    std::string head = out.substr(0, log + 5), kept;
+    size_t i = log + 5;
+    while (i < out.size())
+    {
+        size_t j = out.find(' ', i);
+        if (j == std::string::npos)
+            j = out.size();
+        const std::string word = out.substr(i, j - i);
+        if (!word.empty() && word != "sl" && word != "rs" && word != "dl")
+            kept += word + " ";
+        i = j + 1;
+    }
+    return head + kept;
+}
+
 int seeds()
 {
     const char* e = getenv("R1115_SEEDS");
@@ -253,8 +288,9 @@ DIL_TEST(R1115Parity, a_control_is_the_same_whatever_drives_it)
         for (const Variant& v : kOthers)
         {
             const std::vector<std::string> got = play((uint32_t)seed, v, 60);
+            const bool mouse = v.dev == dil::PointerDevice::Mouse;
             for (size_t i = 0; i < base.size() && i < got.size(); ++i)
-                if (base[i] != got[i])
+                if (mouse ? without_dial(base[i]) != without_dial(got[i]) : base[i] != got[i])
                 {
                     if (++bad <= 40)
                         printf("seed %d op %d, %s:\n   before  %s\n   finger  %s\n   other   %s\n", seed, (int)i, v.name,

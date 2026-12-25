@@ -1617,6 +1617,8 @@ const PropSpec kMouseArea[] = {
     // press -- what a control's `hovered` reads (review 2026-11-24c).
     { "hovered",        TypeKind::Bool, false, false, Sink::Poll,  "hovered()"         },
     { "containsPress",  TypeKind::Bool, false, false, Sink::Poll,  "contains_press()"  },
+    // DIL's own: the press down (or the last) was a mouse's, not a finger's.
+    { "pressedByMouse", TypeKind::Bool, false, false, Sink::Poll,  "pressed_by_mouse()" },
     { "pressedButtons", TypeKind::Int,  false, false, Sink::Poll,  "pressed_buttons()" },
     { "mouseX",         TypeKind::Real, true,  false, Sink::Poll,  "mouse_x()"         },
     { "mouseY",         TypeKind::Real, true,  false, Sink::Poll,  "mouse_y()"         },
@@ -2256,6 +2258,8 @@ const SignalSpec kTextSignals[] = {
 
 const SignalSpec kTextEditSignals[] = {
     { "editingFinished", "on_editing_finished", "editing_finished_ctx", nullptr, 0 },
+    // As a TextInput's: the text changed by the person, not by a write.
+    { "textEdited",      "on_text_edited",      "text_edited_ctx",      nullptr, 0 },
     { "linkActivated",   "on_link_activated",   "link_activated_ctx",   kLinkParams, 1 },
 };
 
@@ -23785,7 +23789,8 @@ private:
             static const char* const kWords[] = { "None", "Button", "CheckBox", "RadioButton",
                                                    "Switch", "StaticText", "EditableText", "Image",
                                                    "Slider", "ProgressBar", "ComboBox", "Link",
-                                                   "Header", "ListItem", "AlertMessage" };
+                                                   "Header", "ListItem", "AlertMessage",
+                                                   "PageTab", "MenuItem", "Dialog", "List" };
             if (v.kind == ExprKind::Member && v.a.size() == 1 && v.a[0]->kind == ExprKind::Ident &&
                 v.a[0]->text == "Accessible")
                 for (const char* w : kWords)
@@ -23796,7 +23801,8 @@ private:
                                 "Accessible.RadioButton, Accessible.Switch, Accessible.StaticText, "
                                 "Accessible.EditableText, Accessible.Image, Accessible.Slider, "
                                 "Accessible.ProgressBar, Accessible.ComboBox, Accessible.Link, "
-                                "Accessible.Header, Accessible.ListItem or Accessible.AlertMessage, written "
+                                "Accessible.Header, Accessible.ListItem, Accessible.AlertMessage, "
+                                "Accessible.PageTab, Accessible.MenuItem, Accessible.Dialog or Accessible.List, written "
                                 "literally; the "
                                 "name as a string does as well");
             return;
@@ -40921,7 +40927,8 @@ const char* const kFillWords[]  = { "Stretch", "PreserveAspectFit", "PreserveAsp
 // Accessible.role's words, as dil_a11y.h's AccessibleRole spells them.
 const char* const kRoleWords[]  = { "None", "Button", "CheckBox", "RadioButton", "Switch",
                                     "StaticText", "EditableText", "Image", "Slider",
-                                    "ProgressBar", "ComboBox", "Link", "Header", "ListItem", "AlertMessage" };
+                                    "ProgressBar", "ComboBox", "Link", "Header", "ListItem", "AlertMessage",
+                                    "PageTab", "MenuItem", "Dialog", "List" };
 const char* const kCaseWords[]  = { "MixedCase", "AllUppercase", "AllLowercase", "Capitalize", "SmallCaps" };
 const char* const kTStyleWords[] = { "Normal", "Outline", "Raised", "Sunken" };
 
@@ -40942,7 +40949,8 @@ const EnumNum kAlignNums[] = { { 0x1, "start" }, { 0x2, "end" }, { 0x4, "center"
                                { 0x40, "end" }, { 0x80, "center" }, { 0x84, "center" } };
 const EnumNum kFillNums[]  = { { 0, "Stretch" }, { 1, "PreserveAspectFit" }, { 2, "PreserveAspectCrop" },
                                { 3, "Tile" }, { 4, "TileVertically" }, { 5, "TileHorizontally" }, { 6, "Pad" } };
-const EnumNum kRoleNums[]  = { { 0, "None" }, { 0x08, "AlertMessage" }, { 0x1E, "Link" }, { 0x22, "ListItem" },
+const EnumNum kRoleNums[]  = { { 0, "None" }, { 0x08, "AlertMessage" }, { 0x0C, "MenuItem" }, { 0x12, "Dialog" },
+                               { 0x1E, "Link" }, { 0x21, "List" }, { 0x22, "ListItem" }, { 0x25, "PageTab" },
                                { 0x28, "Image" }, { 0x29, "StaticText" }, { 0x2A, "EditableText" },
                                { 0x2B, "Button" }, { 0x2C, "CheckBox" }, { 0x2D, "RadioButton" },
                                { 0x2E, "ComboBox" }, { 0x30, "ProgressBar" }, { 0x33, "Slider" } };

@@ -54,6 +54,15 @@ Session& resolve(Session* s) { return s ? *s : default_session(); }
 Session& resolve(const Ctx& c) { return resolve(c.session); }
 } // namespace
 
+bool mouse_at(const Ctx& c, Vec2& at)
+{
+    const Session& s = resolve(c);
+    if (!s.hover_in_)
+        return false;
+    at = s.hover_at_;
+    return true;
+}
+
 } // namespace input
 
 namespace {

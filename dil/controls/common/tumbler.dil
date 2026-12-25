@@ -13,6 +13,10 @@
 // ListView that stops at the ends. Up and Down step it, round the ends too
 // when it wraps.
 
+native {
+#include "dil/runtime/dil_input.h"
+}
+
 Tumbler : Item {
     id: control
 
@@ -359,12 +363,10 @@ Tumbler : Item {
     // are gathered until they make a whole one (as TabBar gathers them),
     // and a turn the other way starts over. Each part used to be a row.
     property real dil_wheelAcc: 0
-    function dil_wheelSteps(notches: real) -> int {
-        if (control.dil_wheelAcc > 0) != (notches > 0) { control.dil_wheelAcc = 0 }
-        control.dil_wheelAcc += notches
-        let n: int = control.dil_wheelAcc > 0 ? Math.floor(control.dil_wheelAcc + 0.0001)
-                                              : Math.ceil(control.dil_wheelAcc - 0.0001)
-        control.dil_wheelAcc -= n
-        return n
+    function dil_wheelSteps(notches: real) -> int native {
+        double acc_ = self.dil_wheelAcc();
+        const int n_ = dil::wheel_steps(acc_, notches);
+        self.set_dil_wheelAcc(acc_);
+        return n_;
     }
 }

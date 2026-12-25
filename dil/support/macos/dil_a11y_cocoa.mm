@@ -46,6 +46,10 @@ const char* mac_role(AccessibleRole role)
     case AccessibleRole::Header:       return "AXHeading";
     case AccessibleRole::ListItem:     return "AXCell";
     case AccessibleRole::AlertMessage: return "AXStaticText";
+    case AccessibleRole::PageTab:      return "AXRadioButton";   // a tab is a radio button there (subrole AXTabButton)
+    case AccessibleRole::MenuItem:     return "AXMenuItem";
+    case AccessibleRole::Dialog:       return "AXGroup";
+    case AccessibleRole::List:         return "AXList";
     case AccessibleRole::None:         break;
     }
     return "AXGroup";
@@ -78,6 +82,8 @@ namespace ax = dil::desktop::mac::ax;
 - (NSAccessibilitySubrole)accessibilitySubrole
 {
     const dil::a11y::Node* n = [self node];
+    if (n && n->role == dil::AccessibleRole::PageTab)
+        return NSAccessibilityTabButtonSubrole;
     return n && n->role == dil::AccessibleRole::Switch ? NSAccessibilitySwitchSubrole : nil;
 }
 

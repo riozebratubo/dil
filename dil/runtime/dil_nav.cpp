@@ -1369,6 +1369,47 @@ int tab_bar_spread(Item& row, float spacing_px)
     return (int)n;
 }
 
+float tab_bar_spread_own(Item& row, float spacing_px, float min_px, float bar_w_px, const Ctx& c, int& count)
+{
+    std::vector<Item*> tabs;
+    kids_of(row, tabs);
+    count = (int)tabs.size();
+    float total = 0.0f;
+    int   shown = 0;
+    for (Item* it : tabs)
+    {
+        float w = 0.0f;
+        if (tab_own_width(*it))
+        {
+            it->stretch = 0.0f;
+            w = tab_own_width_px(*it, bar_w_px);
+        }
+        else
+        {
+            // What its label asks for, read before its width is the row's to
+            // give: the implicit size is the tab's own, whatever it is given.
+            const float nat = implicit_of(*it, c).w;
+            w = fmaxf(min_px, nat > 0.0f ? nat : 0.0f);
+            it->w_mode  = SizeMode::Affine;
+            it->w_frac  = 0.0f;
+            it->w_off   = 0.0f;
+            it->stretch = fmaxf(w, 1.0f);
+        }
+        it->h_mode = SizeMode::Fill;
+        it->h_frac = 0.0f;
+        it->h_off  = 0.0f;
+        relayout(it);
+        if (it->visible)
+        {
+            total += w;
+            ++shown;
+        }
+    }
+    if (shown > 1)
+        total += spacing_px * (float)(shown - 1);
+    return total;
+}
+
 bool tab_bar_slot_geom(const Item& row, int slot, float bar_w_px, float spacing_px, float& x_px, float& w_px)
 {
     std::vector<const Item*> tabs;
@@ -1381,23 +1422,25 @@ bool tab_bar_slot_geom(const Item& row, int slot, float bar_w_px, float spacing_
         return false;
 
     // What the tabs with a width of their own take, and the rest shared out
-    // equally among the others -- the arithmetic of the row's own layout, so
-    // the line is where the tab will be, not where it was a pass ago.
+    // among the others by their stretch -- equally (tab_bar_spread), or each
+    // its own label's width in a bar that scrolls (tab_bar_spread_own) --
+    // the arithmetic of the row's own layout, so the line is where the tab
+    // will be, not where it was a pass ago.
     float fixed  = 0.0f;
-    int   shared = 0;
+    float shares = 0.0f;
     for (const Item* it : tabs)
     {
         if (tab_own_width(*it))
             fixed += tab_own_width_px(*it, bar_w_px);
         else
-            ++shared;
+            shares += it->stretch > 0.0f ? it->stretch : 1.0f;
     }
-    const float room  = fmaxf(0.0f, bar_w_px - spacing_px * (float)(n - 1) - fixed);
-    const float share = shared > 0 ? room / (float)shared : 0.0f;
+    const float room = fmaxf(0.0f, bar_w_px - spacing_px * (float)(n - 1) - fixed);
     float x = 0.0f;
     for (int i = 0; i < n; ++i)
     {
-        const float w = tab_own_width(*tabs[i]) ? tab_own_width_px(*tabs[i], bar_w_px) : share;
+        const float w = tab_own_width(*tabs[i]) ? tab_own_width_px(*tabs[i], bar_w_px)
+                      : shares > 0.0f ? room * (tabs[i]->stretch > 0.0f ? tabs[i]->stretch : 1.0f) / shares : 0.0f;
         if (i == slot)
         {
             x_px = x;

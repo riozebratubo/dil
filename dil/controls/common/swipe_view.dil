@@ -28,6 +28,7 @@
 native {
 #include "dil/runtime/dil_nav.h"
 #include "dil/runtime/dil_i18n.h"
+#include "dil/runtime/dil_input.h"
 }
 
 SwipeView : Item {
@@ -301,16 +302,19 @@ SwipeView : Item {
     property real dil_wheelAcc: 0
     function dil_wheel(notches: real) {
         if !control.interactive || control.count <= 0 || notches == 0 || control.moving { return }
-        if (control.dil_wheelAcc > 0) != (notches > 0) { control.dil_wheelAcc = 0 }
-        control.dil_wheelAcc += notches
-        let n: int = control.dil_wheelAcc > 0 ? Math.floor(control.dil_wheelAcc + 0.0001)
-                                              : Math.ceil(control.dil_wheelAcc - 0.0001)
-        control.dil_wheelAcc -= n
+        let n: int = control.dil_wheelSteps(notches)
         if n == 0 { return }
         let to: int = control.currentIndex + n
         if to < 0 { to = 0 }
         if to > control.count - 1 { to = control.count - 1 }
         control.setCurrentIndex(to)
+    }
+
+    function dil_wheelSteps(notches: real) -> int native {
+        double acc_ = self.dil_wheelAcc();
+        const int n_ = dil::wheel_steps(acc_, notches);
+        self.set_dil_wheelAcc(acc_);
+        return n_;
     }
 
     // Container: one page on, one page back, stopping at the ends.

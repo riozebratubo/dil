@@ -49,6 +49,16 @@ enum class AccessibleRole : uint8_t
     // its text changes, a screen reader says it without being moved to it
     // (Change::announce below; ToastManager's bubble is one).
     AlertMessage,
+    // One of a set of tabs or destinations (a TabButton, a NavigationItem),
+    // a row of a menu, a dialog (its name is its title) and a list of things
+    // one of which is current (a CodeView's lines). Added at the end, so the
+    // numbers a host was built with still mean what they did: tabs and menu
+    // rows read as plain buttons, and a dialog was not said to be one
+    // (controls review 2026-12-25c).
+    PageTab,
+    MenuItem,
+    Dialog,
+    List,
 };
 
 // What an element with Accessible.* on it carries. Held by pointer on the

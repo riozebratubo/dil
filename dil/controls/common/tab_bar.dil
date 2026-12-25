@@ -15,6 +15,8 @@
 native {
 #include "dil/runtime/dil_nav.h"
 #include "dil/runtime/dil_i18n.h"
+#include "dil/runtime/dil_screen.h"
+#include "dil/runtime/dil_input.h"
 }
 
 TabBar : Item {
@@ -48,22 +50,39 @@ TabBar : Item {
     // the bottom one, both by the sides. Zero in any other window. (It had
     // none: a TabBar given to `header:` sat under the status bar, one given
     // to `footer:` under the navigation bar -- controls review 2026-12-25.)
-    property real safeTop:    Screen.edgeToEdge && control.position == TabBar.Header ? Screen.safeTop : 0
-    property real safeBottom: Screen.edgeToEdge && control.position == TabBar.Footer ? Screen.safeBottom : 0
-    property real safeLeft:   Screen.edgeToEdge ? Screen.safeLeft : 0
-    property real safeRight:  Screen.edgeToEdge ? Screen.safeRight : 0
+    property real safeTop:    control.dil_edge && control.position == TabBar.Header ? Screen.safeTop : 0
+    property real safeBottom: control.dil_edge && control.position == TabBar.Footer ? Screen.safeBottom : 0
+    property real safeLeft:   control.dil_edge ? Screen.safeLeft : 0
+    property real safeRight:  control.dil_edge ? Screen.safeRight : 0
+    readonly property bool dil_edge: Screen.edgeToEdge && !control.dil_insetClear
+    // Not inside a box that keeps the insets clear already (an
+    // ApplicationWindow's body: dil_screen.h inset_clear): a bar there -- a
+    // Page's header under a window with no header of its own -- added the
+    // inset a second time (controls review 2026-12-25). Asked once it is in
+    // its tree, and again when it is given its width.
+    property bool dil_insetClear: false
+    function dil_askInset() native {
+        self.set_dil_insetClear(dil::screen::inset_clear(&self.root()));
+    }
+    onWidthChanged: { control.dil_askInset() }
 
-    // The least a tab that shares the bar is given. With more tabs than the
-    // bar has room for at that width, the tabs keep it and the row scrolls
-    // sideways (a drag, or the current tab brought into view), as Material's
-    // scrollable tabs do: shared out ever thinner, ten tabs on a phone were
-    // ten ellipses. 0: never scrolls, the tabs only shrink.
+    // The tabs share the bar equally while every label fits its share. Once
+    // one would be cut, each tab is as wide as its own label asks (this at
+    // least), and when together they are wider than the bar the row scrolls
+    // sideways (a drag, or the current tab brought into view) -- as
+    // Material's scrollable tabs are. The row used to scroll only once a
+    // share fell under this width: six tabs on a phone were six ellipses
+    // long before that (controls review 2026-12-25c). dil_spread() decides.
+    // 0: never scrolls, the tabs only share and shrink.
     property real minimumTabWidth: 56
     readonly property real dil_viewW: Math.max(0, control.width - control.safeLeft - control.safeRight)
     readonly property real dil_needW: control.minimumTabWidth > 0 && control.dil_shown > 0
         ? control.dil_shown * control.minimumTabWidth + (control.dil_shown - 1) * control.spacing : 0
-    readonly property bool dil_scrolls: control.dil_needW > control.dil_viewW + 0.5
-    readonly property real dil_contentW: control.dil_scrolls ? control.dil_needW : control.dil_viewW
+    property bool dil_scrolls: false
+    // What the tabs ask for together when the row scrolls (dil_spread).
+    property real dil_wantW: 0
+    readonly property real dil_contentW: control.dil_scrolls ? Math.max(control.dil_needW, control.dil_wantW)
+                                                             : control.dil_viewW
 
     width: fill
     height: content
@@ -138,7 +157,8 @@ TabBar : Item {
         }
         if x != scroller.contentX { scroller.contentX = x }
     }
-    onDil_scrollsChanged: { control.dil_reveal() }
+    onDil_scrollsChanged: { control.dil_stopSlide(); control.dil_spread(); control.dil_slots(); control.dil_reveal() }
+    onMinimumTabWidthChanged: { control.dil_stopSlide(); control.dil_spread(); control.dil_slots() }
     onDil_indXChanged: { control.dil_reveal() }
     onDil_indWChanged: { control.dil_reveal() }
 
@@ -175,7 +195,7 @@ TabBar : Item {
         property: "dil_slide"
         from: 0
         to: 1
-        duration: 150
+        duration: Theme.reduceMotion ? 0 : 150
         easing.type: Easing.OutCubic
     }
     function dil_slideTo() {
@@ -253,9 +273,42 @@ TabBar : Item {
         dil::tab_bar_current(&self, self.currentIndex());
     }
 
-    // Every tab the same width, as TabBar lays them out.
+    // Every tab the same width, as TabBar lays them out, while each label
+    // fits its share; else each its own label's, and the row scrolls when
+    // those are wider together than the bar (see minimumTabWidth).
     function dil_spread() native {
-        self.set_count(dil::tab_bar_spread(row, (float)self.spacing() * c.scale));
+        const float s_     = c.scale > 0.0f ? c.scale : 1.0f;
+        const float sp_    = (float)self.spacing() * s_;
+        const float min_   = (float)self.minimumTabWidth() * s_;
+        const float view_  = (float)(self.root().frame.w > 0.0f
+                                     ? self.root().frame.w / s_ - self.safeLeft() - self.safeRight() : 0.0) * s_;
+        const int   shown_ = dil::tab_bar_shown(row);
+        bool own_ = false, scrolls_ = false;
+        float want_ = 0.0f;
+        int n_ = 0;
+        if (min_ > 0.0f && shown_ > 0 && view_ > 0.0f)
+        {
+            // With the equal share as each tab's least: the sum is the bar's
+            // own width exactly when no label asks for more than its share.
+            const float share_ = (view_ - (float)(shown_ - 1) * sp_) / (float)shown_;
+            own_ = dil::tab_bar_spread_own(row, sp_, share_ > 0.0f ? share_ : 0.0f, view_, c, n_) > view_ + 0.5f * s_;
+            if (own_)
+            {
+                want_    = dil::tab_bar_spread_own(row, sp_, min_, view_, c, n_);
+                scrolls_ = want_ > view_ + 0.5f * s_;
+            }
+        }
+        if (own_)
+        {
+            self.set_count(n_);
+            self.set_dil_wantW(scrolls_ ? want_ / s_ : 0.0);
+        }
+        else
+        {
+            self.set_count(dil::tab_bar_spread(row, sp_));
+            self.set_dil_wantW(0.0);
+        }
+        self.set_dil_scrolls(scrolls_);
         // Each tab's w_off was just written directly; nothing declared here
         // depends on that, so nothing else would tell the layout to look at
         // the tabs again.
@@ -292,7 +345,29 @@ TabBar : Item {
         if (t_ && t_->visible)
             t_->force_active_focus();
     }
+    // Home and End: the first and the last tab that can be gone to, picked
+    // and given the keyboard, as the arrows pick the one beside (ButtonBase).
+    // The keys come up from the tab that has them (controls review
+    // 2026-12-25: a long bar was an arrow a tab).
+    Keys.onPressed: {
+        if (key == Dil.Key_Home || key == Dil.Key_End) && modifiers == Dil.NoModifier && control.count > 0 {
+            let by: int = key == Dil.Key_Home ? 1 : -1
+            var to: int = key == Dil.Key_Home ? 0 : control.count - 1
+            while to >= 0 && to < control.count && !control.dil_usable(to) { to = to + by }
+            if to >= 0 && to < control.count {
+                control.currentIndex = to
+                control.dil_focusTab(to)
+                accepted = true
+            }
+        }
+    }
+    function dil_focusTab(i: int) native {
+        dil::Item* t_ = dil::tab_bar_item(row, i);
+        if (t_ && t_->visible)
+            t_->force_active_focus();
+    }
     Component.onCompleted:    {
+        control.dil_askInset()
         control.dil_focusIn()
         control.dil_join()
         control.dil_spread()
@@ -339,12 +414,10 @@ TabBar : Item {
     // are gathered until they make a whole one (as TabBar gathers them),
     // and a turn the other way starts over. Each part used to be a tab.
     property real dil_wheelAcc: 0
-    function dil_wheelSteps(notches: real) -> int {
-        if (control.dil_wheelAcc > 0) != (notches > 0) { control.dil_wheelAcc = 0 }
-        control.dil_wheelAcc += notches
-        let n: int = control.dil_wheelAcc > 0 ? Math.floor(control.dil_wheelAcc + 0.0001)
-                                              : Math.ceil(control.dil_wheelAcc - 0.0001)
-        control.dil_wheelAcc -= n
-        return n
+    function dil_wheelSteps(notches: real) -> int native {
+        double acc_ = self.dil_wheelAcc();
+        const int n_ = dil::wheel_steps(acc_, notches);
+        self.set_dil_wheelAcc(acc_);
+        return n_;
     }
 }

@@ -2395,6 +2395,15 @@ void TextInput::reveal_above_keyboard(const Ctx& c)
         const float lh = line_px();
         const Vec2  at = cursor_caret();
         r              = Rect{ frame.x, at.y, frame.w, lh };
+        // Lines that do not wrap run past the view that scrolls them: the
+        // caret itself is what has to be in sight, not the whole of a line
+        // that may be many views wide (a view that reveals sideways brings
+        // it there: Flickable::reveal_h, a TextArea's).
+        if (wrap_mode == WrapMode::NoWrap)
+        {
+            r.x = at.x;
+            r.w = cursor_px();
+        }
         if (at.y <= frame.y + 0.5f)
             r.y -= pad_top, r.h += pad_top;
         if (at.y + lh >= frame.y + frame.h - 0.5f)

@@ -160,6 +160,21 @@ public:
     static void on_born(GoneFn fn, void* ctx);
     static void forget_born(void* ctx);
 
+    // The list a control built round one follows (BottomSheet, PullToRefresh):
+    // the first view under `box`, depth first, that is shown, is laid out
+    // with what holds it (not a popup's content written there: a ComboBox's
+    // list), may scroll up and down, and is not an editor's own text
+    // (nested_hand_off: a TextArea). The first Flickable of any kind used to
+    // be taken -- a TabBar's row, a TextArea, a popup's list written above
+    // the real one (controls review 2026-12-25). Null when there is none.
+    static Flickable* first_list_in(Item& box);
+
+    // Set on a view that brings a caret into sight sideways too (reveal()):
+    // a TextArea's own, whose lines do not wrap. Off, reveal() only ever
+    // scrolls up and down -- a pager's row must not be nudged across by a
+    // field on one of its pages taking the focus.
+    bool      reveal_h            = false;
+
     // ---- pull to refresh ------------------------------
     //
     // On, a drag down at the top end pulls (pull::Look says how); let go past

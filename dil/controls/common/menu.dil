@@ -41,6 +41,7 @@ native {
 #include "dil/runtime/dil_i18n.h"
 #include "dil/runtime/dil_mnemonic.h"
 #include "dil/runtime/dil_screen.h"
+#include "dil/runtime/dil_input.h"
 #include <cstring>
 }
 
@@ -488,12 +489,17 @@ Menu : ControlBase {
     onScrimOpacityChanged: { control.dil_rescrim() }
     onDimChanged: { control.dil_rescrim() }
     onModalChanged: { control.dil_rescrim() }
+    onClosePolicyChanged: { control.dil_rescrim() }
+    onCloseOnPressOutsideChanged: { control.dil_rescrim() }
+    onCloseOnEscapeChanged: { control.dil_rescrim() }
     function dil_rescrim() native {
         if (!self.opened())
             return;
         dil::Popup& p_ = dil::popup_for(&self);
-        p_.modal = self.modal();
-        p_.scrim = dil::scrim_color(self.scrimColor(), self.scrimOpacity(), self.dim());
+        // ...and how it may be closed: a closePolicy written while it is up
+        // was not heard until it opened again (controls review 2026-12-25).
+        dil::popup_policy(p_, self.modal(), self.scrimColor(), self.scrimOpacity(), self.dim(),
+                          self.closeOnPressOutside(), self.closeOnEscape(), self.closePolicy());
         dil::want_next_frame();
     }
 
@@ -555,10 +561,8 @@ Menu : ControlBase {
         p_.margin_right  = (float)self.rightMargin();
         // Under its button too, as a Popup keeps them.
         p_.anchor_margins = true;
-        p_.modal = self.modal();
-        p_.scrim = dil::scrim_color(self.scrimColor(), self.scrimOpacity(), self.dim());
-        p_.dismiss_on_press = self.closeOnPressOutside() && (self.closePolicy() & 15) != 0;
-        p_.close_on_escape  = self.closeOnEscape() && (self.closePolicy() & 16) != 0;
+        dil::popup_policy(p_, self.modal(), self.scrimColor(), self.scrimOpacity(), self.dim(),
+                          self.closeOnPressOutside(), self.closeOnEscape(), self.closePolicy());
         p_.menu_like        = true;
         // On the monitor where it opens, not the one most of its window is on.
         p_.own_monitor      = true;
@@ -623,12 +627,20 @@ Menu : ControlBase {
     // as popup(x, y) is: `menu.popup(mouse.x, mouse.y)` from a MouseArea
     // the menu sits in opens where the finger went down. (`popup(item, x, y)`
     // is mapped to the screen by dilc and comes to dil_popupScreen below.)
-    // With no point, popup() opens at the mouse cursor or centred on a
-    // touch screen; DIL has no cursor to ask, so it opens as open() does --
-    // under what it is written in, or centred in the screen.
+    // With no point, popup() opens at the mouse's pointer when there is one
+    // over the window -- a context menu from a right click, with no
+    // coordinates to hand on -- and otherwise (a touch screen) as open()
+    // does: under what it is written in, or centred in the screen.
     function popup(x: real = -1000000, y: real = -1000000) native {
         if (x <= -999999.0 && y <= -999999.0)
         {
+            dil::Vec2 at_px_;
+            if (dil::platform::is_desktop() && dil::input::mouse_at(c, at_px_))
+            {
+                const float k_ = c.scale > 0.0f ? c.scale : 1.0f;
+                self.fn_dil_popupScreen(c, (at_px_.x - c.bounds.x) / k_, (at_px_.y - c.bounds.y) / k_);
+                return;
+            }
             self.fn_open(c);
             return;
         }

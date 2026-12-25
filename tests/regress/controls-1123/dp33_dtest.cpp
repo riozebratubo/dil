@@ -84,7 +84,7 @@ DIL_TEST(Review33Dp, range_ends_never_cross)
     s.call_with([](P& p, const dil::Ctx& c) { p.fn_spanType(c, 1, "2026-11-30"); });
     s.frames(1);
     COMPARE(s->startText(), std::string("2026-11-20"));   // left as it was
-    COMPARE(s->spanError(), std::string("Out of range"));
+    COMPARE(s->spanError(), std::string("After the end"));   // said for what it is (it said "Out of range")
     VERIFY(!s->spanValid());
     s.call_with([](P& p, const dil::Ctx& c) { p.fn_spanMode(c, "calendar"); });
     s.frames(1);
@@ -96,7 +96,7 @@ DIL_TEST(Review33Dp, range_ends_never_cross)
     s.call_with([](P& p, const dil::Ctx& c) { p.fn_spanType(c, 2, "2026-11-10"); });
     s.frames(1);
     COMPARE(s->endText(), std::string("2026-11-25"));
-    COMPARE(s->spanError(), std::string("Out of range"));
+    COMPARE(s->spanError(), std::string("Before the start"));
 }
 
 // Finding 12: the month arrows take the keys' ring along.

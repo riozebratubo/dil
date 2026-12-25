@@ -113,6 +113,7 @@ void MouseArea::Area::handle_press(const Ctx& c, EventPoint& p)
     }
     a_.point_   = p.id;
     a_.button_  = p.button;
+    a_.press_mouse_ = p.device == PointerDevice::Mouse;
     a_.inside_  = true;
     a_.held_    = false;
     a_.hold_told_ = false;

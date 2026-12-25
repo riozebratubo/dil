@@ -161,12 +161,17 @@ Popup : ControlBase {
     onScrimOpacityChanged: { control.dil_rescrim() }
     onDimChanged: { control.dil_rescrim() }
     onModalChanged: { control.dil_rescrim() }
+    onClosePolicyChanged: { control.dil_rescrim() }
+    onCloseOnPressOutsideChanged: { control.dil_rescrim() }
+    onCloseOnEscapeChanged: { control.dil_rescrim() }
     function dil_rescrim() native {
         if (!self.opened())
             return;
         dil::Popup& p_ = dil::popup_for(&self);
-        p_.modal = self.modal();
-        p_.scrim = dil::scrim_color(self.scrimColor(), self.scrimOpacity(), self.dim());
+        // ...and how it may be closed: a closePolicy written while it is up
+        // was not heard until it opened again (controls review 2026-12-25).
+        dil::popup_policy(p_, self.modal(), self.scrimColor(), self.scrimOpacity(), self.dim(),
+                          self.closeOnPressOutside(), self.closeOnEscape(), self.closePolicy());
         dil::want_next_frame();
     }
 
@@ -190,10 +195,8 @@ Popup : ControlBase {
             p_.y = (at_ ? (at_->frame.y - c.bounds.y) / s_ : 0.0f) + (float)self.dil_popupY();
         }
         p_.margin  = (float)self.margin();
-        p_.modal   = self.modal();
-        p_.scrim   = dil::scrim_color(self.scrimColor(), self.scrimOpacity(), self.dim());
-        p_.dismiss_on_press = self.closeOnPressOutside() && (self.closePolicy() & 15) != 0;
-        p_.close_on_escape  = self.closeOnEscape() && (self.closePolicy() & 16) != 0;
+        dil::popup_policy(p_, self.modal(), self.scrimColor(), self.scrimOpacity(), self.dim(),
+                          self.closeOnPressOutside(), self.closeOnEscape(), self.closePolicy());
         // A press outside, or Back: it is going, and says so before it does.
         p_.on_dismiss = +[](void* s_) {
             auto* d_ = static_cast<decltype(&self)>(s_);

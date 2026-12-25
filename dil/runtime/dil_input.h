@@ -197,6 +197,11 @@ bool                          wants_keys(Session* session = nullptr);
 // Routing's half: what happened to one key.
 void note_key(const InputEvent& e, bool accepted, Session* session = nullptr);
 
+// Where the mouse is in the window these frames are drawn in, in its pixels;
+// false when there is none over it (a touch screen, the pointer elsewhere).
+// What a menu popped up "at the cursor" asks.
+bool mouse_at(const Ctx& c, Vec2& at);
+
 } // namespace input
 
 //-----------------------------------------------------------------------------
@@ -715,5 +720,22 @@ Item*  window_root(const Ctx& c);
 bool   in_frame(const Ctx& c, const Item& root, const Item* it, bool keys);
 
 } // namespace overlay
+
+// A wheel's notches gathered into whole steps, for a control the wheel steps
+// (a SpinBox, a TabBar, a Tumbler, a slider with a stepSize): a touchpad's
+// come as small parts of a notch, many a second, and are kept in `acc` until
+// they make a whole one; a turn the other way starts over. Answers the whole
+// steps there are now, and leaves the rest in `acc`. One place for what seven
+// controls each wrote out (controls review 2026-12-25c).
+inline int wheel_steps(double& acc, double notches)
+{
+    if ((acc > 0.0) != (notches > 0.0))
+        acc = 0.0;
+    acc += notches;
+    // (truncation is floor above 0 and ceil below it)
+    const int n = (int)(acc > 0.0 ? acc + 0.0001 : acc - 0.0001);
+    acc -= (double)n;
+    return n;
+}
 
 } // namespace dil

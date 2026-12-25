@@ -253,7 +253,7 @@ DIL_TEST(ColorPickerPalette, transparent_is_a_colour_and_has_selection_ticks_non
 // 4, with 12 of padding; 5 a row, 32 big, 8 apart.
 static void tap_menu_swatch(Screen<ui::ColorPickerProbe>& s, int i)
 {
-    s.tap(650.0f + 12.0f + (float)(i % 5) * 40.0f + 16.0f, 336.0f + 12.0f + (float)(i / 5) * 40.0f + 16.0f);
+    s.tap(650.0f + 12.0f + (float)(i % 5) * 40.0f + 16.0f, 344.0f + 12.0f + (float)(i / 5) * 40.0f + 16.0f);
     s.settle();
 }
 
@@ -261,7 +261,7 @@ DIL_TEST(ColorPickerPalette, menu_is_the_default_a_tap_picks_and_closes)
 {
     Screen<ui::ColorPickerProbe> s(opts());
     s.frames(2);
-    COMPARE(s->menuH(), 32.0f);
+    COMPARE(s->menuH(), 40.0f);   // the style's buttons' height (material: 40); it was a fixed 32
     COMPARE(s->menuPerRow(), 5);
     VERIFY(!s->menuOpen());
     COMPARE(s->menuIndex(), -1);

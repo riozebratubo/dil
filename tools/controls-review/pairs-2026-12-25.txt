@@ -1,0 +1,41 @@
+// name fg bg  -- read by contrast.py -f. Values copied from the themes on 2026-12-25.
+cupertino dark scrollbar on grouped bg           #000000@0.5 #000000
+cupertino dark scrollbar on cell                 #000000@0.5 #1c1c1e
+cupertino light scrollbar on grouped bg          #000000@0.5 #f2f2f7
+cupertino light nav label on bar                 #8e8e93 #f9f9f9
+cupertino dark nav label on bar                  #8e8e93 #1c1c1e
+cupertino light placeholder(labelTertiary)       #3c3c43@0.3 #ffffff
+cupertino dark placeholder(labelTertiary)        #ebebf5@0.3 #1c1c1e
+cupertino light check box outline gray3          #c7c7cc #ffffff
+cupertino dark check box outline gray3           #48484a #1c1c1e
+simple dark switch thumb off on track            #4a4a58 #2a2a34
+simple light switch thumb off on track           #b4b4c0 #e2e2ea
+simple dark switch track outline on surface      #4a4a58 #15151c
+simple light switch track outline on surface     #b4b4c0 #f4f4f8
+simple dark other-month day on dialog            #8e8e99@0.7 #24242e
+simple dark disabled day on dialog               #f2f2f7@0.38 #24242e
+simple light other-month day on dialog           #5a5a66@0.7 #ededf3
+simple light disabled day on dialog              #1d1d26@0.38 #ededf3
+material dark other-month day on dialog          #cac4d0@0.7 #2b2930
+material dark disabled day on dialog             #e6e0e9@0.38 #2b2930
+material light other-month day on dialog         #49454f@0.7 #ece6f0
+material light disabled day on dialog            #1d1b20@0.38 #ece6f0
+material2 dark other-month day on dialog         #a0a0a0@0.7 #2e2e2e
+material2 dark disabled day on dialog            #e0e0e0@0.38 #2e2e2e
+material2 light other-month day on dialog        #666666@0.7 #ffffff
+material2 light disabled day on dialog           #212121@0.38 #ffffff
+materialp dark other-month day on dialog         #959296@0.7 #353438
+materialp dark disabled day on dialog            #e6e1e5@0.38 #353438
+materialp light other-month day on dialog        #767476@0.7 #ffffff
+materialp light disabled day on dialog           #1c1b1f@0.38 #ffffff
+materialp light error text on surface            #f44336 #fffbfe
+materialp light onSurfaceVariant on surface      #767476 #fffbfe
+materialp dark error text on surface             #ef9a9a #1c1b1f
+material2 light outline on surface               #9e9e9e #ffffff
+material2 dark outline on surface                #6c6c6c #121212
+simple dark outline on surface                   #4a4a58 #15151c
+simple light outline on surface                  #b4b4c0 #f4f4f8
+simple dark disabled text on surface             #6a6a76 #15151c
+simple light disabled text on surface            #9a9aa6 #f4f4f8
+material2 light page dot on surface              #212121@0.38 #ffffff
+simple dark page dot on surface                  #8e8e99@0.4 #15151c

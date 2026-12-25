@@ -144,6 +144,25 @@ std::vector<Born>& born_listeners()
 }
 } // namespace
 
+Flickable* Flickable::first_list_in(Item& box)
+{
+    if (const std::vector<Item*>* kids = box.child_list())
+        for (Item* ch : *kids)
+        {
+            if (!ch || !ch->visible || ch->no_layout)
+                continue;
+            if (Flickable* f = ch->as_flickable())
+            {
+                if (f->flickable_direction != Direction::Horizontal && !f->nested_hand_off)
+                    return f;
+                continue;   // not what scrolls here, and nothing inside it is
+            }
+            if (Flickable* f = first_list_in(*ch))
+                return f;
+        }
+    return nullptr;
+}
+
 void Flickable::on_born(GoneFn fn, void* ctx)
 {
     for (const Born& b : born_listeners())
@@ -271,22 +290,46 @@ void Flickable::shift_y(float px)
 // with `margin` to spare; where it cannot all fit, its top is what shows.
 bool Flickable::reveal(Rect r, float margin)
 {
-    if (viewport_.w <= 0.0f || viewport_.h <= 0.0f || !can_flick_v() || v_.dragging)
+    if (viewport_.w <= 0.0f || viewport_.h <= 0.0f)
         return false;
+    const Rect vp    = viewport_;
+    bool       moved = false;
 
-    const Rect vp = viewport_;
-    float      dy = 0.0f;
-    if (r.y + r.h + margin > vp.y + vp.h)
-        dy = r.y + r.h + margin - (vp.y + vp.h);
-    if (r.y - dy < vp.y + margin)
-        dy = r.y - vp.y - margin;
+    // Sideways, where the view says so (reveal_h): a caret on a line that
+    // does not wrap. The left edge wins when the two cannot both show.
+    if (reveal_h && can_flick_h() && !h_.dragging && r.w < vp.w - 2.0f * margin)
+    {
+        float dx = 0.0f;
+        if (r.x + r.w + margin > vp.x + vp.w)
+            dx = r.x + r.w + margin - (vp.x + vp.w);
+        if (r.x - dx < vp.x + margin)
+            dx = r.x - vp.x - margin;
+        const float to = fminf(fmaxf(h_.pos + dx, 0.0f), max_x());
+        if (fabsf(to - h_.pos) >= 0.5f)
+        {
+            set_content_x(to);
+            moved = true;
+        }
+    }
 
-    const float to = fminf(fmaxf(v_.pos + dy, 0.0f), max_y());
-    if (fabsf(to - v_.pos) < 0.5f)
-        return false;
-    set_content_y(to);
-    want_next_frame();
-    return true;
+    if (can_flick_v() && !v_.dragging)
+    {
+        float dy = 0.0f;
+        if (r.y + r.h + margin > vp.y + vp.h)
+            dy = r.y + r.h + margin - (vp.y + vp.h);
+        if (r.y - dy < vp.y + margin)
+            dy = r.y - vp.y - margin;
+
+        const float to = fminf(fmaxf(v_.pos + dy, 0.0f), max_y());
+        if (fabsf(to - v_.pos) >= 0.5f)
+        {
+            set_content_y(to);
+            moved = true;
+        }
+    }
+    if (moved)
+        want_next_frame();
+    return moved;
 }
 
 void Flickable::glide(Motion& m, float to, float seconds)

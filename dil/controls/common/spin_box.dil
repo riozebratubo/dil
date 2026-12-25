@@ -24,6 +24,7 @@ import "button.dil"   // which brings IconLabel and ButtonGroup with it
 
 native {
 #include "dil/runtime/dil_i18n.h"
+#include "dil/runtime/dil_input.h"
 }
 
 SpinBox : ControlBase {
@@ -97,6 +98,15 @@ SpinBox : ControlBase {
     property int  dil_validatorDecimals: 0
     readonly property string displayText: control.textFromValue(control.value, "")
 
+    // How wide the number may get: the wider of the two ends of the range as
+    // they are written, or what is in the field now when that is wider (a
+    // typed text, a textFromValue of names). The box was as wide as the
+    // number it held, and changed width -- with what was beside it -- as the
+    // number gained a digit (controls review 2026-12-25).
+    // (The Text that measures them is the last thing in the box, below:
+    // what is in it keeps its place among the box's children.)
+    readonly property real dil_numberW: Math.max(field.implicitWidth, widest.implicitWidth)
+
     property color background: Theme.spinBoxColor
     property color textColor: control.enabled ? Theme.labelColor : Theme.disabledText
     // Outlined, it is a text field's text, as large as a TextField's.
@@ -159,6 +169,23 @@ SpinBox : ControlBase {
         accepted = false
         if control.downEnabled { control.dil_downKey = true; control.step(-1); accepted = true }
     }
+    // Page Up and Page Down: ten steps, as a slider's page keys go further
+    // than its arrows; Home and End: `from` and `to`, said as a step is. Not
+    // from the field of an editable box, where Home and End are the caret's
+    // (controls review 2026-12-25c: a wide range was a key a step).
+    Keys.onPressed: {
+        if modifiers != Dil.NoModifier && modifiers != Dil.KeypadModifier { return }
+        if key == Dil.Key_PageUp && control.upEnabled { control.step(10); accepted = true }
+        else if key == Dil.Key_PageDown && control.downEnabled { control.step(-10); accepted = true }
+        else if (key == Dil.Key_Home || key == Dil.Key_End) && !field.activeFocus && control.enabled {
+            let to: int = key == Dil.Key_Home ? control.from : control.to
+            if to != control.value {
+                control.value = to
+                control.valueModified()
+            }
+            accepted = true
+        }
+    }
     Keys.onReleased: {
         if key == Dil.Key_Up && control.dil_upKey { control.dil_upKey = false; accepted = true }
         if key == Dil.Key_Down && control.dil_downKey { control.dil_downKey = false; accepted = true }
@@ -186,9 +213,9 @@ SpinBox : ControlBase {
     width: content
     height: content
     implicitWidth: control.stacked
-                   ? Math.max(Theme.touchTarget, field.implicitWidth + control.leftPadding + control.rightPadding)
+                   ? Math.max(Theme.touchTarget, control.dil_numberW + control.leftPadding + control.rightPadding)
                    : control.outlined
-                   ? Math.max(140, field.implicitWidth + Theme.textFieldMinHeight * 2)
+                   ? Math.max(140, control.dil_numberW + Theme.textFieldMinHeight * 2)
                    : row.implicitWidth
     implicitHeight: control.stacked ? control.dil_boxHeight + 2 * control.dil_stackH
                   : control.outlined ? control.dil_boxHeight : row.implicitHeight
@@ -208,11 +235,16 @@ SpinBox : ControlBase {
                 anchors.fill: parent
                 color: control.enabled ? control.background : Theme.disabledContainer
                 radius: control.cornerRadius
-                // The keyboard's focus shows, as on every other control: a box
-                // that is not editable has no caret to show it, and Tab
-                // landed here with nothing on the screen to say so.
-                border.width: control.visualFocus ? 2 : 0
-                border.color: Theme.accent
+            }
+        }
+        // The keyboard's focus shows, as on every other control: a box
+        // that is not editable has no caret to show it, and Tab landed
+        // here with nothing on the screen to say so. The style's ring.
+        if !control.outlined {
+            FocusRing {
+                anchors.fill: parent
+                shown: control.visualFocus
+                cornerRadius: control.cornerRadius
             }
         }
         if control.outlined {
@@ -278,7 +310,7 @@ SpinBox : ControlBase {
             // less than the number wants.
             stretch: 1
             minWidth: control.outlined || control.stacked ? 0
-                    : Math.max(Theme.touchTarget, field.implicitWidth + control.leftPadding + control.rightPadding)
+                    : Math.max(Theme.touchTarget, control.dil_numberW + control.leftPadding + control.rightPadding)
             height: control.dil_sqLook ? control.height : control.dil_boxHeight
 
             // One line, centred in the box, as SpinBox sets its text.
@@ -523,13 +555,18 @@ SpinBox : ControlBase {
     // A step's landing place: past an end it wraps to the other (
     // boundValue with wrap: straight to the end, not modular), or is clamped.
     function dil_stepped(by: int) -> int {
-        let n: int = control.value + (control.from <= control.to ? by : -by) * control.stepSize
+        // Worked out as a real and bounded before it is an int again: near
+        // the ends of what an int holds (a box of 0 to 2147483647) the sum
+        // ran over (controls review 2026-12-25c).
+        let want: real = control.value * 1.0 + (control.from <= control.to ? by : -by) * 1.0 * control.stepSize
         if control.wrap {
-            if n < control.dil_lo { n = control.dil_hi } else if n > control.dil_hi { n = control.dil_lo }
+            if want < control.dil_lo { return control.dil_hi }
+            if want > control.dil_hi { return control.dil_lo }
         } else {
-            if n < control.dil_lo { n = control.dil_lo }
-            if n > control.dil_hi { n = control.dil_hi }
+            if want < control.dil_lo { return control.dil_lo }
+            if want > control.dil_hi { return control.dil_hi }
         }
+        let n: int = Math.round(want)
         return n
     }
 
@@ -670,12 +707,22 @@ SpinBox : ControlBase {
     // are gathered until they make a whole one (as TabBar gathers them),
     // and a turn the other way starts over. Each part used to be a step.
     property real dil_wheelAcc: 0
-    function dil_wheelSteps(notches: real) -> int {
-        if (control.dil_wheelAcc > 0) != (notches > 0) { control.dil_wheelAcc = 0 }
-        control.dil_wheelAcc += notches
-        let n: int = control.dil_wheelAcc > 0 ? Math.floor(control.dil_wheelAcc + 0.0001)
-                                              : Math.ceil(control.dil_wheelAcc - 0.0001)
-        control.dil_wheelAcc -= n
-        return n
+    function dil_wheelSteps(notches: real) -> int native {
+        double acc_ = self.dil_wheelAcc();
+        const int n_ = dil::wheel_steps(acc_, notches);
+        self.set_dil_wheelAcc(acc_);
+        return n_;
+    }
+
+    // Never shown: the two ends of the range, measured (dil_numberW).
+    Text {
+        id: widest
+        visible: false
+        text: control.textFromValue(control.from, "") + "\n" + control.textFromValue(control.to, "")
+        font.pixelSize: control.font_pixelSize
+        font.family: control.font_family
+        font.weight: control.dil_shownWeight
+        font.italic: control.font_italic
+        font.capitalization: control.font_capitalization
     }
 }

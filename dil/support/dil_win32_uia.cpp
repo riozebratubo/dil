@@ -138,6 +138,10 @@ int control_type(AccessibleRole role)
     case R::Header:       return UIA_HeaderControlTypeId;
     case R::ListItem:     return UIA_ListItemControlTypeId;
     case R::AlertMessage: return UIA_TextControlTypeId;
+    case R::PageTab:      return UIA_TabItemControlTypeId;
+    case R::MenuItem:     return UIA_MenuItemControlTypeId;
+    case R::Dialog:       return UIA_PaneControlTypeId;      // a pane named by the dialog's title
+    case R::List:         return UIA_ListControlTypeId;
     default:              return UIA_GroupControlTypeId;
     }
 }

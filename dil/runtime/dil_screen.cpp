@@ -413,6 +413,48 @@ const Info& screen_of(const Item* it)
     return i < 0 ? lone_screen() : g_screens[(size_t)i];
 }
 
+namespace {
+std::vector<const Item*>& inset_boxes()
+{
+    static std::vector<const Item*> v;
+    return v;
+}
+} // namespace
+
+void inset_clear_mark(const Item* box)
+{
+    if (!box)
+        return;
+    std::vector<const Item*>& v = inset_boxes();
+    for (const Item* b : v)
+        if (b == box)
+            return;
+    v.push_back(box);
+}
+
+void inset_clear_drop(const Item* box)
+{
+    std::vector<const Item*>& v = inset_boxes();
+    for (size_t i = 0; i < v.size(); ++i)
+        if (v[i] == box)
+        {
+            v.erase(v.begin() + (long)i);
+            return;
+        }
+}
+
+bool inset_clear(const Item* it)
+{
+    const std::vector<const Item*>& v = inset_boxes();
+    if (v.empty() || !it)
+        return false;
+    for (const Item* p = it->parent; p; p = p->parent)
+        for (const Item* b : v)
+            if (b == p)
+                return true;
+    return false;
+}
+
 void move_to_screen(const Item* it, const std::string& name)
 {
     if (name.empty() || !g_move_to || g_screens.empty())

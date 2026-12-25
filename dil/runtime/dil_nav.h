@@ -362,6 +362,13 @@ void menu_hover_settle(void* self, int index, const Ctx& c);
 // keeps it, as TabBar keeps one (widthValid), and the rest share what is
 // left. Says how many there are.
 int  tab_bar_spread(Item& row, float spacing_px);
+// The same for a bar that scrolls: each tab as wide as its own label asks
+// (its implicit width), `min_px` at least, where sharing the bar equally
+// would leave every one of them `min_px` and its label an ellipsis. The
+// widths are given as the tabs' shares of the row (their stretch), so the
+// row, made as wide as what this answers -- all of them and the spacing
+// between, in pixels -- lays each out at its own. `count` is how many tabs.
+float tab_bar_spread_own(Item& row, float spacing_px, float min_px, float bar_w_px, const Ctx& c, int& count);
 
 // Where the `slot`-th SHOWN tab of `row` will sit along a bar `bar_w_px` wide
 // with `spacing_px` between the tabs, in px from the row's start, and how wide

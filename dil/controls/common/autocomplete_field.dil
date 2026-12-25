@@ -20,7 +20,9 @@
 //
 // With `filtering` on, the rows are the `model` entries matching the text:
 // `filterMode` "contains" (the default) or "prefix", case-insensitively unless
-// `caseSensitive`; at most `maxSuggestions` of them when that is above 0, and
+// `caseSensitive` -- and then without their accents too, so "sao" finds "São
+// Paulo" -- the entries that begin with the text first, then those that only
+// hold it; at most `maxSuggestions` of them when that is above 0, and
 // none until `minimumLength` characters are typed. With it off the rows are
 // the model as given, in order, and the app changes it as the text changes.
 //
@@ -68,6 +70,25 @@ AutocompleteField : ControlBase {
     property alias inputMethodHints: field.inputMethodHints
     property alias maximumLength: field.maximumLength
     readonly property alias length: field.length
+    // The rest of what a screen sets on a TextField, handed to the one
+    // inside (the field had its text and its placeholder and little else:
+    // no way to show a mistake, set its face or move its caret; controls
+    // review 2026-12-25).
+    property alias invalid: field.invalid
+    property alias color: field.color
+    property alias placeholderColor: field.placeholderColor
+    property alias fontSize: field.fontSize
+    property alias floatingLabel: field.floatingLabel
+    property alias hoverEnabled: field.hoverEnabled
+    property alias cursorPosition: field.cursorPosition
+    property alias selectByMouse: field.selectByMouse
+    property alias activeFocusOnPress: field.activeFocusOnPress
+    readonly property alias selectedText: field.selectedText
+    readonly property alias displayText: field.displayText
+    readonly property alias hovered: field.hovered
+    property string font.family: ""
+    property int    font.weight: 0
+    property bool   font.italic: false
 
     property real rowHeight: Theme.menuItemHeight
     // The style's combo list rows; where it has no cap (material2's list
@@ -104,6 +125,9 @@ AutocompleteField : ControlBase {
         id: field
         anchors.left: parent.left
         anchors.right: parent.right
+        font.family: control.font_family
+        font.weight: control.font_weight
+        font.italic: control.font_italic
         onTextEdited: {
             // New text, new rows: nothing lit, the list from its top. The
             // row number walked to before named another word now, which
@@ -183,7 +207,7 @@ AutocompleteField : ControlBase {
     function dil_rekey() {
         let k: list<string> = []
         if control.filtering && !control.caseSensitive {
-            for i in 0..control.model.length { k.append(control.model[i].toLowerCase()) }
+            for i in 0..control.model.length { k.append(control.dil_fold(control.model[i].toLowerCase())) }
         }
         control.dil_keys = k
         control.dil_lastTyped = ""
@@ -194,11 +218,48 @@ AutocompleteField : ControlBase {
     onFilterModeChanged: { control.dil_lastWhole = false; control.dil_refilter() }
     onMaxSuggestionsChanged: { control.dil_lastWhole = false; control.dil_refilter() }
 
-    function dil_matches(i: int, typed: string) -> bool {
+    // How entry `i` answers the text: 2 it begins with it, 1 it only holds
+    // it ("contains"), 0 neither. The ones that begin with it are listed
+    // first: in the model's order, "an" showed "Japan" over "Andorra"
+    // (controls review 2026-12-25c).
+    function dil_rank(i: int, typed: string) -> int {
         let a: string = control.caseSensitive || control.dil_keys.length != control.model.length
                         ? control.model[i] : control.dil_keys[i]
-        if control.filterMode == "prefix" { return a.startsWith(typed) }
-        return a.indexOf(typed) >= 0
+        if a.startsWith(typed) { return 2 }
+        if control.filterMode != "prefix" && a.indexOf(typed) >= 0 { return 1 }
+        return 0
+    }
+    // Latin letters without their accents, in lower case ("São" is "sao"),
+    // for the comparison alone: a person types what the keyboard has.
+    function dil_fold(s: string) -> string reads() native {
+        static const char* const k1_ = "aaaaaa?ceeeeiiiidnooooo?ouuuuy?saaaaaa?ceeeeiiiidnooooo?ouuuuy?y";
+        static const char* const k2_ = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiii??jjkk?llllllllll"
+                                       "nnnnnnnnnoooooo??rrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs";
+        const std::string& in_ = s;
+        std::string out_;
+        out_.reserve(in_.size());
+        for (size_t i_ = 0; i_ < in_.size();)
+        {
+            const unsigned char b0_ = (unsigned char)in_[i_];
+            if (b0_ >= 0xC3 && b0_ <= 0xC5 && i_ + 1 < in_.size())
+            {
+                const unsigned cp_ = ((b0_ & 0x1Fu) << 6) | ((unsigned char)in_[i_ + 1] & 0x3Fu);
+                char to_ = '?';
+                if (cp_ >= 0xC0 && cp_ <= 0xFF)
+                    to_ = k1_[cp_ - 0xC0];
+                else if (cp_ >= 0x100 && cp_ <= 0x17F)
+                    to_ = k2_[cp_ - 0x100];
+                if (to_ != '?')
+                {
+                    out_ += to_;
+                    i_ += 2;
+                    continue;
+                }
+            }
+            out_ += in_[i_];
+            ++i_;
+        }
+        return out_;
     }
 
     // What the last filter was run with: when the new text only adds to it
@@ -219,28 +280,42 @@ AutocompleteField : ControlBase {
             }
             control.dil_lastWhole = false
         } else if control.text.length >= control.minimumLength {
-            let typed: string = control.caseSensitive ? control.text : control.text.toLowerCase()
+            let typed: string = control.caseSensitive ? control.text : control.dil_fold(control.text.toLowerCase())
             let narrow: bool = control.dil_lastWhole && control.dil_lastTyped != "" &&
                                typed.startsWith(control.dil_lastTyped)
             let whole: bool = true
+            // Those that only hold the text, kept for after those that begin
+            // with it.
+            let inside: list<int> = []
             if narrow {
                 let was: list<int> = control.dil_src
                 for j in 0..was.length {
                     if cap > 0 && rows.length >= cap { whole = false; break }
                     let i: int = was[j]
-                    if control.dil_matches(i, typed) {
+                    let r: int = control.dil_rank(i, typed)
+                    if r == 2 {
                         rows.append(control.model[i])
                         src.append(i)
+                    } else if r == 1 {
+                        inside.append(i)
                     }
                 }
             } else {
                 for i in 0..control.model.length {
                     if cap > 0 && rows.length >= cap { whole = false; break }
-                    if control.dil_matches(i, typed) {
+                    let r: int = control.dil_rank(i, typed)
+                    if r == 2 {
                         rows.append(control.model[i])
                         src.append(i)
+                    } else if r == 1 {
+                        inside.append(i)
                     }
                 }
+            }
+            for j in 0..inside.length {
+                if cap > 0 && rows.length >= cap { whole = false; break }
+                rows.append(control.model[inside[j]])
+                src.append(inside[j])
             }
             control.dil_lastTyped = typed
             control.dil_lastWhole = whole
@@ -358,6 +433,7 @@ AutocompleteField : ControlBase {
                         highlighted: index == control.highlightedIndex
                         background: index == control.highlightedIndex ? Theme.comboRowHighlight : "#00000000"
                         fontSize: field.font_pixelSize
+                        font.family: control.font_family
                         font.weight: 0
                         cornerRadius: Theme.comboRowRadius
                         // The lit row is the highlight alone: the pointer
@@ -412,6 +488,23 @@ AutocompleteField : ControlBase {
         self.set_opened(false);
         self.set_highlightedIndex(-1);
     }
+
+    // A TextField's functions, the field's inside. clear() empties the text
+    // and shuts the list.
+    function clear() {
+        field.clear()
+        control.highlightedIndex = -1
+        control.dil_refilter()
+        control.close()
+    }
+    function selectAll() { field.selectAll() }
+    function select(start: int, end: int) { field.select(start, end) }
+    function deselect() { field.deselect() }
+    function cut() { field.cut() }
+    function copy() { field.copy() }
+    function paste() { field.paste() }
+    function undo() { field.undo() }
+    function redo() { field.redo() }
 
     // Focus given to the control goes to its field.
     function dil_focusSetup() native {

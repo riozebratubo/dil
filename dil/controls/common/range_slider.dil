@@ -12,6 +12,8 @@
 // the finger is nearer is the one it moves, and neither passes the other.
 // `from` may be more than `to`: the range then runs backwards.
 //
+// `wheelEnabled` lets the mouse wheel move the handle the pointer is nearer.
+//
 // The arrow keys move one handle: the one the finger last took, or the one
 // Tab moved to -- Tab goes from the first handle to the second before it
 // leaves the slider, Backtab back, as each handle takes the focus in
@@ -27,22 +29,17 @@ native {
 #include "dil/runtime/dil_input.h"
 }
 
-RangeSlider : Item {
+import "range_base.dil"
+
+// The range, its step and the arithmetic of both are RangeBase's
+// (range_base.dil), which a Slider and a Dial share: from, to, stepSize, live,
+// moved.
+RangeSlider : RangeBase {
     id: control
 
-    // Control.hoverEnabled: whether a mouse pointer over it shows.
-    property bool hoverEnabled: true
-
-    property real from: 0
-    property real to: 1
-    property real stepSize: 0
     enum SnapMode { NoSnap = 0, SnapAlways = 1, SnapOnRelease = 2 }
     property int  snapMode: RangeSlider.NoSnap
     property bool snapAlways: false
-    // the values follow the finger; off, the held one is only set as
-    // the finger lets go, though its position -- and so its handle --
-    // follows either way.
-    property bool live: true
     // orientation (Dil.Horizontal, Dil.Vertical); `vertical` is DIL's own
     // spelling and follows it unless written itself. A vertical range
     // slider's start is its bottom end, as a vertical Slider's is.
@@ -53,7 +50,6 @@ RangeSlider : Item {
     property real first.value: 0
     property real second.value: 1
 
-    readonly property real span: control.to - control.from
     // Where each handle is, 0 to 1: the held one follows the finger, as
     // positions do, and otherwise each is worked out from its value.
     property real dil_dragPos: 0
@@ -80,8 +76,15 @@ RangeSlider : Item {
     // (the held one while a finger is down), so each handle shows its own
     // halo, as each of SliderHandles does.
     readonly property int  dil_near: area.containsMouse ? control.nearest(area.mouseX, area.mouseY) : 0
-    readonly property bool first.hovered: control.hovered && (area.pressed ? control.holding == 1 : control.dil_near == 1)
-    readonly property bool second.hovered: control.hovered && (area.pressed ? control.holding == 2 : control.dil_near == 2)
+    // ...and only with the pointer on that handle itself, as a Slider's
+    // handleHovered: the nearer handle's halo came up with the pointer
+    // anywhere along the groove (controls review 2026-12-25c).
+    readonly property real dil_reach: Math.max(control.handleSize, Theme.touchTarget) * 0.5
+    readonly property real dil_pointerAlong: control.vertical ? control.height - area.mouseY : area.mouseX
+    readonly property bool first.hovered: control.hovered && (area.pressed ? control.holding == 1
+        : control.dil_near == 1 && Math.abs(control.dil_pointerAlong - control.dil_nodeAlong(control.first_position)) <= control.dil_reach)
+    readonly property bool second.hovered: control.hovered && (area.pressed ? control.holding == 2
+        : control.dil_near == 2 && Math.abs(control.dil_pointerAlong - control.dil_nodeAlong(control.second_position)) <= control.dil_reach)
     // The slider's, or one of its handles' screen-reader nodes'.
     readonly property bool visualFocus: control.activeFocus || firstNode.activeFocus || secondNode.activeFocus
     // Here the keys' handle shows the focus.
@@ -96,8 +99,6 @@ RangeSlider : Item {
     // The least and most a value may be, whichever way the range runs.
     readonly property real dil_lo: Math.min(control.from, control.to)
     readonly property real dil_hi: Math.max(control.from, control.to)
-
-    callback moved()
 
     property real handleSize: Theme.handleSize
     property real groove: Theme.trackThickness
@@ -127,13 +128,6 @@ RangeSlider : Item {
 
     // Not a slider itself: a node for each handle, below, is.
     Accessible.description: "{control.dil_said(control.first_value)} {control.dil_said(control.second_value)}"
-    // Six significant digits at most: a step of 0.1 is said "0.3", not
-    // "0.30000000000000004".
-    function dil_said(v: real) -> real {
-        if v == 0 { return 0 }
-        let scale: real = Math.pow(10, 5 - Math.floor(Math.log10(Math.abs(v))))
-        return Math.round(v * scale) / scale
-    }
 
     slot handle: grooveHolder
 
@@ -275,9 +269,6 @@ RangeSlider : Item {
         }
     }
 
-    function dil_step() -> real {
-        return control.stepSize > 0 ? control.stepSize : Math.abs(control.to - control.from) * 0.1
-    }
     function dil_pageStep() -> real {
         let step: real = control.dil_step()
         if step <= 0 { return 0 }
@@ -342,6 +333,17 @@ RangeSlider : Item {
             // The held handle stays put: its position reads dil_dragPos.
             control.dil_dragPos = control.holding == 1 ? control.dil_firstValuePos
                                                        : control.dil_secondValuePos
+            // A mouse's press moves the handle there and then, as a Slider's
+            // does -- but not one on two handles lying on one place, where
+            // the way the drag sets off says which is meant
+            // (dil_pickOverlapped).
+            let stacked: bool = control.dil_firstValuePos == control.dil_secondValuePos
+                                && Math.abs(t - control.dil_firstValuePos) * Math.max(0, control.dil_room) <= control.handleSize
+            if area.pressedByMouse && !stacked {
+                control.dil_taken = true
+                area.preventStealing = true
+                control.moveTo(t)
+            }
         }
         onPositionChanged: {
             if !area.pressed { return }
@@ -384,11 +386,6 @@ RangeSlider : Item {
         control.holding = p <= 0 ? 2 : p >= 1 ? 1 : on ? 2 : 1
         control.dil_keyHandle = control.holding
         control.dil_dragPos = p
-    }
-
-    // The runtime's own touch slop, in dp.
-    function dil_slop() -> real native {
-        return dil::drag_threshold(c) / (c.scale > 0.0f ? c.scale : 1.0f);
     }
 
     // Which handle a point is nearer, 1 or 2 (the tie broken as a press is).
@@ -468,11 +465,6 @@ RangeSlider : Item {
         control.dil_put(want)
     }
 
-    function snapped(v: real) -> real {
-        if control.stepSize <= 0 { return v }
-        return control.from + Math.round((v - control.from) / control.stepSize) * control.stepSize
-    }
-
     // A value written out of bounds is brought back by clamping the WRITTEN
     // handle, as writing a value does: first lives between `from` and second,
     // second between first and `to` (whichever way the range runs) -- so
@@ -525,6 +517,29 @@ RangeSlider : Item {
             if control.first_value > control.second_value { control.first_value = control.second_value }
         } else {
             if control.first_value < control.second_value { control.first_value = control.second_value }
+        }
+    }
+
+    // wheelEnabled (RangeBase's, off unless a screen asks): the wheel moves
+    // the handle the pointer is nearer -- the one the keys then move too -- a
+    // step a notch, as a Slider's does, and never past the other. The
+    // handler is only there while it is on.
+    if control.wheelEnabled {
+        Item {
+            anchors.fill: parent
+            WheelHandler {
+                onWheel: { control.dil_wheel(deltaY != 0 ? deltaY : deltaX) }
+            }
+        }
+    }
+    function dil_wheel(notches: real) {
+        if !control.enabled || notches == 0 || area.pressed { return }
+        if control.dil_near != 0 { control.dil_keyHandle = control.dil_near }
+        if control.stepSize > 0 {
+            let whole: int = control.dil_wheelSteps(notches)
+            if whole != 0 { control.dil_nudge(whole) }
+        } else {
+            control.dil_moveKeyed(notches * control.dil_step())
         }
     }
 }

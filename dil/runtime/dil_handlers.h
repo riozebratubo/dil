@@ -353,6 +353,11 @@ public:
     // finger's tap flashed the whole hover veil (review 2026-11-24c).
     bool  hovered() const         { return contains_mouse_ && by_mouse_; }
     bool  contains_press() const  { return point_ >= 0 && inside_; }
+    // DIL's own: the press that is down (or the last one there was) came
+    // from a mouse, not a finger or a pen. What a Slider reads to move on
+    // the press itself, as a desktop's does, where a finger's press waits to
+    // see whether it is the page's scroll (controls review 2026-12-25c).
+    bool  pressed_by_mouse() const { return press_mouse_; }
     int   pressed_buttons() const { return point_ >= 0 ? (int)button_ : 0; }
 
     // Where the pointer is, in the area's own pixels, and 0,0 until one has been
@@ -425,6 +430,7 @@ private:
     bool    inside_ = false;          // the pressed point is inside the rect
     bool    contains_mouse_ = false;
     bool    by_mouse_ = false;        // ...and a mouse, not a finger, is what is in it
+    bool    press_mouse_ = false;     // the press down now, or the last, was a mouse's
     bool    held_   = false;          // pressAndHold has already fired
     bool    hold_told_ = false;       // ...or was offered and let go on (propagateComposedEvents)
     bool    seen_   = false;          // a pointer has been over it at least once

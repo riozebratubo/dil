@@ -202,6 +202,14 @@ $probes = @(
     # gives the keyboard back; a picker's strip waits for the release; a
     # SegmentedButton's choice follows fewer options; many tabs scroll.
     'controls-1225|fix-probe.dil|fix_probe_dtest.cpp',
+    # Fix1225b -- the same day's second pass (tests\regress\controls-1225b):
+    # scrolling tabs as wide as their labels, Home and End on a TabBar; bars
+    # in a window's body add no inset; a Dial that is not live says moved; a
+    # SpinBox keeps its width; Page keys in an open ComboBox; a menu row's
+    # shortcut; a sheet follows its list past a TabBar; lines that do not
+    # wrap scroll sideways; a held Space let go with the focus; the wheel on
+    # a RangeSlider; a colour dialog with no buttons keeps its pick.
+    'controls-1225b|fix-probe.dil|fix_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.
