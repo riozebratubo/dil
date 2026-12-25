@@ -210,6 +210,13 @@ $probes = @(
     # wrap scroll sideways; a held Space let go with the focus; the wheel on
     # a RangeSlider; a colour dialog with no buttons keeps its pick.
     'controls-1225b|fix-probe.dil|fix_probe_dtest.cpp',
+    # Fix1225c -- the same day's third pass (tests\regress\controls-1225c): a
+    # repeating Enter answers no dialog; Space inside a word typed on a
+    # ComboBox; Page, Home and End on a SpinBox; the keys on a Dial that
+    # wraps; a mouse's click turns a Dial; suggestions ranked and without
+    # accents; a typed date read kindly; a year goes on to its months; a
+    # TimePickerDialog; a long tip's time; a menu's radio rows.
+    'controls-1225c|fix-probe.dil|fix_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.
