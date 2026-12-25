@@ -1112,7 +1112,7 @@ Each style starts out differently:
 |---|---|---|
 | `material`, `material2` | light | no |
 | `simple` | dark | no |
-| `fluent`, `cupertino`, `materialyou` | the system's | yes: `Theme.followSystemDark` is true and the root ApplicationWindow keeps `Theme.dark = Screen.darkMode` |
+| `fluent`, `cupertino`, `materialyou`, `neu` | the system's | yes: `Theme.followSystemDark` is true and the root ApplicationWindow keeps `Theme.dark = Screen.darkMode` |
 
 To follow the system in any style, put `Material.theme: Material.System` on
 the root `ApplicationWindow`. To pin a mode, use `Material.Light` /
@@ -1133,6 +1133,7 @@ from a different setting:
 | `fluent` | `accentFill`, shaded from `accentBase`: `accentColor` when `customAccent`, else the Windows accent | `Material.accent` or `Material.primary` on the window; `accentLight`/`accentDark` are computed shades and can't be assigned |
 | `cupertino` | `tint`: `accentColor` when `customAccent`, else `systemBlue` | `Material.accent`/`primary` on the window, or `Theme.accentLight`/`accentDark` |
 | `materialyou` | a whole scheme made from `seed`: `seedColor`, else `Material.primary`/`accent`, else the wallpaper | `Theme.seedColor`, or `Material.primary`/`accent` on the window; `accentLight`/`accentDark` are computed |
+| `neu` | `accent` = `accentColor` when `customAccent`, else `primary` (= `dark ? accentDark : accentLight`, or `primaryColor` when `customPrimary`), as material; everything else is worked out from the surface | `Material.accent` / `Material.primary` on the window, or `Theme.accentLight` / `accentDark`; `Theme.surfaceLight` / `surfaceDark` for the surface itself |
 
 Every style follows the Material controls' split. `Material.accent` is
 what the controls are drawn in: highlighted buttons, check boxes, radio
@@ -1395,6 +1396,10 @@ A style folder holds the Theme plus small art components that the controls in
 | `TextFieldBox` | TextField, TextArea, SpinBox, ComboBox | the field's box, line or outline, the floating-label gap |
 | `DelegateBackground` | ItemDelegate, CheckDelegate, SwipeDelegate, MenuItem, ComboBox rows | a list row's fill and highlight |
 | `PopupBackground` | Popup, Menu, Dialog, Drawer, ComboBox list, ToolTip | the card a popup sits on, with its shadow |
+| `FrameBackground` | Frame, GroupBox | the frame's fill and rim; in `common/`, redrawn by neu as a raised slab |
+| `SegmentBackground` | SegmentedButton | the row's fill and the chosen segment's; in `common/`, redrawn by neu |
+| `TumblerBackground` | Tumbler | what is behind the rows, and the keyboard's focus mark; in `common/`, redrawn by neu |
+| `DialFace` | Dial | the track, the fill up to the value and the needle; in `common/`, redrawn by neu |
 | `Theme` | everything | the global |
 
 Some styles replace more of `common/`: `FocusRing` (fluent, cupertino,
@@ -1621,7 +1626,7 @@ When those limits bite, you've outgrown a mini-style: write a style.
 
 A style is a folder in `dil/controls/` and one word in the build. Nothing in
 dilc or the runtime knows the shipped styles by name: `dilc --style <name>`
-just searches `dil/controls/<name>/` before `dil/controls/common/`. The six
+just searches `dil/controls/<name>/` before `dil/controls/common/`. The
 shipped styles are worked examples: **simple** is the smallest (eleven files,
 489-line Theme), **cupertino** and **fluent** were each built in a day from it.
 
@@ -1772,7 +1777,8 @@ Rules that keep a shared component portable:
   *Keyboard and focus*, *Accessible*.
 - The shipped styles themselves: `dil/controls/simple/` (the smallest),
   `dil/controls/cupertino/`, `dil/controls/fluent/`,
-  `dil/controls/materialyou/` (springs, shape morphing, dynamic colour).
+  `dil/controls/materialyou/` (springs, shape morphing, dynamic colour),
+  `dil/controls/neu/` (every colour from one surface, shadows that follow a lamp).
 - Samples: `samples/customstyleguide` (this guide), `samples/calculatortheme`
   (one app in every style), `samples/materialyou` (live seed, variant and
   contrast), `samples/fluent`, `samples/cupertino`.

@@ -287,6 +287,25 @@ Color tint(Color base, Color over);
 // The same colour with a new alpha, 0..1.
 Color alpha(Color c, float a);
 
+// Dil.oklch(): a colour from its OKLCH lightness (0..1), chroma (0 grey, about
+// 0.4 the most any screen shows) and hue, in degrees. What sRGB cannot show
+// keeps its lightness and hue and loses chroma. Dil.oklchL(), oklchC() and
+// oklchH() read the three back from a colour, so one colour can be made from
+// another: Dil.oklch(Dil.oklchL(c) - 0.1, Dil.oklchC(c), Dil.oklchH(c)).
+Color  oklch(float lightness, float chroma, float hue, float alpha);
+double oklch_l(Color c);
+double oklch_c(Color c);
+double oklch_h(Color c);
+
+// Dil.luminance(): WCAG's relative luminance, 0 black to 1 white; the
+// contrast of two colours is (lighter + 0.05) / (darker + 0.05).
+double luminance(Color c);
+
+// Dil.contrasting(): a colour to write on `c` with: `c` blended towards white
+// or black, whichever is further, by just enough for a contrast of `ratio`
+// to 1 -- 4.5 for body text, 7 for the best. Opaque.
+Color contrasting(Color c, float ratio);
+
 // A string given where a colour is wanted: a colour name
 // ("darkorange"), #RRGGBB or #AARRGGBB. Anything else is transparent black,
 // the invalid colour.

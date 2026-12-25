@@ -1210,7 +1210,7 @@ endfunction()
 # A control the app declares itself wins: if one of its .dil files declares a
 # component (or a global) with the same name, the shipped one is left out
 # entirely, so there is one class of that name rather than two.
-set(DIL_STYLES material simple material2 materialp fluent cupertino materialyou)
+set(DIL_STYLES material simple material2 materialp fluent cupertino materialyou neu)
 set(DIL_DEFAULT_STYLE material)
 
 function(_dil_check_style style)
@@ -1491,9 +1491,11 @@ endfunction()
 # STYLE picks the look of the controls DIL ships with: `material` (the default),
 # `simple`, `material2` (Material 2), `materialp` (Material 2's colours, pill
 # buttons and 28 dp dialogs), `fluent` (Windows 11's look, following the system's accent and
-# dark mode), `cupertino` (iOS's look, following the system's dark mode) or
+# dark mode), `cupertino` (iOS's look, following the system's dark mode),
 # `materialyou` (Material 3 Expressive, coloured from the phone's wallpaper or a
-# seed colour, following the system's dark mode).
+# seed colour, following the system's dark mode) or `neu` (a neumorphic
+# material: soft raised and carved surfaces lit by one lamp, every colour
+# worked out from one surface colour).
 # It is chosen at build time: only that style's controls are
 # generated and linked. Light and dark, and the colours, change while running
 # through the Theme global.

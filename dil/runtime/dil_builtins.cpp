@@ -1127,6 +1127,136 @@ Color alpha(Color c, float a)
                        byte_of(a));
 }
 
+// OKLCH and contrast: Dil.oklch(), Dil.oklchL/C/H(), Dil.luminance() and
+// Dil.contrasting(). In doubles throughout, so the Rust port agrees to the
+// byte. The matrices are Bjorn Ottosson's OKLab (2021 revision).
+namespace {
+
+struct Lin { double r, g, b; };
+
+double srgb_decode(double v) { return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4); }
+double srgb_encode(double v)
+{
+    v = v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1.0 / 2.4) - 0.055;
+}
+
+Lin linear_of(Color c)
+{
+    return { srgb_decode((double)(c.v & 0xFFu) / 255.0), srgb_decode((double)((c.v >> 8) & 0xFFu) / 255.0),
+             srgb_decode((double)((c.v >> 16) & 0xFFu) / 255.0) };
+}
+
+Color color_of(Lin v, uint8_t a)
+{
+    const auto byte = [](double x) { return (uint8_t)(srgb_encode(x) * 255.0 + 0.5); };
+    return Color::rgba(byte(v.r), byte(v.g), byte(v.b), a);
+}
+
+Lin oklab_to_linear(double L, double a, double b)
+{
+    const double l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const double m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const double s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+    const double l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;
+    return { 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+             -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+             -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s };
+}
+
+void oklab_of(Color c, double& L, double& a, double& b)
+{
+    const Lin    v  = linear_of(c);
+    const double l_ = cbrt(0.4122214708 * v.r + 0.5363325363 * v.g + 0.0514459929 * v.b);
+    const double m_ = cbrt(0.2119034982 * v.r + 0.6806995451 * v.g + 0.1073969566 * v.b);
+    const double s_ = cbrt(0.0883024619 * v.r + 0.2817188376 * v.g + 0.6299787005 * v.b);
+    L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+}
+
+bool in_gamut(Lin v)
+{
+    const double e = 0.0005;
+    return v.r >= -e && v.r <= 1.0 + e && v.g >= -e && v.g <= 1.0 + e && v.b >= -e && v.b <= 1.0 + e;
+}
+
+const double kDegrees = 0.017453292519943295;
+
+} // namespace
+
+// A lightness past 0..1 is held to it, and a chroma the screen cannot show at
+// that lightness and hue is pulled in until it can: the hue is kept, as a
+// browser keeps it.
+Color oklch(float lightness, float chroma, float hue, float alpha)
+{
+    const double L  = lightness < 0.0f ? 0.0 : lightness > 1.0f ? 1.0 : (double)lightness;
+    const double C  = chroma > 0.0f ? (double)chroma : 0.0;
+    const double ca = cos((double)hue * kDegrees), sa = sin((double)hue * kDegrees);
+    Lin v = oklab_to_linear(L, C * ca, C * sa);
+    if (!in_gamut(v))
+    {
+        double lo = 0.0, hi = C;
+        for (int i = 0; i < 24; ++i)
+        {
+            const double mid = (lo + hi) * 0.5;
+            if (in_gamut(oklab_to_linear(L, mid * ca, mid * sa)))
+                lo = mid;
+            else
+                hi = mid;
+        }
+        v = oklab_to_linear(L, lo * ca, lo * sa);
+    }
+    return color_of(v, byte_of(alpha));
+}
+
+double oklch_l(Color c)
+{
+    double L, a, b;
+    oklab_of(c, L, a, b);
+    return L;
+}
+
+double oklch_c(Color c)
+{
+    double L, a, b;
+    oklab_of(c, L, a, b);
+    return sqrt(a * a + b * b);
+}
+
+// In degrees, 0 up to 360; a grey has no hue, and answers 0.
+double oklch_h(Color c)
+{
+    double L, a, b;
+    oklab_of(c, L, a, b);
+    if (a * a + b * b < 1e-10)
+        return 0.0;
+    const double h = atan2(b, a) / kDegrees;
+    return h < 0.0 ? h + 360.0 : h;
+}
+
+double luminance(Color c)
+{
+    const Lin v = linear_of(c);
+    return 0.2126 * v.r + 0.7152 * v.g + 0.0722 * v.b;
+}
+
+// White over a colour darker than where black and white tie (a luminance of
+// 0.1791), black over a lighter one, and only as much of it as `ratio` asks:
+// the colour blended towards it in linear light. Where the ratio cannot be
+// had, all of it -- the most contrast that colour allows.
+Color contrasting(Color c, float ratio)
+{
+    const Lin    v = linear_of(c);
+    const double y = 0.2126 * v.r + 0.7152 * v.g + 0.0722 * v.b;
+    const double k = ratio > 1.0f ? (double)ratio : 1.0;
+    const double to = y < 0.1791 ? 1.0 : 0.0;
+    double t = to > 0.0 ? (k * (y + 0.05) - 0.05 - y) / (1.0 - y > 0.0001 ? 1.0 - y : 0.0001)
+                        : 1.0 - ((y + 0.05) / k - 0.05) / (y > 0.0001 ? y : 0.0001);
+    t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
+    return color_of({ t * to + (1.0 - t) * v.r, t * to + (1.0 - t) * v.g, t * to + (1.0 - t) * v.b }, 255);
+}
+
 Color color_from_text(const std::string& s)
 {
     Color c = Color::rgba(0, 0, 0, 0);

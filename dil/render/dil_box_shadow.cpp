@@ -130,6 +130,41 @@ void draw_rect_shadow(DrawList& dl, const RectShadowSpec& s)
     // The box's own corners as it is drawn with them, then the shadow's shape:
     // the box grown by the spread on every side.
     const Corners r = fit_corners(w, h, s.radii);
+    if (s.inset)
+    {
+        // The hole the light comes through: the box moved by the offset and
+        // shrunk by the spread. The shader draws what its Gaussian leaves,
+        // inside the box's own outline (uP2, uP3), over the box and one
+        // device pixel more for that outline's soft edge.
+        const float  px = fmaxf(dl.fringe_px(), 0.001f);
+        const float  hw = fmaxf(w * 0.5f - s.spread, 0.0f), hh = fmaxf(h * 0.5f - s.spread, 0.0f);
+        const Corners hole = fit_corners(hw * 2.0f, hh * 2.0f,
+                                         Corners(spread_radius(r.tl, -s.spread), spread_radius(r.tr, -s.spread),
+                                                 spread_radius(r.br, -s.spread), spread_radius(r.bl, -s.spread)));
+        const Vec2 c((s.a.x + s.b.x) * 0.5f + s.offset.x, (s.a.y + s.b.y) * 0.5f + s.offset.y);
+        VariantParams vp;
+        vp.p[0]  = hw;
+        vp.p[1]  = hh;
+        // No blur is a hard edge here, as CSS draws it: a third of a pixel of
+        // sigma is its anti-aliasing, where the outer shadow's half pixel
+        // would ring the whole box.
+        vp.p[2]  = fmaxf(s.blur * 0.5f, 0.35f * px);
+        vp.p[3]  = px;
+        vp.p[4]  = hole.tl;
+        vp.p[5]  = hole.tr;
+        vp.p[6]  = hole.br;
+        vp.p[7]  = hole.bl;
+        vp.p[8]  = -s.offset.x;
+        vp.p[9]  = -s.offset.y;
+        vp.p[10] = w * 0.5f;
+        vp.p[11] = h * 0.5f;
+        vp.p[12] = r.tl;
+        vp.p[13] = r.tr;
+        vp.p[14] = r.br;
+        vp.p[15] = r.bl;
+        quad(dl, Vec2(s.a.x - px, s.a.y - px), Vec2(s.b.x + px, s.b.y + px), c, vp, s.color);
+        return;
+    }
     const Corners grown(spread_radius(r.tl, s.spread), spread_radius(r.tr, s.spread),
                         spread_radius(r.br, s.spread), spread_radius(r.bl, s.spread));
     draw_gaussian_shadow(dl, Vec2(s.a.x - s.spread, s.a.y - s.spread), Vec2(s.b.x + s.spread, s.b.y + s.spread),

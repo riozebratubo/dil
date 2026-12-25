@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 CONTROLS = os.path.join(ROOT, "dil", "controls")
-STYLES = ["material", "simple", "material2", "fluent", "cupertino", "materialyou"]
+STYLES = ["material", "simple", "material2", "fluent", "cupertino", "materialyou", "neu"]
 SETTINGS = ["dark", "followSystemDark", "desktopScale", "accentLight", "accentDark",
             "onAccentLight", "onAccentDark", "primaryColor", "accentColor",
             "customPrimary", "customAccent", "seedColor"]

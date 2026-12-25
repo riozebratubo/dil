@@ -163,13 +163,10 @@ DIL_TEST(ControlsPass4, rtl_slider_and_tab_underline)
                     std::to_string((float)s->slVal()) + ")");
 
         const dil::Rect ta = s.find("#tA").rect();
-        dil::Item* bar = s.find("#bar").item();
+        // By its name: it sits with the tabs in the bar's scrolling row.
         dil::Rect under{};
-        if (bar)
-            if (const std::vector<dil::Item*>* kids = bar->child_list())
-                for (const dil::Item* k : *kids)
-                    if (k && k->frame.h > 0.0f && k->frame.h <= 4.0f && k->frame.w > 0.0f)
-                        under = k->frame;
+        if (const dil::Item* line = s.find("#bar/indicator").item())
+            under = line->frame;
         EXPECT2(under.w > 0.0f, "the underline was found");
         EXPECT2(fabsf(cx(under) - cx(ta)) < 2.0f,
                 "the underline is under the first tab (tab centre " + std::to_string(cx(ta)) +

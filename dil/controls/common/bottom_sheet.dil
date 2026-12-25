@@ -52,6 +52,7 @@
 native {
 #include "dil/runtime/dil_popup.h"
 #include "dil/runtime/dil_flick.h"
+#include "dil/runtime/dil_focus.h"
 }
 
 BottomSheet : ControlBase {
@@ -168,9 +169,31 @@ BottomSheet : ControlBase {
                 radius: Theme.sheetHandleHeight * 0.5
                 x: (handleArea.width - width) * 0.5
                 y: (handleArea.height - height) * 0.5
-                color: Theme.sheetHandleColor
-                opacity: 0.6
+                color: handleArea.activeFocus ? Theme.accent : Theme.sheetHandleColor
+                opacity: handleArea.activeFocus ? 1.0 : 0.6
             }
+            // From the keyboard (controls review 2026-12-25: only a finger
+            // could move a sheet): the handle is a Tab stop, Up and Down go
+            // to the next detent and back -- Down from the lowest shuts a
+            // sheet that may be dismissed -- and Space or Return goes round
+            // them as a tap does.
+            activeFocusOnTab: control.dragHandle && control.opened
+            Accessible.role: Accessible.Button
+            Accessible.name: dTr("Sheet handle")
+            Keys.onUpPressed: {
+                accepted = false
+                if control.dil_at < control.detents.length - 1 { control.snapTo(control.dil_at + 1); accepted = true }
+            }
+            Keys.onDownPressed: {
+                accepted = false
+                if control.dil_at > 0 || (control.dil_at == 0 && control.dismissible) {
+                    control.snapTo(control.dil_at - 1)
+                    accepted = true
+                }
+            }
+            Keys.onSpacePressed:  { control.dil_cycle(); accepted = true }
+            Keys.onReturnPressed: { control.dil_cycle(); accepted = true }
+            Keys.onEnterPressed:  { control.dil_cycle(); accepted = true }
             DragHandler {
                 id: handleDrag
                 target: null
@@ -442,6 +465,30 @@ BottomSheet : ControlBase {
         dil::popup_for(&self).close();
     }
 
+    // The keyboard is a modal sheet's while it is up, as a Popup's, a
+    // Dialog's and a Drawer's is: its layer takes the keys only once
+    // something in it has the focus (Popup::key_root), so with nothing
+    // focused Tab, Space and typing went on working the page under it
+    // (controls review 2026-12-25). Not from something in it that asked for
+    // the focus itself. Shut, nothing in it keeps the focus (a Drawer's
+    // dil_keys).
+    function dil_keys(on: bool) native {
+        dil::Item& r_ = self.root();
+        if (on && !dil::focus::active(r_))
+            r_.force_active_focus();
+        else if (!on)
+        {
+            dil::Item* a_ = dil::focus::active(r_);
+            if (a_ && a_ != &r_)
+            {
+                a_->set_focus(false);
+                a_->blur();
+            }
+            if (dil::focus::active(r_) == &r_)
+                r_.set_focus(false);
+        }
+    }
+
     property bool dil_dismissAsked: false
     onDil_dismissAskedChanged: {
         if control.dil_dismissAsked {
@@ -456,6 +503,7 @@ BottomSheet : ControlBase {
             control.dil_hold()
             if !control.dil_wasOpen {
                 control.dil_wasOpen = true
+                if control.modal { control.dil_keys(true) }
                 control.opened()
             }
         } else {
@@ -466,6 +514,7 @@ BottomSheet : ControlBase {
         if control.sheetHeight > 0.5 || slide.running || control.dil_dragging { return }
         if control.dil_wasOpen {
             control.dil_wasOpen = false
+            control.dil_keys(false)
             control.dil_at = -1
             if control.currentDetent != -1 { control.currentDetent = -1 }
             control.closed()

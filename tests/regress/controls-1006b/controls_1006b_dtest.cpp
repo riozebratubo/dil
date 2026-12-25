@@ -35,19 +35,14 @@ std::string rs(const dil::Rect& r)
            std::to_string(r.h) + ")";
 }
 
-// The bar's underline: a thin, visible child of the bar.
-bool underline_of(dil::Item* bar, dil::Rect& out)
+// The bar's underline, by its name (it sits with the tabs in the bar's
+// scrolling row): there when it is shown and has a size.
+bool underline_of(const dil::Item* line, dil::Rect& out)
 {
-    if (!bar)
+    if (!line || !line->visible || line->frame.w <= 0.0f || line->frame.h <= 0.0f)
         return false;
-    if (const std::vector<dil::Item*>* kids = bar->child_list())
-        for (const dil::Item* k : *kids)
-            if (k && k->visible && k->frame.h > 0.0f && k->frame.h <= 4.0f && k->frame.w > 0.0f)
-            {
-                out = k->frame;
-                return true;
-            }
-    return false;
+    out = line->frame;
+    return true;
 }
 
 } // namespace
@@ -60,7 +55,7 @@ DIL_TEST(ControlsPass5, tab_bar_hidden_tab_underline)
     EXPECT2(s.settle(), "the screen settles");
     const dil::Rect t2 = s.find("#h2").rect();
     dil::Rect under{};
-    EXPECT2(underline_of(s.find("#hbar").item(), under), "the underline was found");
+    EXPECT2(underline_of(s.find("#hbar/indicator").item(), under), "the underline was found");
     EXPECT2(fabsf(cx(under) - cx(t2)) < 2.0f && fabsf(under.w - t2.w) < 2.0f,
             "the underline is under tab 2 " + rs(t2) + ", got " + rs(under));
 }
@@ -72,7 +67,7 @@ DIL_TEST(ControlsPass5, tab_bar_no_current_no_stray_underline)
     EXPECT2(s.settle(), "the screen settles");
     const dil::Rect bar = s.find("#nbar").rect();
     dil::Rect under{};
-    if (underline_of(s.find("#nbar").item(), under))
+    if (underline_of(s.find("#nbar/indicator").item(), under))
         EXPECT2(under.x >= bar.x - 0.5f && under.x + under.w <= bar.x + bar.w + 0.5f,
                 "an underline, if any, is inside the bar " + rs(bar) + ", got " + rs(under));
 }

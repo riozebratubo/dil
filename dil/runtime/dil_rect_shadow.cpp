@@ -15,6 +15,9 @@ float RectangularShadow::paint_outset() const
 {
     if (!visible || !color.opaque())
         return 0.0f;
+    // An inset shadow stays inside the box, but for its edge's soft pixel.
+    if (inset)
+        return 1.0f;
     const float ax = offset_x < 0.0f ? -offset_x : offset_x;
     const float ay = offset_y < 0.0f ? -offset_y : offset_y;
     return 1.5f * (blur < 0.0f ? 30.0f : blur) + (spread > 0.0f ? spread : 0.0f) + (ax > ay ? ax : ay) + 3.0f;
@@ -33,6 +36,7 @@ void RectangularShadow::paint(const Ctx& c)
     s.radii  = Corners(radius_tl >= 0.0f ? radius_tl : radius, radius_tr >= 0.0f ? radius_tr : radius,
                        radius_br >= 0.0f ? radius_br : radius, radius_bl >= 0.0f ? radius_bl : radius);
     s.color  = color.u32();
+    s.inset  = inset;
     draw_rect_shadow(*c.dl, s);
 }
 

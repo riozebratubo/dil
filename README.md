@@ -155,8 +155,8 @@ version is a git tag of this repository, installed the first time a build asks f
 **Interface**
 
 - Controls: buttons, text editing, sliders, pickers, dialogs, menus, navigation, lists,
-  tables and more, in [seven styles](docs/dil_controls/01-styles-and-theme.md): `material`
-  (the default), `material2`, `materialp`, `materialyou`, `fluent`, `cupertino` and `simple`
+  tables and more, in [eight styles](docs/dil_controls/01-styles-and-theme.md): `material`
+  (the default), `material2`, `materialp`, `materialyou`, `fluent`, `cupertino`, `neu` and `simple`
 - Shapes, a canvas, layers, effects and shaders; animations, springs, states and gestures
 - Models and views that create only the rows on screen
 - Right-to-left text, shaping, emoji, hyphenation, translations and locale-aware dates

@@ -44,6 +44,8 @@ public:
     Color color         = Color::rgba(0, 0, 0, 255);
     bool  antialiasing  = true;
     bool  cached        = false;
+    // CSS's `inset`: the shadow inside the box, cast by its edges.
+    bool  inset         = false;
 
     void paint(const Ctx& c) override;
     float paint_outset() const override;

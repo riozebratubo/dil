@@ -17,7 +17,7 @@ done
 apps=(
     samples/blank samples/btprobe samples/demo samples/docpage samples/effects samples/openprobe
     samples/fetch samples/icons samples/notes samples/pickprobe samples/qry samples/reorderprobe
-    samples/sql samples/winprobe samples/multiwin samples/cupertino samples/fluent samples/materialyou
+    samples/sql samples/winprobe samples/multiwin samples/cupertino samples/fluent samples/materialyou samples/neu
     samples/notifywork tools/macos/menuprobe
 )
 # The apps whose Manifest.json lists "ios" come first: tools/linux/manifest_apps.py finds them under

@@ -17,7 +17,7 @@ archs=("$arch"); [ "$arch" != both ] || archs=(x86_64 aarch64)
 apps=(
     samples/blank samples/btprobe samples/demo samples/docpage samples/effects samples/openprobe
     samples/fetch samples/icons samples/notes samples/pickprobe samples/qry samples/reorderprobe
-    samples/sql samples/winprobe samples/multiwin samples/cupertino samples/fluent samples/materialyou
+    samples/sql samples/winprobe samples/multiwin samples/cupertino samples/fluent samples/materialyou samples/neu
     samples/notifywork
 )
 # The apps whose Manifest.json lists "linux" come first: tools/linux/manifest_apps.py finds them under

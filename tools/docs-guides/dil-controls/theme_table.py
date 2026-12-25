@@ -1,4 +1,4 @@
-# Builds docs/dil_controls/theme-reference.md from the six styles' theme.dil.
+# Builds docs/dil_controls/theme-reference.md from the styles' theme.dil.
 #
 #     python tools/docs-guides/dil-controls/theme_table.py
 #
@@ -11,7 +11,7 @@ import os
 import re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-STYLES = ['material', 'simple', 'material2', 'fluent', 'cupertino', 'materialyou']
+STYLES = ['material', 'simple', 'material2', 'fluent', 'cupertino', 'materialyou', 'neu']
 PROP = re.compile(r'^\s*(?:readonly\s+)?property\s+([\w<>,. ]+?)\s+(\w+)\s*:\s*(.*)$')
 FUNC = re.compile(r'^\s*function\s+(\w+)\s*\(')
 OUT = os.path.join(ROOT, 'docs', 'dil_controls', 'theme-reference.md')
@@ -69,7 +69,7 @@ def main():
     out.append('> the theme files hold the full ones.')
     out.append('')
     out.append('Every style declares one `global Theme`. The properties in the first table')
-    out.append('are declared by **all six**, so a screen that reads them compiles under any')
+    out.append('are declared by **all seven**, so a screen that reads them compiles under any')
     out.append('style. Each cell is the expression that style gives the property: a literal')
     out.append('is a plain value an app may set (`Theme.dark = true`, `Theme.accentLight =')
     out.append('"#00897b"`), and an expression is worked out from the others, so it follows')

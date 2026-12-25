@@ -1140,6 +1140,7 @@ const PropSpec kGlow[] = {
 
 // RectangularShadow: a CSS box-shadow of the item's own box, drawn per pixel.
 // `offset` is written per axis; `antialiasing` and `cached` change nothing.
+// `inset` is CSS's: the shadow inside the box.
 const PropSpec kRectShadow[] = {
     { "offset.x",          TypeKind::Real,  true,  false, Sink::Field,    "offset_x"     },
     { "offset.y",          TypeKind::Real,  true,  false, Sink::Field,    "offset_y"     },
@@ -1153,6 +1154,7 @@ const PropSpec kRectShadow[] = {
     { "color",             TypeKind::Color, false, false, Sink::Field,    "color"        },
     { "antialiasing",      TypeKind::Bool,  false, false, Sink::Field,    "antialiasing" },
     { "cached",            TypeKind::Bool,  false, false, Sink::Accepted, ""             },
+    { "inset",             TypeKind::Bool,  false, false, Sink::Field,    "inset"        },
 };
 
 // A chapter's HTML, laid out and paginated as dil::doc does it -- an app's
@@ -9579,7 +9581,10 @@ private:
             const Component* bar = bc != components_.end() ? bc->second : nullptr;
             // A NavigationBar too (review 2026-11-23): its `position` 1 pads
             // it clear of the navigation bar in an edge-to-edge window.
-            if (!based_on(bar, "ToolBar") && !based_on(bar, "TabBar") && !based_on(bar, "NavigationBar"))
+            // ...and an EditableToolBar, which has a ToolBar's `position` and
+            // safe area (controls review 2026-12-25).
+            if (!based_on(bar, "ToolBar") && !based_on(bar, "TabBar") && !based_on(bar, "NavigationBar") &&
+                !based_on(bar, "EditableToolBar"))
                 continue;
             bool written = false;
             for (const Assignment& a : ch->props)
@@ -36111,6 +36116,9 @@ private:
             { "formatTime", Builtin::FormatTime },
             { "formatDateTime", Builtin::FormatDateTime },
             { "hsva",       Builtin::Hsva },
+            { "oklch",      Builtin::Oklch },     { "oklchL", Builtin::OklchL },
+            { "oklchC",     Builtin::OklchC },    { "oklchH", Builtin::OklchH },
+            { "luminance",  Builtin::Luminance }, { "contrasting", Builtin::Contrasting },
             { "colorEqual", Builtin::ColorEqual },
             { "btoa", Builtin::Btoa },            { "atob", Builtin::Atob },
             { "locale", Builtin::MakeLocale },
@@ -36566,8 +36574,25 @@ private:
         case Builtin::Rgba:
         case Builtin::Hsla:
         case Builtin::Hsva:
+        case Builtin::Oklch:
             builtin_args(e, env, what, 3, 4, Type::Real);
             return e.type = Type::Color;
+
+        // One colour's OKLCH lightness, chroma or hue, or its luminance.
+        case Builtin::OklchL:
+        case Builtin::OklchC:
+        case Builtin::OklchH:
+        case Builtin::Luminance:
+            if (e.a.size() != 1)
+                d_.error(e.loc, "'" + what + "' takes 1 argument, a colour");
+            if (!e.a.empty())
+            {
+                Env sub    = env;
+                sub.length = false;
+                const Type got = check_assign(*e.a[0], sub, Type::Color);
+                require_assignable(got, Type::Color, e.a[0]->loc, "the argument of '" + what + "'");
+            }
+            return e.type = Type::Real;
 
         // Two colours, or strings naming them, the same colour.
         case Builtin::ColorEqual:
@@ -36673,6 +36698,7 @@ private:
         case Builtin::Lighter:
         case Builtin::Alpha:
         case Builtin::Tint:
+        case Builtin::Contrasting:
         {
             // The first argument is a colour and the second is a colour for
             // tint and a number for the rest.

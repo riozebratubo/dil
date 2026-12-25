@@ -7,7 +7,9 @@
 //
 //   - draw_rect_shadow() is a CSS box-shadow, what RectangularShadow draws: the
 //     box grown by the spread, its corners by CSS's rule, blurred with a sigma
-//     of half the blur.
+//     of half the blur. With `inset` it is the shadow inside the box instead:
+//     what the same Gaussian of the box, moved by the offset and shrunk by
+//     the spread, leaves uncovered, drawn within the box's own outline.
 //   - draw_gaussian_shadow() is what a layer's Shadow effect (EffectKind::
 //     Shadow) makes of a rounded rectangle: the same Gaussian kBlur blurs
 //     with, so a Canvas's shadowBlur on a rectangle, or Layer.Shadow on a
@@ -32,6 +34,9 @@ struct RectShadowSpec
     float    spread = 0.0f;     // how much bigger than the box, each side
     Corners  radii;             // the box's own; tl, tr, br, bl
     uint32_t color  = 0xFF000000u;
+    // CSS's `inset`: the shadow falls inside the box, cast by its edges. The
+    // spread then grows the shadow inwards.
+    bool     inset  = false;
 };
 
 void draw_rect_shadow(DrawList& dl, const RectShadowSpec& s);

@@ -46,6 +46,7 @@
 
 native {
 #include "dil/runtime/dil_toolbar.h"
+#include "dil/runtime/dil_input.h"
 }
 
 EditableToolBar : ControlBase {
@@ -62,9 +63,22 @@ EditableToolBar : ControlBase {
     spacing: Theme.spacing
     property real barHeight: Theme.toolBarHeight
 
+    // Which end of a page it is for, and the safe area, as a ToolBar's: in an
+    // edge-to-edge window a header keeps its pieces below the status bar, a
+    // footer (`position: EditableToolBar.Footer`, which dilc writes for one
+    // given to `footer:`) above the navigation bar, both clear of the sides.
+    // It had neither (controls review 2026-12-25).
+    enum Position { Header = 0, Footer = 1 }
+    property int position: EditableToolBar.Header
+    property real safeTop:    Screen.edgeToEdge && control.position == EditableToolBar.Header ? Screen.safeTop : 0
+    property real safeBottom: Screen.edgeToEdge && control.position == EditableToolBar.Footer ? Screen.safeBottom : 0
+    property real safeLeft:   Screen.edgeToEdge ? Screen.safeLeft : 0
+    property real safeRight:  Screen.edgeToEdge ? Screen.safeRight : 0
+
     width: fill
     height: content
-    implicitHeight: Math.max(control.barHeight, row.implicitHeight + control.topPadding + control.bottomPadding)
+    implicitHeight: Math.max(control.barHeight, row.implicitHeight + control.topPadding + control.bottomPadding
+                             + control.safeTop + control.safeBottom)
 
     // While arranged: the box round each piece, the dragged one under the
     // pointer, the dividers.
@@ -393,6 +407,10 @@ EditableToolBar : ControlBase {
         return std::vector<double>{ (r_.x - f_.x) / c.scale, (r_.y - f_.y) / c.scale, r_.w / c.scale, r_.h / c.scale };
     }
     function dil_setDragged(at: int) native { dil::toolbar_for(&self).set_dragged(at); }
+    // The runtime's own touch slop, in dp.
+    function dil_slop() -> real native {
+        return dil::drag_threshold(c) / (c.scale > 0.0f ? c.scale : 1.0f);
+    }
 
     Component.onCompleted: {
         control.dil_look()
@@ -415,10 +433,10 @@ EditableToolBar : ControlBase {
     HorizontalLayout {
         id: row
         anchors.fill: parent
-        anchors.leftMargin: control.leftPadding
-        anchors.rightMargin: control.rightPadding
-        anchors.topMargin: control.topPadding
-        anchors.bottomMargin: control.bottomPadding
+        anchors.leftMargin: control.leftPadding + control.safeLeft
+        anchors.rightMargin: control.rightPadding + control.safeRight
+        anchors.topMargin: control.topPadding + control.safeTop
+        anchors.bottomMargin: control.bottomPadding + control.safeBottom
         spacing: control.spacing
         // Too narrow for every piece (arranged, overflow off, or nothing
         // left to put in ⋯): those past the end items are cut at the bar's
@@ -549,7 +567,9 @@ EditableToolBar : ControlBase {
                 return
             }
             if !editArea.moving {
-                if Math.abs(mouse.x - editArea.pressX) < 5 { return }
+                // The runtime's own drag threshold (it was 5 dp whatever the
+                // screen: a finger's tap moved pieces).
+                if Math.abs(mouse.x - editArea.pressX) < control.dil_slop() { return }
                 editArea.moving = true
                 editArea.hover = -1
                 control.dil_setDragged(editArea.held)

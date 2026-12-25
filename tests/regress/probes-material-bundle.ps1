@@ -195,6 +195,13 @@ $probes = @(
     # at the right and a dialog's Right goes right; a ComboBox list back at its
     # first row shows its top padding.
     '..\controls-core|review-1125-probe.dil|review_1125_probe_dtest.cpp',
+    # Fix1225 -- controls review 2026-12-25 (tests\regress\controls-1225): the
+    # arrows walk tabs and navigation items; step marks are counted whole; a
+    # modal BottomSheet has the keyboard; a ComboBox's key search takes a word;
+    # a Tumbler's Home and End; a Dialog's buttons stack when too wide; a menu
+    # gives the keyboard back; a picker's strip waits for the release; a
+    # SegmentedButton's choice follows fewer options; many tabs scroll.
+    'controls-1225|fix-probe.dil|fix_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.

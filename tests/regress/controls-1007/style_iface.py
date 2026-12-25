@@ -3,7 +3,7 @@
 import os, re, sys
 root = sys.argv[1]
 ctl = os.path.join(root, 'dil', 'controls')
-styles = ['material', 'materialyou', 'material2', 'fluent', 'cupertino', 'simple']
+styles = ['material', 'materialyou', 'material2', 'fluent', 'cupertino', 'simple', 'neu']
 def comp_props(path):
     s = open(path, encoding='utf-8').read()
     return set(re.findall(r'^\s*(?:readonly\s+)?property\s+\w+(?:<\w+>)?\s+([\w.]+)', s, re.M)), s

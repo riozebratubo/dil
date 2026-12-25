@@ -369,6 +369,7 @@ enum class Builtin
     // Dil
     Rgba, Hsla, Darker, Lighter, Tint, Alpha, MakePoint, MakeSize, MakeRect, MakeVector2D, MakeVector3D, MakeVector4D, MakeMatrix4x4, CallLater,
     Hsva, ColorEqual, FormatDateTime,   // dilc review 2026-10-19
+    Oklch, OklchL, OklchC, OklchH, Luminance, Contrasting,
     // Dil: the platform
     OpenUrlExternally,
     // Clipboard

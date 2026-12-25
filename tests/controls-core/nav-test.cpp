@@ -180,7 +180,7 @@ void tabs()
     check(!s.tabUnread().checked(), "and the others are not");
 
     // The line under the current tab: as wide as a tab, at its left edge.
-    const dil::Item* line = s.bar().root().child_list()->back();
+    const dil::Item* line = &s.bar().indicator();
     near(line->frame.w, a.w, 1.0f, "the line under the tabs is one tab wide");
     near(line->frame.x, a.x, 1.0f, "and starts where the current tab does");
 

@@ -2147,6 +2147,14 @@ private:
         case Builtin::Hsva:
             return "dil::hsva(" + num(0) + ", " + num(1) + ", " + num(2) + ", " +
                    (e.a.size() > 3 ? num(3) : std::string("1.0f")) + ")";
+        case Builtin::Oklch:
+            return "dil::oklch(" + num(0) + ", " + num(1) + ", " + num(2) + ", " +
+                   (e.a.size() > 3 ? num(3) : std::string("1.0f")) + ")";
+        case Builtin::OklchL:      return "dil::oklch_l(" + arg(0) + ")";
+        case Builtin::OklchC:      return "dil::oklch_c(" + arg(0) + ")";
+        case Builtin::OklchH:      return "dil::oklch_h(" + arg(0) + ")";
+        case Builtin::Luminance:   return "dil::luminance(" + arg(0) + ")";
+        case Builtin::Contrasting: return "dil::contrasting(" + arg(0) + ", " + num(1) + ")";
         case Builtin::ColorEqual:
             return "((" + arg(0) + ") == (" + arg(1) + "))";
         case Builtin::Darker:

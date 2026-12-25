@@ -71,7 +71,11 @@ Cases : VerticalLayout {
         let more = Dil.darker(base, 3)
         let pale = Dil.lighter(warm, 1.2)
         let over = Dil.tint(dark, Dil.alpha(pale, 0.5))
-        return Dil.tint(over, Theme.accent)
+        // OKLCH and contrast: one colour made from another, and what to write on it.
+        let deep = Dil.oklch(Dil.oklchL(base) - 0.1, Dil.oklchC(base), Dil.oklchH(base))
+        let veil = Dil.oklch(0.92, 0.005, 250, 0.55)
+        let ink  = Dil.luminance(deep) < 0.1791 ? Dil.contrasting(deep, 7) : Dil.contrasting(veil, 4.5)
+        return Dil.tint(Dil.tint(over, ink), Theme.accent)
     }
 
     function shapes() -> real {
