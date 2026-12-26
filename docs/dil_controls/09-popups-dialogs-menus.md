@@ -356,7 +356,7 @@ Export : Item {
 | `sourceFile` | what a save copies; empty: the desktop hands back the place |
 | `errorString` | why the last answer was `rejected` when it was not a cancel; empty otherwise (DIL's own) |
 | `options` | `FileDialog.DontConfirmOverwrite` drops the desktop save prompt; the rest are taken and change nothing |
-| `currentFolder` | accepted and ignored |
+| `currentFolder` | where the dialog opens, a path or a `file:` URL, on Windows, Linux and macOS (a suggested `selectedFile` that is a whole path opens in its own folder instead); Android's picker starts where the system says |
 
 Callbacks `accepted`, `rejected`. A failure (a copy that could not be written,
 no dialog on the platform) is a `rejected` with `errorString` set. Picking files, the camera and what an app may
@@ -392,7 +392,9 @@ folder in, not writing out to it (save a file at a time with FileDialog's
 |---|---|
 | `title` | |
 | `selectedFolder` | the folder picked (elsewhere often a URL; this is a path) |
-| `currentFolder`, `options`, `acceptLabel`, `rejectLabel` | accepted and ignored: the platform's picker has its own |
+| `currentFolder` | where the picker opens, a path or a `file:` URL, on Windows and Linux; Android's starts where the system says |
+| `acceptLabel` | the word on the button that takes the folder, on Windows and Linux |
+| `options`, `rejectLabel` | accepted and ignored: no platform's picker has a place for them |
 | `errorString` | why the last answer was `rejected` when it was not a cancel, as FileDialog's |
 
 Callbacks `accepted`, `rejected`.

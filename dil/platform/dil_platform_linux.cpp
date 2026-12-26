@@ -601,6 +601,16 @@ void answer(PickDone done, PickResult r)
 {
     dil::post([done, r]() { done(r); });
 }
+
+// The FileChooser's current_folder: the path as bytes, its NUL with it.
+void start_in(Value& options, const std::string& start_dir)
+{
+    if (start_dir.empty())
+        return;
+    std::string bytes = start_dir;
+    bytes.push_back('\0');
+    options.dict_set("current_folder", Value::Bytes(bytes));
+}
 } // namespace
 
 bool Services::open_file(const OpenRequest& q, PickDone done)
@@ -611,6 +621,7 @@ bool Services::open_file(const OpenRequest& q, PickDone done)
     o.dict_set("multiple", Value::Bool(q.multiple));
     if (!q.filters.empty())
         o.dict_set("filters", filters_value(q.filters));
+    start_in(o, q.start_dir);
     return d->portal_request("org.freedesktop.portal.FileChooser", "OpenFile",
                       { Value::String(d->parent), Value::String(q.title.empty() ? "Open" : q.title) }, o,
                       [q, done](uint32_t code, const Value& res) {
@@ -675,6 +686,9 @@ bool Services::pick_folder(const FolderRequest& q, PickDone done)
     Value o = Value::Dict();
     o.dict_set("multiple", Value::Bool(false));
     o.dict_set("directory", Value::Bool(true));
+    start_in(o, q.start_dir);
+    if (!q.accept_label.empty())
+        o.dict_set("accept_label", Value::String(q.accept_label));
     return d->portal_request("org.freedesktop.portal.FileChooser", "OpenFile",
                       { Value::String(d->parent), Value::String(q.title.empty() ? "Choose a folder" : q.title) }, o,
                       [done](uint32_t code, const Value& res) {
@@ -711,6 +725,7 @@ bool Services::save_file(const SaveRequest& q, PickDone done)
         o.dict_set("current_name", Value::String(basename_of(q.suggested_name)));
     if (!q.filters.empty())
         o.dict_set("filters", filters_value(q.filters));
+    start_in(o, q.start_dir);
     return d->portal_request("org.freedesktop.portal.FileChooser", "SaveFile",
                       { Value::String(d->parent), Value::String(q.title.empty() ? "Save" : q.title) }, o,
                       [q, done](uint32_t code, const Value& res) {

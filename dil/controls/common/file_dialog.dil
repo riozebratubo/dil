@@ -28,7 +28,9 @@
 // `defaultSuffix` is : a name typed with no extension gets the
 // chosen filter's ("*.zip": .zip), or defaultSuffix itself under a filter with
 // none to give ("All files (*)"); unset, nothing is added. A leading '.' is
-// dropped. `currentFolder` is accepted and ignored.
+// dropped. `currentFolder` is where the dialog opens, a path or a file: URL,
+// on Windows, Linux and macOS (a suggestion that is a whole path opens in its
+// own folder instead); Android's pickers start where the system says.
 //
 // `errorString` is why the last answer was rejected when it was not a plain
 // cancel (a copy that failed, no dialog on this platform); empty otherwise.
@@ -123,7 +125,7 @@ FileDialog : Item {
                                           s_->set_dil_ok(o_.ok);
                                           s_->set_dil_answers(s_->dil_answers() + 1);
                                       },
-                                      (int)self.options(), self.defaultSuffix(), many);
+                                      (int)self.options(), self.defaultSuffix(), many, self.currentFolder());
     }
 
     Component.onDestruction: native { dil::file_dialog::leave(&self); }

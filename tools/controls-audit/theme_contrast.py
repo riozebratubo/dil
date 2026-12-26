@@ -61,6 +61,17 @@ PAIRS = [
     ("onSecondaryContainer", "secondaryContainer", 4.5), ("onPrimaryContainer", "primaryContainer", 4.5),
     ("pageIndicatorCurrentColor", "surface", 3.0), ("sheetHandleColor", "sheetColor", 3.0),
     ("frameOutline", "surface", 1.5), ("splitHandleColor", "surface", 1.5),
+    ("splitGripColor", "surface", 3.0),
+]
+
+# A pair that is not asked of a style whose own token says the ink is not what
+# is seen: (ink, the token, the value it has then). A split handle that draws
+# a grip is taken hold of by the grip, its line being a divider; a handle with
+# no grip has no grip colour to measure.
+UNLESS = [
+    ("splitHandleColor", "splitGripLength", lambda v: v > 0),
+    ("splitGripColor", "splitGripLength", lambda v: v == 0),
+    ("frameOutline", "frameOutlineWidth", lambda v: v == 0),
 ]
 
 
@@ -253,6 +264,16 @@ def main():
             except Unknown:
                 surface = (0.07, 0.07, 0.07, 1.0) if dark else (1.0, 1.0, 1.0, 1.0)
             for ink, ground, least in PAIRS:
+                unasked = False
+                for u_ink, u_token, u_when in UNLESS:
+                    if u_ink == ink:
+                        try:
+                            v = ev.get(u_token)
+                            unasked = isinstance(v, float) and u_when(v)
+                        except (Unknown, TypeError, ValueError, IndexError):
+                            pass
+                if unasked:
+                    continue
                 try:
                     g = ev.get(ground)
                     i = ev.get(ink)

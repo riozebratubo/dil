@@ -220,6 +220,46 @@ static void more_answers()
     check(c.paths == std::vector<std::string>{ "/one" }, "one file: paths holds it");
 }
 
+// currentFolder and acceptLabel reach the platform's request (controls review
+// 2026-12-25e: they were taken and dropped).
+static platform::FolderRequest g_folder;
+static bool fake_folder(const platform::FolderRequest& q, platform::PickDone done)
+{
+    g_folder = q;
+    g_done   = done;
+    return true;
+}
+
+static void where_it_opens()
+{
+    using file_dialog::local_path;
+    check(local_path("C:/Users/me") == "C:/Users/me" && local_path("/home/me") == "/home/me", "a path is itself");
+    check(local_path("file:///C:/Users/me") == "C:/Users/me", "a file: URL with a drive");
+    check(local_path("file:///home/me/My%20Files") == "/home/me/My Files", "a file: URL, its %XX read");
+    check(local_path("content://tree/primary").empty() && local_path("").empty(), "another scheme: nothing");
+
+    platform::set_pick_hooks(&fake_open, &fake_save, nullptr);
+    platform::set_folder_hook(&fake_folder);
+    Control c;
+    file_dialog::open(&c, false, "", {}, "", "", &on_answer, 0, "", false, "file:///home/me");
+    check(g_open.start_dir == "/home/me", "an open starts in currentFolder");
+    answer(false, "");
+    file_dialog::open(&c, true, "", {}, "a.txt", "", &on_answer, 0, "", false, "/srv/out");
+    check(g_save.start_dir == "/srv/out", "a save too");
+    answer(false, "");
+    file_dialog::open(&c, false, "", {}, "", "", &on_answer);
+    check(g_open.start_dir.empty(), "none asked: none sent");
+    answer(false, "");
+
+    check(file_dialog::open_folder(&c, "Export to", &on_answer, "file:///C:/out", "Export here"), "a folder starts");
+    check(g_folder.title == "Export to" && g_folder.start_dir == "C:/out" && g_folder.accept_label == "Export here",
+          "the folder request: where, and the button's word");
+    const int before = c.answers;
+    answer(true, "C:/out/2026");
+    check(c.answers == before + 1 && c.ok && c.path == "C:/out/2026", "its answer reaches the control");
+    platform::set_folder_hook(nullptr);
+}
+
 int main()
 {
     filters();
@@ -227,6 +267,7 @@ int main()
     answers();
     suffixes();
     more_answers();
+    where_it_opens();
     std::printf("\n%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

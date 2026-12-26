@@ -53,6 +53,9 @@ struct OpenRequest
     // into the app's cache, under its own name; on the desktop they are the
     // files themselves.
     bool                     multiple = false;
+    // The folder the dialog opens in (a local path), where the platform's
+    // dialog can be told: Windows, Linux, macOS. Empty: where it last was.
+    std::string              start_dir;
 };
 
 struct SaveRequest
@@ -71,6 +74,9 @@ struct SaveRequest
     // typed with no extension gets the chosen filter's ("*.zip": "zip"), or
     // this one when the filter has none to give ("*"). Empty: nothing added.
     std::string             default_suffix;
+    // The folder the dialog opens in, as OpenRequest's. A suggested_name that
+    // is a whole path opens in its own folder instead.
+    std::string             start_dir;
 };
 
 // The defaultSuffix rule for `name` (a file name or a path): kept as
@@ -93,6 +99,11 @@ struct FolderRequest
     // Android: entries with these names, at any depth, are not copied (".git"
     // for a clone). The desktop ignores it: the caller skips what it does not want.
     std::vector<std::string> skip_names;
+    // The folder the dialog opens in, as OpenRequest's.
+    std::string              start_dir;
+    // The word on the button that takes the folder, where the dialog has one
+    // to set (Windows, Linux, macOS). Empty: the platform's own.
+    std::string              accept_label;
 };
 
 using OpenHook   = bool (*)(const OpenRequest&, PickDone);

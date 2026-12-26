@@ -41,15 +41,27 @@ using Answer = void (*)(void* self, const Outcome& outcome);
 // platform::with_default_suffix. `multiple` lets an open pick several.
 // False when the platform has no dialog (the control then says rejected).
 // `options` is the dialog's option bits: 0x4 DontConfirmOverwrite is the one
-// that changes anything here.
+// that changes anything here. `current_folder` is where the dialog opens, a
+// path or a file: URL (see local_path), on the platforms that can be told.
 bool open(void* self, bool save, const std::string& title, const std::vector<std::string>& name_filters,
           const std::string& suggested_name, const std::string& source_file, Answer answer,
-          int options = 0, const std::string& default_suffix = std::string(), bool multiple = false);
+          int options = 0, const std::string& default_suffix = std::string(), bool multiple = false,
+          const std::string& current_folder = std::string());
+
+// A control's `currentFolder` as a local path: "file:///C:/Users/me" is
+// "C:/Users/me", "file:///home/me" is "/home/me", its %XX read; a plain path
+// is itself. A URL of another scheme is nothing: the dialog opens where it
+// would have.
+std::string local_path(const std::string& path_or_url);
 
 // The FolderDialog control's: the platform's folder picker for `self`. The
 // answer's path is a local directory -- on Android a copy of the chosen tree
 // (see platform::FolderRequest). False when the platform has no folder picker.
-bool open_folder(void* self, const std::string& title, Answer answer);
+// `current_folder` as open()'s; `accept_label` is the word on the button that
+// takes the folder, where the platform's dialog has one to set.
+bool open_folder(void* self, const std::string& title, Answer answer,
+                 const std::string& current_folder = std::string(),
+                 const std::string& accept_label = std::string());
 
 // The control is going: an answer still to come is dropped.
 void leave(void* self);

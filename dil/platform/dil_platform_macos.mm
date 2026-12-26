@@ -64,6 +64,8 @@ bool hook_open(const OpenRequest& q, PickDone done)
     p.allowsMultipleSelection = NO;
     if (!q.title.empty())
         p.message = ns(q.title);
+    if (!q.start_dir.empty())
+        p.directoryURL = [NSURL fileURLWithPath:ns(q.start_dir) isDirectory:YES];
     if (NSArray<UTType*>* t = types_of(q.filters))
         p.allowedContentTypes = t;
     const std::string dest = q.dest_path;
@@ -105,6 +107,8 @@ bool hook_save(const SaveRequest& q, PickDone done)
     NSSavePanel* p = [NSSavePanel savePanel];
     if (!q.title.empty())
         p.message = ns(q.title);
+    if (!q.start_dir.empty())
+        p.directoryURL = [NSURL fileURLWithPath:ns(q.start_dir) isDirectory:YES];
     if (!q.suggested_name.empty())
         p.nameFieldStringValue = ns(q.suggested_name);
     if (NSArray<UTType*>* t = types_of(q.filters))

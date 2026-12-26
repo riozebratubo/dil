@@ -120,6 +120,32 @@ std::vector<std::string> mime_types_for(const std::vector<platform::FileFilter>&
     return out;
 }
 
+std::string local_path(const std::string& path_or_url)
+{
+    const size_t scheme = path_or_url.find("://");
+    if (scheme == std::string::npos)
+        return path_or_url;
+    if (path_or_url.compare(0, 7, "file://") != 0)
+        return std::string();
+    std::string out;
+    for (size_t i = 7; i < path_or_url.size(); ++i)
+    {
+        const char ch = path_or_url[i];
+        if (ch == '%' && i + 2 < path_or_url.size() && std::isxdigit((unsigned char)path_or_url[i + 1]) &&
+            std::isxdigit((unsigned char)path_or_url[i + 2]))
+        {
+            out += (char)std::stoi(path_or_url.substr(i + 1, 2), nullptr, 16);
+            i += 2;
+        }
+        else
+            out += ch;
+    }
+    // "/C:/Users": the drive, not a folder called "C:" at the root.
+    if (out.size() >= 3 && out[0] == '/' && std::isalpha((unsigned char)out[1]) && out[2] == ':')
+        out.erase(0, 1);
+    return out;
+}
+
 static Outcome outcome_of(const platform::PickResult& r)
 {
     Outcome o;
@@ -139,7 +165,7 @@ static Outcome outcome_of(const platform::PickResult& r)
 
 bool open(void* self, bool save, const std::string& title, const std::vector<std::string>& name_filters,
           const std::string& suggested_name, const std::string& source_file, Answer answer,
-          int options, const std::string& default_suffix, bool multiple)
+          int options, const std::string& default_suffix, bool multiple, const std::string& current_folder)
 {
     const unsigned serial = ++g_serial;
     waiting()[self]       = Waiting{ answer, serial };
@@ -170,6 +196,7 @@ bool open(void* self, bool save, const std::string& title, const std::vector<std
         q.default_suffix = suffix;
         q.filters        = filters;
         q.source_path    = source_file;
+        q.start_dir      = local_path(current_folder);
         q.confirm_overwrite = (options & 0x4) == 0;   // FileDialog.DontConfirmOverwrite
         const std::vector<std::string> mimes = mime_types_for(filters);
         q.mime_type = mimes.empty() ? "application/octet-stream" : mimes.front();
@@ -182,6 +209,7 @@ bool open(void* self, bool save, const std::string& title, const std::vector<std
         q.filters    = filters;
         q.mime_types = mime_types_for(filters);
         q.multiple   = multiple;
+        q.start_dir  = local_path(current_folder);
         started      = platform::open_file(q, reply);
     }
     if (!started)
@@ -189,13 +217,16 @@ bool open(void* self, bool save, const std::string& title, const std::vector<std
     return started;
 }
 
-bool open_folder(void* self, const std::string& title, Answer answer)
+bool open_folder(void* self, const std::string& title, Answer answer, const std::string& current_folder,
+                 const std::string& accept_label)
 {
     const unsigned serial = ++g_serial;
     waiting()[self]       = Waiting{ answer, serial };
 
     platform::FolderRequest q;
-    q.title = title;
+    q.title        = title;
+    q.start_dir    = local_path(current_folder);
+    q.accept_label = accept_label;
     const bool started = platform::pick_folder(q, [self, serial](const platform::PickResult& r) {
         auto it = waiting().find(self);
         if (it == waiting().end() || it->second.serial != serial)

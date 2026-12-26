@@ -84,6 +84,10 @@ if ($Style -in 'material2', 'materialp') {
     # ElevationShadow is a RectangularShadow (dil_rect_shadow) since the old
     # shadow went (2026-12): the bundle failed to link under both.
     $runtime += @('dil_glow', 'dil_material', 'dil_rect_shadow') | ForEach-Object { Join-Path $root "dil\runtime\$_.cpp" }
+} elseif ($Style -eq 'neu') {
+    # Its raised and sunk parts are RectangularShadows: the bundle did not link
+    # without it (and said nothing of why, the error lines being lost -- dil-cl.ps1).
+    $runtime += Join-Path $root 'dil\runtime\dil_rect_shadow.cpp'
 } elseif ($Style -in 'fluent', 'cupertino', 'materialyou') {
     # Their PopupBackground throws its shadow with a RectangularGlow.
     $runtime += Join-Path $root 'dil\runtime\dil_glow.cpp'

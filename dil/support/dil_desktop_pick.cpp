@@ -89,6 +89,29 @@ void answer(platform::PickDone done, platform::PickResult r)
     dil::post([done, r]() { done(r); });
 }
 
+// A request's start_dir as the shell takes a folder: backslashes.
+std::wstring dir_of(const std::string& start_dir)
+{
+    std::wstring dir = wide(start_dir);
+    for (wchar_t& c : dir)
+        if (c == L'/')
+            c = L'\\';
+    return dir;
+}
+
+// The folder a shell dialog opens in. One that is not there is passed over:
+// the dialog opens where it would have.
+void start_in(IFileDialog* dlg, const std::string& start_dir)
+{
+    const std::wstring dir = dir_of(start_dir);
+    IShellItem*        at  = nullptr;
+    if (!dir.empty() && SUCCEEDED(SHCreateItemFromParsingName(dir.c_str(), nullptr, IID_PPV_ARGS(&at))))
+    {
+        dlg->SetFolder(at);
+        at->Release();
+    }
+}
+
 bool open_hook(const platform::OpenRequest& q, platform::PickDone done)
 {
     // Several files come back as the folder, then each name, every one ended
@@ -96,6 +119,7 @@ bool open_hook(const platform::OpenRequest& q, platform::PickDone done)
     std::vector<wchar_t> file(q.multiple ? 65536 : MAX_PATH * 4, L'\0');
     const std::wstring   filter = filter_string(q.filters);
     const std::wstring   title  = wide(q.title);
+    const std::wstring   dir    = dir_of(q.start_dir);
     OPENFILENAMEW        ofn    = {};
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner   = GetActiveWindow();
@@ -103,6 +127,7 @@ bool open_hook(const platform::OpenRequest& q, platform::PickDone done)
     ofn.lpstrFile   = file.data();
     ofn.nMaxFile    = (DWORD)file.size();
     ofn.lpstrTitle  = title.empty() ? nullptr : title.c_str();
+    ofn.lpstrInitialDir = dir.empty() ? nullptr : dir.c_str();
     ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER |
                       (q.multiple ? OFN_ALLOWMULTISELECT : 0);
 
@@ -211,6 +236,10 @@ bool save_hook(const platform::SaveRequest& q, platform::PickDone done)
         if (!title.empty())
             dlg->SetTitle(title.c_str());
 
+        // Where it opens: the folder asked for, unless the suggestion below
+        // names one of its own.
+        start_in(dlg, q.start_dir);
+
         // A suggestion that is a whole path (an app's last log) opens in its
         // folder, with its name in the box.
         std::wstring name = wide(q.suggested_name);
@@ -299,6 +328,10 @@ bool folder_hook(const platform::FolderRequest& q, platform::PickDone done)
         const std::wstring title = wide(q.title);
         if (!title.empty())
             dlg->SetTitle(title.c_str());
+        start_in(dlg, q.start_dir);
+        const std::wstring accept = wide(q.accept_label);
+        if (!accept.empty())
+            dlg->SetOkButtonLabel(accept.c_str());
         hr = dlg->Show(GetActiveWindow());
         if (SUCCEEDED(hr))
         {

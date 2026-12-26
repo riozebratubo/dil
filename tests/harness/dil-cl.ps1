@@ -500,7 +500,11 @@ function Invoke-DilBundle([Parameter(Mandatory)] [string] $Name, [Parameter(Mand
     $out = Invoke-DilBuild -Exe $exe -Work $work -Flags $Flags -Includes $incs -Shared ($ctlCpp + $Shared) -Own $own `
         -LinkOptions (@('/INCREMENTAL:NO') + $Libs)
     if ($LASTEXITCODE -ne 0) {
-        $out | Where-Object { "$_" -match 'error' } | ForEach-Object { "$_" }
+        $errs = @($out | Where-Object { "$_" -match 'error' })
+        # (nothing that says "error": the end of what the build did say, or there is nothing to go by)
+        if (-not $errs.Count) { $errs = @("cl ended with $LASTEXITCODE and no error line; the end of what it said:") + @($out | Select-Object -Last 15) }
+        # (to the host: a caller that keeps this function's output loses it with the throw)
+        $errs | ForEach-Object { Write-Host "$_" }
         throw 'the test did not build'
     }
     $ours = $out | Where-Object { "$_" -match 'warning' -and "$_" -notmatch 'third_party' }
