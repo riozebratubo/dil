@@ -4242,6 +4242,11 @@ private:
         c->decl   = s.decl;
         c->op     = s.op;
         c->is_const = s.is_const;
+        c->handler_part   = s.handler_part;
+        c->handler_params = s.handler_params;
+        c->is_native      = s.is_native;
+        c->native         = s.native;
+        c->native_line    = s.native_line;
         c->target = s.target ? clone(*s.target) : nullptr;
         c->value  = s.value ? clone(*s.value) : nullptr;
         c->end    = s.end ? clone(*s.end) : nullptr;

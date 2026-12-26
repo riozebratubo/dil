@@ -7933,9 +7933,10 @@ private:
             }
             for (size_t k = 0; k < h.param_names.size(); ++k)
                 fn->params[k].name = h.param_names[k];
-            fn->body      = std::move(h.body);
-            fn->is_native = false;
-            fn->native.clear();
+            fn->body        = std::move(h.body);
+            fn->is_native   = h.is_native;
+            fn->native      = std::move(h.native);
+            fn->native_line = h.native_line;
             hs.erase(hs.begin() + (long)i);
         }
     }
@@ -8909,8 +8910,9 @@ private:
             n->a.push_back(std::move(v));
             return n;
         };
-        auto lower = [&](Handler& h, bool negate) {
-            const std::string param = h.param_names.empty() ? std::string("close") : h.param_names[0];
+        // One handler's statements: `accepted` is a variable of theirs, and what
+        // they answer. `param`: what they call the close event.
+        auto lower_body = [&](Block& stmts, const std::string& param, bool negate, Loc at) {
             std::function<void(ExprPtr&)> expr = [&](ExprPtr& x) {
                 if (!x)
                     return;
@@ -8941,28 +8943,47 @@ private:
                     block(st->else_body);
                 }
             };
-            block(h.body.stmts);
+            block(stmts);
             auto let   = std::make_unique<Stmt>();
-            let->loc   = h.loc;
+            let->loc   = at;
             let->kind  = StmtKind::Let;
             let->name  = kAccepted;
             auto t     = std::make_unique<Expr>();
             t->kind    = ExprKind::BoolLit;
-            t->loc     = h.loc;
+            t->loc     = at;
             t->bval    = true;
             let->value = std::move(t);
-            h.body.stmts.insert(h.body.stmts.begin(), std::move(let));
-            if (h.body.stmts.back() && h.body.stmts.back()->kind == StmtKind::Return)
-            {
-                h.param_names.clear();
-                h.has_param_list = false;
+            stmts.insert(stmts.begin(), std::move(let));
+            if (stmts.back() && stmts.back()->kind == StmtKind::Return)
                 return;   // it ends with one of its own, which returns the answer now
-            }
             auto ret   = std::make_unique<Stmt>();
-            ret->loc   = h.loc;
+            ret->loc   = at;
             ret->kind  = StmtKind::Return;
-            ret->value = result(negate, h.loc);
-            h.body.stmts.push_back(std::move(ret));
+            ret->value = result(negate, at);
+            stmts.push_back(std::move(ret));
+        };
+        auto lower = [&](Handler& h, bool negate) {
+            const auto called = [](const std::vector<std::string>& names) {
+                return names.empty() ? std::string("close") : names[0];
+            };
+            // (native C++ returns the answer itself)
+            if (!h.merged && !h.is_native)
+                lower_body(h.body.stmts, called(h.param_names), negate, h.loc);
+            else if (h.merged)
+            {
+                // Each answers for itself: the first to refuse is the answer.
+                for (StmtPtr& s : h.body.stmts)
+                    if (!s->is_native)
+                        lower_body(s->body, called(s->handler_params), negate, s->loc);
+                auto ret         = std::make_unique<Stmt>();
+                ret->loc         = h.loc;
+                ret->kind        = StmtKind::Return;
+                ret->value       = std::make_unique<Expr>();
+                ret->value->kind = ExprKind::BoolLit;
+                ret->value->loc  = h.loc;
+                ret->value->bval = !negate;
+                h.body.stmts.push_back(std::move(ret));
+            }
             h.param_names.clear();
             h.has_param_list = false;
         };
@@ -11458,10 +11479,10 @@ private:
         // A native body sees every element by its id, next to `self` and `c`.
         bool any_native = false;
         for (const FuncDecl& fn : c.funcs)
-            any_native = any_native || fn.is_native;
+            any_native = any_native || has_native(fn);
         for (Element* e : info.elements)
             for (const Handler& h : e->handlers)
-                any_native = any_native || h.is_native;
+                any_native = any_native || has_native(h);
         if (any_native)
             for (Element* e : info.elements)
                 if (!e->id.empty())
@@ -25391,8 +25412,11 @@ private:
                 h.body.stmts[0]->kind == StmtKind::Expr && h.body.stmts[0]->value)
                 h.body.stmts[0]->kind = StmtKind::Return;
             const Flow flow = block(h.body.stmts, env);
+            // Native C++: nothing here says what it returns or writes.
+            if (h.is_native)
+                writes = "is native C++ with no reads(...)";
             // As function() says it (S3-5): the C++ lambda would fall off its end.
-            if (fn->ret != Type::Void && fn->ret != Type::Unknown && flow != Flow::Exit)
+            else if (fn->ret != Type::Void && fn->ret != Type::Unknown && flow != Flow::Exit)
                 d_.error(h.loc, "the function given to '" + h.name + "' does not return a " +
                                 type_name(fn->ret) + " on every path; end it with a return");
             // A pure `property function` may be called from the component's own
@@ -25448,6 +25472,12 @@ private:
             else if (!h.param_names.empty() && h.signal_of)
             {
                 auto d = std::make_shared<CallbackDecl>(*h.signal_of);
+                // A merged handler's C++ that names none sees the signal's own.
+                if (h.merged)
+                    for (StmtPtr& s : h.body.stmts)
+                        if (s->handler_part && s->is_native && s->handler_params.empty())
+                            for (const Param& pm : h.signal_of->params)
+                                s->handler_params.push_back(pm.name);
                 for (size_t i = 0; i < h.param_names.size(); ++i)
                     d->params[i].name = h.param_names[i];
                 h.own_decl  = d;
@@ -26741,6 +26771,17 @@ private:
         case StmtKind::Block:
             if (s.name == "benchmark" && (!env.comp || env.comp->base != "TestCase"))
                 d_.error(s.loc, "'benchmark { }' belongs in a function of a TestCase");
+            if (s.handler_part)   // its `return` leaves it, and the next handler runs
+            {
+                block(s.body, env);
+                // In a function -- a Window's dil_closing -- its C++ may do anything.
+                if (s.is_native && env.fn >= 0)
+                {
+                    fns_[(size_t)env.fn].reads.deps.push_back(0);
+                    fns_[(size_t)env.fn].writes = "runs native C++ with no reads(...)";
+                }
+                return Flow::Next;
+            }
             return block(s.body, env);
 
         case StmtKind::Let:
@@ -35649,6 +35690,11 @@ private:
         c->decl   = s.decl;
         c->op     = s.op;
         c->is_const = s.is_const;
+        c->handler_part   = s.handler_part;
+        c->handler_params = s.handler_params;
+        c->is_native      = s.is_native;
+        c->native         = s.native;
+        c->native_line    = s.native_line;
         if (s.target)
             c->target = clone_expr(*s.target);
         if (s.value)

@@ -799,7 +799,7 @@ private:
         case StmtKind::Return:
         case StmtKind::Break:
         case StmtKind::Continue: return true;
-        case StmtKind::Block:    return leaves(s.body);
+        case StmtKind::Block:    return !s.handler_part && leaves(s.body);
         case StmtKind::If:       return !s.else_body.empty() && leaves(s.body) && leaves(s.else_body);
         default:                 return false;
         }
@@ -2817,6 +2817,9 @@ private:
     // Whether the function or handler being written answers a value, for
     // testcase_stmt()'s early return.
     mutable bool stop_returns_value_ = false;
+    // The handler being written, for handler_part(): what the event's parameters
+    // are called, and which answer ends the ones merged into it.
+    mutable const Handler* cur_handler_ = nullptr;
     // Emitting the body of a function the C++ declares const: an element read
     // as a value is reached through a const_cast there (Ref::ElemRef).
     mutable bool const_fn_ = false;
@@ -3948,6 +3951,47 @@ private:
             stmt(o, *s, body, k, info, depth);
     }
 
+    // One of the handlers merged into one: a lambda run where it stands, so
+    // that its `return` leaves it and the next runs. Of those that answer
+    // something -- Back taken, a close refused -- the first that does is the
+    // answer, and the rest do not run.
+    void handler_part(std::ostringstream& o, const Stmt& s, const Body& body, const Ek& k,
+                      const Info& info, int depth) const
+    {
+        const std::string in((size_t)depth * 4, ' ');
+        const bool        answers = stop_returns_value_;
+        // true ends onBackPressed and the app's onClosing; false a Window's
+        // dil_closing, which answers whether it may close.
+        const bool  ends = cur_handler_ != nullptr;
+        // C++ sees the parameters under the names it was written against.
+        std::string takes, gives;
+        if (s.is_native && cur_handler_ && cur_handler_->signal_of)
+            for (size_t i = 0; i < s.handler_params.size() && i < cur_handler_->signal_of->params.size(); ++i)
+            {
+                const std::string &mine = s.handler_params[i], &its = cur_handler_->signal_of->params[i].name;
+                if (mine.empty() || its.empty() || mine == its)
+                    continue;
+                takes += (takes.empty() ? "" : ", ") + std::string("[[maybe_unused]] auto& p_") + mine;
+                gives += (gives.empty() ? "" : ", ") + std::string("p_") + its;
+            }
+        o << in << (answers ? "if ([&](" : "[&](") << takes << (answers ? ") -> bool" : ")") << "\n" << in << "{\n";
+        if (s.is_native)
+        {
+            if (!cur_handler_)   // in a function, which is a member
+                o << in << "    [[maybe_unused]] auto& self = *this;\n";
+            element_refs(o, info, "self.", "");
+            native_body(o, s.native, s.native_line);
+        }
+        else
+            block(o, s.body, body, k, info, depth + 1);
+        if (answers && (s.is_native || !leaves(s.body)))
+            o << in << "    return " << (ends ? "false" : "true") << ";\n";
+        o << in << "}(" << gives << ")";
+        if (answers)
+            o << (ends ? ")\n" : " == false)\n") << in << "    return " << (ends ? "true" : "false");
+        o << ";\n";
+    }
+
     void stmt(std::ostringstream& o, const Stmt& s, const Body& body, const Ek& k,
               const Info& info, int depth) const
     {
@@ -3960,6 +4004,11 @@ private:
         switch (s.kind)
         {
         case StmtKind::Block:
+            if (s.handler_part)
+            {
+                handler_part(o, s, body, k, info, depth);
+                return;
+            }
             // `benchmark { }`: run again and again, timed (dil_test.h's BenchLoop).
             if (s.name == "benchmark")
                 o << in << "for (::dil::test::detail::BenchLoop dil_bench_(::dil::test::detail::Loc{ "
@@ -10921,9 +10970,11 @@ private:
                 else
                 {
                     stop_returns_value_ = handler_ret(h) != "void";
+                    cur_handler_        = &h;
                     block(o, h.body.stmts, h.body, Ek{ "self.", false }, info, 1);
                     dl::cpp(o, opt_.debug_lines);   // the rest is dilc's own
                     stop_returns_value_ = false;
+                    cur_handler_        = nullptr;
                 }
                 if ((h.kind == HandlerKind::BackPressed || h.kind == HandlerKind::AppClosing) &&
                     (h.is_native || h.body.stmts.empty() ||
@@ -14311,13 +14362,11 @@ private:
 
         std::vector<const std::string*> natives;
         for (const FuncDecl& fn : info.comp->funcs)
-            if (fn.is_native)
-                natives.push_back(&fn.native);
+            each_native(fn, [&](const std::string& n) { natives.push_back(&n); });
         for (const Element* e : info.elements)
         {
             for (const Handler& h : e->handlers)
-                if (h.is_native)
-                    natives.push_back(&h.native);
+                each_native(h, [&](const std::string& n) { natives.push_back(&n); });
             for (const Element::AnimRef& r : e->anim_props)
                 moved.insert(r.elem);
             for (const Element* t : e->anim_items)    moved.insert(t);

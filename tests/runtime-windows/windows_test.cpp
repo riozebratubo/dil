@@ -83,7 +83,7 @@ DIL_TEST(Windows, registry_follows_shown_and_hidden)
     Hosted h;
     Screen<Probe> s(options());
     VERIFY(s.settle());
-    COMPARE(s->listed(), 8);   // tool, inner, free, given, kept, appModal, appModal2, helper
+    COMPARE(s->listed(), 9);   // tool, inner, free, given, kept, appModal, appModal2, helper, stuck
     COMPARE(s->open(), 0);
     COMPARE(s->up(), 0);
 
@@ -152,6 +152,45 @@ DIL_TEST(Windows, created_while_running)
     COMPARE(g_forgotten.size(), (size_t)1);
     COMPARE(g_forgotten[0], std::string("doc 1"));
     VERIFY(std::find(g_closed.begin(), g_closed.end(), std::string("doc 1")) != g_closed.end());
+}
+
+// Three onClosing, one based on another and the last native: the first to refuse is the
+// answer.
+DIL_TEST(Windows, every_closing_is_asked)
+{
+    Hosted h;
+    Screen<Probe> s(options());
+    VERIFY(s.settle());
+    s.call(&Probe::fn_openStrict);
+    VERIFY(s.settle());
+    const int open = s->open(), base = ui::Tally::closings(), own = ui::Tally::stricter();
+    auto ask = [&](bool veto, bool keep, bool hold) {
+        s.call_with([&](Probe& p, const dil::Ctx& c) { p.fn_strictAnswers(c, veto, keep, hold); });
+        s.call(&Probe::fn_closeStrict);
+        VERIFY(s.settle());
+    };
+    ask(true, false, false);   // the base's refuses: the other is not asked
+    COMPARE(ui::Tally::closings(), base + 1);
+    COMPARE(ui::Tally::stricter(), own);
+    COMPARE(s->open(), open);
+    ask(false, true, false);
+    COMPARE(ui::Tally::closings(), base + 2);
+    COMPARE(ui::Tally::stricter(), own + 1);
+    COMPARE(s->open(), open);
+    ask(false, false, true);
+    COMPARE(ui::Tally::stricter(), own + 2);
+    COMPARE(s->open(), open);
+    ask(false, false, false);
+    COMPARE(ui::Tally::closings(), base + 4);
+    COMPARE(ui::Tally::stricter(), own + 3);
+    COMPARE(s->open(), open - 1);
+
+    s.call(&Probe::fn_showStuck);
+    VERIFY(s.settle());
+    COMPARE(s->open(), open);
+    s.call(&Probe::fn_closeStuck);
+    VERIFY(s.settle());
+    COMPARE(s->open(), open);
 }
 
 DIL_TEST(Windows, from_delegates)

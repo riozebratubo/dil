@@ -628,6 +628,17 @@ struct Stmt
     // For over a list: iterate over a copy, because the body may change state
     // that the list is part of.
     bool copy = false;
+
+    // Block: one of the handlers of an event that a base and what is based on it
+    // both handle (dil_inherit.cpp). They run one after the other, and a
+    // `return` in one leaves that one only. handler_params: what it calls the
+    // event's parameters, in order; empty for the names the event gives them.
+    bool                     handler_part = false;
+    std::vector<std::string> handler_params;
+    // ...written `native { ... }`: its C++, and `body` is empty.
+    bool                     is_native    = false;
+    std::string              native;
+    int                      native_line  = 0;
 };
 
 struct Local
@@ -1114,9 +1125,34 @@ struct Handler
     std::string native;
     int         native_line = 0;   // the line its `{` is on
 
+    // Its body is several handlers' (Stmt::handler_part), a base's and its
+    // derived's.
+    bool        merged = false;
+
     // Filled in by sema.
     int index = -1;
 };
+
+// Every piece of C++ a handler has: its own, or those of the handlers merged
+// into it -- and a function: a Window's dil_closing is given the bodies of
+// several onClosing.
+template <typename H, typename F>
+void each_native(const H& h, F&& f)
+{
+    if (h.is_native)
+        f(h.native);
+    for (const StmtPtr& s : h.body.stmts)
+        if (s && s->handler_part && s->is_native)
+            f(s->native);
+}
+
+template <typename H>
+bool has_native(const H& h)
+{
+    bool any = false;
+    each_native(h, [&](const std::string&) { any = true; });
+    return any;
+}
 
 //-----------------------------------------------------------------------------
 // Animation and states

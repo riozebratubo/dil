@@ -117,6 +117,8 @@ struct Dump
             if (!s->name.empty()) { out << " n="; str(s->name); }
             if (!s->op.empty()) { out << " op="; str(s->op); }
             if (s->is_const) out << " const";
+            if (s->handler_part) names("part", s->handler_params);
+            if (s->is_native) { out << " native="; str(s->native); }
             if (s->decl.kind != TypeKind::Unknown) out << " decl=" << type_name(s->decl);
             if (s->target) { out << " tg="; expr(s->target.get()); }
             if (s->value) { out << " v="; expr(s->value.get()); }

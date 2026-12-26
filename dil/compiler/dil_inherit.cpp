@@ -87,6 +87,26 @@ bool has_return(const Block& b)
     return false;
 }
 
+// What a handler does, taken out of it as the parts of a merged one: itself, or
+// the parts it already is. `sees`: what its body calls the event's parameters.
+std::vector<StmtPtr> take_parts(Handler& h, const std::vector<std::string>& sees)
+{
+    if (h.merged)
+        return std::move(h.body.stmts);
+    auto part            = std::make_unique<Stmt>();
+    part->kind           = StmtKind::Block;
+    part->loc            = h.body.stmts.empty() || !h.body.stmts[0] ? h.loc : h.body.stmts[0]->loc;
+    part->handler_part   = true;
+    part->handler_params = sees;
+    part->is_native      = h.is_native;
+    part->native         = std::move(h.native);
+    part->native_line    = h.native_line;
+    part->body           = std::move(h.body.stmts);
+    std::vector<StmtPtr> parts;
+    parts.push_back(std::move(part));
+    return parts;
+}
+
 PropDecl* find_prop(Component& c, const std::string& n)
 {
     for (PropDecl& p : c.props)
@@ -611,14 +631,17 @@ bool inherit(Component& d, Component& b, const std::set<std::string>& structs, D
             br.handlers.push_back(std::move(h));
             continue;
         }
-        if (same->is_native || h.is_native || has_return(same->body.stmts))
+        // `textFromValue: function(value) { ... }` is what the component answers
+        // with, not something that happened: there is one.
+        if ((same->function_value || h.function_value) &&
+            (same->is_native || h.is_native || has_return(same->body.stmts)))
         {
-            err(h.loc, "'" + h.name + "' is also handled by " + b.name + ", and the two handlers "
-                       "cannot be run one after the other because one is native C++ or the "
-                       "base's returns early; put what yours does in a function the base's "
-                       "handler calls, or the other way round");
+            err(h.loc, "'" + h.name + "' is also given by " + b.name + ", and a function given as a "
+                       "value cannot be run after another that is native C++ or returns; "
+                       "give it in one of the two");
             continue;
         }
+        std::vector<std::string> base_sees, mine_sees;
         // One handler takes one parameter list: the derived's statements read
         // the signal's values under the names the merged handler gives them.
         // `(n) => ...` on the derived over the base's `(w) => ...` lost `n`
@@ -638,6 +661,8 @@ bool inherit(Component& d, Component& b, const std::set<std::string>& structs, D
             }
             const std::vector<std::string>& base_names = same->has_param_list ? same->param_names : declared;
             const std::vector<std::string>& mine       = h.has_param_list ? h.param_names : declared;
+            base_sees = base_names;
+            mine_sees = mine;
             if (!same->has_param_list && h.has_param_list && declared.empty())
             {
                 // A built-in signal whose names the base did not write: the
@@ -645,22 +670,27 @@ bool inherit(Component& d, Component& b, const std::set<std::string>& structs, D
                 same->has_param_list = true;
                 same->param_names    = h.param_names;
             }
-            else
+            else if (!h.is_native)   // C++ keeps its names: the emitter hands it the values under them
+            {
                 rename_params(h.body.stmts, mine, base_names);
+                if (!base_names.empty())
+                    mine_sees = base_names;
+            }
         }
 
-        // Each keeps its own variables: the base's statements, then the derived's,
-        // each in a block of its own.
-        std::vector<StmtPtr> merged;
-        for (Block* part : {&same->body.stmts, &h.body.stmts})
-        {
-            auto blk  = std::make_unique<Stmt>();
-            blk->kind = StmtKind::Block;
-            blk->loc  = part->empty() ? h.loc : (*part)[0]->loc;
-            blk->body = std::move(*part);
-            merged.push_back(std::move(blk));
-        }
-        same->body.stmts = std::move(merged);
+        // Each a body of its own, with its own variables and its own `return`: the
+        // base's, then the derived's. As the component goes away it is the other
+        // way round, as destructors run: the derived's still finds what it is
+        // based on whole.
+        std::vector<StmtPtr> first = take_parts(*same, base_sees), then = take_parts(h, mine_sees);
+        if (h.name == "Component.onDestruction")
+            std::swap(first, then);
+        for (StmtPtr& p : then)
+            first.push_back(std::move(p));
+        same->body.stmts  = std::move(first);
+        same->merged      = true;
+        same->is_native   = false;
+        same->native.clear();
     }
 
     // ---- what is written inside ----------------------------------------------
