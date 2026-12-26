@@ -397,6 +397,9 @@ const PlatformProp kPlatform[] = {
 
     { "Application", "state",  TypeKind::String, false, "dil::app::state_name()", "dil::app::version()" },
     { "Application", "active", TypeKind::Bool,   false, "dil::app::active()",     "dil::app::version()" },
+    // Whether the keyboard was the last thing used (a key down), not a pointer
+    // (a press): what `visualFocus` asks besides the focus (dil_screen.h).
+    { "Application", "keyboardNavigation", TypeKind::Bool, false, "dil::app::keyboard_navigation()", "dil::app::version()" },
     // Every screen there is, Dil.application.screens.
     { "Application", "screens", TypeKind::List,  false, "dil::screen::screens()", "dil::screen::version()",
       TypeKind::Unknown, "screeninfo" },
@@ -429,6 +432,8 @@ const PlatformProp kPlatform[] = {
     { "$platform", "os",                 TypeKind::String, false, "std::string(dil::platform::os_name())", "1u" },
     { "$platform", "isDesktop",          TypeKind::Bool,   false, "dil::platform::is_desktop()",            "1u" },
     { "$platform", "isMobile",           TypeKind::Bool,   false, "dil::platform::is_mobile()",             "1u" },
+    // The touch slop, in dp: how far a press travels before it is a drag.
+    { "$platform", "dragThreshold",      TypeKind::Real,   false, "(double)dil::platform::drag_threshold()", "1u" },
     { "$platform", "name",               TypeKind::String, false, "dil::platform::system_info().name",      "1u" },
     { "$platform", "version",            TypeKind::String, false, "dil::platform::system_info().version",   "1u" },
     { "$platform", "productType",        TypeKind::String, false, "dil::platform::system_info().product_type", "1u" },

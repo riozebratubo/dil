@@ -54,6 +54,21 @@ CheckBase : ButtonBase {
     }
     onCheckStateChanged: { control.checked = control.checkState == Dil.Checked }
 
+    // Unchecked by the set it is one of -- a group's uncheckAll(), "select
+    // none" -- a partial box is unchecked too: `checked` was false already,
+    // so the write changed nothing and the box stayed partial (controls
+    // review 2026-12-25e).
+    override function dil_joinGroup() native {
+        dil::check_sync(&self, &self, &self.root(),
+                        +[](void* p_, bool v_) {
+                            auto* s_ = static_cast<decltype(&self)>(p_);
+                            if (!v_ && s_->checkState() == 1)
+                                s_->set_checkState(0);
+                            s_->set_checked(v_);
+                        },
+                        self.checked(), self.autoExclusive(), self.group());
+    }
+
     // Declared `checkState: Dil.Checked` is a checked box; otherwise
     // `checked` decides (a declared partial state stays). Run after
     // ButtonBase's own, which join the set: it is told again once the two

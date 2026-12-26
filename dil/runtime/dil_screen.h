@@ -275,6 +275,17 @@ const std::string& state_name();
 // state() == State::Active, which is what most screens actually want.
 bool active();
 
+// Whether the keyboard is what is in use: true from a key going down, and
+// from anything taking the focus that no pointer gave it (a handler's
+// forceActiveFocus(), `focus: true`: Item::set_focus); false from a press of
+// a mouse, a finger or a pen (route_input() says which).
+// `Dil.application.keyboardNavigation`, which is what a control's
+// `visualFocus` asks besides its focus -- the ring is drawn for someone
+// walking the screen with keys, not round whatever a click left the focus on
+// -- and what a menu underlines its mnemonics by. A change bumps version().
+bool keyboard_navigation();
+void set_keyboard_navigation(bool on);
+
 // Bumped when the state changed: what a binding reading Application.state
 // runs off.
 uint32_t version();
@@ -504,6 +515,10 @@ struct SystemInfo
 // backend (dil_platform_desktop.cpp, dil_platform_android.cpp, over
 // dil/platform/dil_system_info.h), so a build that never reads it needs neither.
 const SystemInfo& system_info();
+// How far a press travels before it is a drag, in dp: what a list measures a
+// scroll by (dil::drag_threshold(), which is this in pixels) and what a control
+// that takes a drag of its own measures it by -- `Dil.platform.dragThreshold`.
+inline float drag_threshold() { return 8.0f; }
 // A phone or a tablet (Android, iOS, iPadOS), and anything else.
 inline bool is_mobile()
 {

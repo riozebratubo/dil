@@ -32,7 +32,19 @@ foreach ($f in Get-ChildItem (Join-Path $ctl 'common') -Filter *.dil) { $files[$
 # A Navigator generated here before it moved to controls/nav
 # would still be globbed and linked by a runner: gone.
 Get-ChildItem $Out -Filter 'navigator.dil.*' -ErrorAction SilentlyContinue | Remove-Item -Force
-foreach ($f in Get-ChildItem (Join-Path $ctl $Style) -Filter *.dil)   { $files[$f.Name] = $f.FullName }
+# The styles this one stands on (controls\<style>\base.txt), the furthest
+# first, then the style itself: a file nearer the style wins (dilc's style_dirs()).
+$chain = @($Style)
+for ($i = 0; $i -lt $chain.Count -and $chain.Count -lt 8; $i++) {
+    $baseFile = Join-Path (Join-Path $ctl $chain[$i]) 'base.txt'
+    if (-not (Test-Path $baseFile)) { break }
+    $base = @(Get-Content $baseFile | Where-Object { $_.Trim() })[0]
+    if (-not $base -or $chain -contains $base.Trim()) { break }
+    $chain += $base.Trim()
+}
+for ($i = $chain.Count - 1; $i -ge 0; $i--) {
+    foreach ($f in Get-ChildItem (Join-Path $ctl $chain[$i]) -Filter *.dil) { $files[$f.Name] = $f.FullName }
+}
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 foreach ($name in ($files.Keys | Sort-Object)) {

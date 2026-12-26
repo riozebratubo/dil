@@ -335,8 +335,21 @@ function Invoke-DilBuild([string] $Exe, [string] $Work, [string[]] $Flags, [stri
 function Get-DilControls([Parameter(Mandatory)] [string] $Dilc, [string] $Style = 'material', [string[]] $Extra = @()) {
     $ctl   = Join-Path $script:DilRoot 'dil\controls'
     $files = @{}
+    # common\, then the styles this one stands on (controls\<style>\base.txt, the
+    # furthest first), then the style itself: a file nearer the style wins, as
+    # dilc's loader has it (style_dirs()).
+    $chain = @($Style)
+    for ($i = 0; $i -lt $chain.Count -and $chain.Count -lt 8; $i++) {
+        $baseFile = Join-Path (Join-Path $ctl $chain[$i]) 'base.txt'
+        if (-not (Test-Path $baseFile)) { break }
+        $base = @(Get-Content $baseFile | Where-Object { $_.Trim() })[0]
+        if (-not $base -or $chain -contains $base.Trim()) { break }
+        $chain += $base.Trim()
+    }
     foreach ($f in Get-ChildItem (Join-Path $ctl 'common') -Filter *.dil) { $files[$f.Name] = $f }
-    foreach ($f in Get-ChildItem (Join-Path $ctl $Style) -Filter *.dil)   { $files[$f.Name] = $f }
+    for ($i = $chain.Count - 1; $i -ge 0; $i--) {
+        foreach ($f in Get-ChildItem (Join-Path $ctl $chain[$i]) -Filter *.dil) { $files[$f.Name] = $f }
+    }
     $d = Get-Item $Dilc
     # One dir per dilc as well: build\dilc and build\dilc-host would otherwise take turns regenerating it.
     $out = Join-Path $script:DilObjs ("controls-$Style-" + (Get-DilHash ("$Style|" + ($Extra -join ' ') + "|$($d.FullName)")))

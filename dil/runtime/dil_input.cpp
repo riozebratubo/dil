@@ -3,6 +3,7 @@
 // See dil_input.h for the model. Linked by every screen: every build() routes.
 
 #include "dil/runtime/dil.h"
+#include "dil/runtime/dil_screen.h"
 
 #include <algorithm>
 #include <math.h>
@@ -822,7 +823,7 @@ void note_key(const InputEvent& e, bool accepted, Session* session)
 
 float drag_threshold(const Ctx& c)
 {
-    return 8.0f * c.scale;
+    return platform::drag_threshold() * c.scale;
 }
 
 bool EventPoint::grabbed_by(const PointerHandler* h) const
@@ -855,6 +856,17 @@ int points_down(EventPoint** out, int max)
     return n;
 }
 
+namespace {
+int g_pointer_dispatch = 0;
+struct PointerDispatch
+{
+    PointerDispatch() { ++g_pointer_dispatch; }
+    ~PointerDispatch() { --g_pointer_dispatch; }
+};
+} // namespace
+
+bool input::in_pointer_dispatch() { return g_pointer_dispatch > 0; }
+
 void route_input(const Ctx& c, Item& root)
 {
     struct InputTimer
@@ -871,13 +883,32 @@ void route_input(const Ctx& c, Item& root)
                              e.kind == InputKind::Hover || e.kind == InputKind::Leave;
         switch (e.kind)
         {
-        case InputKind::Press:   press(c, root, e); break;
-        case InputKind::Move:    move_or_release(c, root, e, false); break;
-        case InputKind::Release: move_or_release(c, root, e, true); break;
+        case InputKind::Press:
+        {
+            app::set_keyboard_navigation(false);
+            const PointerDispatch routing;
+            press(c, root, e);
+            break;
+        }
+        case InputKind::Move:
+        {
+            const PointerDispatch routing;
+            move_or_release(c, root, e, false);
+            break;
+        }
+        case InputKind::Release:
+        {
+            const PointerDispatch routing;
+            move_or_release(c, root, e, true);
+            break;
+        }
         case InputKind::Wheel:   wheel(c, root, e); break;
         case InputKind::Hover:
         case InputKind::Leave:   hover(c, root, e); break;
         case InputKind::KeyPress:
+            app::set_keyboard_navigation(true);
+            focus::deliver(c, root, e);
+            break;
         case InputKind::KeyRelease: focus::deliver(c, root, e); break;
         case InputKind::Adjust:
             if (input::g_adjust_handler)

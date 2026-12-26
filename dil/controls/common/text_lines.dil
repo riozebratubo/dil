@@ -1,0 +1,45 @@
+// TextLines -- what a control that sizes itself by its widest text hands the
+// hidden Text it measures with: a ComboBox, a Tumbler.
+//
+//     Text { id: widest; visible: false; text: TextLines.widest(control.model) }
+//     implicitWidth: widest.implicitWidth + 24
+//
+// widest(texts): the texts that may be the widest, a line each -- the longest
+// by its characters and every one at least two thirds as long (two dozen at
+// most). The longest alone stood for the widest, and a text of wide letters
+// ("WWWW" beside "iiiii") was cut short in a box sized for a narrower one
+// (controls review 2026-12-25). Both controls carried a copy of it until
+// 2026-12-25e. (A function, not a component round the Text: a control reading
+// a component's measure pays a layout pass more than one reading a Text's.)
+
+native {
+#include <algorithm>
+#include <string>
+#include <vector>
+}
+
+global TextLines {
+    function widest(texts: list<string>) -> string reads() native {
+        // (characters, not bytes: a UTF-8 continuation byte is no character)
+        const auto len_ = [](const std::string& s_) {
+            size_t n_ = 0;
+            for (const unsigned char ch_ : s_)
+                n_ += (ch_ & 0xC0) != 0x80;
+            return n_;
+        };
+        size_t most_ = 0;
+        for (const std::string& t_ : texts)
+            most_ = std::max(most_, len_(t_));
+        std::string lines_;
+        int         taken_ = 0;
+        for (const std::string& t_ : texts)
+            if (taken_ < 24 && len_(t_) * 3 >= most_ * 2)
+            {
+                if (taken_ > 0)
+                    lines_ += '\n';
+                lines_ += t_;
+                ++taken_;
+            }
+        return lines_;
+    }
+}

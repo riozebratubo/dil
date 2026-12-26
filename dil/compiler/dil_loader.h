@@ -43,6 +43,11 @@ extern std::vector<std::string> g_image_formats;
 extern std::vector<std::string> g_modules;
 extern std::vector<fs::path> g_loaded_files;
 
+// The style's directory and those of the styles it stands on, nearest first:
+// controls/<style>/base.txt, when there is one, names the style whose art this
+// one uses wherever it has none of its own (materialp stands on material2,
+// with a Theme and a switch of its own). common/ comes after them all.
+std::vector<std::string> style_dirs(const std::string& controls, const std::string& style);
 fs::path                 find_control(const std::string& kind);
 // What a run remembers about the files it read (find_control's answers, the
 // names each import declares); load_file() calls it for each compiled file.

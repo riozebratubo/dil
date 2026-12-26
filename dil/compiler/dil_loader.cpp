@@ -331,11 +331,26 @@ void strip_accessible(dilc::File& file, const fs::path& path, bool warn)
 // `--module audio` and kin: controls/<name>/, searched after common/.
 std::vector<std::string> g_modules;
 
+std::vector<std::string> style_dirs(const std::string& controls, const std::string& style)
+{
+    std::vector<std::string> d = { style };
+    // (a chain, each read once: a style naming itself, or two each other, ends it)
+    for (size_t i = 0; i < d.size() && d.size() < 8; ++i)
+    {
+        std::ifstream in(fs::path(controls) / d[i] / "base.txt");
+        std::string   base;
+        if (in && (in >> base) && !base.empty() && std::find(d.begin(), d.end(), base) == d.end())
+            d.push_back(base);
+    }
+    return d;
+}
+
 namespace {
 // The directories a control is looked for in, in order.
 std::vector<std::string> control_dirs()
 {
-    std::vector<std::string> d = { g_style, "common" };
+    std::vector<std::string> d = style_dirs(g_controls, g_style);
+    d.push_back("common");
     for (const std::string& m : g_modules)
         d.push_back(m);
     return d;

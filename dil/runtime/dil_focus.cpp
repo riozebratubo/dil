@@ -6,6 +6,7 @@
 
 #include "dil/runtime/dil.h"
 #include "dil/runtime/dil_keyseq.h"
+#include "dil/runtime/dil_screen.h"
 
 namespace dil {
 
@@ -476,6 +477,11 @@ void Item::set_focus(bool on)
 {
     if (on)
         g_arrival = 0;
+    // A focus no pointer gave -- a handler's forceActiveFocus(), `focus: true`
+    // -- shows as the keyboard's does (app::keyboard_navigation()): only what
+    // a click or a tap focused goes without its ring.
+    if (on && !input::in_pointer_dispatch())
+        app::set_keyboard_navigation(true);
     // A control whose editor is its focus -- a TextField -- is asked through
     // it, as TextField is the editor (review 2026-11-02g).
     if (on && has_focus_proxy)

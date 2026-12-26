@@ -194,6 +194,12 @@ struct KeyResult
 const std::vector<KeyResult>& key_results(Session* session = nullptr);
 bool                          wants_keys(Session* session = nullptr);
 
+// Whether a pointer's press, move or release is being routed now: what an
+// item taking the focus asks (Item::set_focus), to tell a focus the pointer
+// gave -- a click on a ComboBox, a tap on a field -- from one a key or the
+// app's own code gave.
+bool in_pointer_dispatch();
+
 // Routing's half: what happened to one key.
 void note_key(const InputEvent& e, bool accepted, Session* session = nullptr);
 

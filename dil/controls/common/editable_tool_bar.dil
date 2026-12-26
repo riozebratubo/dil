@@ -76,15 +76,9 @@ EditableToolBar : ControlBase {
     property real safeLeft:   control.dil_edge ? Screen.safeLeft : 0
     property real safeRight:  control.dil_edge ? Screen.safeRight : 0
     readonly property bool dil_edge: Screen.edgeToEdge && !control.dil_insetClear
-    // Not inside a box that keeps the insets clear already (an
-    // ApplicationWindow's body: dil_screen.h inset_clear): a bar there -- a
-    // Page's header under a window with no header of its own -- added the
-    // inset a second time (controls review 2026-12-25). Asked once it is in
-    // its tree, and again when it is given its width.
-    property bool dil_insetClear: false
-    function dil_askInset() native {
-        self.set_dil_insetClear(dil::screen::inset_clear(&self.root()));
-    }
+    // Not inside a box that keeps the insets clear already (inset_probe.dil).
+    InsetProbe { id: insetProbe }
+    readonly property bool dil_insetClear: insetProbe.clear
 
     width: fill
     height: content
@@ -377,7 +371,6 @@ EditableToolBar : ControlBase {
         (void)v;
         return keys == dil::toolbar_for(&self).defaults();
     }
-    function dil_divs(keys: list<string>) -> int reads() native { return dil::toolbar::count_divs(keys); }
     function dil_moved(keys: list<string>, from: int, to: int) -> list<string> reads() native {
         return dil::toolbar::moved(keys, from, to);
     }
@@ -447,13 +440,8 @@ EditableToolBar : ControlBase {
         return std::vector<double>{ (r_.x - f_.x) / c.scale, (r_.y - f_.y) / c.scale, r_.w / c.scale, r_.h / c.scale };
     }
     function dil_setDragged(at: int) native { dil::toolbar_for(&self).set_dragged(at); }
-    // The runtime's own touch slop, in dp.
-    function dil_slop() -> real native {
-        return dil::drag_threshold(c) / (c.scale > 0.0f ? c.scale : 1.0f);
-    }
 
     Component.onCompleted: {
-        control.dil_askInset()
         control.dil_look()
         control.dil_attach()
         control.dil_push()
@@ -610,7 +598,7 @@ EditableToolBar : ControlBase {
             if !editArea.moving {
                 // The runtime's own drag threshold (it was 5 dp whatever the
                 // screen: a finger's tap moved pieces).
-                if Math.abs(mouse.x - editArea.pressX) < control.dil_slop() { return }
+                if Math.abs(mouse.x - editArea.pressX) < Dil.platform.dragThreshold { return }
                 editArea.moving = true
                 editArea.hover = -1
                 control.dil_setDragged(editArea.held)
@@ -650,6 +638,7 @@ EditableToolBar : ControlBase {
         id: keyMark
         property bool shown: false
         visible: keyMark.shown && control.dil_editing && editArea.activeFocus && !editArea.moving
+                 && Dil.application.keyboardNavigation
         z: 2
         x: 0
         y: 0
@@ -672,7 +661,7 @@ EditableToolBar : ControlBase {
     function dil_markSoon() {
         if control.dil_editing && editArea.activeFocus { markLater.restart() }
     }
-    onWidthChanged: { control.dil_askInset(); control.dil_markSoon() }
+    onWidthChanged: { control.dil_markSoon() }
     onDil_versionChanged: { control.dil_markSoon() }
     onDil_editKeysChanged: { control.dil_markSoon() }
 

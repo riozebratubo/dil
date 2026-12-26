@@ -541,6 +541,20 @@ const std::string& state_name()
 
 bool active() { return g_state == State::Active; }
 
+namespace {
+bool g_keyboard_navigation = false;
+}
+
+bool keyboard_navigation() { return g_keyboard_navigation; }
+
+void set_keyboard_navigation(bool on)
+{
+    if (g_keyboard_navigation == on)
+        return;
+    g_keyboard_navigation = on;
+    ++g_version;
+}
+
 uint32_t version() { return g_version; }
 
 } // namespace app

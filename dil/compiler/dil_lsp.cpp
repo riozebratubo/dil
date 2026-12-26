@@ -40,6 +40,7 @@
 
 #include "dil_ast.h"
 #include "dil_lexer.h"
+#include "dil_loader.h"
 #include "dil_parser.h"
 #include "dil_sema.h"
 
@@ -2680,7 +2681,10 @@ private:
         control_style_ = style;
         control_files_.clear();
         std::error_code ec;
-        for (const std::string& sub : { style, std::string("common") })
+        // (the style, the styles it stands on -- base.txt -- then common/)
+        std::vector<std::string> subs = dilc::ld::style_dirs(opt_.controls_dir, style);
+        subs.push_back("common");
+        for (const std::string& sub : subs)
         {
             const fs::path dir = fs::u8path(opt_.controls_dir) / sub;
             if (!fs::is_directory(dir, ec))
@@ -2869,7 +2873,9 @@ private:
             return h;
         // The Theme global lives in the style's theme.dil.
         const std::string style = style_for(path);
-        for (const char* sub : { style.c_str(), "common" })
+        std::vector<std::string> subs = dilc::ld::style_dirs(opt_.controls_dir, style);
+        subs.push_back("common");
+        for (const std::string& sub : subs)
         {
             const fs::path t = fs::u8path(opt_.controls_dir) / sub / "theme.dil";
             std::error_code ec;
