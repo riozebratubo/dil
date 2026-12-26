@@ -64,6 +64,7 @@ StateLayer : Item {
     // The press: Material's ripple (common/ripple.dil), on the style's own
     // effects time.
     Ripple {
+        id: ripple
         anchors.fill: parent
         ink: layer.ink
         cornerRadius: layer.cornerRadius
@@ -73,4 +74,9 @@ StateLayer : Item {
         arriveMs: Theme.motionDefaultEffects
         leaveMs: Theme.motionDefaultEffects
     }
+    // How far the ripple of a rounded control has opened, and how strong it
+    // is now: the Ripple's own, read here as they were when the ripple was
+    // this layer's.
+    readonly property real grow: ripple.grow
+    readonly property real fade: ripple.fade
 }

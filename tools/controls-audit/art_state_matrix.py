@@ -51,9 +51,17 @@ def main():
                     if os.path.isdir(os.path.join(ROOT, d)) and d not in SKIP)
     files = {}
     for s in styles:
-        for fn in sorted(os.listdir(os.path.join(ROOT, s))):
-            if fn.endswith(".dil") and fn != "theme.dil":
-                files.setdefault(fn, {})[s] = audit(os.path.join(ROOT, s, fn))
+        # the style's own files, then those of the styles it stands on (base.txt)
+        chain = [s]
+        for at in chain:
+            b = os.path.join(ROOT, at, "base.txt")
+            base = open(b).read().split()[:1] if os.path.exists(b) else []
+            if base and base[0] not in chain and len(chain) < 8:
+                chain.append(base[0])
+        for at in chain:
+            for fn in sorted(os.listdir(os.path.join(ROOT, at))):
+                if fn.endswith(".dil") and fn != "theme.dil" and s not in files.get(fn, {}):
+                    files.setdefault(fn, {})[s] = audit(os.path.join(ROOT, at, fn))
     for fn in sorted(files):
         per = files[fn]
         names = sorted({n for p in per.values() for n in p})

@@ -24,20 +24,30 @@ dil::test::ScreenOptions opts()
     return o;
 }
 
+// The widest Rectangle in `it` or anything it holds.
+void widest_in(dil::Item* it, dil::Item*& best, int depth = 0)
+{
+    const std::vector<dil::Item*>* kids = it ? it->child_list() : nullptr;
+    if (!kids || depth > 4)
+        return;
+    for (dil::Item* k : *kids)
+    {
+        if (dynamic_cast<dil::Rectangle*>(k) && (!best || k->frame.w > best->frame.w))
+            best = k;
+        widest_in(k, best, depth + 1);
+    }
+}
+
 // The square layer's wave: its widest Rectangle (out past the farthest
-// corner, so wider than the layer and its veil).
+// corner, so wider than the layer and its veil) -- in the layer or in the
+// Ripple it holds (common/ripple.dil, from 2026-12-25e).
 dil::Item* wave_of(S& s)
 {
     const std::vector<dil::Item*>* k = s.root().child_list();
     if (!k || k->empty())
         return nullptr;
-    dil::Item*  best = nullptr;
-    const auto* in   = (*k)[0]->child_list();
-    if (!in)
-        return nullptr;
-    for (dil::Item* it : *in)
-        if (dynamic_cast<dil::Rectangle*>(it) && (!best || it->frame.w > best->frame.w))
-            best = it;
+    dil::Item* best = nullptr;
+    widest_in((*k)[0], best);
     return best;
 }
 

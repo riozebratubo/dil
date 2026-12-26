@@ -87,6 +87,7 @@ StateLayer : Item {
     // The press: Material's ripple (common/ripple.dil), in the style's ripple
     // colour, twice as strong on what is highlighted.
     Ripple {
+        id: ripple
         anchors.fill: parent
         ink: layer.tint
         cornerRadius: layer.cornerRadius
@@ -95,4 +96,9 @@ StateLayer : Item {
         pressY: layer.pressY
         strength: Theme.pressedOpacity * layer.boost
     }
+    // How far the ripple of a rounded control has opened, and how strong it
+    // is now: the Ripple's own, read here as they were when the ripple was
+    // this layer's.
+    readonly property real grow: ripple.grow
+    readonly property real fade: ripple.fade
 }

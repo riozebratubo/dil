@@ -60,6 +60,21 @@ def main():
         body[s] = t
         defs[s] = set(DEF.findall(t)) | set(FUN.findall(t))
         own[s] = refs_in(os.path.join(ROOT, s))
+        # ...and what the art of the styles it stands on reads (base.txt): that
+        # art is drawn with this style's Theme. (A file this style has of its
+        # own hides the base's of the same name.)
+        chain = [s]
+        for at in chain:
+            b = os.path.join(ROOT, at, "base.txt")
+            base = open(b).read().split()[:1] if os.path.exists(b) else []
+            if base and base[0] not in chain and len(chain) < 8:
+                chain.append(base[0])
+        mine = set(os.listdir(os.path.join(ROOT, s)))
+        for at in chain[1:]:
+            for k, v in refs_in(os.path.join(ROOT, at)).items():
+                v = {fn for fn in v if fn not in mine}
+                if v:
+                    own[s].setdefault(k, set()).update(v)
 
     print("== read by a control, not defined by the style")
     for s in styles:
