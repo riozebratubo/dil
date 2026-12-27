@@ -463,6 +463,26 @@ DIL_TEST(NavSplit, a_page_the_app_moves_stays_one_entry)
     COMPARE(ui::Nav::depth(), 0);
 }
 
+// A frame longer than the slide (a big window drawn in software) steps it from
+// 0 to 1 at once: `slide` ends the frame as it began it, and the pages were
+// never placed -- a pushed page stayed hidden, a popped one stayed up
+// (PopRoaster's profile editor, 2026-12-27).
+DIL_TEST(NavSplit, a_slide_shorter_than_a_frame_still_places_the_pages)
+{
+    dil::test::ScreenOptions o{ 800, 600 };
+    o.dt = 0.5f;
+    Screen<ui::SplitShell> s(o);
+    s.frames(3);
+    in_handler(s, [] { ui::Nav::fn_book(7); });
+    s.frames(3);
+    COMPARE(s->rightDepth(), 2);
+    VERIFY(s.find("#bookPage").item()->visible);
+    VERIFY(s.back());
+    s.frames(3);
+    COMPARE(s->rightDepth(), 1);
+    VERIFY(!s.find("#bookPage").item()->visible);
+}
+
 //-----------------------------------------------------------------------------
 // N4: links
 //-----------------------------------------------------------------------------
