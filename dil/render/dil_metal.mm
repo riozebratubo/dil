@@ -2141,8 +2141,20 @@ bool frame_end()
         if (!c.submitted)
         {
             ensure_screen();
-            [c.cb presentDrawable:c.drawable];
-            commit_recording();
+            if (c.drawable.layer.presentsWithTransaction)
+            {
+                // A live resize: shown by the Core Animation transaction that resizes the window, which
+                // wants it presented here, once its commands are scheduled.
+                id<MTLCommandBuffer> cb = c.cb;
+                commit_recording();
+                [cb waitUntilScheduled];
+                [c.drawable present];
+            }
+            else
+            {
+                [c.cb presentDrawable:c.drawable];
+                commit_recording();
+            }
         }
         else
             [c.drawable present];   // frame_read_rgb() committed it and waited: it is drawn

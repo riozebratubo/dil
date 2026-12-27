@@ -608,10 +608,10 @@ ComboBox : ControlBase {
             anchors.topMargin: Theme.comboPopupPadding
             anchors.bottomMargin: Theme.comboPopupPadding
             // Room for the bar, so it never sits over a row's text or
-            // highlight: on the side the bar is, the left right to left
-            // (review 2026-11-25 #6).
-            anchors.leftMargin: Theme.comboRowInset + (control.dil_listScrolls && control.mirrored ? 8 : 0)
-            anchors.rightMargin: Theme.comboRowInset + (control.dil_listScrolls && !control.mirrored ? 8 : 0)
+            // highlight (review 2026-11-25 #6). Right to left, a mirrored card
+            // swaps the margins as it moves the bar: no asking here.
+            anchors.leftMargin: Theme.comboRowInset
+            anchors.rightMargin: Theme.comboRowInset + (control.dil_listScrolls ? 8 : 0)
             clipRadius: control.dil_listScrolls ? Theme.comboRowRadius : 0
             // Swiped only when it holds more rows than it shows: a list
             // that holds them all is not pulled about.

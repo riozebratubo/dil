@@ -208,6 +208,7 @@ CFRunLoopTimerRef g_timer  = nullptr;
 double            g_timer_at = dil::kNever;
 bool              g_running  = false;
 bool              g_in_frame = false;
+bool              g_resize_frame = false;   // drawing for a step of a live resize: no wait for the display's tick
 
 CVDisplayLinkRef        g_link = nullptr;
 std::atomic<bool>       g_link_on{ false };
@@ -221,6 +222,15 @@ void run_frame()
     g_in_frame = true;
     g_frame();
     g_in_frame = false;
+}
+
+// A step of a live resize, drawn before AppKit commits the window's new size: left to the loop, the window was
+// shown at the new size with the last frame stretched over it until the next one (2026-12-27).
+void resize_frame()
+{
+    g_resize_frame = true;
+    run_frame();
+    g_resize_frame = false;
 }
 
 void observer_cb(CFRunLoopObserverRef, CFRunLoopActivity, void*) { run_frame(); }
@@ -395,6 +405,9 @@ void gl_begin(DilView* v)
     if (!v->st.gl_resized)
         return;
     v->st.gl_resized = false;
+    // The surface keeps nothing through this: a Window's frame is drawn even if nothing in it changed.
+    if (v->st.win)
+        v->st.win->uncovered = true;
     static void (*finish)() = (void (*)())dlsym(RTLD_DEFAULT, "glFinish");
     if (finish)
         finish();
@@ -585,7 +598,7 @@ uint8_t button_of(NSEvent* e)
         // refresh later anyway, and the queue only grew (2026-12-14). Other windows keep vsync.
         l.displaySyncEnabled = st.main ? NO : YES;
         l.allowsNextDrawableTimeout = YES;
-        // A layer the size of the view in pixels, stretched while a resize waits for its frame.
+        // A layer the size of the view in pixels.
         l.needsDisplayOnBoundsChange = YES;
         l.autoresizingMask = kCALayerWidthSizable | kCALayerHeightSizable;
         st.metal = l;
@@ -600,9 +613,17 @@ uint8_t button_of(NSEvent* e)
     mac::update_size(self);
 }
 
+- (void)viewWillStartLiveResize
+{
+    [super viewWillStartLiveResize];
+    // Each frame is shown in the transaction that resizes the window (frame_end), not a refresh after it.
+    st.metal.presentsWithTransaction = YES;
+}
+
 - (void)viewDidEndLiveResize
 {
     [super viewDidEndLiveResize];
+    st.metal.presentsWithTransaction = NO;
     // The drag is over: the size it ended at, on a surface made afresh at the next frame (gl_begin).
     st.gl_resized = true;
     mac::update_size(self);
@@ -1197,6 +1218,15 @@ uint8_t button_of(NSEvent* e)
     if (win && !main)
         mac::note_position(win, w);   // resized from the top or the left: the top-left corner moved
     mac::update_size(view);
+    if (view.inLiveResize)
+        mac::resize_frame();
+}
+// A drag of the window's edge, which no view is told of: its menus close, as on Windows (WM_ENTERSIZEMOVE).
+- (void)windowWillStartLiveResize:(NSNotification*)n
+{
+    (void)n;
+    dhost::dismiss_popup_windows();
+    mac::notify_dirty(win);
 }
 - (void)windowDidChangeBackingProperties:(NSNotification*)n { (void)n; mac::update_size(view); }
 - (void)windowDidChangeScreen:(NSNotification*)n
@@ -1349,6 +1379,8 @@ DilView* make_view(Window* win, Surface surface, bool main, bool popup)
     if (surface == Surface::Metal)
         v.wantsLayer = YES;   // makeBackingLayer: a CAMetalLayer
     v.layerContentsRedrawPolicy = NSViewLayerContentsRedrawDuringViewResize;
+    // A frame of another size than the view (none could be drawn for a resize) is not stretched to it.
+    v.layerContentsPlacement = NSViewLayerContentsPlacementTopLeft;
     // Files and text dragged in from other apps, onto a DropArea:
     // the main window's, and a Window element's, each in its own px.
     if (!popup)
@@ -1874,6 +1906,25 @@ void install_popup_watch()
                                                dhost::dismiss_popup_windows();
                                                loop::request();
                                            }];
+    // This app's own title bars: a press there reaches no view of ours, so no frame sees it (Windows'
+    // WM_NCLBUTTONDOWN). One on a view is the frame's to judge.
+    [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown |
+                                                  NSEventMaskOtherMouseDown
+                                          handler:^NSEvent*(NSEvent* e) {
+                                              NSView* frame = e.window.contentView.superview;
+                                              id      del   = e.window.delegate;
+                                              if (frame && [del isKindOfClass:DilWindowDelegate.class] &&
+                                                  !((DilWindowDelegate*)del)->view->st.popup)
+                                              {
+                                                  NSView* at = [frame hitTest:e.locationInWindow];
+                                                  if (![at isKindOfClass:DilView.class])
+                                                  {
+                                                      dhost::dismiss_popup_windows();
+                                                      loop::request();
+                                                  }
+                                              }
+                                              return e;
+                                          }];
     [NSWorkspace.sharedWorkspace.notificationCenter
         addObserverForName:NSWorkspaceDidActivateApplicationNotification
                     object:nil
@@ -2094,7 +2145,7 @@ public:
     {
         // Animating: one frame per display-link tick. A frame for anything else (input, a resize) never waits, and
         // nothing waits for a tick from a link that has stopped: the next would never come.
-        if (!tick_wait || !g_link_on.load())
+        if (g_resize_frame || !tick_wait || !g_link_on.load())
             return true;
         return loop::ticks() != last_tick;
     }

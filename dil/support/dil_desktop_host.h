@@ -97,7 +97,7 @@ struct Window
     bool  close_requested = false;
     bool  resized = false;       // fb_w/fb_h/scale changed since the host last cleared this
     bool  wants_frame = false;   // the backend wants a frame (expose, a resize)
-    bool  uncovered   = false;   // Linux: shown just now, or uncovered: the next frame is drawn whole
+    bool  uncovered   = false;   // shown just now, uncovered, or (the Mac's GL) its surface remade: the next frame is drawn whole
     bool  remapped = false;      // a popup's, taken off screen and made again: drawn whether or not it changed
     bool  pointer_inside = false;
     bool  pointer_left = false;  // the pointer went out: tell DIL once

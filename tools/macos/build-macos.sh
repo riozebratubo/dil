@@ -72,6 +72,8 @@ name="$(basename "$bundle")"
 rm -rf "$out"; mkdir -p "$out"
 ditto "$bundle" "$out/$name"
 dest="$out/$name"
+# ditto keeps the build directory's folder date, which is from the first build: Finder shows this one
+touch "$dest"
 exe="$dest/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$dest/Contents/Info.plist")"
 
 # A debug build: kept as built, ad-hoc signed with get-task-allow so LLDB may attach,
