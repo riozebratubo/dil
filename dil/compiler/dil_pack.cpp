@@ -358,20 +358,63 @@ int png_to_icons_main(const std::string& png_path, const std::string& out_dir)
     return 0;
 }
 
-// The Mac's icon: an .icns holding PNGs at the sizes Finder and the Dock ask for, 16 to 1024 px with the Retina
-// (@2x) types, each box-filtered from the source and none larger than it (the largest the source allows is used
-// for the bigger types instead). Format: "icns", u32 BE total length, then { 4-char type, u32 BE length
-// including these 8 bytes, PNG data } per entry.
+// The Mac's icon: an .icns at the sizes Finder and the Dock ask for, 16 to 1024 px with the Retina (@2x) types,
+// each box-filtered from the source and none larger than it (the largest the source allows is used for the
+// bigger types instead). Format: "icns", u32 BE total length, then { 4-char type, u32 BE length including
+// these 8 bytes, data } per entry. The data is a PNG, but for the 16 and 32 px entries: those are ic04 and
+// ic05, "ARGB" then the four channels each run-length packed, as iconutil writes them. A PNG there (under
+// icp4, icp5) is read by macOS as raw pixels and drawn as noise in every list and title bar.
+namespace
+{
+// One channel of an RGBA picture, packed the icns way: a byte below 128 is that many + 1 literal bytes,
+// one from 128 up is the next byte repeated (it - 125) times, 3 to 130.
+void icns_rle(std::vector<uint8_t>& out, const std::vector<uint8_t>& rgba, int channel)
+{
+    const size_t n = rgba.size() / 4;
+    auto at = [&](size_t i) { return rgba[i * 4 + (size_t)channel]; };
+    size_t i = 0;
+    while (i < n)
+    {
+        size_t run = 1;
+        while (i + run < n && run < 130 && at(i + run) == at(i))
+            ++run;
+        if (run >= 3)
+        {
+            out.push_back((uint8_t)(run + 125));
+            out.push_back(at(i));
+            i += run;
+            continue;
+        }
+        // Literals, up to 128 of them, until a run of three starts.
+        const size_t from = i;
+        while (i < n && i - from < 128 && !(i + 2 < n && at(i) == at(i + 1) && at(i) == at(i + 2)))
+            ++i;
+        out.push_back((uint8_t)(i - from - 1));
+        for (size_t k = from; k < i; ++k)
+            out.push_back(at(k));
+    }
+}
+
+std::vector<uint8_t> icns_argb(const std::vector<uint8_t>& rgba)
+{
+    std::vector<uint8_t> out = { 'A', 'R', 'G', 'B' };
+    for (int channel : { 3, 0, 1, 2 })
+        icns_rle(out, rgba, channel);
+    return out;
+}
+} // namespace
+
 int png_to_icns_main(const std::string& png_path, const std::string& icns_path)
 {
     std::vector<uint8_t> png, sq;
     int side = 0;
     if (!square_icon(png_path, png, sq, side))
         return 1;
-    struct Kind { const char* type; int px; };
-    static const Kind kKinds[] = { { "icp4", 16 },  { "icp5", 32 },   { "icp6", 64 },  { "ic07", 128 },
-                                   { "ic08", 256 }, { "ic09", 512 },  { "ic10", 1024 }, { "ic11", 32 },
-                                   { "ic12", 64 },  { "ic13", 256 },  { "ic14", 512 } };
+    struct Kind { const char* type; int px; bool argb; };
+    static const Kind kKinds[] = { { "ic04", 16, true },   { "ic05", 32, true },   { "ic07", 128, false },
+                                   { "ic08", 256, false }, { "ic09", 512, false }, { "ic10", 1024, false },
+                                   { "ic11", 32, false },  { "ic12", 64, false },  { "ic13", 256, false },
+                                   { "ic14", 512, false } };
     std::vector<uint8_t> icns = { 'i', 'c', 'n', 's', 0, 0, 0, 0 };
     auto be32 = [](std::vector<uint8_t>& v, uint32_t x) {
         v.push_back((uint8_t)(x >> 24)); v.push_back((uint8_t)(x >> 16)); v.push_back((uint8_t)(x >> 8)); v.push_back((uint8_t)x);
@@ -382,9 +425,9 @@ int png_to_icns_main(const std::string& png_path, const std::string& icns_path)
             continue;   // never scaled up past what the source has, except the small sizes every icon needs
         // The source as it is only when it is that square already: a 512 x 300
         // one is put down fitted on its square (dilc review 2026-10-28b).
-        const std::vector<uint8_t> enc = k.px == side && is_square(png)
-                                             ? png
-                                             : dil::encode_png(box_scale(sq, side, k.px).data(), k.px, k.px, 9);
+        const std::vector<uint8_t> enc = k.argb                          ? icns_argb(box_scale(sq, side, k.px))
+                                         : k.px == side && is_square(png) ? png
+                                                                          : dil::encode_png(box_scale(sq, side, k.px).data(), k.px, k.px, 9);
         icns.insert(icns.end(), k.type, k.type + 4);
         be32(icns, (uint32_t)(enc.size() + 8));
         icns.insert(icns.end(), enc.begin(), enc.end());

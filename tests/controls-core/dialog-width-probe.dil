@@ -1,0 +1,33 @@
+// A desktop's dialog is as wide as what it holds (dialog_width_probe_dtest.cpp).
+
+// What it holds has a width of its own: an app's text column.
+DialogWidthFixed : Item {
+    id: root
+    width: 1200
+    height: 700
+    function openDialog() { dlg.open() }
+    Dialog {
+        id: dlg
+        modal: true
+        title: "Delete for good?"
+        acceptText: "&Delete"
+        rejectText: "Cancel"
+        Label { text: "a.txt"; width: 460; wrapMode: Text.WrapAtWordBoundaryOrAnywhere }
+    }
+}
+
+// What it holds is a short text.
+DialogWidthShort : Item {
+    id: root
+    width: 1200
+    height: 700
+    function openDialog() { dlg.open() }
+    Dialog {
+        id: dlg
+        modal: true
+        title: "Delete?"
+        acceptText: "&Delete"
+        rejectText: "Cancel"
+        Label { text: "a.txt" }
+    }
+}

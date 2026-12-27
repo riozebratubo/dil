@@ -33,8 +33,11 @@ $icns = Join-Path $work 'wide.icns'
 & $dilc --png-to-icns $png $icns
 if ($LASTEXITCODE -ne 0) { throw "dilc --png-to-icns failed" }
 
-$sizes = @{ icp4 = 16; icp5 = 32; icp6 = 64; ic07 = 128; ic08 = 256; ic09 = 512; ic10 = 1024
+# ic04 and ic05 (16 and 32 px) are not PNGs: "ARGB" and the packed channels, as
+# iconutil writes them (macOS draws a PNG there as noise).
+$sizes = @{ ic07 = 128; ic08 = 256; ic09 = 512; ic10 = 1024
             ic11 = 32; ic12 = 64; ic13 = 256; ic14 = 512 }
+$argb = @('ic04', 'ic05')
 $b = [IO.File]::ReadAllBytes($icns)
 function BE32([byte[]] $a, [int] $at) { ([uint32]$a[$at] -shl 24) -bor ([uint32]$a[$at + 1] -shl 16) -bor ([uint32]$a[$at + 2] -shl 8) -bor [uint32]$a[$at + 3] }
 
@@ -47,13 +50,19 @@ while ($at + 8 -le $b.Length) {
     $len  = [int](BE32 $b ($at + 4))
     $w = BE32 $b ($at + 8 + 16)
     $h = BE32 $b ($at + 8 + 20)
+    if ($argb -contains $type) {
+        if ([Text.Encoding]::ASCII.GetString($b, $at + 8, 4) -ne 'ARGB') { $failed += "$type is not ARGB" }
+        $seen++
+        $at += $len
+        continue
+    }
     if (-not $sizes.ContainsKey($type)) { $failed += "an entry of type $type" }
     elseif ($w -ne $sizes[$type] -or $h -ne $sizes[$type]) { $failed += "$type is $w x $h, not $($sizes[$type]) square" }
     $seen++
     $at += $len
 }
 # 512 px: every size up to 512, and the small ones; 1024 is never made larger.
-if ($seen -ne 10) { $failed += "$seen entries, not 10" }
+if ($seen -ne 9) { $failed += "$seen entries, not 9" }
 
 if ($failed) {
     $failed | ForEach-Object { Write-Host "FAIL  $_" -ForegroundColor Red }
