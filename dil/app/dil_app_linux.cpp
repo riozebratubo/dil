@@ -1010,6 +1010,8 @@ void AppLoop::draw_frame()
             display->show();
             g_shown = true;
         }
+        else
+            display->stay_hidden();
     }
 
     // Present.

@@ -159,6 +159,10 @@ public:
     virtual void set_maximised(bool on) = 0;
     virtual void minimise() = 0;
     virtual void show() = 0;
+    // The first frame is drawn and the window is not to be shown (a tray app that starts hidden, an
+    // app whose every window is a Window element): until show() it is no window of the desktop's at
+    // all. Wayland, where a toplevel with nothing drawn in it still had a button in GNOME's dock.
+    virtual void stay_hidden() {}
     // Off the screen with the app still running (a tray icon's "close to tray"): X11 unmaps
     // the window; Wayland has no hiding a toplevel short of destroying it, so it minimises.
     virtual void hide() { minimise(); }

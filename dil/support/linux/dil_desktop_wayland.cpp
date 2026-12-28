@@ -98,12 +98,8 @@ public:
     void        set_maximised(bool on) override;
     void        minimise() override;
     void        set_size_limits(int min_w, int min_h, int max_w, int max_h) override;
-    void        show() override
-    {
-        if (hidden_)
-            win_.wants_frame = win_.uncovered = true;
-        hidden_ = false;
-    }
+    void        show() override;
+    void        stay_hidden() override;
     bool        shows() override { return !hidden_; }
     bool        make_current() override { return egl_.make_current(esurface_); }
     void        release_current() override
@@ -365,6 +361,8 @@ private:
     Window&      pw() { return *ptr_win_; }
     WindowSpec   spec_;
     std::string  title_;
+    bool         give_role();
+    void         export_toplevel();
     bool         hidden_ = false;          // not shown yet: no buffer is given to the surface
     int          scale120_ = 120;        // fractional-scale's, or the integer scale * 120
     bool         have_fractional_ = false;
@@ -889,59 +887,8 @@ bool WaylandDisplay::open(const WindowSpec& spec)
     configure_w_ = w0;
     configure_h_ = h0;
 
-    if (decor_ctx_)
-    {
-        decor_frame_ = decor_lib_->libdecor_decorate(decor_ctx_, (struct wl_surface*)surface_, &g_frame_iface, this);
-        if (!decor_frame_)
-        {
-            LOGE("libdecor refused the surface");
-            return false;
-        }
-        decor_lib_->libdecor_frame_set_title(decor_frame_, spec.title.c_str());
-        decor_lib_->libdecor_frame_set_app_id(decor_frame_, spec.app_id.c_str());
-        if (spec.min_w > 0 && spec.min_h > 0)
-            decor_lib_->libdecor_frame_set_min_content_size(decor_frame_, spec.min_w, spec.min_h);
-        if (spec.maximised)
-            decor_lib_->libdecor_frame_set_maximized(decor_frame_);
-        decor_lib_->libdecor_frame_map(decor_frame_);
-        // The first configure arrives through libdecor's own dispatch.
-        for (int i = 0; i < 50 && !first_configure_; ++i)
-        {
-            w.wl_display_roundtrip(display_);
-            decor_lib_->libdecor_dispatch(decor_ctx_, 0);
-        }
-        LOGI("window frame: libdecor");
-    }
-    else
-    {
-        xsurface_ = xdg_wm_base_get_xdg_surface(wm_base_, surface_);
-        xdg_surface_add_listener(xsurface_, &kXdgSurface, this);
-        toplevel_ = xdg_surface_get_toplevel(xsurface_);
-        xdg_toplevel_add_listener(toplevel_, &kToplevel, this);
-        xdg_toplevel_set_title(toplevel_, spec.title.c_str());
-        xdg_toplevel_set_app_id(toplevel_, spec.app_id.c_str());
-        if (spec.min_w > 0 && spec.min_h > 0)
-            xdg_toplevel_set_min_size(toplevel_, spec.min_w, spec.min_h);
-        if (spec.maximised)
-            xdg_toplevel_set_maximized(toplevel_);
-        if (want_server)
-        {
-            deco_ = zxdg_decoration_manager_v1_get_toplevel_decoration(deco_mgr_, toplevel_);
-            zxdg_toplevel_decoration_v1_add_listener(deco_, &kDecoration, this);
-            zxdg_toplevel_decoration_v1_set_mode(deco_, ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
-            server_decorated_ = true;
-        }
-        wl_surface_commit(surface_);   // asks for the first configure
-        for (int i = 0; i < 50 && !first_configure_; ++i)
-            w.wl_display_roundtrip(display_);
-        csd_ = !server_decorated_ && !(force && !strcmp(force, "none"));
-        LOGI("window frame: %s", server_decorated_ ? "the compositor's (xdg-decoration)" : csd_ ? "DIL's own" : "none");
-    }
-    if (!first_configure_)
-    {
-        LOGE("the compositor never configured the window");
+    if (!give_role())
         return false;
-    }
 
     // The launcher's activation token (GNOME's shell, a file manager, a terminal that has one): given to
     // the compositor for this window before its first frame, so it counts as asked for by the user and
@@ -979,15 +926,126 @@ bool WaylandDisplay::open(const WindowSpec& spec)
     egl_.make_current(esurface_);
     egl_.set_swap_interval(0);   // paced by frame callbacks
     // A handle other processes can parent their windows to: the file chooser portal's dialog sits over this one.
-    if (exporter_)
-    {
-        exported_ = zxdg_exporter_v2_export_toplevel(exporter_, surface_);
-        zxdg_exported_v2_add_listener(exported_, &kExported, this);
-        wl::lib().wl_display_roundtrip(display_);
-    }
+    export_toplevel();
     LOGI("scale %.2f (%s), window %dx%d logical, %dx%d px", (double)scale120_ / 120.0,
          have_fractional_ ? "fractional" : "integer", win_.logical_w, win_.logical_h, win_.fb_w, win_.fb_h);
     return true;
+}
+
+// The surface made a window of the desktop's: an xdg_toplevel, libdecor's or our own, and its first
+// configure waited for. In open(), and again in show() for a window that stay_hidden() took it from.
+bool WaylandDisplay::give_role()
+{
+    // (Again: what was configured before stays so for the Windows made meanwhile, whatever comes of this.)
+    const bool again = first_configure_;
+    first_configure_ = false;
+    const char* force       = getenv("DIL_DECORATIONS");   // as in open()
+    const bool  want_server = deco_mgr_ && (!force || !strcmp(force, "server"));
+    if (decor_ctx_)
+    {
+        decor_frame_ = decor_lib_->libdecor_decorate(decor_ctx_, (struct wl_surface*)surface_, &g_frame_iface, this);
+        if (!decor_frame_)
+        {
+            LOGE("libdecor refused the surface");
+            return false;
+        }
+        decor_lib_->libdecor_frame_set_title(decor_frame_, spec_.title.c_str());
+        decor_lib_->libdecor_frame_set_app_id(decor_frame_, spec_.app_id.c_str());
+        if (spec_.min_w > 0 && spec_.min_h > 0)
+            decor_lib_->libdecor_frame_set_min_content_size(decor_frame_, spec_.min_w, spec_.min_h);
+        if (spec_.maximised)
+            decor_lib_->libdecor_frame_set_maximized(decor_frame_);
+        decor_lib_->libdecor_frame_map(decor_frame_);
+        // The first configure arrives through libdecor's own dispatch.
+        for (int i = 0; i < 50 && !first_configure_; ++i)
+        {
+            wl::lib().wl_display_roundtrip(display_);
+            decor_lib_->libdecor_dispatch(decor_ctx_, 0);
+        }
+        LOGI("window frame: libdecor");
+    }
+    else
+    {
+        xsurface_ = xdg_wm_base_get_xdg_surface(wm_base_, surface_);
+        xdg_surface_add_listener(xsurface_, &kXdgSurface, this);
+        toplevel_ = xdg_surface_get_toplevel(xsurface_);
+        xdg_toplevel_add_listener(toplevel_, &kToplevel, this);
+        xdg_toplevel_set_title(toplevel_, spec_.title.c_str());
+        xdg_toplevel_set_app_id(toplevel_, spec_.app_id.c_str());
+        if (spec_.min_w > 0 && spec_.min_h > 0)
+            xdg_toplevel_set_min_size(toplevel_, spec_.min_w, spec_.min_h);
+        if (spec_.maximised)
+            xdg_toplevel_set_maximized(toplevel_);
+        if (want_server)
+        {
+            deco_ = zxdg_decoration_manager_v1_get_toplevel_decoration(deco_mgr_, toplevel_);
+            zxdg_toplevel_decoration_v1_add_listener(deco_, &kDecoration, this);
+            zxdg_toplevel_decoration_v1_set_mode(deco_, ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+            server_decorated_ = true;
+        }
+        wl_surface_commit(surface_);   // asks for the first configure
+        for (int i = 0; i < 50 && !first_configure_; ++i)
+            wl::lib().wl_display_roundtrip(display_);
+        csd_ = !server_decorated_ && !(force && !strcmp(force, "none"));
+        LOGI("window frame: %s", server_decorated_ ? "the compositor's (xdg-decoration)" : csd_ ? "DIL's own" : "none");
+    }
+    const bool configured = first_configure_;
+    first_configure_      = first_configure_ || again;
+    if (!configured)
+    {
+        LOGE("the compositor never configured the window");
+        return false;
+    }
+    return true;
+}
+
+// A toplevel with no buffer is not on the screen, but it is a window to the compositor all the same:
+// GNOME's dock showed a button for it, which brought nothing forward. A window that is to stay hidden
+// has none until show().
+void WaylandDisplay::stay_hidden()
+{
+    if (!hidden_)
+        return;
+    if (exported_)   // (before the toplevel it names)
+        zxdg_exported_v2_destroy(exported_);
+    exported_ = nullptr;
+    exported_handle_.clear();
+    if (decor_frame_)
+        decor_lib_->libdecor_frame_unref(decor_frame_);
+    decor_frame_ = nullptr;
+    if (deco_)   // (before its toplevel: xdg-decoration's `orphaned`)
+        zxdg_toplevel_decoration_v1_destroy(deco_);
+    deco_ = nullptr;
+    if (toplevel_)
+        xdg_toplevel_destroy(toplevel_);
+    toplevel_ = nullptr;
+    if (xsurface_)
+        xdg_surface_destroy(xsurface_);
+    xsurface_ = nullptr;
+    wl::lib().wl_display_flush(display_);
+}
+
+void WaylandDisplay::show()
+{
+    if (hidden_)
+    {
+        if (!decor_frame_ && !toplevel_)
+        {
+            give_role();
+            export_toplevel();
+        }
+        win_.wants_frame = win_.uncovered = true;
+    }
+    hidden_ = false;
+}
+
+void WaylandDisplay::export_toplevel()
+{
+    if (!exporter_ || exported_)
+        return;
+    exported_ = zxdg_exporter_v2_export_toplevel(exporter_, surface_);
+    zxdg_exported_v2_add_listener(exported_, &kExported, this);
+    wl::lib().wl_display_roundtrip(display_);
 }
 
 // wl_display.get_registry (opcode 1): the display is a proxy like any other.
