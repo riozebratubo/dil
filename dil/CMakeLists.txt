@@ -2681,12 +2681,23 @@ function(_dil_app_android)
     # VERSION_NAME / VERSION_CODE: written to gen/dil_version.txt for build.ps1, which
     # hands them to `aapt2 link --version-name/--version-code` (they override whatever
     # the manifest says, so the manifest need not carry them and cannot drift).
-    # VERSION_NAME defaults to Manifest.json's version (and its version_code), then
-    # to the project()'s VERSION; VERSION_CODE to dil_version_code() of the name.
-    # None of them means no file and AndroidManifest.xml's own values (or none)
-    # stand, as before (dil/cmake/dil_manifest.cmake).
-    if(ARG_VERSION_NAME OR DIL_APP_VERSION OR PROJECT_VERSION)
-        dil_manifest_version(ARG_VERSION_NAME ARG_VERSION_CODE "${DIL_APP_MANIFEST}")
+    # VERSION_NAME defaults to the version (and version_code) of Manifest.json with
+    # AndroidManifest.json's keys over it, then to the project()'s VERSION;
+    # VERSION_CODE to dil_version_code() of the name. None of them means no file
+    # and AndroidManifest.xml's own values (or none) stand, as before
+    # (dil/cmake/dil_manifest.cmake). dil_manifest_android() also checks
+    # AndroidManifest.json's keys and its "abis".
+    dil_manifest_android(_android_json)
+    set(_android_version "")
+    if(_android_json)
+        # (an AndroidManifest.json alone, with no version: the .xml's own stands)
+        string(JSON _android_version ERROR_VARIABLE _android_err GET "${_android_json}" version)
+        if(_android_err)
+            set(_android_version "")
+        endif()
+    endif()
+    if(ARG_VERSION_NAME OR DIL_APP_VERSION OR PROJECT_VERSION OR _android_version)
+        dil_manifest_version(ARG_VERSION_NAME ARG_VERSION_CODE "${_android_json}")
         file(WRITE "${CMAKE_BINARY_DIR}/gen/dil_version.txt"
              "${ARG_VERSION_NAME}	${ARG_VERSION_CODE}
 ")

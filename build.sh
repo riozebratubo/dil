@@ -13,7 +13,8 @@
 #   --variant NAME             AndroidManifest.<variant>.xml / LinuxManifest.<variant>.json / MacManifest...
 #                              (none of its own: the plain one, id/package and name suffixed with the variant)
 #   --variant all              every variant set(DIL_APP_VARIANTS ...) in the app's CMakeLists.txt lists
-#   --abi arm64-v8a|armeabi-v7a|x86_64   Android ABI (default arm64-v8a)
+#   --abi arm64-v8a|armeabi-v7a|x86_64   Android ABI (default: the app's AndroidManifest.json "abis", else
+#                              arm64-v8a). Given, it replaces the manifest's list.
 #   --arch x86_64|aarch64      Linux architecture (default: this machine's)
 #   --min-sdk N                Android minSdk (default 24)
 #   --target-sdk N             Android targetSdkVersion and the android.jar compiled against (default: the project's
@@ -22,7 +23,9 @@
 #   --clean                    delete the build directory first
 #   --install                  adb install and start the app (Android)
 #   --aab                      Android: also out/<app>.aab and the native debug symbols zip (BUNDLETOOL_JAR, a JDK)
-#   --armv7                    Android: an armeabi-v7a lane beside --abi's, in the APK and the bundle
+#   --armv7                    Android: an armeabi-v7a lane beside the others, in the APK and the bundle
+#                              (an app that always ships it says so itself: AndroidManifest.json,
+#                              "abis": ["arm64-v8a", "armeabi-v7a"])
 #   --serial ID                adb device (default $ANDROID_SERIAL)
 #   --debug                    Android: a debuggable build: -O0 -g, dilc --debug-lines,
 #                              android:debuggable; out/<app>-debug.apk, symbols in out/<app>-debug-symbols/
@@ -60,7 +63,7 @@ args_given=("$@") dil_root_env="${DIL_ROOT:-}" dil_root_ours="${DIL_ROOT_SET_BY_
 # DIL_ROOT_SET_BY_SCRIPT says it was set here, not by the user.
 export DIL_ROOT="$root" DIL_ROOT_SET_BY_SCRIPT="$root"
 
-platform=android abi=arm64-v8a aab=0 armv7=0 arch="$(uname -m)" min_sdk=24 target_sdk_asked=0 stl=c++_static
+platform=android abi=arm64-v8a abi_given=0 aab=0 armv7=0 arch="$(uname -m)" min_sdk=24 target_sdk_asked=0 stl=c++_static
 clean=0 install=0 serial="${ANDROID_SERIAL:-}" project='' variant=''
 appimage=1 run=0 tools_only=0 debug=0 app_arg='' extra=() zip=1 sign='' notarize='' mac_arch=universal
 ios_sdk=simulator ios_arch='' profile='' sim='iPhone 17 Pro' device= local_dil=0
@@ -78,7 +81,7 @@ while [ $# -gt 0 ]; do
         --platform) platform="$2"; shift 2 ;;
         --project)  project="$2"; shift 2 ;;
         --variant)  variant="$2"; shift 2 ;;
-        --abi)      abi="$2"; shift 2 ;;
+        --abi)      abi="$2" abi_given=1; shift 2 ;;
         --arch)     arch="$2"; shift 2 ;;
         --min-sdk)  min_sdk="$2"; shift 2 ;;
         --target-sdk) target_sdk_asked="$2"; shift 2 ;;
@@ -381,14 +384,27 @@ done
 manifest="$project/$manifest_leaf"
 { IFS=$'\t' read -r package label; IFS= read -r has_code_attr; IFS= read -r activity; } < <(python3 "$root/tools/linux/manifest_info.py" "$manifest")
 [ -n "$package" ] || die "$manifest declares no package"
-# The label: the manifest's android:label, else Manifest.json's name (the central manifest every platform
-# reads first; dil/cmake/dil_manifest.cmake), written into the copy aapt2 links -- else the folder name.
+# AndroidManifest[.<variant>].json, Android's optional platform manifest: its keys over Manifest.json's (the
+# central manifest every platform reads first; dil/cmake/dil_manifest.cmake), and "abis", the ABIs this app
+# ships.
+{ IFS= read -r central_name; IFS= read -r manifest_abis; } < <(python3 "$root/tools/linux/android_manifest.py" "$project" "$variant") \
+    || die "could not read $project's Manifest.json / AndroidManifest.json"
+# The label: the manifest's android:label, else the name those two give, written into the copy aapt2
+# links -- else the folder name.
 label_from_central=0
-if [ -z "$label" ] && [ -f "$project/Manifest.json" ]; then
-    label="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("name") or "")' \
-        "$project/Manifest.json")"
-    [ -z "$label" ] || label_from_central=1
+if [ -z "$label" ] && [ -n "$central_name" ]; then label="$central_name" label_from_central=1; fi
+# The lanes: --abi's, else the manifest's "abis", else arm64-v8a; --armv7 adds armeabi-v7a to any of them.
+# The first is the main lane: the build directory, the assets and the dex are its.
+abis=("$abi")
+if [ -n "$manifest_abis" ]; then
+    if [ "$abi_given" = 1 ]; then
+        echo "note: --abi $abi replaces AndroidManifest.json's abis ($manifest_abis)"
+    else
+        read -r -a abis <<<"$manifest_abis"
+        abi="${abis[0]}"
+    fi
 fi
+case " ${abis[*]} " in *" armeabi-v7a "*) ;; *) [ "$armv7" = 0 ] || abis+=(armeabi-v7a) ;; esac
 [ -n "$label" ] || label="$app_full"
 rename_args=()
 if [ "$variant_fallback" = 1 ]; then
@@ -406,7 +422,7 @@ apk="$out/$app_full$mode_suffix.apk"
 echo "SDK         $sdk"
 echo "NDK         $(basename "$ndk")"
 echo "build-tools $(basename "$build_tools")"
-echo "platform    android-$target_sdk   abi $abi   minSdk $min_sdk   stl $stl"
+echo "platform    android-$target_sdk   abi ${abis[*]}   minSdk $min_sdk   stl $stl"
 echo "ime bridge  $([ ${#ime[@]} -gt 0 ] && echo "javac $javac" || echo 'off: no JDK found (set JAVA_HOME)')"
 echo
 echo "app         $app_full   $package   \"$label\""
@@ -436,22 +452,23 @@ fi
 so_in="$build/libmain.so" so_out="$build/libmain.stripped.so"
 "$strip" --strip-all -o "$so_out" "$so_in"
 
-# --armv7: the same project again for armeabi-v7a; only its libmain.so and shared libs are used.
-lanes=()
-if [ "${armv7:-0}" = 1 ] && [ "$abi" != armeabi-v7a ]; then
-    build7="$root/build/armeabi-v7a-$app_full$mode_suffix"
-    [ "$clean" = 0 ] || rm -rf "$build7"
-    echo "lane        armeabi-v7a -> $build7"
-    "$cmake" -S "$project" -B "$build7" -G Ninja \
+# Every other lane: the same project again for that ABI; only its libmain.so and shared libs are used.
+lanes=() lane_abis=() lane_builds=()
+for a in "${abis[@]:1}"; do
+    lane="$root/build/$a-$app_full$mode_suffix"
+    [ "$clean" = 0 ] || rm -rf "$lane"
+    echo "lane        $a -> $lane"
+    "$cmake" -S "$project" -B "$lane" -G Ninja \
         -DCMAKE_MAKE_PROGRAM="$ninja" \
         -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
-        -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM="android-$min_sdk" -DANDROID_STL="$stl" \
+        -DANDROID_ABI="$a" -DANDROID_PLATFORM="android-$min_sdk" -DANDROID_STL="$stl" \
         -DDIL_APP_VARIANT="$variant" -DCMAKE_BUILD_TYPE=MinSizeRel -DDIL_DEBUG=$([ "$debug" = 1 ] && echo ON || echo OFF) "$dil_local_def" \
         ${ime[@]+"${ime[@]}"}
-    "$cmake" --build "$build7"
-    "$strip" --strip-all -o "$build7/libmain.stripped.so" "$build7/libmain.so"
-    lanes=(--lane armeabi-v7a "$build7/libmain.stripped.so" "$build7/gen")
-fi
+    "$cmake" --build "$lane"
+    "$strip" --strip-all -o "$lane/libmain.stripped.so" "$lane/libmain.so"
+    lanes+=(--lane "$a" "$lane/libmain.stripped.so" "$lane/gen")
+    lane_abis+=("$a") lane_builds+=("$lane")
+done
 
 apk_raw="$out/raw.apk" apk_aligned="$out/aligned.apk"
 rm -f "$apk_raw" "$apk_aligned" "$apk"
@@ -592,7 +609,9 @@ echo "-> $apk"
 if [ "$debug" = 1 ]; then
     sym="$out/$app_full-debug-symbols"; rm -rf "$sym"; mkdir -p "$sym/$abi"
     cp "$so_in" "$sym/$abi/libmain.so"
-    if [ -n "${build7:-}" ]; then mkdir -p "$sym/armeabi-v7a"; cp "$build7/libmain.so" "$sym/armeabi-v7a/libmain.so"; fi
+    for i in ${lane_abis[@]+"${!lane_abis[@]}"}; do
+        mkdir -p "$sym/${lane_abis[$i]}"; cp "${lane_builds[$i]}/libmain.so" "$sym/${lane_abis[$i]}/libmain.so"
+    done
     if ls "$build"/gen/*.dilmap >/dev/null 2>&1; then mkdir -p "$sym/dilmap"; cp "$build"/gen/*.dilmap "$sym/dilmap/"; fi
     printf '{"package": "%s", "project": "%s", "abi": "%s", "apk": "%s"}\n' "$package" "$project" "$abi" "$apk" > "$sym/debug-target.json"
     echo "-> $sym"
@@ -612,7 +631,9 @@ if [ "${aab:-0}" = 1 ]; then
     jarsigner -keystore "$ks" -storepass:env DIL_SIGN_KS_PASS_ -keypass:env DIL_SIGN_KEY_PASS_ -sigalg SHA256withRSA -digestalg SHA-256 \
         "$aab_out" "$ks_alias" >/dev/null
     symbols="$out/$app_full-native-debug-symbols.zip"
-    python3 - "$symbols" "$abi" "$so_in" ${build7:+armeabi-v7a "$build7/libmain.so"} <<'PY'
+    symbol_lanes=()
+    for i in ${lane_abis[@]+"${!lane_abis[@]}"}; do symbol_lanes+=("${lane_abis[$i]}" "${lane_builds[$i]}/libmain.so"); done
+    python3 - "$symbols" "$abi" "$so_in" ${symbol_lanes[@]+"${symbol_lanes[@]}"} <<'PY'
 import sys, zipfile
 out, rest = sys.argv[1], sys.argv[2:]
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:

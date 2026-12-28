@@ -2,8 +2,8 @@
 #
 # What every platform says the same way lives in Manifest.json: the version, the name, the id, the
 # description, the icon, the window sizes, the platforms the app builds for. Each platform's own manifest
-# (WindowsManifest.json, LinuxManifest.json, MacManifest.json, IosManifest.json, and AndroidManifest.xml's
-# android:label) is read on top of it: a key the platform file has replaces the central one, whole (no deep
+# (WindowsManifest.json, LinuxManifest.json, MacManifest.json, IosManifest.json, AndroidManifest.json -- and
+# AndroidManifest.xml's android:label, which wins over both names) is read on top of it: a key the platform file has replaces the central one, whole (no deep
 # merge: a platform's "usage" or "file_associations" replaces the central list, it does not add to it).
 #
 #     {
@@ -24,6 +24,15 @@
 # leaves it alone. "platforms" is what tools/*/build-all-* build an app for, and dil_app() refuses a
 # platform it does not list. With a Manifest.json a platform's own file is optional: the central one is
 # enough when the platform needs nothing more. docs: dil/README.md, "The Manifest.json reference".
+#
+# Android's own file is AndroidManifest.json, beside the AndroidManifest.xml the APK is linked from (which
+# stays required). It may override any central key but "dil" and "platforms", and adds one of its own:
+#
+#     { "abis": ["arm64-v8a", "armeabi-v7a"] }      // the ABIs the APK and the bundle carry; the first is
+#                                                   // the main lane. Without it: arm64-v8a.
+#
+# build.ps1 / build.sh read "abis" (and the name, for the label) before they configure a lane; -Abi / --abi
+# on the command line replaces the list. dil_manifest_android() below checks the file and gives the version.
 
 # dil_version_code(<out-var> <"major.minor.patch">): the versionCode DIL derives from
 # a dotted name -- major*10000 + minor*100 + patch, so 0.2.0 is 200, 1.4.12 is
@@ -59,6 +68,10 @@ set(DIL_MANIFEST_DIL_SELECTORS ON)
 set(DIL_MANIFEST_KEYS version version_code platforms name id description icon single_instance elevated
                       min_size default_size file_associations dil)
 set(DIL_MANIFEST_PLATFORMS android windows linux macos ios)
+# AndroidManifest.json: the central keys a platform may override, and "abis".
+set(DIL_MANIFEST_ANDROID_KEYS name id description icon single_instance elevated min_size default_size
+                              file_associations abis)
+set(DIL_MANIFEST_ANDROID_ABIS arm64-v8a armeabi-v7a x86_64)
 
 # The JSON text of <json>[<key>], ready for string(JSON SET): strings quoted and escaped, booleans as
 # true/false (string(JSON GET) gives them back as ON/OFF).
@@ -233,6 +246,41 @@ function(dil_manifest_merge out_json out_found out_leaf out_suffix stem)
     set(${out_suffix} ${_suffix} PARENT_SCOPE)
 endfunction()
 
+# dil_manifest_android(<out_json>)
+#
+# Android's manifest: Manifest.json with AndroidManifest[.<variant>].json's keys over it ("" when the project
+# has neither), the platform file's keys and its "abis" checked. Which lanes are built is build.ps1's and
+# build.sh's business (they read "abis" before any lane configures); here it is only refused when malformed.
+function(dil_manifest_android out_json)
+    dil_manifest_merge(_json _found _leaf _suffix "AndroidManifest" ${DIL_MANIFEST_ANDROID_KEYS})
+    if(NOT _found)
+        set(${out_json} "" PARENT_SCOPE)
+        return()
+    endif()
+    string(JSON _t ERROR_VARIABLE _err TYPE "${_json}" abis)
+    if(NOT _err)
+        string(REPLACE ";" ", " _all "${DIL_MANIFEST_ANDROID_ABIS}")
+        set(_why "AndroidManifest.json: abis is a list of one or more of ${_all}, each once; the first is the main lane")
+        if(NOT _t STREQUAL "ARRAY")
+            message(FATAL_ERROR "${_why}")
+        endif()
+        string(JSON _n LENGTH "${_json}" abis)
+        if(_n LESS 1)
+            message(FATAL_ERROR "${_why}")
+        endif()
+        math(EXPR _last "${_n} - 1")
+        set(_seen "")
+        foreach(_i RANGE ${_last})
+            string(JSON _a GET "${_json}" abis ${_i})
+            if(NOT _a IN_LIST DIL_MANIFEST_ANDROID_ABIS OR _a IN_LIST _seen)
+                message(FATAL_ERROR "${_why}")
+            endif()
+            list(APPEND _seen "${_a}")
+        endforeach()
+    endif()
+    set(${out_json} "${_json}" PARENT_SCOPE)
+endfunction()
+
 # dil_manifest_version(<name_var> <code_var> <json>)
 #
 # The version a build ships: what dil_app() was given (VERSION_NAME / VERSION_CODE), else <json>'s
@@ -312,6 +360,7 @@ if(DIL_APP_MANIFEST)
     set(_dil_mf_json "${DIL_APP_MANIFEST}")
     set(_dil_mf_stem "")
     if(ANDROID)
+        set(_dil_mf_stem AndroidManifest)
     elseif(DIL_PLATFORM STREQUAL "windows" OR (WIN32 AND NOT DIL_PLATFORM))
         set(_dil_mf_stem WindowsManifest)
     elseif(DIL_PLATFORM STREQUAL "linux")

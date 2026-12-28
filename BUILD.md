@@ -255,8 +255,8 @@ If you run `build.ps1` from `cmd` and scripts are blocked:
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `-Abi arm64-v8a\|armeabi-v7a\|x86_64` | `arm64-v8a` | The main native lane. `x86_64` is for the emulator. |
-| `-Armv7` | off | Also builds an `armeabi-v7a` lane (into `build\armeabi-v7a-<app>\`) and adds it to the APK and the bundle. Use it to support old 32-bit phones. |
+| `-Abi arm64-v8a\|armeabi-v7a\|x86_64` | the app's `AndroidManifest.json` `abis`, else `arm64-v8a` | The main native lane. `x86_64` is for the emulator. Given, it replaces the manifest's list. |
+| `-Armv7` | off | Also builds an `armeabi-v7a` lane (into `build\armeabi-v7a-<app>\`) and adds it to the APK and the bundle. Use it to support old 32-bit phones. An app that always ships it lists its ABIs in `AndroidManifest.json` instead: `{ "abis": ["arm64-v8a", "armeabi-v7a"] }`. |
 | `-MinSdk <n>` | `24` | `minSdkVersion`, and the NDK's `ANDROID_PLATFORM`. |
 | `-TargetSdk <n>` | `0` | `targetSdkVersion`, and the `android.jar` aapt2 compiles against. `0` uses `dil_app(... TARGET_SDK n)` if the project sets it, otherwise the newest installed platform. Pin it when a build must not change from machine to machine. It must be ≥ `-MinSdk` and installed (or older than the newest installed platform). |
 | `-Stl c++_static\|system\|none` | `c++_static` | The C++ standard library. Keep the default: DIL needs libc++, and `c++_static` links in only what the app uses. |

@@ -5,7 +5,7 @@
 
 Reads gen/*.dil.assets ("<path>\\t<file>") and gen/dil_shared_libs.txt, as
 build.ps1's step 4 does. Fonts are stored; everything else is deflated. Each
---lane (build.sh --armv7) adds another ABI's libmain.so and its own shared libs;
+--lane (a second ABI of build.sh) adds another ABI's libmain.so and its own shared libs;
 assets and dex are the first lane's.
 """
 import glob

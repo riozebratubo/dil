@@ -11,7 +11,9 @@
     module, built by bundletool (BUNDLETOOL_JAR) and jar-signed; and
     out\<app>-native-debug-symbols.zip, the unstripped libraries Play symbolises
     crashes with. -Armv7 adds an armeabi-v7a lane to the APK and the bundle (a
-    second NDK build, build\armeabi-v7a-<app>\). The key is keys\debug.keystore (kept out of the
+    second NDK build, build\armeabi-v7a-<app>\); an app that always ships more
+    than arm64-v8a lists its ABIs in its AndroidManifest.json instead
+    ("abis": ["arm64-v8a", "armeabi-v7a"]), which -Abi replaces. The key is keys\debug.keystore (kept out of the
     repository: the build says what to put there when it is missing)
     unless DIL_KEYSTORE (with DIL_KEY_ALIAS, DIL_STORE_PASS, DIL_KEY_PASS) names
     a release one -- for the APK and the bundle alike.
@@ -128,8 +130,8 @@ param(
     # zip, for Play. Needs BUNDLETOOL_JAR and a JDK.
     [switch] $Aab,
 
-    # Android: an armeabi-v7a lane beside -Abi's (old 32-bit phones), in the APK
-    # and in the bundle.
+    # Android: an armeabi-v7a lane beside the others (old 32-bit phones), in the
+    # APK and in the bundle. (AndroidManifest.json's "abis" says it for an app.)
     [switch] $Armv7,
 
     # Android: the API level the app targets (targetSdkVersion) and compiles
@@ -385,7 +387,7 @@ foreach ($t in @($cmake, $ninja, $aapt2, $zipalign, $apksigner, $strip, $android
 Write-Host "SDK         $sdk"
 Write-Host "NDK         $(Split-Path $ndk -Leaf)"
 Write-Host "build-tools $(Split-Path $buildTools -Leaf)"
-Write-Host "platform    android-$targetSdk   abi $Abi   minSdk $MinSdk   stl $Stl"
+Write-Host "platform    android-$targetSdk   minSdk $MinSdk   stl $Stl"
 Write-Host "ime bridge  $(if ($imeArgs) { "javac $javac" } else { 'off: no JDK found (set JAVA_HOME)' })"
 Write-Host ''
 
@@ -496,23 +498,58 @@ $andns    = 'http://schemas.android.com/apk/res/android'
 $package  = $mx.manifest.GetAttribute('package')
 $label    = $mx.manifest.application.GetAttribute('label', $andns)
 if (-not $package) { throw "$manifest declares no package" }
-# The label: the manifest's android:label, else Manifest.json's name (the
-# central manifest every platform reads first; dil/cmake/dil_manifest.cmake),
-# written into the copy aapt2 links -- else the app's folder name.
-$labelFromCentral = $false
-if (-not $label) {
-    $centralPath = Join-Path $projectDir 'Manifest.json'
-    if (Test-Path -LiteralPath $centralPath) {
-        $central = Get-Content -LiteralPath $centralPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($central.name) {
-            $label = [string]$central.name
-            # aapt2 takes a value starting with @ or ? as a resource reference: a name is text.
-            $text = if ($label -match '^[@?]') { '\' + $label } else { $label }
-            $mx.manifest.application.SetAttribute('label', $andns, $text)
-            $labelFromCentral = $true
+# AndroidManifest[.<variant>].json, Android's optional platform manifest: its
+# keys over Manifest.json's (the central manifest every platform reads first;
+# dil/cmake/dil_manifest.cmake, which checks the file's keys), and "abis", the
+# ABIs this app ships.
+$centralName = ''
+$manifestAbis = @()
+$centralPath = Join-Path $projectDir 'Manifest.json'
+if (Test-Path -LiteralPath $centralPath) {
+    $central = Get-Content -LiteralPath $centralPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($central.name) { $centralName = [string]$central.name }
+}
+$androidLeaf = if ($Variant) { "AndroidManifest.$Variant.json" } else { 'AndroidManifest.json' }
+if ($Variant -and -not (Test-Path -LiteralPath (Join-Path $projectDir $androidLeaf))) { $androidLeaf = 'AndroidManifest.json' }
+$androidPath = Join-Path $projectDir $androidLeaf
+if (Test-Path -LiteralPath $androidPath) {
+    $own = Get-Content -LiteralPath $androidPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($own -isnot [System.Management.Automation.PSCustomObject]) { throw "${androidLeaf}: not a JSON object" }
+    if ($own.PSObject.Properties['name'] -and $own.name) { $centralName = [string]$own.name }
+    if ($own.PSObject.Properties['abis']) {
+        $known = 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        $manifestAbis = @($own.abis)
+        $bad = @($manifestAbis | Where-Object { $_ -isnot [string] -or $_ -cnotin $known })
+        if ($own.abis -isnot [array] -or $manifestAbis.Count -lt 1 -or $bad.Count -gt 0 -or
+            @($manifestAbis | Select-Object -Unique).Count -ne $manifestAbis.Count) {
+            throw "${androidLeaf}: abis is a list of one or more of $($known -join ', '), each once; the first is the main lane"
         }
     }
 }
+# The label: the manifest's android:label, else the name those two give,
+# written into the copy aapt2 links -- else the app's folder name.
+$labelFromCentral = $false
+if (-not $label -and $centralName) {
+    $label = $centralName
+    # aapt2 takes a value starting with @ or ? as a resource reference: a name is text.
+    $text = if ($label -match '^[@?]') { '\' + $label } else { $label }
+    $mx.manifest.application.SetAttribute('label', $andns, $text)
+    $labelFromCentral = $true
+}
+# The lanes: -Abi's, else the manifest's "abis", else arm64-v8a; -Armv7 adds
+# armeabi-v7a to any of them. The first is the main lane: the build directory,
+# the assets and the dex are its.
+$abis = @($Abi)
+if ($manifestAbis.Count -gt 0) {
+    if ($PSBoundParameters.ContainsKey('Abi')) {
+        Write-Host "note: -Abi $Abi replaces ${androidLeaf}'s abis ($($manifestAbis -join ' '))"
+    } else {
+        $abis = $manifestAbis
+        $Abi = $abis[0]
+    }
+}
+if ($Armv7 -and $abis -notcontains 'armeabi-v7a') { $abis += 'armeabi-v7a' }
+Write-Host "abi         $($abis -join ' ')"
 if (-not $label)   { $label = $appFull }
 # The fallback: aapt2 renames the package (--rename-manifest-package keeps the
 # manifest's relative class names pointing at the original one), and a literal
@@ -571,33 +608,33 @@ $soOut = Join-Path $build 'libmain.stripped.so'
 & $strip --strip-all -o $soOut $soIn
 if ($LASTEXITCODE) { throw 'strip failed' }
 
-# The native lanes: -Abi's, and with -Armv7 armeabi-v7a beside it -- the same
-# project built again by the NDK in build\armeabi-v7a-<app>\. Only libmain.so and
-# the lane's own SHARED_LIBS come from a second lane; the manifest, the dex and
+# The native lanes: the main one, and every other ABI beside it -- the same
+# project built again by the NDK in build\<abi>-<app>\. Only libmain.so and
+# the lane's own SHARED_LIBS come from another lane; the manifest, the dex and
 # the assets are the first's.
 $lanes = @(@{ Abi = $Abi; Build = $build; So = $soOut; Unstripped = $soIn })
-if ($Armv7 -and $Abi -ne 'armeabi-v7a') {
-    $build7 = Join-Path $root "build\armeabi-v7a-$appFull$modeSuffix"
-    if ($Clean -and (Test-Path $build7)) { Remove-Item $build7 -Recurse -Force }
-    Write-Host "lane        armeabi-v7a -> $build7"
-    & $cmake -S $projectDir -B $build7 -G Ninja `
+foreach ($laneAbi in ($abis | Select-Object -Skip 1)) {
+    $laneBuild = Join-Path $root "build\$laneAbi-$appFull$modeSuffix"
+    if ($Clean -and (Test-Path $laneBuild)) { Remove-Item $laneBuild -Recurse -Force }
+    Write-Host "lane        $laneAbi -> $laneBuild"
+    & $cmake -S $projectDir -B $laneBuild -G Ninja `
         "-DCMAKE_MAKE_PROGRAM=$ninja" `
         "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake" `
-        "-DANDROID_ABI=armeabi-v7a" `
+        "-DANDROID_ABI=$laneAbi" `
         "-DANDROID_PLATFORM=android-$MinSdk" `
         "-DANDROID_STL=$Stl" `
         "-DDIL_APP_VARIANT=$Variant" `
         "-DCMAKE_BUILD_TYPE=$buildType" `
         @debugArgs `
         @imeArgs
-    if ($LASTEXITCODE) { throw 'cmake configure failed (armeabi-v7a)' }
-    & $cmake --build $build7
-    if ($LASTEXITCODE) { throw 'build failed (armeabi-v7a)' }
-    $so7In  = Join-Path $build7 'libmain.so'
-    $so7Out = Join-Path $build7 'libmain.stripped.so'
-    & $strip --strip-all -o $so7Out $so7In
-    if ($LASTEXITCODE) { throw 'strip failed (armeabi-v7a)' }
-    $lanes += @{ Abi = 'armeabi-v7a'; Build = $build7; So = $so7Out; Unstripped = $so7In }
+    if ($LASTEXITCODE) { throw "cmake configure failed ($laneAbi)" }
+    & $cmake --build $laneBuild
+    if ($LASTEXITCODE) { throw "build failed ($laneAbi)" }
+    $laneIn  = Join-Path $laneBuild 'libmain.so'
+    $laneOut = Join-Path $laneBuild 'libmain.stripped.so'
+    & $strip --strip-all -o $laneOut $laneIn
+    if ($LASTEXITCODE) { throw "strip failed ($laneAbi)" }
+    $lanes += @{ Abi = $laneAbi; Build = $laneBuild; So = $laneOut; Unstripped = $laneIn }
 }
 
 # ---------------------------------------------------------------------------
