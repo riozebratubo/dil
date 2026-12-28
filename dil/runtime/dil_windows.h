@@ -167,5 +167,12 @@ int  first_show_held_ms(const void* window);
 void set_before_first_show(void (*fn)(WindowState& w, void* native));
 void before_first_show(WindowState& w, void* native);
 
+// Called once as the app is about to end by the system's word and not by its own (the Mac's Quit, a
+// logout: the process ends there without the app's run() coming back) -- after every Window agreed to
+// close. What the app would do after run(): its last saves, its workers told to stop. One hook; a
+// later call replaces it. The Mac's host calls before_quit().
+void set_before_quit(void (*fn)());
+void before_quit();
+
 } // namespace windows
 } // namespace dil

@@ -82,6 +82,9 @@ struct AppCallbacks
     void (*open_url)(const std::string& url) = nullptr;
     // ⌘Q, the Dock's Quit, logout: true lets the app go (the host saves first). Never called twice.
     bool (*should_quit)() = nullptr;
+    // Asked before should_quit: true when the app has windows of its own to ask first (each as its close
+    // button asks). The quit then waits -- for a moment, not for the user -- until quit_answer() says.
+    bool (*quit_asks)() = nullptr;
     // The app's own menu item `id` was chosen.
     void (*menu_item)(int id) = nullptr;
     // The app became active or resigned it (the lifecycle), or was hidden / unhidden.
@@ -101,6 +104,9 @@ void set_app_menus(const std::vector<MenuItem>& menus);
 bool perform_menu(const std::string& path);
 // Brings the app to the front.
 void activate_app();
+// The answer to a quit that quit_asks held: go (should_quit is asked, and the process ends) or stay.
+// Nothing when no quit waits.
+void quit_answer(bool go);
 
 // The system's look, as dil::desktop wants it.
 struct Appearance

@@ -202,6 +202,9 @@ struct AppLoop
     bool   keep_awake = false;
     bool   quit       = false;
     bool   ended      = false;
+    // The system's quit, held while the app's windows are asked to close (cb.quit_asks): until when, in
+    // NowSeconds(); 0 when none is.
+    double quit_asked_until = 0.0;
     int    exit_code  = 0;
     bool   metal      = false;
 
@@ -911,6 +914,14 @@ void AppLoop::tick()
         win->close_requested = false;
         quit = true;
     }
+    if (quit && quit_asked_until > 0.0)
+    {
+        // The app ended itself over the closes the system's quit asked for (its last window went): the
+        // quit goes on -- through should_quit, which marks the loop ended; Cocoa ends the process.
+        quit_asked_until = 0.0;
+        mac::quit_answer(true);
+        return;
+    }
     if (quit)
     {
         ended = true;
@@ -919,11 +930,36 @@ void AppLoop::tick()
     }
     if (frame_due())
         draw_frame();
+    if (quit && quit_asked_until > 0.0)
+    {
+        quit_asked_until = 0.0;
+        mac::quit_answer(true);
+        return;
+    }
     if (quit)
     {
         ended = true;
         mac::loop::stop();
         return;
+    }
+    if (quit_asked_until > 0.0)
+    {
+        // Every window down: the quit goes on. One still up after its moment: it refused (a question of
+        // its own is open), and the quit is off.
+        if (dil::windows::count() == 0)
+        {
+            quit_asked_until = 0.0;
+            mac::quit_answer(true);
+            if (ended)
+                return;
+        }
+        else if (NowSeconds() >= quit_asked_until)
+        {
+            quit_asked_until = 0.0;
+            mac::quit_answer(false);
+        }
+        else
+            dirty = true;   // (frames until then: the closes are done in them)
     }
     // An animation: the display link ticks and each tick wakes the loop. A time: a timer. A frame still owed --
     // input that came while the last one waited for a tick -- keeps the link going, or it would wait for good.
@@ -1066,8 +1102,20 @@ struct AppHost
             mac::activate_app();
         };
 #endif
+        cb.quit_asks = []() -> bool {
+            // Every Window up is asked as its close button asks (onClosing may refuse, to ask about work
+            // not saved); tick() answers once they are down, or says no when one stays.
+            if (!g_loop || g_loop->ended || dil::windows::count() == 0)
+                return false;
+            dil::windows::close_all();
+            g_loop->quit_asked_until = NowSeconds() + 1.0;
+            g_loop->dirty            = true;
+            mac::loop::request();
+            return true;
+        };
         cb.should_quit = []() -> bool {
             // Cocoa ends the process once this answers: run_ never returns, so its save_all() is not reached.
+            dil::windows::before_quit();
             dil::windows::save_all();
             if (g_loop)
             {

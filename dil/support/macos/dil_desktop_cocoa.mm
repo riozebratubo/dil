@@ -2578,6 +2578,7 @@ NSMenu*         g_main_menu    = nil;
 NSInteger       g_app_menus_at = 2;     // after the app menu and Edit
 NSInteger       g_app_menus_n  = 0;
 bool            g_quitting     = false;
+bool            g_quit_waits   = false;   // applicationShouldTerminate answered "later": quit_answer() ends it
 
 // The DIL spelling of a shortcut ("Ctrl+Shift+Z") -> a key equivalent and its modifier mask (Ctrl is ⌘).
 bool parse_shortcut(const std::string& s, NSString*__autoreleasing* key, NSEventModifierFlags* mask)
@@ -2724,6 +2725,15 @@ dil::TextInput* edit_target() { return g_ime_target; }
     (void)app;
     if (mac::g_quitting)
         return NSTerminateNow;
+    if (mac::g_quit_waits)
+        return NSTerminateLater;   // (asked again while the windows are)
+    // The app's own windows first, each as its close button asks: one may refuse (work not saved, jobs
+    // running). "Later" keeps a logout and an AppleScript `quit` waiting for quit_answer().
+    if (mac::g_cb.quit_asks && mac::g_cb.quit_asks())
+    {
+        mac::g_quit_waits = true;
+        return NSTerminateLater;
+    }
     if (mac::g_cb.should_quit && !mac::g_cb.should_quit())
         return NSTerminateCancel;
     // The host has saved what it keeps (should_quit); Cocoa ends the process. Answering "now" -- not cancelling
@@ -2919,6 +2929,18 @@ void set_app_menus(const std::vector<MenuItem>& menus)
 }
 
 void activate_app() { [NSApp activateIgnoringOtherApps:YES]; }
+
+void quit_answer(bool go)
+{
+    if (!g_quit_waits)
+        return;
+    g_quit_waits = false;
+    if (go && g_cb.should_quit && !g_cb.should_quit())
+        go = false;
+    if (go)
+        g_quitting = true;
+    [NSApp replyToApplicationShouldTerminate:go ? YES : NO];
+}
 
 bool perform_menu(const std::string& path)
 {

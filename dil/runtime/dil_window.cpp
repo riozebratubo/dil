@@ -821,6 +821,18 @@ void before_first_show(WindowState& w, void* native)
         g_before_first_show(w, native);
 }
 
+namespace {
+void (*g_before_quit)() = nullptr;
+}
+
+void set_before_quit(void (*fn)()) { g_before_quit = fn; }
+
+void before_quit()
+{
+    if (g_before_quit)
+        g_before_quit();
+}
+
 int hold_first_show(int max_ms)
 {
     if (max_ms <= 0)
