@@ -127,6 +127,7 @@ public:
     std::string clipboard_text() override;
     void        set_clipboard_text(const std::string& text) override;
     std::vector<std::string> clipboard_types() override;
+    std::string launch_token() override;
     bool clipboard_read(const std::string& mime, std::string& out) override;
     void clipboard_put(const std::vector<std::pair<std::string, std::string>>& items) override;
     std::vector<std::pair<std::string, std::string>> source_items_;   // what we offer beyond text (C5)
@@ -4060,6 +4061,40 @@ void WaylandDisplay::set_size_limits(int min_w, int min_h, int max_w, int max_h)
         apply_size(w, h);
     }
     win_.wants_frame = true;
+}
+
+// A token for a program about to be started (dil_desktop_linux.h): asked with the last key's or button's
+// serial and the window that has the keyboard, as raise() asks for its own, and waited for -- the
+// compositor answers a token request at once, so two round trips at most.
+std::string WaylandDisplay::launch_token()
+{
+    const uint32_t serial = keyboard_serial_ ? keyboard_serial_ : last_pointer_serial;
+    if (!activation_ || !serial || !seat_)
+        return std::string();
+    struct Got
+    {
+        std::string token;
+        bool        done = false;
+    } got;
+    static const xdg_activation_token_v1_listener kLaunchToken = {
+        [](void* g, xdg_activation_token_v1*, const char* token) {
+            Got& to = *static_cast<Got*>(g);
+            if (token)
+                to.token = token;
+            to.done = true;
+        },
+    };
+    xdg_activation_token_v1* t = xdg_activation_v1_get_activation_token(activation_);
+    xdg_activation_token_v1_add_listener(t, &kLaunchToken, &got);
+    xdg_activation_token_v1_set_serial(t, serial, seat_);
+    if (wl_surface* focus = surface_for(kb_win_))
+        xdg_activation_token_v1_set_surface(t, focus);
+    xdg_activation_token_v1_commit(t);
+    for (int i = 0; i < 2 && !got.done; ++i)
+        if (wl::lib().wl_display_roundtrip(display_) < 0)
+            break;
+    xdg_activation_token_v1_destroy(t);
+    return got.token;
 }
 
 void WaylandDisplay::raise(const std::string& token)

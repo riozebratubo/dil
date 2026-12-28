@@ -247,6 +247,11 @@ public:
     virtual std::string portal_parent() = 0;
     // Brings the window to the front, with the xdg-activation token a second launch handed over (may be empty).
     virtual void raise(const std::string& activation_token) = 0;
+    // An xdg-activation token for a program the app is about to start, made with the last input the app
+    // had: handed over as XDG_ACTIVATION_TOKEN, it lets that program's window come to the front. Waits for
+    // the compositor's answer (one round trip). Empty where there is no such thing (X11, an old compositor)
+    // or no window of the app has had input. The frame thread's.
+    virtual std::string launch_token() { return std::string(); }
 };
 
 // The display create_display() opened, for the clipboard and the other platform hooks. Null before it.
