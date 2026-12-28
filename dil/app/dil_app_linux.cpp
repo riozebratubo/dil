@@ -374,6 +374,12 @@ struct AppLoop : dil::host::FrameSchedule
 
     bool   keep_awake = false;
     bool   quit       = false;
+    // SIGTERM and SIGINT (a `kill`, a logout, Ctrl+C in a terminal): how many came, counted by the
+    // handler and taken by the loop, whether the Windows were asked to close for one already, and
+    // until when they are waited for.
+    volatile sig_atomic_t term       = 0;
+    bool                  term_asked = false;
+    double                term_until = 0.0;
     int    exit_code  = 0;
 
     // Full screen: the window's own state is the compositor's; this is what was asked.
@@ -668,6 +674,18 @@ void AppLoop::draw_frame()
 
         if (owner->per_frame_)
             owner->per_frame_(*owner, owner->per_frame_ctx_);
+
+        // The style's dp (Theme.desktopScale) from the first frame on, not from the second, as the Windows
+        // host has it: a Window shown by the first frame's onCompleted -- every window of a program of Window
+        // elements that it opens at its start -- was made at the default factor's size (0.8) and kept it,
+        // while one opened later came at the style's (a file manager's first window 880 px wide and its
+        // second 1045, both asked 1100 dp; a session's windows all came back the smaller size).
+        static bool factor_known = false;
+        if (!factor_known)
+        {
+            factor_known = true;
+            dil::desktop::set_desktop_factor((float)app_ui::Theme::desktopScale());
+        }
 
         // The output's scale is the density: 96 dpi at 100 %, 120 at 125 %, 192 at 200 %.
         const int dpi = (int)(96.0f * win->scale + 0.5f);
@@ -1364,6 +1382,40 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
             loop.win->close_requested = false;
             dil::app_window::hide();
         }
+        // Asked to end by a signal. An app of Window elements has its windows asked first, as their
+        // close buttons ask -- it ends by itself once the last is down, having done what it does at
+        // its end (a file manager writes which windows were open: a logout with it open left none
+        // "closed last") -- as the Mac's Quit goes (dil_app_macos.mm). One still up a second later
+        // refused (a question of its own is open: work not saved, a job running) and the app stays;
+        // a second signal ends it whatever is open. With no Window up: at once, as before.
+        if (loop.term)
+        {
+            loop.term = 0;
+            if (loop.term_asked || dil::windows::count() == 0)
+            {
+                dil::windows::before_quit();
+                loop.quit = true;
+            }
+            else
+            {
+                loop.term_asked = true;
+                loop.term_until = NowSeconds() + 1.0;
+                dil::windows::close_all();
+                loop.dirty = true;
+            }
+        }
+        if (loop.term_until > 0.0 && !loop.quit)
+        {
+            if (dil::windows::count() == 0)
+            {
+                dil::windows::before_quit();
+                loop.quit = true;
+            }
+            else if (NowSeconds() >= loop.term_until)
+                loop.term_until = 0.0;
+            else
+                loop.dirty = true;   // (frames until then: the closes are done in them)
+        }
         if (loop.win->close_requested || loop.quit)
             break;
         if (loop.frame_due() || NowSeconds() >= loop.task_at)
@@ -1394,13 +1446,13 @@ struct AppHost
         // Writing to a vanished socket is an error to handle, not a signal that ends the process.
         signal(SIGPIPE, SIG_IGN);
         // Ctrl+C in a terminal and `kill` close the window the way its close button does: the settings
-        // are saved and the compositor is told.
+        // are saved and the compositor is told. (The loop does it: run_(), where `term` is taken.)
         {
             struct sigaction sa;
             memset(&sa, 0, sizeof sa);
             sa.sa_handler = [](int) {
                 if (g_loop)
-                    g_loop->quit = true;
+                    g_loop->term = g_loop->term + 1;
                 wake_loop();
             };
             sigaction(SIGINT, &sa, nullptr);

@@ -536,6 +536,16 @@ int drag_action_for(int supported, int proposed, int modifiers);
 void external_drag_actions(int supported, int modifiers);
 int  external_drag_action();
 
+// The files another app's drag carries, for a host that can read them before
+// the drop (Wayland): told once it is over a window, forgotten as it leaves or
+// lands. What lets an app say, while the drag is still over it, what a drop
+// would do -- a file manager moves within a volume and copies across -- so the
+// pointer and the other app are told the truth (a DropArea's handler accepting
+// that action). Empty where the host cannot tell, and for a drag of text. For
+// an Automatic drag of the app's own out on the platform: its own files.
+void                     external_drag_carries(const std::vector<std::string>& files);
+std::vector<std::string> external_drag_files();
+
 // The drop of ours that ended -- the action it was taken with. A host's
 // DragOut::ended passes it on (Drag.onDragFinished).
 void drag_finished(Item* it, DragAttached& d, int action);
@@ -569,6 +579,13 @@ public:
     // pointer says so) and a drop does nothing.
     int  drop_action   = CopyAction;
     bool drop_accepted = true;
+    // `preferredAction`: what this area would do with a drag from outside the
+    // app when no key is held -- a drag that proposes nothing of its own, so
+    // that a copy is proposed. Set (a file manager's folder: MoveAction for
+    // files of the same volume), it is what is proposed here, and Ctrl and
+    // Shift still say otherwise. It may change while the drag is over the area
+    // (the handlers hear the new proposal). 0: none, a copy.
+    int  preferred_action = 0;
     int  supported_actions() const { return supported_; }
     int  proposed_action() const { return proposed_; }
     void accept_action(int action)

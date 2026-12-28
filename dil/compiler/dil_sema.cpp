@@ -2044,6 +2044,8 @@ const PropSpec kDropArea[] = {
     { "dropAccepted",     TypeKind::Bool, false, false, Sink::Field, "drop_accepted"        },
     { "supportedActions", TypeKind::Int,  false, false, Sink::Poll,  "supported_actions()"  },
     { "proposedAction",   TypeKind::Int,  false, false, Sink::Poll,  "proposed_action()"    },
+    // What it would do with another app's drag when no key is held (0: a copy).
+    { "preferredAction",  TypeKind::Int,  false, false, Sink::Field, "preferred_action"     },
 };
 
 // The signals a built-in element emits, and the two runtime fields each one's

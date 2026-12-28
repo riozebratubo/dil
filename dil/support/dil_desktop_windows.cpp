@@ -547,6 +547,10 @@ void feed_native_window(NativeWin& nw, double t)
     if (input_blocked(nw))
         W.in.changes.clear();
     feed_pointer(W.in, nw.held, nw.at, nw.hovering, t, nw.session);
+    // The window's own copy, as the main window's is kept (dil_app_linux.cpp): the Wayland host asks
+    // it whether the button is still down before it starts a drag out (drag_out_start()), and for a
+    // Window element's it was never set -- no row could be dragged out of one (Filo's every window).
+    W.held = nw.held;
 }
 
 bool native_window_changed(NativeWin& nw, const dil::DrawList& dl)
@@ -629,17 +633,20 @@ bool input_blocked(const NativeWin& nw)
 
 void sync_active(const Window& main)
 {
-    if (main.active)
-    {
-        dil::windows::activated(&dil::main_window());
-        return;
-    }
+    // A Window element's first: on Wayland the main window counts as active while *any* window of the app
+    // has the keyboard (that is what "the app is active" hangs on there), so asked first it hid them all --
+    // dil::windows::active() never named a Window, and nothing could tell which was in use.
     for (const NativeWin* nw : g_wins)
         if (nw->kind == NativeWin::Kind::Window && !nw->dead && nw->win && nw->w && nw->win->active)
         {
             dil::windows::activated(nw->w);
             return;
         }
+    if (main.active)
+    {
+        dil::windows::activated(&dil::main_window());
+        return;
+    }
     // The app lost the keyboard to another's: menus open in windows of their own close, as a native one
     // does (a press outside every window of ours is one no frame of ours sees).
     if (dil::windows::app_active())

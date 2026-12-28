@@ -360,7 +360,7 @@ private:
             hidden, net_wm_pid, wm_class, net_wm_type, type_normal, clipboard, targets, text, incr, dil_clip;
         // XDND: drags from other apps.
         Atom xdnd_aware, xdnd_enter, xdnd_position, xdnd_status, xdnd_leave, xdnd_drop, xdnd_finished,
-            xdnd_selection, xdnd_copy, xdnd_type_list, uri_list, text_plain_utf8, text_plain, dil_dnd;
+            xdnd_selection, xdnd_copy, xdnd_move, xdnd_link, xdnd_type_list, uri_list, text_plain_utf8, text_plain, dil_dnd;
     } atoms_ = {};
 
     // The XDND drag over the main window, if one is.
@@ -368,10 +368,14 @@ private:
     long      dnd_version_ = 0;
     Atom      dnd_type_ = 0;        // what a drop would ask for: uri-list or text
     bool      dnd_entered_ = false;  // external_drag_enter() said, at the first position
+    bool      dnd_dropping_ = false; // XdndDrop taken, its data not come yet
+    Atom      dnd_asked_ = 0;        // the action the source's last position asked for
     dil::Vec2 dnd_at_{ 0.0f, 0.0f };
     ::Window  dnd_window_ = 0;      // ours it is over: the main window or a Window element's (H7)
     void dnd_message(const XClientMessageEvent& m);
     void dnd_status(bool take);
+    void dnd_keys();
+    long dnd_action_atom();
     void dnd_selection(const XSelectionEvent& s);
     // The Window element's a window of ours shows, null for the main window.
     const dil::WindowState* state_of(::Window w);
@@ -487,6 +491,8 @@ bool X11Display::open(const WindowSpec& spec)
     atoms_.xdnd_finished   = atom("XdndFinished");
     atoms_.xdnd_selection  = atom("XdndSelection");
     atoms_.xdnd_copy       = atom("XdndActionCopy");
+    atoms_.xdnd_move       = atom("XdndActionMove");
+    atoms_.xdnd_link       = atom("XdndActionLink");
     atoms_.xdnd_type_list  = atom("XdndTypeList");
     atoms_.uri_list        = atom("text/uri-list");
     atoms_.text_plain_utf8 = atom("text/plain;charset=utf-8");
@@ -1929,10 +1935,17 @@ bool X11Display::drag_out_start(const dil::DragOut& out)
     }
     if (items.empty())
         return false;
-    if (x_->XGrabPointer(dpy_, xwin_, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+    // The grab is taken on a window that is on screen: the main one is not when the program shows
+    // only Window elements (a file manager's windows), and a grab on it was refused as not viewable
+    // -- no drag out ever began. The Window element the pointer is in, then.
+    ::Window grab = xwin_;
+    for (X11Child* ch : children_)
+        if (ch->mapped && !ch->popup && (ch->win.pointer_inside || ch->win.held))
+            grab = ch->xw;
+    if (x_->XGrabPointer(dpy_, grab, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
                          GrabModeAsync, None, None, CurrentTime) != GrabSuccess)
         return false;
-    x_->XGrabKeyboard(dpy_, xwin_, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+    x_->XGrabKeyboard(dpy_, grab, False, GrabModeAsync, GrabModeAsync, CurrentTime);
     dnd_items_ = items;
     out_       = Out();
     out_.on    = true;
@@ -2075,6 +2088,7 @@ void X11Display::out_motion(int rx, int ry, Time t)
         x_->XTranslateCoordinates(dpy_, root_, target, rx, ry, &wx, &wy, &child);
         const dil::Vec2         at((float)wx, (float)wy);
         const dil::WindowState* st = state_of(target);
+        dnd_keys();
         if (!out_.entered)
             dil::external_drag_enter(at, st);
         else
@@ -2120,7 +2134,39 @@ void X11Display::out_release(int rx, int ry, Time t)
         int      wx = 0, wy = 0;
         ::Window child = 0;
         x_->XTranslateCoordinates(dpy_, root_, out_.target, rx, ry, &wx, &wy, &child);
-        dropped = dil::external_drag_drop(dil::Vec2((float)wx, (float)wy), {}, std::string(), state_of(out_.target));
+        // What it carries is said: the runtime knows it for a drag an element began, and takes none of
+        // this then; one a program handed the host itself landed with nothing in it (as on Wayland).
+        std::vector<std::string> files;
+        std::string              text;
+        for (const auto& it : dnd_items_)
+            if (it.first == atoms_.uri_list)
+                for (size_t at = 0; at < it.second.size();)
+                {
+                    size_t end = it.second.find('\n', at);
+                    if (end == std::string::npos)
+                        end = it.second.size();
+                    std::string line = it.second.substr(at, end - at);
+                    at = end + 1;
+                    if (!line.empty() && line.back() == '\r')
+                        line.pop_back();
+                    if (line.empty() || line[0] == '#')
+                        continue;
+                    if (line.compare(0, 7, "file://") == 0)
+                    {
+                        std::string path;
+                        path += dil::percent_decoded(line, 7);
+                        const size_t slash = path.find('/');
+                        files.push_back(slash == std::string::npos ? path : path.substr(slash));
+                    }
+                    else if (text.empty())
+                        text = line;
+                }
+        if (files.empty() && text.empty())
+            for (const auto& it : dnd_items_)
+                if (it.first == atoms_.text_plain_utf8)
+                    text = it.second;
+        dnd_keys();
+        dropped = dil::external_drag_drop(dil::Vec2((float)wx, (float)wy), files, text, state_of(out_.target));
         out_.target = 0;
     }
     else if (out_.target && out_.accepted)
@@ -2490,6 +2536,35 @@ bool X11Display::convert_clipboard(Atom target, std::string& out, Atom* type_out
 // the Drop with a selection request and then Finished. File managers offer
 // text/uri-list, editors text.
 
+// The keys held, for the drag over a window of ours (another app's, or ours out on the display): the
+// window has not the keyboard, but the server says what is down with the pointer's place. To the runtime as
+// a drop target's word (dil::external_drag_actions()): a DropArea proposes by them, and the answer to the
+// source is the action it took.
+void X11Display::dnd_keys()
+{
+    ::Window     r = 0, c = 0;
+    int          rx = 0, ry = 0, wx = 0, wy = 0;
+    unsigned int mask = 0;
+    int          mods = 0;
+    if (x_->XQueryPointer(dpy_, root_, &r, &c, &rx, &ry, &wx, &wy, &mask))
+        mods = ((mask & ShiftMask) ? (int)dil::keys::ShiftModifier : 0) |
+               ((mask & ControlMask) ? (int)dil::keys::ControlModifier : 0) |
+               ((mask & Mod1Mask) ? (int)dil::keys::AltModifier : 0);
+    // Under Xwayland, with the drag come from a Wayland program, the X server has not the keyboard and its
+    // word of the keys is an old one. What the compositor's bridge does pass on is the action the keys
+    // forced, as the one the source asks for: a move asked for is Shift held (a copy says nothing -- it is
+    // also what is asked for with no key, so Ctrl cannot be told from none there).
+    if (!out_.on && dnd_asked_ == atoms_.xdnd_move && !(mods & dil::keys::ControlModifier))
+        mods |= dil::keys::ShiftModifier;
+    dil::external_drag_actions(dil::CopyAction | dil::MoveAction | dil::LinkAction, mods);
+}
+
+long X11Display::dnd_action_atom()
+{
+    const int a = dil::external_drag_action();
+    return (long)(a == dil::MoveAction ? atoms_.xdnd_move : a == dil::LinkAction ? atoms_.xdnd_link : atoms_.xdnd_copy);
+}
+
 void X11Display::dnd_status(bool take)
 {
     XEvent e{};
@@ -2500,7 +2575,7 @@ void X11Display::dnd_status(bool take)
     e.xclient.format       = 32;
     e.xclient.data.l[0]    = (long)dnd_window_;
     e.xclient.data.l[1]    = (take ? 1 : 0) | 2;   // 2: send positions even inside the same rectangle
-    e.xclient.data.l[4]    = take ? (long)atoms_.xdnd_copy : 0;
+    e.xclient.data.l[4]    = take ? dnd_action_atom() : 0;
     x_->XSendEvent(dpy_, dnd_source_, False, NoEventMask, &e);
     x_->XFlush(dpy_);
 }
@@ -2513,7 +2588,9 @@ void X11Display::dnd_message(const XClientMessageEvent& m)
         dnd_source_  = (::Window)m.data.l[0];
         dnd_version_ = (m.data.l[1] >> 24) & 0xFF;
         dnd_type_    = 0;
+        dnd_asked_   = 0;
         dnd_entered_ = false;
+        dnd_dropping_ = false;
         std::vector<Atom> types;
         if (m.data.l[1] & 1)
         {
@@ -2548,8 +2625,10 @@ void X11Display::dnd_message(const XClientMessageEvent& m)
         ::Window  child = 0;
         x_->XTranslateCoordinates(dpy_, root_, dnd_window_, rx, ry, &wx, &wy, &child);
         dnd_at_ = dil::Vec2((float)wx, (float)wy);
+        dnd_asked_ = dnd_version_ >= 2 ? (Atom)m.data.l[4] : 0;
         if (dnd_type_)
         {
+            dnd_keys();
             if (!dnd_entered_)
                 dil::external_drag_enter(dnd_at_, state_of(dnd_window_));
             else
@@ -2560,6 +2639,11 @@ void X11Display::dnd_message(const XClientMessageEvent& m)
     }
     else if (m.message_type == atoms_.xdnd_leave)
     {
+        // Let go over us and its data asked for: a source that says Leave before the data has come
+        // (the compositor's bridge from Wayland does) has not taken the drop back -- heard as a leave, the
+        // DropArea was told the drag had gone and the drop then landed on nothing.
+        if (dnd_dropping_)
+            return;
         if (dnd_entered_)
             dil::external_drag_leave();
         dnd_entered_ = false;
@@ -2584,7 +2668,10 @@ void X11Display::dnd_message(const XClientMessageEvent& m)
             dnd_source_ = 0;
             return;
         }
-        // The data comes as a SelectionNotify (dnd_selection()).
+        // The data comes as a SelectionNotify (dnd_selection()). The keys are read now, as it is let go:
+        // by the time the data has come they may be up.
+        dnd_keys();
+        dnd_dropping_ = true;
         const Time t = dnd_version_ >= 1 ? (Time)m.data.l[2] : CurrentTime;
         x_->XDeleteProperty(dpy_, xwin_, atoms_.dil_dnd);
         x_->XConvertSelection(dpy_, atoms_.xdnd_selection, dnd_type_, atoms_.dil_dnd, xwin_, t);
@@ -2639,7 +2726,8 @@ void X11Display::dnd_selection(const XSelectionEvent& s)
     else
         text = body;
     const bool took = dil::external_drag_drop(dnd_at_, files, text, state_of(dnd_window_));
-    dnd_entered_ = false;
+    dnd_entered_  = false;
+    dnd_dropping_ = false;
     if (dnd_source_)
     {
         XEvent e{};
@@ -2650,7 +2738,7 @@ void X11Display::dnd_selection(const XSelectionEvent& s)
         e.xclient.format       = 32;
         e.xclient.data.l[0]    = (long)dnd_window_;
         e.xclient.data.l[1]    = took ? 1 : 0;
-        e.xclient.data.l[2]    = took ? (long)atoms_.xdnd_copy : 0;
+        e.xclient.data.l[2]    = took ? dnd_action_atom() : 0;
         x_->XSendEvent(dpy_, dnd_source_, False, NoEventMask, &e);
         x_->XFlush(dpy_);
     }

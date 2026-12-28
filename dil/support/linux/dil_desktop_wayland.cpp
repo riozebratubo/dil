@@ -161,7 +161,12 @@ public:
     void on_pointer_axis(uint32_t axis, double value, bool discrete120, int32_t v120);
     void on_pointer_axis_source(uint32_t source) { axis_source_ = source; }
     void on_keyboard_keymap(uint32_t format, int fd, uint32_t size);
-    void on_keyboard_enter(wl_surface* surf);
+    void on_keyboard_enter(uint32_t serial, wl_surface* surf);
+    // A Window asked forward (raise()) while no window of the app had the keyboard -- the windows a session
+    // opens at the start, one of them the one used last: asked again once one has it (a compositor lets a
+    // window come forward only for a token made with the keyboard's own serial).
+    class WlChild* raise_wanted_ = nullptr;
+    void           raise_wanted_now();
     void on_keyboard_leave();
     void on_keyboard_key(uint32_t serial, uint32_t time, uint32_t key, uint32_t state);
     void on_keyboard_modifiers(uint32_t dep, uint32_t lat, uint32_t lock, uint32_t group);
@@ -219,7 +224,12 @@ public:
     void on_dnd_motion(double x, double y);
     void on_dnd_leave();
     void on_dnd_drop();
-    void dnd_answer();
+    void dnd_answer(bool from_loop = false);
+    void on_offer_actions(wl_data_offer* offer, uint32_t actions);
+    void on_offer_action(wl_data_offer* offer, uint32_t action);
+    void on_drag_action(uint32_t action) { drag_action_ = action; }
+    void on_dnd_synced(wl_callback* cb);
+    void dnd_read_keys();
     // Drops onto a Window element's window too: which of ours a
     // drag is over, and what it is to the runtime.
     Window*                 dnd_win_ = nullptr;
@@ -230,6 +240,8 @@ public:
     wl_data_source*         drag_src_ = nullptr;
     std::vector<std::pair<std::string, std::string>> drag_items_;
     void (*drag_ended_)(bool dropped) = nullptr;
+    void (*drag_ended_action_)(int action) = nullptr;
+    uint32_t drag_action_ = 0;   // the action the compositor says it would end with
     bool drag_out_start(const dil::DragOut& out);
     void on_drag_send(const char* mime, int fd);
     void on_drag_end(bool dropped, bool done);
@@ -448,6 +460,7 @@ private:
     {
         wl_data_offer*           offer;
         std::vector<std::string> mimes;
+        uint32_t                 actions = 0;   // what its source allows (wl_data_offer.source_actions)
     };
     std::vector<OfferInfo> offers_;        // announced, not yet the selection (or no longer)
     wl_data_offer*         selection_ = nullptr;
@@ -456,6 +469,14 @@ private:
     uint32_t               dnd_serial_ = 0;
     const char*            dnd_mime_   = nullptr;   // what a drop would read: uri-list or text
     dil::Vec2              dnd_at_{ 0.0f, 0.0f };
+    // The keys held during the drag, as far as the compositor's choice of action tells (see dnd_answer()),
+    // what was last said to it, and an answer put off until the frame has heard of new keys.
+    int                    dnd_mods_ = 0;
+    int                    dnd_supported_ = 1;
+    uint32_t               dnd_mine_ = ~0u, dnd_pref_ = ~0u;
+    bool                   dnd_wait_ = false;
+    uint32_t               dnd_action_ = 0;        // the compositor's choice, as last said
+    wl_callback*           dnd_sync_   = nullptr;  // ...not yet by what we last said
     wl_data_source*        source_    = nullptr;   // ours, while we own the clipboard
     std::string            source_text_;
     uint32_t               input_serial_ = 0;      // the latest key or button serial: set_selection needs one
@@ -533,8 +554,13 @@ const zxdg_exported_v2_listener kExported = {
 
 const wl_data_offer_listener kDataOffer = {
     [](void* d, wl_data_offer* o, const char* mime) { D(d)->on_offer_mime(o, mime); },
-    [](void*, wl_data_offer*, uint32_t) {},   // source_actions
-    [](void*, wl_data_offer*, uint32_t) {},   // action
+    [](void* d, wl_data_offer* o, uint32_t actions) { D(d)->on_offer_actions(o, actions); },
+    [](void* d, wl_data_offer* o, uint32_t action) { D(d)->on_offer_action(o, action); },
+};
+
+// The compositor has heard what we last said of a drag's actions, and has said its choice by it.
+const wl_callback_listener kDndSync = {
+    [](void* d, wl_callback* cb, uint32_t) { D(d)->on_dnd_synced(cb); },
 };
 
 const wl_data_device_listener kDataDevice = {
@@ -568,7 +594,7 @@ const wl_data_source_listener kDragSource = {
     [](void* d, wl_data_source*) { D(d)->on_drag_end(false, true); },   // cancelled
     [](void* d, wl_data_source*) { D(d)->on_drag_end(true, false); },   // dnd_drop_performed
     [](void* d, wl_data_source*) { D(d)->on_drag_end(true, true); },    // dnd_finished
-    [](void*, wl_data_source*, uint32_t) {},      // action
+    [](void* d, wl_data_source*, uint32_t action) { D(d)->on_drag_action(action); },
 };
 
 // The display whose seat carries Automatic drags out.
@@ -676,7 +702,7 @@ const wl_pointer_listener kPointer = {
 
 const wl_keyboard_listener kKeyboard = {
     [](void* d, wl_keyboard*, uint32_t fmt, int32_t fd, uint32_t size) { D(d)->on_keyboard_keymap(fmt, fd, size); },
-    [](void* d, wl_keyboard*, uint32_t, wl_surface* surf, wl_array*) { D(d)->on_keyboard_enter(surf); },
+    [](void* d, wl_keyboard*, uint32_t serial, wl_surface* surf, wl_array*) { D(d)->on_keyboard_enter(serial, surf); },
     [](void* d, wl_keyboard*, uint32_t, wl_surface*) { D(d)->on_keyboard_leave(); },
     [](void* d, wl_keyboard*, uint32_t serial, uint32_t time, uint32_t key, uint32_t state) {
         D(d)->on_keyboard_key(serial, time, key, state);
@@ -1450,6 +1476,9 @@ void WaylandDisplay::dispatch(bool readable)
         win_.close_requested = true;
     if (decor_ctx_)
         decor_lib_->libdecor_dispatch(decor_ctx_, 0);
+    // A drag over us: the answer after the frame that heard of new keys, or took another verdict.
+    if (dnd_offer_)
+        dnd_answer(true);
     if (leave_pending_)
     {
         leave_pending_ = false;
@@ -1759,13 +1788,17 @@ void WaylandDisplay::on_keyboard_keymap(uint32_t format, int fd, uint32_t size)
         LOGE("cannot read the compositor's keymap; keeping the default");
 }
 
-void WaylandDisplay::on_keyboard_enter(wl_surface* surf)
+void WaylandDisplay::on_keyboard_enter(uint32_t serial, wl_surface* surf)
 {
     leave_pending_ = false;
     if (Window* w = window_for_surface(surf))
         kb_win_ = w;
+    // The serial the keyboard came with counts as the window's own input: what a token for bringing
+    // another of the app's windows forward is made with before any key was pressed (WlChild::raise()).
+    keyboard_serial_ = serial;
     kb_win_->active = true;
     win_.active = true;   // the app is active while any of its windows has the keyboard
+    raise_wanted_now();
     repeat_code_ = -1;
     dil::desktop::set_lifecycle(win_.suspended ? dil::app::State::Suspended : dil::app::State::Active);
     win_.wants_frame = true;
@@ -2507,15 +2540,152 @@ const dil::WindowState* WaylandDisplay::state_for(Window* w)
     return nullptr;
 }
 
-void WaylandDisplay::dnd_answer()
+// A text/uri-list as files (file: URIs as paths) and, with none, its first line as text (a link dragged
+// from a browser).
+static void uri_list(const std::string& body, std::vector<std::string>& files, std::string& text)
+{
+    size_t at = 0;
+    while (at < body.size())
+    {
+        size_t end = body.find('\n', at);
+        if (end == std::string::npos)
+            end = body.size();
+        std::string line = body.substr(at, end - at);
+        at = end + 1;
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::string path;
+        if (line.compare(0, 7, "file://") == 0)
+        {
+            path += dil::percent_decoded(line, 7);   // checked escapes (review 2026-11-08)
+            const size_t slash = path.find('/');   // file://host/path: the host goes
+            files.push_back(slash == std::string::npos ? path : path.substr(slash));
+        }
+        else if (text.empty())
+            text = line;
+    }
+}
+
+// The answer to the drag over us: whether a DropArea would take it, and with which action.
+//
+// The keys. A window a drag passes over has not the keyboard, and no key reaches it: the one word of Ctrl
+// and Shift is the action the compositor picks (wl_data_offer.action) -- the one the keys force when both
+// sides allow it (Ctrl: copy; Shift: move), else the one we prefer. So we allow copy and move and prefer
+// what the app would do (the DropArea's verdict): an action other than that one is a key held. And while
+// one is thought held we prefer the *other* action, so that the day it is let go the compositor's choice
+// changes and says so. The keys so found go to the runtime as any drop target's
+// (dil::external_drag_actions()), and the DropArea proposes by them.
+//
+// An app that does not follow the key (its verdict stays another action) is not left allowing both: the
+// other app would be told an action that is not the one done -- a move, for what was copied. It allows its
+// own alone then, and the keys are not looked for until its verdict agrees again.
+void WaylandDisplay::dnd_answer(bool from_loop)
 {
     if (!dnd_offer_)
         return;
+    if (dnd_wait_ && !from_loop)
+        return;   // the frame has the new keys to hear first: the verdict is the old ones'
+    dnd_wait_ = false;
+    const bool v3 = wl_data_offer_get_version(dnd_offer_) >= 3;
+    uint32_t   theirs = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY;
+    if (v3)
+    {
+        theirs = 0;
+        for (const OfferInfo& o : offers_)
+            if (o.offer == dnd_offer_)
+                theirs = o.actions;
+        if (!theirs)   // not said yet
+            theirs = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY | WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE;
+    }
+    int supported = ((theirs & WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY) ? (int)dil::CopyAction : 0) |
+                    ((theirs & WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE) ? (int)dil::MoveAction : 0);
+    if (!supported)
+        supported = dil::CopyAction;   // "ask" alone: a copy is what we can do
+    dnd_supported_ = supported;
+    dil::external_drag_actions(supported, dnd_mods_);
     const bool take = dnd_mime_ && dil::external_drag_over(dnd_at_, state_for(dnd_win_));
     wl_data_offer_accept(dnd_offer_, dnd_serial_, take ? dnd_mime_ : nullptr);
-    if (wl_data_offer_get_version(dnd_offer_) >= 3)
-        wl_data_offer_set_actions(dnd_offer_, take ? WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY : 0,
-                                  take ? WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY : 0);
+    if (!v3)
+        return;
+    const uint32_t copy = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY, move = WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE;
+    uint32_t       mine = 0, pref = 0;
+    if (take)
+    {
+        const uint32_t does   = dil::external_drag_action() == dil::MoveAction ? move : copy;
+        const uint32_t forced = (dnd_mods_ & dil::keys::ShiftModifier) ? move
+                              : (dnd_mods_ & dil::keys::ControlModifier) ? copy : 0;
+        if (!forced)
+        {
+            mine = copy | move;
+            pref = does;
+        }
+        else if (does == forced)
+        {
+            mine = copy | move;
+            pref = forced == copy ? move : copy;
+        }
+        else
+            mine = pref = does;
+    }
+    if (mine != dnd_mine_ || pref != dnd_pref_)
+    {
+        wl_data_offer_set_actions(dnd_offer_, mine, pref);
+        dnd_mine_ = mine;
+        dnd_pref_ = pref;
+        // Its choice by this may be the one it had (a key forcing it): no word comes then. So the keys
+        // are read once it has heard us, not at its next word alone.
+        if (dnd_sync_)
+            wl_callback_destroy(dnd_sync_);
+        dnd_sync_ = wl_display_sync(display_);
+        wl_callback_add_listener(dnd_sync_, &kDndSync, this);
+    }
+}
+
+void WaylandDisplay::on_offer_actions(wl_data_offer* offer, uint32_t actions)
+{
+    for (OfferInfo& o : offers_)
+        if (o.offer == offer)
+            o.actions = actions;
+}
+
+// The compositor's choice: see dnd_answer(). It says something of the keys only while we allow both, and
+// only once it is its choice by what we last said (a choice made by an older preference would read as a
+// key).
+void WaylandDisplay::on_offer_action(wl_data_offer* offer, uint32_t action)
+{
+    if (offer != dnd_offer_)
+        return;
+    dnd_action_ = action;
+    if (!dnd_sync_)
+        dnd_read_keys();
+}
+
+void WaylandDisplay::on_dnd_synced(wl_callback* cb)
+{
+    wl_callback_destroy(cb);
+    if (cb != dnd_sync_)
+        return;
+    dnd_sync_ = nullptr;
+    dnd_read_keys();
+}
+
+void WaylandDisplay::dnd_read_keys()
+{
+    const uint32_t copy = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY, move = WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE;
+    if (!dnd_offer_ || dnd_mine_ != (copy | move) || (dnd_action_ != copy && dnd_action_ != move))
+        return;
+    const int mods = dnd_action_ == dnd_pref_ ? 0
+                   : dnd_action_ == copy ? (int)dil::keys::ControlModifier : (int)dil::keys::ShiftModifier;
+    if (mods == dnd_mods_)
+        return;
+    dnd_mods_ = mods;
+    dnd_wait_ = true;
+    // The DropArea hears the new proposal at its next tick; the answer follows it (prepare()).
+    dil::external_drag_actions(dnd_supported_, dnd_mods_);
+    if (dnd_win_)
+        dnd_win_->wants_frame = true;
 }
 
 void WaylandDisplay::on_dnd_enter(uint32_t serial, wl_surface* surf, double x, double y, wl_data_offer* offer)
@@ -2526,10 +2696,21 @@ void WaylandDisplay::on_dnd_enter(uint32_t serial, wl_surface* surf, double x, d
     dnd_offer_  = offer;
     dnd_serial_ = serial;
     dnd_mime_   = nullptr;
+    dnd_mods_   = 0;
+    dnd_mine_ = dnd_pref_ = ~0u;
+    dnd_wait_   = false;
+    dnd_action_ = 0;
+    if (dnd_sync_)
+    {
+        wl_callback_destroy(dnd_sync_);
+        dnd_sync_ = nullptr;
+    }
+    bool ours   = false;
     for (const OfferInfo& o : offers_)
         if (o.offer == offer && drag_src_)
         {
             // Ours, back over one of our windows: any type it offers will do.
+            ours = true;
             if (!o.mimes.empty())
             {
                 dnd_own_mime_ = o.mimes.front();
@@ -2552,7 +2733,18 @@ void WaylandDisplay::on_dnd_enter(uint32_t serial, wl_surface* surf, double x, d
         }
     dnd_at_ = dil::Vec2((float)(x * dnd_win_->scale), (float)(y * dnd_win_->scale));
     if (dnd_mime_)
+    {
+        // Another app's files are read now, not at the drop alone: the app can say what a drop of *these*
+        // would do while they are still over it (dil::external_drag_files()). Ours the runtime knows.
+        std::vector<std::string> files;
+        if (!ours && !strcmp(dnd_mime_, "text/uri-list"))
+        {
+            std::string text;
+            uri_list(read_offer(dnd_offer_, dnd_mime_), files, text);
+        }
+        dil::external_drag_carries(files);
         dil::external_drag_enter(dnd_at_, state_for(dnd_win_));
+    }
     dnd_answer();
     dnd_win_->wants_frame = true;
 }
@@ -2593,44 +2785,32 @@ void WaylandDisplay::on_dnd_drop()
         on_dnd_leave();
         return;
     }
-    // Ours: what it carries is known without reading the pipe we would fill.
+    // Ours: what it carries is known without reading the pipe we would fill -- and is still said.
+    // The runtime knows it for a drag an element began (Drag.active) and takes none of this then;
+    // one a program handed the host itself (dil::drag_out_host(), as a file manager does for its
+    // rows) is no drag of the runtime's, and landed with nothing in it: no DropArea heard of it.
+    std::string body;
+    const char* mime = dnd_mime_;
     if (drag_src_)
     {
-        const bool took = dil::external_drag_drop(dnd_at_, {}, std::string(), state_for(dnd_win_));
-        if (wl_data_offer_get_version(dnd_offer_) >= 3 && took)
-            wl_data_offer_finish(dnd_offer_);
-        dnd_mime_ = nullptr;
-        on_dnd_leave();
-        return;
+        mime = "";
+        for (const auto& it : drag_items_)
+            if (it.first == "text/uri-list")
+            {
+                body = it.second;
+                mime = "text/uri-list";
+            }
+        if (!*mime)
+            for (const auto& it : drag_items_)
+                if (it.first == "text/plain;charset=utf-8")
+                    body = it.second;
     }
-    const std::string body = read_offer(dnd_offer_, dnd_mime_);
+    else
+        body = read_offer(dnd_offer_, dnd_mime_);
     std::vector<std::string> files;
     std::string              text;
-    if (!strcmp(dnd_mime_, "text/uri-list"))
-    {
-        size_t at = 0;
-        while (at < body.size())
-        {
-            size_t end = body.find('\n', at);
-            if (end == std::string::npos)
-                end = body.size();
-            std::string line = body.substr(at, end - at);
-            at = end + 1;
-            if (!line.empty() && line.back() == '\r')
-                line.pop_back();
-            if (line.empty() || line[0] == '#')
-                continue;
-            std::string path;
-            if (line.compare(0, 7, "file://") == 0)
-            {
-                path += dil::percent_decoded(line, 7);   // checked escapes (review 2026-11-08)
-                const size_t slash = path.find('/');   // file://host/path: the host goes
-                files.push_back(slash == std::string::npos ? path : path.substr(slash));
-            }
-            else if (text.empty())
-                text = line;   // a link dragged from a browser
-        }
-    }
+    if (!strcmp(mime, "text/uri-list"))
+        uri_list(body, files, text);
     else
         text = body;
     const bool took = dil::external_drag_drop(dnd_at_, files, text, state_for(dnd_win_));
@@ -2681,9 +2861,15 @@ bool WaylandDisplay::drag_out_start(const dil::DragOut& out)
     wl_data_source_add_listener(drag_src_, &kDragSource, this);
     for (const auto& it : drag_items_)
         wl_data_source_offer(drag_src_, it.first.c_str());
+    // What it allows: a copy, and a move where the app allows one (there is no link here). The compositor
+    // says which it is to be (on_drag_action()), by the keys held and by what the other side prefers.
     if (wl_data_source_get_version(drag_src_) >= 3)
-        wl_data_source_set_actions(drag_src_, WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY);
-    drag_ended_ = out.ended;
+        wl_data_source_set_actions(drag_src_,
+                                   WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY |
+                                       ((out.supported & dil::MoveAction) ? WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE : 0));
+    drag_action_       = 0;
+    drag_ended_        = out.ended;
+    drag_ended_action_ = out.ended_action;
     wl_data_device_start_drag(data_dev_, drag_src_, origin, nullptr, last_pointer_serial);
     pw().in.cancel   = true;
     pw().wants_frame = true;
@@ -2722,11 +2908,16 @@ void WaylandDisplay::on_drag_end(bool dropped, bool done)
 {
     // The first word is the one the runtime hears: dropped over someone who
     // took it, or cancelled before that.
-    if (void (*ended)(bool) = drag_ended_)
-    {
-        drag_ended_ = nullptr;
+    void (*const ended)(bool)       = drag_ended_;
+    void (*const ended_action)(int) = drag_ended_action_;
+    drag_ended_        = nullptr;
+    drag_ended_action_ = nullptr;
+    if (ended_action)
+        ended_action(!dropped ? (int)dil::IgnoreAction
+                     : drag_action_ == WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE ? (int)dil::MoveAction
+                                                                               : (int)dil::CopyAction);
+    else if (ended)
         ended(dropped);
-    }
     if (done && drag_src_)
     {
         wl_data_source_destroy(drag_src_);
@@ -3000,6 +3191,7 @@ WlChild::~WlChild()
     d.children_.erase(std::remove(d.children_.begin(), d.children_.end(), this), d.children_.end());
     if (d.ptr_win_ == &win_) d.ptr_win_ = &d.win_;
     if (d.kb_win_ == &win_) d.kb_win_ = &d.win_;
+    if (d.raise_wanted_ == this) d.raise_wanted_ = nullptr;
     // A drag over it, and touches down on it, are left pointing at nothing (review 2026-11-04).
     if (d.dnd_win_ == &win_) d.dnd_win_ = &d.win_;
     if (d.pinch_win_ == &win_) d.pinch_win_ = &d.win_;
@@ -3182,6 +3374,14 @@ void WlChild::raise()
     WaylandDisplay& d = *d_;
     if (!d.activation_ || !surface_ || popup_mode_)
         return;
+    // No window of the app has the keyboard yet (the start): there is nothing to make a token with that a
+    // compositor would honour. Asked again when one has it (on_keyboard_enter()).
+    if (!d.win_.active || !d.keyboard_serial_)
+    {
+        d.raise_wanted_ = this;
+        return;
+    }
+    d.raise_wanted_ = nullptr;
     if (token_)   // asked again before the last answer: that one is not wanted now
         xdg_activation_token_v1_destroy(token_);
     xdg_activation_token_v1* t = xdg_activation_v1_get_activation_token(d.activation_);
@@ -3195,6 +3395,12 @@ void WlChild::raise()
     xdg_activation_token_v1_set_app_id(t, d.spec_.app_id.c_str());
     xdg_activation_token_v1_commit(t);
     wl::lib().wl_display_flush(d.display_);
+}
+
+void WaylandDisplay::raise_wanted_now()
+{
+    if (WlChild* const c = raise_wanted_)
+        c->raise();   // (it forgets the wish itself)
 }
 
 // The token came: the compositor is asked to bring this window forward with it.

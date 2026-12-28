@@ -695,6 +695,11 @@ void set_adjust_handler(void (*handler)(const Ctx& c, Item& root, const InputEve
     g_adjust_handler = handler;
 }
 
+namespace {
+int g_app_modifiers  = 0;    // the last word any session had
+int g_drag_modifiers = -1;   // a drag from outside: its drop target's word
+} // namespace
+
 uint32_t key(bool down, int code, int modifiers, const char* text, bool auto_repeat, double time,
              Session* session)
 {
@@ -729,6 +734,7 @@ uint32_t key(bool down, int code, int modifiers, const char* text, bool auto_rep
     if (bit)
         held = down ? (held | bit) : (held & ~bit);
     resolve(session).modifiers_ = held & ~keys::KeypadModifier;
+    g_app_modifiers             = held & ~keys::KeypadModifier;
 
     push(e, session);
     return e.serial;
@@ -739,6 +745,16 @@ int held_modifiers(Session* session)
     return resolve(session).modifiers_;
 }
 
+int held_modifiers_app()
+{
+    return g_drag_modifiers >= 0 ? g_drag_modifiers : g_app_modifiers;
+}
+
+void set_drag_modifiers(int modifiers)
+{
+    g_drag_modifiers = modifiers < 0 ? -1 : (modifiers & ~keys::KeypadModifier);
+}
+
 int cursor_shape(Session* session)
 {
     return resolve(session).cursor_;
@@ -747,6 +763,7 @@ int cursor_shape(Session* session)
 void set_held_modifiers(int modifiers, Session* session)
 {
     resolve(session).modifiers_ = modifiers & ~keys::KeypadModifier;
+    g_app_modifiers             = modifiers & ~keys::KeypadModifier;
 }
 
 void wheel(float x, float y, float dx, float dy, double time, Session* session)

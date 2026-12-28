@@ -7695,7 +7695,11 @@ DropArea {
 The event's members are the area's while it hears the drag: `drag.x`, `drag.y`,
 `drag.action` (the area's `dropAction`, read and written), `drag.accepted`
 (`dropAccepted`), `drag.supportedActions`, `drag.proposedAction`, `accept(action)`,
-`accept()` and `acceptProposedAction()`. Not accepted, the area does not take the
+`accept()` and `acceptProposedAction()`. Another app's drag proposes a copy, and
+what Ctrl and Shift say; an area that would do otherwise with no key held says so
+with `preferredAction` (a file manager's folder: `Dil.MoveAction` for files of its
+own volume, which it knows from `dil::external_drag_files()` where the host reads
+them before the drop), and that is proposed there instead. Not accepted, the area does not take the
 drag (the pointer says so over another app's) and a drop does nothing.
 `Drag.onDragFinished` is for an Automatic drag; DIL says it after an
 Internal drag's `Drag.drop()` too (Dil.IgnoreAction when nothing took it). On

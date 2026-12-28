@@ -68,6 +68,13 @@ void activated(const WindowState* w);
 Item* active();
 // Whether one of the app's windows has the keyboard at all.
 bool app_active();
+// The Windows in the order they last had the keyboard, the latest first: what
+// tells which was used last when none has it now (the app is behind another,
+// or the one that had it has just been closed -- a closed Window stays in the
+// order for as long as it is built). One that never had the keyboard is not
+// among them, nor is the app's own window. For a program whose windows are all
+// Window elements and which brings the one used last back in front.
+std::vector<Item*> by_use();
 
 //-----------------------------------------------------------------------------
 // Ownership and modality

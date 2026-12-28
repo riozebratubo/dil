@@ -35,6 +35,14 @@ uint32_t           g_all_rev    = 1;
 uint32_t           g_shown_seq  = 0;
 void             (*g_listener)(uint32_t) = nullptr;
 const WindowState* g_active     = &g_main;
+// windows::by_use(): the Windows that had the keyboard, the latest first.
+std::vector<const WindowState*> g_used;
+void forget_use(const WindowState* w)
+{
+    for (size_t i = g_used.size(); i-- > 0;)
+        if (g_used[i] == w)
+            g_used.erase(g_used.begin() + (long)i);
+}
 bool               g_app_active = true;
 
 void changed(WindowState& w, char what)
@@ -127,6 +135,7 @@ void unregister_window(WindowState& w)
             o->owner = nullptr;
     if (g_active == &w)
         g_active = &g_main;
+    forget_use(&w);
     windows::touch();
 }
 
@@ -549,11 +558,25 @@ Item* find(const std::string& title)
     return nullptr;
 }
 
+std::vector<Item*> by_use()
+{
+    std::vector<Item*> out;
+    for (const WindowState* w : g_used)
+        if (Item* const it = item_of(w))
+            out.push_back(it);
+    return out;
+}
+
 void activated(const WindowState* w)
 {
     const bool app = w != nullptr;
     if (!w)
         w = g_active;   // the one that had it is the one it comes back to
+    if (app && w != &g_main && (g_used.empty() || g_used.front() != w))
+    {
+        forget_use(w);
+        g_used.insert(g_used.begin(), w);
+    }
     if (w == g_active && app == g_app_active)
         return;
     g_active     = w;

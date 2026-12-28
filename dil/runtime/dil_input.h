@@ -156,6 +156,16 @@ int held_modifiers(Session* session = nullptr);
 // opened): the next plain click then extended a selection. Review 2026-11-14.
 void set_held_modifiers(int modifiers, Session* session = nullptr);
 
+// The modifier keys held, whichever window of the app heard of them last (each
+// window has a session of its own, and held_modifiers() is one session's):
+// what code that is no window's asks -- a file manager deciding whether a drop
+// copies or moves. While another app's drag is over a window of the app, or
+// has just been let go there, it is the drop target's word instead
+// (set_drag_modifiers(), by dil::external_drag_actions()): the app has not the
+// keyboard then, and no key reaches it.
+int  held_modifiers_app();
+void set_drag_modifiers(int modifiers);   // -1: no drag says
+
 // The root of the tree the last pointer press went to, of any session: what
 // tells which window is in use. Compared, never followed.
 const Item* last_press_root();

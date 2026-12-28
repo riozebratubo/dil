@@ -171,6 +171,7 @@ struct External
     int                      action    = IgnoreAction;
     int                      drop_supported = 0;   // ...as they were when it was let go
     int                      drop_proposed  = IgnoreAction;
+    std::vector<std::string> carried;              // its files, where the host reads them early
 };
 
 External& ext()
@@ -230,7 +231,9 @@ int action_of(const DropArea& a, bool outside)
 {
     int supported = 0, proposed = IgnoreAction;
     current_actions(outside, supported, proposed);
-    return a.contains_drag() ? a.verdict() : proposed;
+    if (a.contains_drag())
+        return a.verdict();
+    return outside && a.preferred_action ? drag_action_for(supported, a.preferred_action, ext().modifiers) : proposed;
 }
 
 // What a drag that came from us carries, as another app sees it: its files
@@ -270,6 +273,9 @@ void external_land()
     text.swap(e.text);
     if (DropArea* const onto = area_under(e.drop_at, e.drop_keys, !e.drop_ours, e.drop_window))
         onto->take_external_drop(e.drop_at, files, text, e.drop_supported, e.drop_proposed);
+    // The drop target's word on the keys held till here: what took the drop asked.
+    input::set_drag_modifiers(-1);
+    e.carried.clear();
 }
 
 // The platform said our Automatic drag is over, with the action it was taken
@@ -293,6 +299,8 @@ void out_ended_action(int action)
     o.keys.clear();
     ext().active = false;
     ext().at     = Vec2(-1.0e9f, -1.0e9f);
+    if (!ext().dropping)
+        input::set_drag_modifiers(-1);
     wake_host();
 }
 
@@ -545,7 +553,26 @@ void external_drag_leave()
 {
     ext().active = false;
     ext().at     = Vec2(-1.0e9f, -1.0e9f);
+    ext().carried.clear();
+    input::set_drag_modifiers(-1);
     wake_host();
+}
+
+void external_drag_carries(const std::vector<std::string>& files)
+{
+    ext().carried = files;
+}
+
+std::vector<std::string> external_drag_files()
+{
+    if (out_active())
+    {
+        std::vector<std::string> files;
+        std::string              text;
+        out_payload(*out().drag, files, text);
+        return files;
+    }
+    return ext().carried;
 }
 
 bool external_drag_over(Vec2 at, const WindowState* window)
@@ -568,6 +595,7 @@ void external_drag_actions(int supported, int modifiers)
         wake_host();   // the areas hear the new proposal at their next tick
     e.supported = supported;
     e.modifiers = modifiers;
+    input::set_drag_modifiers(modifiers);
 }
 
 int external_drag_action()
@@ -588,7 +616,11 @@ bool external_drag_drop(Vec2 at, const std::vector<std::string>& files, const st
     DropArea* const onto = area_under(at, ours ? out().keys : std::vector<std::string>(), !ours, window);
     e.action             = onto ? action_of(*onto, !ours) : (int)IgnoreAction;
     if (e.action == IgnoreAction)
+    {
+        e.carried.clear();
+        input::set_drag_modifiers(-1);
         return false;
+    }
     current_actions(!ours, e.drop_supported, e.drop_proposed);
     e.dropping    = true;
     e.drop_at     = at;
@@ -663,7 +695,11 @@ void DropArea::tick(const Ctx& c)
     // enters, and again as it moves or the keys held change the proposal.
     int supported = 0, proposed = IgnoreAction;
     if (over)
+    {
         current_actions(outside, supported, proposed);
+        if (outside && preferred_action)
+            proposed = drag_action_for(supported, preferred_action, ext().modifiers);
+    }
 
     const Vec2 in = to_local(at);   // in its own coordinates, as its frame is
     if (over != contains_drag_)
@@ -723,6 +759,8 @@ int DropArea::take_external_drop(Vec2 at, const std::vector<std::string>& files,
     refused_       = false;
     last_proposed_ = -1;
     at             = to_local(at);
+    if (preferred_action && !ext().drop_ours)
+        proposed = drag_action_for(supported, preferred_action, ext().modifiers);
     offer(supported, proposed);
     if (on_dropped)
         on_dropped(dropped_ctx, (at.x - frame.x) / scale_, (at.y - frame.y) / scale_);
