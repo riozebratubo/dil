@@ -22,7 +22,7 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 $exe   = Join-Path $work 'text_dtest.exe'
 
 $runtime = Get-ChildItem (Join-Path $root 'dil\runtime') -Filter '*.cpp' |
-    Where-Object { $_.Name -in @('dil.cpp', 'dil_log.cpp', 'dil_i18n.cpp', 'dil_input.cpp', 'dil_tap.cpp', 'dil_focus.cpp', 'dil_item.cpp',
+    Where-Object { $_.Name -in @('dil.cpp', 'dil_log.cpp', 'dil_i18n.cpp', 'dil_input.cpp', 'dil_tap.cpp', 'dil_focus.cpp', 'dil_screen.cpp', 'dil_item.cpp',
                                  'dil_font.cpp', 'dil_textbuffer.cpp', 'dil_unicode.cpp', 'dil_validator.cpp',
                                  'dil_textinput.cpp', 'dil_input_mask.cpp') } |
     ForEach-Object { $_.FullName }

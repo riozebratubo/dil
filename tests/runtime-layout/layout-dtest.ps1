@@ -27,7 +27,7 @@ $exe = Join-Path $work 'layout_dtest.exe'
 $runtime = Get-ChildItem (Join-Path $root 'dil\runtime') -Filter '*.cpp' |
     Where-Object { $_.Name -in @('dil.cpp', 'dil_log.cpp', 'dil_i18n.cpp', 'dil_input.cpp', 'dil_tap.cpp', 'dil_drag.cpp', 'dil_pinch.cpp',
                                  'dil_wheel.cpp', 'dil_mousearea.cpp', 'dil_focus.cpp', 'dil_item.cpp', 'dil_row.cpp', 'dil_flow.cpp',
-                                 'dil_grid.cpp', 'dil_stack.cpp') } |
+                                 'dil_grid.cpp', 'dil_stack.cpp', 'dil_screen.cpp') } |
     ForEach-Object { $_.FullName }
 
 # DIL's own renderer, since v7.1: the draw list, the font atlas and the GL

@@ -357,6 +357,8 @@ protected:
     // ...and what a view keeps in pixels beside them: `k` is the new scale
     // over the old one.
     virtual void scale_changed(float k) { (void)k; }
+    void follow_scale(float scale);
+    void before_write();
 
     // A viewport takes whatever room it is given: 0 x 0 on its own.
     Size measure_content(const Ctx& c, Constraints con) override;

@@ -3,6 +3,7 @@
 // Its own translation unit, so a screen with nothing to scroll links none of it.
 
 #include "dil/runtime/dil.h"
+#include "dil/render/dil_font.h"   // frame_scale()
 #include "dil/runtime/dil_fling.h"
 
 #include <math.h>
@@ -254,6 +255,7 @@ void Flickable::set_content_x(float px)
 
 void Flickable::set_scroll_x(float px)
 {
+    before_write();
     content_written_ = true;
     h_.pos = px;
     h_.halt();
@@ -263,6 +265,7 @@ void Flickable::set_scroll_x(float px)
 
 void Flickable::set_content_y(float px)
 {
+    before_write();
     content_written_ = true;
     v_.pos = px;
     v_.halt();
@@ -274,6 +277,7 @@ void Flickable::shift_y(float px)
 {
     if (px == 0.0f)
         return;
+    before_write();
     v_.pos += px;
     if (v_.flinging)
         v_.f_from += px;
@@ -561,33 +565,49 @@ void Flickable::replace(const Ctx& c)
     frame = keep;
 }
 
+// The positions brought to the pixels of `scale`, once for each change of it.
+void Flickable::follow_scale(float scale)
+{
+    if (pos_scale_ == scale)
+        return;
+    if (pos_scale_ > 0.0f && scale > 0.0f)
+    {
+        const float k = scale / pos_scale_;
+        for (Motion* m : { &h_, &v_ })
+        {
+            m->pos    *= k;
+            m->placed *= k;
+            m->vel    *= k;
+            m->from   *= k;
+            m->to     *= k;
+            m->f_from *= k;
+            m->f_dist *= k;
+        }
+        scale_changed(k);
+        // What reads contentX or contentY is polled on the serial: in dp
+        // they are what they were, but they were read before this, as the
+        // old pixels over the new scale.
+        serial_ = next_serial(serial_);
+        want_next_frame();
+    }
+    pos_scale_ = scale;
+}
+
+// What is written is in the frame's pixels, and a view not laid out since the
+// scale changed -- hidden, or in this frame's bindings and handlers, before its
+// layout -- still has the old scale's: brought along first, or the written
+// position would be too when the view is next arranged (a SwipeView under a
+// settings page that zooms came back between two pages, 2026-12-29).
+void Flickable::before_write()
+{
+    if (pos_scale_ > 0.0f)   // 0: never arranged, nothing to bring along
+        follow_scale(font::frame_scale());
+}
+
 void Flickable::arrange(const Ctx& c, Rect final_rect)
 {
     DIL_COUNT_ARRANGE();
-    if (pos_scale_ != c.scale)
-    {
-        if (pos_scale_ > 0.0f && c.scale > 0.0f)
-        {
-            const float k = c.scale / pos_scale_;
-            for (Motion* m : { &h_, &v_ })
-            {
-                m->pos    *= k;
-                m->placed *= k;
-                m->vel    *= k;
-                m->from   *= k;
-                m->to     *= k;
-                m->f_from *= k;
-                m->f_dist *= k;
-            }
-            scale_changed(k);
-            // What reads contentX or contentY is polled on the serial: in dp
-            // they are what they were, but they were read before this, as the
-            // old pixels over the new scale.
-            serial_ = next_serial(serial_);
-            want_next_frame();
-        }
-        pos_scale_ = c.scale;
-    }
+    follow_scale(c.scale);
     frame     = final_rect;
     viewport_ = inner_rect(final_rect);
     replace(c);

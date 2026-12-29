@@ -149,3 +149,43 @@ DIL_TEST(ScaleChange, a_write_replaces_the_binding_an_instances_component_gave)
     DIL_EXPECT_COMPARE(s->plainWidth(), 50.0);      // a plain element's binding was always replaced
     DIL_EXPECT_COMPARE(s->instanceWidth(), 50.0);   // 200: the component's own binding, back
 }
+
+// The zoom changed on a page over the pager (2026-12-29): the window keeps its
+// pixels, so the screen is other dp, and the pager is hidden meanwhile.
+DIL_TEST(ScaleChange, a_pager_covered_meanwhile_is_on_its_page)
+{
+    using P = ui::ScaleCovered;
+    for (const float zoom : { 1.25f, 0.8f })
+    {
+        Screen<P> s(at(1.0f));
+        s.frames(80);
+        DIL_EXPECT(near(s.find("#p1").rect().x, 0.0f));
+        s.call_with([&](P& p, const dil::Ctx& c) { p.fn_cover(c); });
+        s.frames(80);
+        s.set_size(400.0f / zoom, 300.0f / zoom);   // the same pixels, in the same frame
+        move_to(s, zoom);
+        s.call_with([&](P& p, const dil::Ctx& c) { p.fn_uncover(c); });
+        s.frames(80);
+        const dil::Rect page = s.find("#p1").rect();
+        DIL_EXPECT(near(page.x, 0.0f));
+        DIL_EXPECT(near(page.w, 400.0f));
+    }
+}
+
+DIL_TEST(ScaleChange, a_position_written_while_hidden_is_the_new_scales)
+{
+    using P = ui::ScaleHidden;
+    Screen<P> s(at(1.0f));
+    s.frames(3);
+    s.call_with([&](P& p, const dil::Ctx& c) { p.fn_write(c, 100.0); });
+    s.frames(3);
+    s.call_with([&](P& p, const dil::Ctx& c) { p.fn_show(c, false); });
+    s.frames(3);
+    move_to(s, 2.0f);
+    s.call_with([&](P& p, const dil::Ctx& c) { p.fn_write(c, 250.0); });
+    s.frames(3);
+    s.call_with([&](P& p, const dil::Ctx& c) { p.fn_show(c, true); });
+    s.frames(10);
+    DIL_EXPECT(near((float)s->flickAt(), 250.0f));
+    DIL_EXPECT(near(s.find("#mark").rect().x, 100.0f));   // (300 - 250) dp
+}
