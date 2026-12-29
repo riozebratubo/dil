@@ -165,6 +165,8 @@ struct Dump
         if (p.twoway_first) out << " twoway_first";
         if (p.hidden) out << " hidden";
         if (!p.bind_native.empty()) { out << " bind_native="; str(p.bind_native); }
+        if (!p.native_get.empty()) { out << " native_get="; str(p.native_get); }
+        if (!p.native_set.empty()) { out << " native_set="; str(p.native_set); }
         loc(p.loc);
         if (p.init) { out << " init="; expr(p.init.get()); }
         if (p.twoway) { out << " twoway="; expr(p.twoway.get()); }
@@ -178,6 +180,7 @@ struct Dump
         out << "signal " << k.name;
         params(k.params);
         if (k.from_base) out << " from_base";
+        if (!k.native_sig.empty()) { out << " native_sig="; str(k.native_sig); }
         loc(k.loc);
         out << '\n';
     }

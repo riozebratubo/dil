@@ -1,0 +1,11 @@
+// The .dil's own string methods, for dil::text to be compared with where the
+// two do the same thing.
+
+TextProbe : Item {
+    width: 100
+    height: 100
+    property string s: ""
+    readonly property string trimmed: s.trim()
+    readonly property string lowered: s.toLowerCase()
+    readonly property string uppered: s.toUpperCase()
+}

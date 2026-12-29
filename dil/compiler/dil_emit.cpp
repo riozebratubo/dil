@@ -5807,6 +5807,16 @@ private:
             if (g.reflect)
                 o << "    // Its properties by name: get/set as dil::Values (dil_reflect.h).\n"
                      "    static const dil::GlobalInfo& reflection();\n";
+            // What the app's C++ holds: its `read` properties and `native`
+            // signals. refresh() takes the properties again, and what changed
+            // moves what reads it; attach(), once at start, connects the
+            // signals and refreshes.
+            if (native_reads(g))
+                o << "    // Reads every `read` property from the app's C++ again.\n"
+                     "    static void refresh();\n";
+            if (native_reads(g) || native_signals(g))
+                o << "    // Once, at start: connects the `native` signals, and refresh().\n"
+                     "    static void attach();\n";
             for (const FuncDecl& fn : g.funcs)
             {
                 o << "    static " << cxx_type(fn.ret) << " fn_" << fn.name << "("
@@ -5848,6 +5858,9 @@ private:
                 o << "    static " << g.name << "Controller* controller_;\n";
             for (const CallbackDecl& k : g.signals)
                 o << "    static dil::GlobalSignal " << k.name << "_sig_;\n";
+            for (const PropDecl& p : g.props)
+                if (!p.native_set.empty())
+                    o << "    static void dil_put_" << p.name << "_(" << cxx_param(p.type) << " v);\n";
             // F4: one per-key revision map per reads(key ...) function,
             // function-local statics so no static-init-order question arises
             // (the same reason a property's own storage is a plain member,
@@ -5879,6 +5892,34 @@ private:
             }
             o << "};\n";
         }
+    }
+
+    // A global's properties the app's C++ holds (`read`), and its signals
+    // that are the app's own (`native`).
+    static bool native_reads(const GlobalDecl& g)
+    {
+        for (const PropDecl& p : g.props)
+            if (!p.native_get.empty())
+                return true;
+        return false;
+    }
+    static bool native_signals(const GlobalDecl& g)
+    {
+        for (const CallbackDecl& k : g.signals)
+            if (!k.native_sig.empty())
+                return true;
+        return false;
+    }
+    // What the app's C++ is read through (a getter's call, or the
+    // expression written): a number or a bool is cast to the property's
+    // type, so a size_t, an int64_t or an enum behind an `int` says so here
+    // and not as a conversion warning in generated code.
+    std::string native_read(const PropDecl& p) const
+    {
+        const std::string& call = p.native_get;
+        if (p.type.kind == TypeKind::Int || p.type.kind == TypeKind::Real || p.type.kind == TypeKind::Bool)
+            return "static_cast<" + cxx_type(p.type) + ">(" + call + ")";
+        return call;
     }
 
     void global_defs(std::ostringstream& o) const
@@ -5957,12 +5998,53 @@ private:
                          "    return " << p.name << "_ver_;\n}\n";
                     continue;
                 }
-                o << "\nvoid " << g.name << "::set_" << p.name << "(" << cxx_param(p.type) << " v)\n{\n"
+                // One the app's C++ holds and a .dil may assign (`read ...
+                // write`): the setter gives the value to the app's, and keeps
+                // what the app then answers -- it may have clamped it.
+                const bool        given = !p.native_set.empty();
+                const std::string put   = given ? "dil_put_" + p.name + "_" : "set_" + p.name;
+                if (given)
+                    o << "\nvoid " << g.name << "::set_" << p.name << "(" << cxx_param(p.type) << " v)\n{\n"
+                         "    " << p.native_set << "(v);\n"
+                         "    " << put << "(" << native_read(p) << ");\n}\n";
+                o << "\nvoid " << g.name << "::" << put << "(" << cxx_param(p.type) << " v)\n{\n"
                      "    if (" << p.name << "_ == v)\n        return;\n"
                      "    " << p.name << "_ = v;\n"
                      "    ++" << p.name << "_ver_;\n"
                      "    dil::bump_globals_epoch();   // what reads it looks again\n"
                      "    dil::want_next_frame();\n}\n";
+            }
+            if (native_reads(g))
+            {
+                o << "\nvoid " << g.name << "::refresh()\n{\n";
+                for (const PropDecl& p : g.props)
+                    if (!p.native_get.empty())
+                        o << "    " << (p.native_set.empty() ? "set_" + p.name : "dil_put_" + p.name + "_") << "("
+                          << native_read(p) << ");\n";
+                o << "}\n";
+            }
+            if (native_reads(g) || native_signals(g))
+            {
+                o << "\nvoid " << g.name << "::attach()\n{\n"
+                     "    static bool dil_done_ = false;\n"
+                     "    if (dil_done_)\n        return;\n"
+                     "    dil_done_ = true;\n";
+                for (const CallbackDecl& k : g.signals)
+                {
+                    if (k.native_sig.empty())
+                        continue;
+                    std::string ps, as;
+                    for (size_t i = 0; i < k.params.size(); ++i)
+                    {
+                        ps += (i ? ", " : "") + cxx_param(k.params[i].type) + " dil_a" + std::to_string(i) + "_";
+                        as += (i ? ", " : "") + ("dil_a" + std::to_string(i) + "_");
+                    }
+                    o << "    " << k.native_sig << ".connect([](" << ps << ") { " << g.name << "::" << k.name
+                      << "(" << as << "); });\n";
+                }
+                if (native_reads(g))
+                    o << "    refresh();\n";
+                o << "}\n";
             }
             if (g.controller)
                 o << "\n" << g.name << "Controller* " << g.name << "::controller_ = nullptr;\n";

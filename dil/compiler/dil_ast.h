@@ -708,6 +708,19 @@ struct PropDecl
     ExprPtr     init;
     std::string bind_native;   // verbatim C++ lvalue from `bind <expr>`, or empty
 
+    // In a `global X native "app::jobs"`: `property int total read` is what
+    // the app's app::jobs::total() answers, read again by the global's
+    // refresh() -- native_get is that expression, `app::jobs::total()`.
+    // `read name` names the getter, `read "expr"` the expression itself;
+    // `write` (or `write setName`) a setter a .dil assignment calls.
+    std::string native_get;
+    std::string native_set;
+    // As written, until the global's pattern makes the two above of them.
+    bool        has_read = false, has_write = false;
+    std::string read_word, write_word;
+    bool        read_whole = false, write_whole = false;   // a quoted callee, taken as written
+    Loc         read_loc;
+
     // `readonly property`: no C++ setter and a parent cannot set it, but the
     // component's own handlers can. `required property`: instantiating without
     // setting it is a compile error.
@@ -808,6 +821,16 @@ struct CallbackDecl
     Loc                loc;
     std::string        name;
     std::vector<Param> params;
+
+    // `signal finished(ok: bool) native`, in a `global X native "app::jobs"`:
+    // the app's own dil::Signal<bool> of that name there (or the one
+    // `native "app::jobs::done"` names), which the global's attach() connects
+    // to this one -- the app's C++ emits its own signal and names no ui::.
+    bool               has_native = false;
+    std::string        native_word;
+    bool               native_whole = false;
+    std::string        native_sig;
+    Loc                native_loc;
 
     // Filled in by sema: the component handles it itself, on its own root --
     // what a component based on another writes for the base's signals.

@@ -31,3 +31,5 @@ target_link_libraries(dil_async_lib PUBLIC dil_worker_lib)
 dil_add_test(async_test SOURCES "${CMAKE_CURRENT_LIST_DIR}/async_test.cpp" LIBS dil_async_lib LABELS runtime)
 
 dil_add_test(worker_test SOURCES "${CMAKE_CURRENT_LIST_DIR}/worker_test.cpp" LIBS dil_worker_lib LABELS runtime)
+
+dil_add_test(guarded_test SOURCES "${CMAKE_CURRENT_LIST_DIR}/guarded_test.cpp" LABELS runtime)

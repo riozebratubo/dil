@@ -41,8 +41,32 @@ global Tools native "app::Tools"
     function twice(x: int) -> int reads()
 }
 
+// What the app's C++ holds, read through its getters: refresh() takes them
+// again. `write` gives a .dil's assignment to the setter. A `native` signal is
+// the app's own dil::Signal, connected by attach().
+global Engine native "app::engine::{snake}"
+{
+    property bool   running read
+    property int    total read
+    property string lastError read
+    property int    volume read write
+    property int    loudness read "app::engine::volume()"     // an expression, as written...
+    property int    wide read "app::engine::g.total"          // ...a member as well as a call
+    signal finished(ok: bool, code: int) native
+    signal moved native "app::engine::changed"
+}
+
 NativeProbe : Item {
     id: probe
+    readonly property string engine: "{Engine.running} {Engine.total} [{Engine.lastError}] {Engine.volume} {Engine.loudness} {Engine.wide}"
+    property string done: ""
+    property int moves: 0
+    function turnTo(v: int) { Engine.volume = v }
+    Connections {
+        target: Engine
+        onFinished: { probe.done = probe.done + (ok ? "ok " : "failed ") + code + ";" }
+        onMoved: { probe.moves += 1 }
+    }
     width: 100
     height: 100
     property int pane: 2

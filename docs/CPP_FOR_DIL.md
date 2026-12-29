@@ -135,9 +135,21 @@ A few C++ habits to know:
   `dil::fmt("{} of {}", done, total)` is `"3 of 12"`, `dil::fmt("{:.1} MB", mb)`
   is `"12.5 MB"`. It takes the place of `std::to_string(a) + " of " + ...` and
   of `snprintf` into a buffer.
+- The everyday string operations are `dil::text`
+  (`dil/runtime/dil_text.h`): `trimmed(s)`, `split(s, ',')`, `join(parts, ", ")`,
+  `lower(s)`, `starts_with(s, "http")`, `replaced(s, a, b)`, `to_int(s, n)`.
+  They take and return ordinary `std::string`s, so there is nothing to convert.
+- Files are `dil::fs` (`dil/runtime/dil_fs.h`): `fs::read_file(path, text)`,
+  `fs::replace_file(path, text)`, `fs::list(folder)`, `fs::make_folders(path)`,
+  `fs::join(folder, name)`. A path is a UTF-8 `std::string` on every platform,
+  and a call that fails answers `false` and says why.
+- A struct a `.dil` declares goes to JSON and back by its fields' names:
+  `dil::json::write(contact).dump()` and `dil::json::read(value, contact)`
+  (`dil/json/dil_json_struct.h`).
 - DIL's own string functions -- `dil::str_trim`, `str_split`, `str_join`,
   `str_replace_all`, `str_starts_with` and the rest a `.dil` has -- are in
-  `dil/runtime/dil_builtins.h`, for C++ to call too.
+  `dil/runtime/dil_builtins.h`, for C++ to call too; they count and cut in
+  code points, as a `.dil` does.
 
 ## 3. Functions and references
 
@@ -371,6 +383,12 @@ tasks in order on it, and `dil::async(io, work, done)` does the same with an
 answer. Do not share one `dil::sql::Database` between threads:
 open one per thread.
 
+Data that two threads both touch goes in a `dil::Guarded<T>`
+(`dil/runtime/dil_guarded.h`), a value with its lock: `stats.with([&](Stats&
+s) { s.done += 1; })` runs with the lock held, `stats.get()` is a copy, and
+`inbox.take()` empties a queue in one step. The value cannot be reached
+without the lock, so there is no `lock_guard` to forget.
+
 ---
 
 # Part 2 — Where C++ and DIL meet
@@ -594,6 +612,28 @@ screen->picked_signal().connect(&basket, &Basket::pick);   // dropped when baske
 A global's signal is the same: `ui::Session::loggedOut_signal().connect(...)`.
 Your own C++ classes declare theirs as `dil::Signal<Args...>` members.
 
+**State that C++ holds.** When the truth lives in your C++ and the screens
+only show it, let the global read it instead of copying it across field by
+field:
+
+```dil fragment
+global Sync native "app::sync"
+{
+    property bool running read              // app::sync::running()
+    property int  total read                // app::sync::total()
+    signal finished(ok: bool) native        // app::sync::finished, a dil::Signal<bool>
+}
+```
+
+```cpp
+ui::Sync::attach();     // once, in dil_main: connects the signals and reads the properties
+ui::Sync::refresh();    // after the state changed: reads them again; what moved updates the screens
+```
+
+`refresh()` is every `set_...()` you would have written, and a property that
+did not change costs nothing further
+([the reference](../dil/README.md#globals-over-c-functions)).
+
 **Doing it later.** A setter may be called between frames (from a network
 callback, a timer); the change is drawn in the next frame, which DIL asks for
 by itself.
@@ -720,7 +760,7 @@ needs (fake data, for instance).
 | a crash in a callback, or garbage text | a lambda captured a local by reference (`[&]`) and ran after the function returned: capture by value |
 | a crash when a slow answer arrives after its page was closed | the callback's object was gone: `dil::async(owner, ...)`, `connect(owner, ...)` or a `dil::Alive` member drop the answer instead |
 | a scan, sound, process or request stops at once | the handle `start`/`open`/`connect` returned was not kept |
-| the screen does not update | a value was changed some way other than its setter (`self.set_x()`, `ui::Global::set_x()`), or a native function used in a binding has no `reads(...)` |
+| the screen does not update | a value was changed some way other than its setter (`self.set_x()`, `ui::Global::set_x()`), a native function used in a binding has no `reads(...)`, or a global's `read` properties were not read again (`ui::Global::refresh()`) |
 | a random crash under load | a screen or global was touched from another thread: go through `dil::post()` |
 | `cannot use 'throw' with exceptions disabled` | DIL builds without exceptions: return a `bool` or a result struct |
 | `undefined reference to dil::...` | a module needs a word in `dil_app()` (`SQL`, `PROCESS`, `BLUETOOTH`, ...): the module's guide names it |

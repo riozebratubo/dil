@@ -127,3 +127,55 @@ DIL_TEST(HandlerWhen, a_change_handler_takes_one_too)
     s.frame();
     COMPARE(s->big(), 1);
 }
+
+DIL_TEST(GlobalNativeState, read_properties_follow_refresh)
+{
+    app::engine::g = app::engine::State();
+    ui::Engine::attach();
+    ui::Engine::refresh();
+    Screen<ui::NativeProbe> s;
+    s.frame();
+    COMPARE(s->engine(), std::string("false 0 [] 3 3 0"));
+
+    app::engine::g.running    = true;
+    app::engine::g.total      = 42;
+    app::engine::g.last_error = "disk full";
+    s.frame();
+    COMPARE(s->engine(), std::string("false 0 [] 3 3 0"));   // not until refresh()
+    const uint32_t volume_was = ui::Engine::volume_version();
+    ui::Engine::refresh();
+    s.frame();
+    COMPARE(s->engine(), std::string("true 42 [disk full] 3 3 42"));
+    COMPARE(ui::Engine::volume_version(), volume_was);     // what did not change did not move
+}
+
+DIL_TEST(GlobalNativeState, a_write_goes_to_the_setter_and_keeps_its_answer)
+{
+    app::engine::g = app::engine::State();
+    ui::Engine::attach();
+    ui::Engine::refresh();
+    Screen<ui::NativeProbe> s;
+    s.frame();
+    s.call_with([](ui::NativeProbe& p, const dil::Ctx& c) { p.fn_turnTo(c, 7); });
+    COMPARE(app::engine::g.volume, 7);
+    COMPARE(ui::Engine::volume(), 7);
+    s.call_with([](ui::NativeProbe& p, const dil::Ctx& c) { p.fn_turnTo(c, 50); });
+    COMPARE(app::engine::g.volume, 10);
+    COMPARE(ui::Engine::volume(), 10);                     // the app clamped it
+    ui::Engine::set_volume(-4);                            // C++ through the global: the same
+    COMPARE(ui::Engine::volume(), 0);
+}
+
+DIL_TEST(GlobalNativeState, a_native_signal_is_the_apps_own)
+{
+    ui::Engine::attach();
+    ui::Engine::attach();                                  // once, however often
+    Screen<ui::NativeProbe> s;
+    s.frame();
+    app::engine::finished(true, 7);
+    app::engine::finished(false, 2);
+    app::engine::changed();
+    s.frame();
+    COMPARE(s->done(), std::string("ok 7;failed 2;"));
+    COMPARE(s->moves(), 1);
+}

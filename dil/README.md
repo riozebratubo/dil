@@ -5028,6 +5028,53 @@ name: dilc says so, and its own `native "..."` names what it calls.
 `reads(...)` means what it does on any native function: with it a binding may
 call the function, and is worked out again when what it lists changes.
 
+**State the C++ holds.** A property written with `read` is what the app's
+getter answers, and a signal written with `native` is the app's own
+`dil::Signal`:
+
+```dil fragment
+global Sync native "app::sync::{snake}"
+{
+    property bool   running read                 // app::sync::running()
+    property int    total read                   // app::sync::total()
+    property string lastError read               // app::sync::last_error()
+    property int    volume read write            // ...and app::sync::set_volume(v) on `Sync.volume = v`
+    property int    queued read "app::queue().size()"       // any C++ expression, a member too
+    signal finished(ok: bool, code: int) native             // app::sync::finished, a dil::Signal<bool, int>
+}
+```
+
+```cpp
+ui::Sync::attach();        // once, at start: connects the native signals, and reads the properties
+ui::Sync::refresh();       // whenever the state changed: reads them again
+app::sync::finished(true, 0);   // the app emits its own signal; the .dil's handlers hear it
+```
+
+`refresh()` calls each getter and gives the answer to the property's setter,
+which is the compare-and-mark a hand-written `ui::Sync::set_running(...)`
+did: a property whose value did not change moves nothing. It takes the place
+of a bridge function that copied a state struct into a global field by field
+-- and of the mistake of adding a field to one and not the other. The app
+says when: `refresh()` after a change, or its own signal connected to it
+(`app::sync::changed.connect(&ui::Sync::refresh)`), so the C++ that holds the
+state names no `ui::` at all.
+
+`read name` names the getter (the pattern is applied to it); a quoted one is
+the C++ expression read, as `bind "..."` takes one -- a call, or a member of
+a state struct (`read "app::sync::state().total"`). A number or a bool is cast to the property's type, so an
+`int64_t` or a `size_t` behind an `int` needs no wrapper. Without `write`
+nothing in a `.dil` may assign the property; with it an assignment calls the
+setter -- `setVolume`, or `set_volume` under `{snake}`, or the one `write
+name` names -- and the property becomes what the getter then answers, so a
+setter that clamps is followed. A `read` property takes no value, `bind` or
+`persist` of its own.
+
+A `native` signal is connected by `attach()` to the global's own, so it is
+heard in a `Connections { target: Sync }` like any other, and one emitted on
+another thread arrives on the frame thread (`dil_signal.h`). It is what a
+counter property bumped by C++ and watched with `on<Counter>Changed` was,
+with its arguments carried instead of parked in more properties.
+
 Against `controller`: a controller is an object, so a test can register a fake
 and a call with none registered does nothing; this is a call the linker
 resolves, cheaper and with nothing to register, for an app whose C++ is
@@ -10023,6 +10070,128 @@ What it costs: a call builds one small array of its values on the stack and
 calls one function every call shares (`dil_fmt.cpp`: `snprintf`, no streams,
 no `<format>`). An app that never calls it links none of it; the same holds
 for `dil::async`.
+
+### Everyday text: dil::text
+
+```cpp
+#include "dil/runtime/dil_text.h"
+using namespace dil::text;
+
+trimmed("  a b ")                       // "a b"; simplified() also makes inner runs one space
+split("a,b,,c", ',')                    // {"a", "b", "", "c"}; split(s, ',', true) skips the empty one
+lines(text)                             // cut at "\n", a "\r" before it dropped
+join(parts, ", ")
+lower("ÉCOLE")  upper(s)  lower_ascii(ext)
+starts_with(url, "http://")  ends_with(name, ".jpg")  contains(s, "x")
+equals_ci("Content-Type", "content-type")  starts_with_ci(line, "etag:")
+replaced(s, "\r\n", "\n")
+to_int("42", n)                         // true; "42x", "" and " 42" are false and leave n alone
+to_int(" 42 ")  to_double("1.5")        // lenient: whitespace round it ignored, 0 for what is no number
+number(0.5)  fixed(3.14159, 2)          // "0.5", "3.14" -- with a '.', whatever the locale
+to_hex(bytes)  from_hex(hex, bytes)  html_escaped(s)
+wide(path)  utf8(wpath)                 // Windows only: UTF-8 <-> UTF-16, for a W call
+```
+
+The operations nearly every app ends up writing for itself, over the
+`std::string` everything else already uses: there is no string type of DIL's
+own, so nothing is converted where an app meets the standard library or
+another one. Each takes a `std::string_view` (a `std::string`, a literal, a
+piece of one, with no copy) and one that makes text returns a `std::string`;
+`trim_view` and `split_views` answer pieces of the text they were given, for
+code that minds the copies. Case goes through DIL's own table (Latin, Greek,
+Cyrillic) and nothing asks the locale. Positions and lengths are bytes, as
+`std::string`'s are -- `next_cp`, `append_cp` and `length_cp` walk and count
+code points.
+
+The header includes none of the runtime, so code with no screen in it (a
+parser, a store, a tool) uses it as it is; the functions are apart in
+`dil_text.cpp`, and an app links the ones it calls.
+
+### Everyday files: dil::fs
+
+```cpp
+#include "dil/runtime/dil_fs.h"
+namespace fs = dil::fs;
+
+const std::string dir = fs::join(base, "notes");
+std::string why;
+if (!fs::make_folders(dir, &why)) { /* why: the path, then the system's words */ }
+fs::replace_file(fs::join(dir, "a.json"), text);       // whole, or not at all
+std::string text;
+if (fs::read_file(path, text)) { /* ... */ }
+for (const fs::Entry& e : fs::list(dir)) { /* e.name, e.folder, e.size, e.modified */ }
+fs::exists(p)  fs::is_file(p)  fs::is_folder(p)  fs::size(p)  fs::modified(p)
+fs::copy_file(a, b)  fs::rename(a, b)  fs::remove(p)  fs::remove_all(dir)
+fs::parent(p)  fs::file_name(p)  fs::extension(p)  fs::stem(p)  fs::temp_folder()
+```
+
+A path is UTF-8 in a `std::string` on every platform: a name outside the
+system's code page works on Windows as it does elsewhere, `/` is taken there
+as well as `\`, and so is an absolute path past 260 characters. Since DIL is
+built without exceptions, nothing throws: a call that can fail answers
+`false` (or an empty list, or -1) and writes why to `err` when one is given.
+`write_file` replaces a file's content; `replace_file` writes beside it and
+then puts it in place, so that after a crash or a full disk the file is the
+old one or the new one -- the one for settings and documents. `remove` is
+true when nothing is there afterwards, also when nothing was; `remove_all`
+takes a folder with what it holds, removes a link rather than following it,
+and puts nothing in the Recycle Bin.
+
+Every call may be made from any thread and blocks while the disk works:
+`dil::async` for anything that may be big. What a file manager needs beyond
+this -- a scan over many threads, times and attributes kept and put back, the
+Recycle Bin -- is `dil::files` (`dil_app(... FILE_TOOLS)`).
+
+### A value and its lock: dil::Guarded
+
+```cpp
+#include "dil/runtime/dil_guarded.h"
+
+dil::Guarded<Stats> stats;
+stats.with([&](Stats& s) { s.done += 1; s.last = name; });      // locked for the call
+const int done = stats.with([](const Stats& s) { return s.done; });
+const Stats copy = stats.get();
+
+dil::Guarded<std::vector<Job>> inbox;
+inbox.with([&](auto& q) { q.push_back(job); });                 // any thread
+for (Job& j : inbox.take()) run(j);                             // all of it, the queue left empty
+```
+
+In place of a `std::mutex` beside the data it protects and a
+`std::lock_guard` remembered at each use: the value is reached only through
+the lock. It is a mutex and a `T`, header-only, the function called in place.
+`lock()` holds it over several statements (`auto s = stats.lock(); s->done =
+0;`). It does not nest -- call nothing inside `with()` that takes the same
+one -- and a reference to the value must not outlive the lock.
+
+### A struct to JSON and back: dil::json::write and read
+
+```cpp
+#include "dil/json/dil_json_struct.h"
+
+ui::Contact c = /* a struct a .dil declares */;
+std::string text = dil::json::write(c).dump();    // {"name":"Ada","tags":["a"],"kind":"Friend"}
+
+dil::json::Value j;
+ui::Contact back;
+if (dil::json::parse(text, j) && dil::json::read(j, back)) { /* ... */ }
+```
+
+By the fields' names, with nothing written per struct: dilc already writes a
+`dil_visit_fields()` beside every struct, and these two are templates over
+it. A number, a bool and a string are JSON's; an enum of a `.dil` is its
+value's name; a colour is `"#aarrggbb"`; a `list<T>` is an array, a
+`map<string, T>` and a struct an object. Reading leaves a field whose member
+is missing or `null` as it was (read into a fresh struct for the defaults, or
+over a loaded one), replaces a list, ignores members the struct has no field
+for, and answers `false` when a member was of the wrong kind -- having read
+all that did fit. A struct of the app's own C++ joins with the same function
+beside it:
+
+```cpp
+struct Server { std::string host; int port = 0; };
+template <class V> void dil_visit_fields(Server& s, V&& v) { v("host", s.host); v("port", s.port); }
+```
 
 ### An app project
 

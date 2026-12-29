@@ -1,0 +1,6 @@
+// A screen for the suite to be built around: dil::fs itself draws nothing.
+
+FsProbe : Item {
+    width: 100
+    height: 100
+}

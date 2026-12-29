@@ -457,6 +457,11 @@ function(_dil_define_support consumer)
               # that calls it.
               "${DIL_ROOT}/runtime/dil_async.cpp"
               "${DIL_ROOT}/runtime/dil_fmt.cpp"
+              # dil::text, the everyday string operations: each function
+              # reached only by code that calls it.
+              "${DIL_ROOT}/runtime/dil_text.cpp"
+              # dil::fs, the everyday file calls: likewise.
+              "${DIL_ROOT}/runtime/dil_fs.cpp"
               "${DIL_ROOT}/runtime/dil_pick.cpp"
               "${DIL_ROOT}/runtime/dil_file_dialog.cpp"
               "${DIL_ROOT}/runtime/dil_request.cpp"

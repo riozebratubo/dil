@@ -551,6 +551,8 @@ add_library(dil_runtime SHARED
     "${DIL_DIR}/runtime/dil_worker.cpp"    # dil::SerialWorker, likewise
     "${DIL_DIR}/runtime/dil_async.cpp"     # dil::async, likewise
     "${DIL_DIR}/runtime/dil_fmt.cpp"       # dil::fmt, likewise
+    "${DIL_DIR}/runtime/dil_text.cpp"      # dil::text, likewise
+    "${DIL_DIR}/runtime/dil_fs.cpp"        # dil::fs, likewise
     "${DIL_DIR}/runtime/dil_request.cpp"   # ...and Request, the same way
     "${DIL_DIR}/runtime/dil_fontelems.cpp" # FontLoader, FontMetrics, TextMetrics
     "${DIL_DIR}/runtime/dil_rich.cpp"      # RichText, for markup built while it runs

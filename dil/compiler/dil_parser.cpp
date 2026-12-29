@@ -884,7 +884,9 @@ private:
     // called, as written. The call is the function's native body, so a C++
     // error in it -- no such function, a parameter of another type -- is
     // reported at the function's line in the .dil.
-    void bind_native(FuncDecl& f, const std::string& to, const Loc& at, bool whole)
+    // What `name` is in the app's C++, given a global's `native "..."` text
+    // (or, `whole`, the text that names it outright).
+    std::string native_callee(const std::string& name, const std::string& to, const Loc& at, bool whole)
     {
         std::string callee;
         bool        placed = false;
@@ -892,13 +894,13 @@ private:
         {
             if (to.compare(i, 6, "{name}") == 0)
             {
-                callee += f.name;
+                callee += name;
                 i      += 6;
                 placed  = true;
             }
             else if (to.compare(i, 7, "{snake}") == 0)
             {
-                callee += snake_name(f.name);
+                callee += snake_name(name);
                 i      += 7;
                 placed  = true;
             }
@@ -906,7 +908,7 @@ private:
                 callee += to[i++];
         }
         if (!placed && !whole)
-            callee += "::" + f.name;
+            callee += "::" + name;
         // What a callee is made of: names, ::, ., ->, and the () of a call
         // that answers the object. Anything else would be C++ of its own,
         // which is what a `native { }` body is for.
@@ -921,6 +923,56 @@ private:
                     "for other C++ write a native { } body");
             callee = "dil_bad_native_";
         }
+        return callee;
+    }
+
+    // `property int total read`, in a `global Jobs native "app::jobs"`: the
+    // property is what app::jobs::total() answers, taken again by the
+    // global's refresh(). `read getTotal` names the getter (the pattern is
+    // applied to it); `read "app::state().total"` is the C++ expression
+    // read, a call or a member, as written. `write`
+    // adds a setter -- setTotal (set_total under {snake}) unless named --
+    // that an assignment in a .dil calls; without it nothing in a .dil may
+    // assign the property.
+    void native_prop(const GlobalDecl& g, PropDecl& p)
+    {
+        if (!p.has_read)
+        {
+            err(p.loc, "'write' goes with 'read': a property the app's C++ holds is read from it too, as in "
+                       "property int " + p.name + " read write");
+            return;
+        }
+        if (!g.has_native_to && (!p.read_whole || (p.has_write && !p.write_whole)))
+        {
+            err(p.read_loc, "'read' with no quoted function needs the global to say where its C++ is: "
+                            "global " + g.name + " native \"app::" + snake_name(g.name) + "\" { ... }");
+            return;
+        }
+        if (p.init || p.twoway || !p.bind_native.empty() || p.persist)
+            err(p.read_loc, "'" + p.name + "' is read from the app's C++, so it takes no value, link, bind "
+                            "or persist of its own");
+        if (p.type.kind == TypeKind::Model || p.type.kind == TypeKind::Table)
+            err(p.read_loc, "a model is given with bind \"...\": 'read' is for a value");
+        std::string setter = p.write_word;
+        if (setter.empty() && !p.name.empty())
+            setter = "set" + std::string(1, (char)std::toupper((unsigned char)p.name[0])) + p.name.substr(1);
+        // A quoted one is the C++ expression that is read, as `bind "..."`
+        // takes one: a call, or a member (`"app::state().total"`).
+        if (p.read_whole)
+            p.native_get = p.read_word;
+        else
+            p.native_get = native_callee(p.read_word.empty() ? p.name : p.read_word, g.native_to, p.read_loc,
+                                         false) + "()";
+        if (p.has_write)
+            p.native_set = native_callee(setter, p.write_whole ? p.write_word : g.native_to, p.read_loc,
+                                         p.write_whole);
+        else
+            p.readonly = true;
+    }
+
+    void bind_native(FuncDecl& f, const std::string& to, const Loc& at, bool whole)
+    {
+        std::string callee = native_callee(f.name, to, at, whole);
         // The last name in it, when it is the .dil's: one C++ keeps for itself
         // is said here rather than as an error in generated code.
         if (!whole)
@@ -977,7 +1029,11 @@ private:
             if ((is_ident("property") && peek(1).kind == Tok::Ident) ||
                 (is_ident("readonly") && peek(1).kind == Tok::Ident && peek(1).text == "property"))
             {
+                in_global_ = true;
                 g.props.push_back(property_decl());
+                in_global_ = false;
+                if (g.props.back().has_read || g.props.back().has_write)
+                    native_prop(g, g.props.back());
                 continue;
             }
             if (is_ident("function") && peek(1).kind == Tok::Ident)
@@ -987,7 +1043,22 @@ private:
             }
             if ((is_ident("signal") || is_ident("callback")) && peek(1).kind == Tok::Ident)
             {
+                in_global_ = true;
                 g.signals.push_back(callback_decl());
+                in_global_ = false;
+                // `signal finished(ok: bool) native`: the app's own
+                // dil::Signal of that name, which attach() connects to it.
+                CallbackDecl& k = g.signals.back();
+                if (k.has_native)
+                {
+                    if (!k.native_whole && !g.has_native_to)
+                        err(k.native_loc, "'native' with no quoted signal needs the global to say where its C++ "
+                                          "is: global " + g.name + " native \"app::" + snake_name(g.name) +
+                                          "\" { ... }");
+                    else
+                        k.native_sig = native_callee(k.name, k.native_whole ? k.native_word : g.native_to,
+                                                     k.native_loc, k.native_whole);
+                }
                 continue;
             }
             err(peek().loc, "a global holds only properties, functions and signals");
@@ -3081,8 +3152,50 @@ private:
                 err(peek().loc, "expected a quoted C++ lvalue after 'bind', as in bind \"app::state.counter\"");
         }
 
+        // `read`, `read getTotal`, `read "app::jobs::total()"`, and `write` the
+        // same way: a global's property that the app's C++ holds
+        // (native_prop). On the declaration's own line. (A native object's
+        // and a native element's are read by their own declaration.)
+        while (in_global_ && (is_ident("read") || is_ident("write")) && peek().loc.line == line)
+        {
+            const Loc  at = peek().loc;
+            const bool rd = next().text == "read";
+            (rd ? p.has_read : p.has_write) = true;
+            if (rd)
+                p.read_loc = at;
+            const bool same = peek().loc.line == line;
+            if (same && peek().kind == Tok::String)
+            {
+                (rd ? p.read_word : p.write_word)   = unescape(next().text);
+                (rd ? p.read_whole : p.write_whole) = true;
+            }
+            else if (same && peek().kind == Tok::Ident && !is_ident("read") && !is_ident("write"))
+                (rd ? p.read_word : p.write_word) = next().text;
+        }
+
         accept_punct(";");
         return p;
+    }
+
+    // `native` or `native "app::jobs::done"` after a global's signal.
+    void signal_native(CallbackDecl& c)
+    {
+        if (!is_ident("native") || peek().loc.line != c.loc.line)
+            return;
+        c.native_loc = peek().loc;
+        next();
+        if (!in_global_)
+        {
+            err(c.native_loc, "a signal that is the app's own C++ signal belongs to a global: a component hears "
+                              "C++ through one, or through a native object");
+            return;
+        }
+        c.has_native = true;
+        if (peek().kind == Tok::String && peek().loc.line == c.loc.line)
+        {
+            c.native_word  = unescape(next().text);
+            c.native_whole = true;
+        }
     }
 
     CallbackDecl callback_decl()
@@ -3102,6 +3215,7 @@ private:
         // `signal changed`, with no parameters, needs no parentheses.
         if (!is_punct("(") || peek().loc.line != c.loc.line)
         {
+            signal_native(c);
             accept_punct(";");
             return c;
         }
@@ -3127,6 +3241,7 @@ private:
             if (!accept_punct(",")) break;
         }
         expect_punct(")");
+        signal_native(c);
         accept_punct(";");
         return c;
     }
@@ -5216,6 +5331,7 @@ private:
     int                       ternaries_ = 0;        // `?:` in the else of `?:`, as deep as this one is
     int                       stmts_     = 0;        // statements inside statements
     bool                      gave_up_  = false;     // too deep: said, and the file abandoned
+    bool                      in_global_ = false;   // a global's property or signal is being read
     bool                      quiet_ = false;   // parsing again what was parsed once
     int                       quiet_errors_ = 0;   // what quiet_ kept to itself
     int                       submenus_ = 0;       // ids nest_submenus() gave submenus written without one

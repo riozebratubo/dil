@@ -3,6 +3,9 @@
 // beyond the struct the .dil declares.
 #pragma once
 
+#include "dil/runtime/dil_signal.h"
+
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -36,6 +39,30 @@ struct Store
     int  sum() const { return total; }
 };
 Store& store();
+
+// State the app's C++ holds, with its own signals: what a global's `read`
+// properties and `native` signals are.
+namespace engine {
+
+struct State
+{
+    bool        running = false;
+    int64_t     total   = 0;       // wider than the .dil's int
+    std::string last_error;
+    int         volume  = 3;
+};
+inline State g;
+
+inline bool               running() { return g.running; }
+inline int64_t            total() { return g.total; }
+inline const std::string& last_error() { return g.last_error; }
+inline int                volume() { return g.volume; }
+inline void               set_volume(int v) { g.volume = v < 0 ? 0 : v > 10 ? 10 : v; }   // it clamps
+
+inline dil::Signal<bool, int> finished;
+inline dil::Signal<>          changed;
+
+} // namespace engine
 
 // A class with statics is named as a namespace is.
 struct Tools
