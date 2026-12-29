@@ -382,12 +382,16 @@ static void print_double(double d, std::string& out)
     for (int prec = 15; prec <= 17; ++prec)
     {
         snprintf(buf, sizeof buf, "%.*g", prec, d);
-        if (strtod(buf, nullptr) == d)
+        if (reread_printed_(buf) == d)
             break;
     }
 
-    out += buf;
-    if (!strpbrk(buf, ".eE"))
+    // '.' for the decimal point whatever the locale printf follows
+    // (dil_json_access.h): "1,5" is not JSON.
+    std::string text = buf;
+    json_decimal_point_(text);
+    out += text;
+    if (!strpbrk(text.c_str(), ".eE"))
         out += ".0";
 }
 
@@ -823,7 +827,7 @@ struct Parser
             // than being clamped to something the server never sent.
         }
 
-        out = Value(strtod(scratch.c_str(), nullptr));
+        out = Value(parse_double_(scratch));
         return true;
     }
 

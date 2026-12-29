@@ -282,6 +282,7 @@ struct NativeWin
     uint64_t drawn = 0;           // the last presented frame, hashed
     float    declared_w = 0.0f;   // a Window's own width and height as written, dp,
     float    declared_h = 0.0f;   //   last seen: a .dil writing them resizes it
+    float    reported_scale = 0.0f;   // px per dp when its place was last told to the .dil (report())
     bool     full = false;        // a Window shown full screen
     bool     sizing = false;      // its border or title bar is being dragged (Windows' modal loop)
     bool     menu_loop = false;   // its system menu is up (another loop of Windows')

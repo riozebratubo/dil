@@ -82,6 +82,7 @@ void report(NativeWin& nw)
     if (!nw.w || !nw.win)
         return;
     const float s = native_scale(nw);
+    nw.reported_scale = s;
     int vis = nw.win->fullscreen ? 5 : nw.win->maximised ? 4 : nw.win->suspended ? 3 : 2;
     // Not up yet: how it was asked to be (showMaximized() on a hidden Window) is not what the window system says.
     if (!nw.shown)
@@ -500,13 +501,19 @@ void prepare_native_window(NativeWin& nw)
     }
     if (w.is_appbar() && (nw.child->dock_stale() || (nw.dock_k > 0.0f && fabsf(dp_to_logical() - nw.dock_k) > 1e-4f)))
         nw.pending |= kWantDock;
+    // The scale moved under it with no move and no resize (Theme.desktopScale written: an app's zoom setting).
+    // The window keeps its pixels, which are other dp now: told to the .dil below, and held to its limits,
+    // which are dp. (Not yet compiled or run on Linux or macOS.)
+    const bool rescaled = nw.shown && nw.reported_scale > 0.0f && fabsf(native_scale(nw) - nw.reported_scale) > 0.0005f;
+    if (rescaled && (w.min_width | w.min_height | w.max_width | w.max_height))
+        nw.pending |= kWantLimits;
     const uint32_t want = nw.pending;
     nw.pending = 0;
     // What the window system did to it (a drag, its first size on screen), told to the .dil -- but not over a
     // place or size the .dil has just written: reported now, the window's old size went into w.width and the
     // resize below put the window back at it (a Window reopened after its width binding moved kept its old
     // size for good: Maczee's apps menu after a layout change, 2026-12-04). The report after it says what it got.
-    if (nw.win->resized && !(want & (kWantX | kWantY | kWantW | kWantH)))
+    if ((nw.win->resized || rescaled) && !(want & (kWantX | kWantY | kWantW | kWantH)))
         report(nw);
     if (!want)
         return;

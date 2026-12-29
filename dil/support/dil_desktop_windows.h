@@ -72,6 +72,7 @@ struct NativeWin
     bool                 stale = true;
     bool                 shown = false;
     float                declared_w = 0.0f, declared_h = 0.0f;
+    float                reported_scale = 0.0f;   // px per dp when its place was last told to the .dil (report())
     // An AppBarWindow's: the dp -> logical px it was last docked at. The
     // app's scale can come after the first dock (a theme's desktopScale, a
     // screen's): docked again when it does, or the strip kept the old

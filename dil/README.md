@@ -20,6 +20,7 @@ dil/controls/     the controls, written in DIL: common/ and one directory per st
 dil/support/      platform glue — Android insets, IME, TalkBack, settings; simulated on desktop
 dil/net/          dil::net — HTTP over JNI on the phone, WinHTTP on the desktop; WebSocket, TCP, UDP; .req requests
 dil/json/         dil::json — the JSON value, its parser and its printer
+dil/search/       dil::search — a typed needle matched against a name and scored (one header)
 dil/sql/          dil::sql — SQLite and the .qry declared queries (opt-in: SQL, QUERIES)
 dil/zip/          dil::zip — a ZIP reader and writer
 dil/xml/          dil::xml — a pull XML parser
@@ -11688,6 +11689,54 @@ other: dil_json_net                   324     Response::json()
 `dil_net_client` is absent from that list because the sample never makes a
 `Client`. An app that calls `get()` and nothing else links the core and the
 backend alone.
+
+## Searching a list as the user types: `dil::search`
+
+`dil/search/dil_search.h` is the engine under a "type to find" box: how well a
+typed needle matches a name, as a number to sort by. One header of templates,
+no state, nothing linked unless it is included.
+
+```cpp
+#include "dil/search/dil_search.h"
+
+const dil::search::Options opt = dil::search::Options::files();
+std::vector<int> hits;   // the letters matched, to highlight
+int s = dil::search::score(name, needle, n, /*partial*/ true, opt, &hits);
+```
+
+`score()` is 0 for no match and higher for better: the needle held as written
+(the whole name, then its start, then a word's start, then anywhere; earlier
+and in a shorter name first), then its words in any order, then -- with
+`partial` -- its letters in order ("vsc" in "Visual Studio Code"), letters
+side by side and at word starts counting most. `find()` answers the cheaper
+question: does it match at all, and where.
+
+The engine does not fold text. Case, accents and width are the app's: each
+system has its own idea of them, and a list searched at every key is usually
+folded once and kept. A name is any type with `size()`, `at(i)` (unit `i`,
+folded as the needle is), `word_start(i)`, `stem()` and `letters()`;
+`dil::search::Folded` is one for text folded ahead of time. Units are any
+integer type.
+
+Every rule and every weight is a member of `Options`, so lists that want
+different things share the code and each keeps its order:
+
+| option | what it switches |
+| --- | --- |
+| `wildcards` | `*` and `?` make the needle a pattern over the whole name |
+| `words_any_order` | "studio visual" finds "Visual Studio" |
+| `one_letter_at_word` | a one-letter needle only at the name's start or a word's |
+| `stem` | the name but its extension counts as the whole name |
+| `letter_mask` | a needle with a letter the name lacks is refused early |
+| `strict_len` | needles up to this length must begin at a word's start |
+| `order_bounded` | letters-in-order always scores under held-as-written |
+| `first_way_past` | past this length, the first placing found, not the best |
+
+and the weights (`held`, `at_start`, `whole`, `at_word`, `ends_word`,
+`letter_beside`, `gap_cost`, ...) are beside them in the header. Two sets are
+given: `Options::files()` for file names (patterns, extensions) and
+`Options::launcher()` for a launcher's names (words in any order, a lone
+letter only at a word's start). `tests/search/` has the engine's tests.
 
 ## Declared requests: `.req`
 

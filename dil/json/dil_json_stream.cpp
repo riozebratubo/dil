@@ -720,7 +720,7 @@ private:
             }
         }
         if (!done)
-            go = h_.number(strtod(num_text_.c_str(), nullptr));
+            go = h_.number(parse_double_(num_text_));
         if (!go)
             return stop();
         value_done();

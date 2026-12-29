@@ -1293,12 +1293,13 @@ void report(NativeWin& nw)
     if (nw.kind != NativeWin::Kind::Window || !nw.w || !nw.hwnd)
         return;
     dil::WindowState& w = *nw.w;
+    const float s = window_scale(nw);
+    nw.reported_scale = s;
     if (::IsIconic(nw.hwnd))
     {
         dil::window_moved(w, w.x, w.y, w.width, w.height, 3);
         return;
     }
-    const float s = window_scale(nw);
     RECT rc{};
     ::GetClientRect(nw.hwnd, &rc);
     const POINT o   = client_origin(nw.hwnd);
@@ -3196,6 +3197,18 @@ void prepare_window(NativeWin& nw)
         return;
     dil::WindowState& w = *nw.w;
     const float s = window_scale(nw);
+
+    // The scale moved under it with no move and no resize (Theme.desktopScale
+    // written: an app's zoom setting). The window keeps its pixels, which are
+    // other dp now: told to the .dil -- its x, y, width and height stayed the
+    // old scale's until the next drag -- and held to its limits, which are dp.
+    if (nw.shown && nw.reported_scale > 0.0f && fabsf(s - nw.reported_scale) > 0.0005f)
+    {
+        if (w.min_width | w.min_height | w.max_width | w.max_height)
+            nw.pending |= kWantLimits;
+        if (!(nw.pending & (kWantX | kWantY | kWantW | kWantH)))
+            report(nw);
+    }
 
     // Its own width and height written again by the .dil (`camera.width =
     // 800`): what the window is, as `w.width = 800` through a property would.

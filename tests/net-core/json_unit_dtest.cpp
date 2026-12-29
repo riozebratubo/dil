@@ -15,6 +15,7 @@
 
 #include "dil/test/dil_test.h"
 
+#include <locale.h>
 #include <string.h>
 
 using namespace dil;
@@ -214,6 +215,35 @@ DIL_TEST(Json, numbers)
     bad_parse("[NaN]", "NaN");
     bad_parse("[Infinity]", "Infinity");
     bad_parse("[-]", "a lone minus");
+}
+
+// JSON's decimal point is '.', whatever locale the process is in: strtod and
+// printf follow LC_NUMERIC, and under one with a decimal comma "1.5" read as 1
+// and 1.5 printed as "1,5".
+DIL_TEST(Json, numbers_under_a_decimal_comma)
+{
+    const std::string was = setlocale(LC_NUMERIC, nullptr);
+    const char*       set = nullptr;
+    for (const char* name : { "de-DE", "de_DE.UTF-8", "de_DE", "pt-BR", "pt_BR.UTF-8", "German", "fr_FR.UTF-8" })
+        if ((set = setlocale(LC_NUMERIC, name)) != nullptr)
+            break;
+    const struct lconv* lc    = localeconv();
+    const bool          comma = set && lc && lc->decimal_point && strcmp(lc->decimal_point, ",") == 0;
+    if (!comma)
+    {
+        setlocale(LC_NUMERIC, was.c_str());
+        DIL_SKIP("this system has no locale with a decimal comma to set");
+    }
+
+    const Value v = ok_parse("[1.5, 0.1, -2.25e3, 3.0]", "doubles, under a decimal comma");
+    const bool   read = v[0].to_double() == 1.5 && v[1].to_double() == 0.1 && v[2].to_double() == -2250.0;
+    const std::string text = v.dump();
+    const std::string hard = ok_parse("[0.30000000000000004]", "an awkward one").dump();
+    setlocale(LC_NUMERIC, was.c_str());   // (before the checks: a failed one must not leave it set)
+
+    check(read, "a double is read by JSON's point, not the locale's");
+    check_str(text, "[1.5,0.1,-2250.0,3.0]", "and printed with it");
+    check_str(hard, "[0.30000000000000004]", "the shortest round trip still holds");
 }
 
 //-----------------------------------------------------------------------------
