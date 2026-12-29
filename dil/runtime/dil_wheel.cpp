@@ -60,8 +60,19 @@ HoverHandler::HoverHandler() : PointerHandler(Kind::Hover)
 
 void HoverHandler::handle_hover(const Ctx&, Vec2 p, bool inside)
 {
-    px_ = p.x;
-    py_ = p.y;
+    // From the corner of the item the handler is on, as the controls that read
+    // `point` take it: a popup's window keeps room for its shadow round the
+    // card, and a ComboBox's list lit the row after the one under the pointer.
+    // Worked out when the pointer moves, not at every pass: an item that moves
+    // under a resting pointer is not the pointer moving, and must not take the
+    // highlight from the keys.
+    if (p.x != raw_x_ || p.y != raw_y_)
+    {
+        raw_x_ = p.x;
+        raw_y_ = p.y;
+        px_    = parent ? p.x - parent->frame.x : p.x;
+        py_    = parent ? p.y - parent->frame.y : p.y;
+    }
 
     if (inside == hovered_)
         return;

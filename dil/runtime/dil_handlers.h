@@ -267,6 +267,7 @@ public:
     HoverHandler();
 
     bool  hovered() const { return hovered_; }
+    // Where the pointer is, from the corner of the item it is on (px).
     float point_x() const { return px_; }
     float point_y() const { return py_; }
 
@@ -280,6 +281,7 @@ public:
 private:
     bool  hovered_ = false;
     float px_ = 0.0f, py_ = 0.0f;
+    float raw_x_ = 0.0f, raw_y_ = 0.0f;   // the pointer px_, py_ were worked out from, as it came in
 };
 
 //-----------------------------------------------------------------------------

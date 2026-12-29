@@ -982,6 +982,12 @@ DIL_TEST(Input, wheel_and_hover)
     check(hover.hovered(), "back again");
     w.leave(box);
     check(!hover.hovered(), "and a pointer that leaves the surface hovers nothing");
+
+    // Away from the window's corner, as a popup's card is inside its shadow.
+    lay_out(box, w.c, dil::Rect{ 24, 30, 80, 80 });
+    w.hover(box, 40, 41);
+    check_near(hover.point_x(), 16, "the point is from the item's own corner");
+    check_near(hover.point_y(), 11, "down as well as across");
 }
 
 int   g_clicks = 0, g_double_clicks = 0, g_holds = 0, g_entered = 0, g_exited = 0, g_canceled = 0;
