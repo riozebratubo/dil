@@ -19,4 +19,15 @@ if(UNIX)
     target_link_libraries(dil_worker_lib PUBLIC Threads::Threads)
 endif()
 
+# dil::async: the pool, the worker's queue it can run on, and the signals an
+# owner's going is told by.
+add_library(dil_async_lib STATIC
+    "${REPO}/dil/runtime/dil_async.cpp"
+    "${REPO}/dil/runtime/dil_signal.cpp")
+target_compile_features(dil_async_lib PUBLIC cxx_std_17)
+target_include_directories(dil_async_lib PUBLIC "${REPO}")
+target_link_libraries(dil_async_lib PUBLIC dil_worker_lib)
+
+dil_add_test(async_test SOURCES "${CMAKE_CURRENT_LIST_DIR}/async_test.cpp" LIBS dil_async_lib LABELS runtime)
+
 dil_add_test(worker_test SOURCES "${CMAKE_CURRENT_LIST_DIR}/worker_test.cpp" LIBS dil_worker_lib LABELS runtime)

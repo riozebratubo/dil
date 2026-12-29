@@ -1,0 +1,12 @@
+// The .dil's own way of writing values into text, for dil::fmt to be compared
+// with: what `{}` writes in C++ is what "{value}" writes here.
+
+FmtProbe : Item {
+    width: 100
+    height: 100
+    property int n: 0
+    property real r: 0
+    property bool b: false
+    property string s: ""
+    readonly property string line: "{n} {r} {b} {s}"
+}

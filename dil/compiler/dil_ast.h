@@ -862,6 +862,11 @@ struct FuncDecl
     // (GlobalDecl::controller).
     bool                 dispatched  = false;
 
+    // `native "app::jobs::cancel"`, or a body-less function of a
+    // `global X native "app::jobs"`: native, its C++ one call of this with
+    // the function's parameters (`native` holds that call).
+    std::string          native_call;
+
     // Filled in by sema.
     std::vector<char> param_used;         // one per parameter
     bool              writes   = false;   // assigns state or emits, itself or through a call
@@ -2050,6 +2055,15 @@ struct GlobalDecl
     // registered does nothing (and answers its type's default), said once in
     // the log.
     bool                  controller = false;
+
+    // `global Jobs native "app::jobs" { function cancel(id: int) }`: its
+    // functions written with no body call the app's own C++ functions
+    // directly -- app::jobs::cancel(id) -- with nothing between: no object to
+    // register and no virtual call. The text is a namespace (or a class with
+    // statics), or a pattern with {name} or {snake} in it
+    // ("app::jobs::{snake}", "app::store().{name}").
+    bool                  has_native_to = false;
+    std::string           native_to;
 
     // Lowered from a .nav: `Nav.Route.book` reads its enum,
     // NavRoute, and `Nav.book.push(42)` calls its book_push.

@@ -620,7 +620,11 @@ what it reads besides its parameters, by name (`title`, `list.offset`,
 `box.width`), and a binding that calls it depends on exactly those. `reads()`
 says it reads nothing but its parameters. A native function with a `reads` list
 is `const`: `self` and the elements are const inside it, so a write does not
-compile, which is what makes it safe for a binding to call. One with no list may
+compile, which is what makes it safe for a binding to call. A function that only
+passes its parameters on to one C++ function names it instead of a body --
+`function hash(text: string) -> int reads() native "app::hash_of"` -- and a
+global can say it once for all of its functions
+([Globals over C++ functions](#globals-over-c-functions)). One with no list may
 do anything, so only a handler can call it, directly or through other functions.
 A native handler needs no list, because nothing reads what a handler does.
 
@@ -4876,6 +4880,27 @@ existed a global said "this happened" with a counter property a
 `Connections { onXCountChanged }` watched; that still works, and is still the way to
 say "this is now true".
 
+A global's signal reaches every listener. One that is meant for one of them --
+the window showing pane 3, the page of one device -- carries who it is for, and
+each handler says which it takes with `when (...)` before its body:
+
+```dil fragment
+global Fx { signal renameAsked(pane: int, name: string) }
+
+Connections {
+    target: Fx
+    function onRenameAsked(pane, name) when (pane == win.pane) { rename.open(name) }
+}
+```
+
+The handler runs only when the test holds; it is the body inside an `if`, so a
+listener it is not for costs that one comparison. Any handler written in DIL
+takes one -- `onCountChanged: when (count > 10) { warn() }` -- and the signal's
+parameters are in scope in it as they are in the body. (Before this an event for
+one window was a counter in that window's state, bumped by C++ and watched with
+`on<Counter>Changed`; a signal says what happened, carries its arguments, and
+needs no property.)
+
 #### Reflected globals
 
 ```dil
@@ -4955,6 +4980,58 @@ Since the interface's methods and parameters carry the .dil's names, a
 body-less function or a parameter named with a C++ keyword (`delete`, `new`,
 `default`, ...) is an error, as is a property named `controller` (the
 global's `controller()` is its accessor).
+
+#### Globals over C++ functions
+
+```dil fragment
+global Jobs native "app::jobs"
+{
+    function cancel(id: int)
+    function isRunning(id: int) -> bool reads()
+    function resume(id: int) native "app::jobs::resume_cut"       // another name
+    function label(id: int) -> string native { return app::jobs::title(id) + "..."; }
+}
+```
+
+`native "app::jobs"` after a global's name says where its functions written
+with no body are: each is one direct call of the app's C++ function of the
+same name there, with the function's parameters in order --
+`Jobs.cancel(7)` is `app::jobs::cancel(7)`. Nothing sits between: no object to
+register, no virtual call, nothing to keep in step but the two signatures, and
+the compiler checks those. It is what a function whose `native { }` body only
+passed its parameters on was, without the body:
+
+```dil fragment
+function cancel(id: int) native { app::jobs::cancel(id); }      // before
+function cancel(id: int)                                        // in `global Jobs native "app::jobs"`
+```
+
+The text names a namespace or a class with static functions. With a
+placeholder in it, it is a pattern:
+
+| written | `nextName()` calls |
+|---|---|
+| `native "app::jobs"` | `app::jobs::nextName()` |
+| `native "app::jobs::{snake}"` | `app::jobs::next_name()` -- the name in snake case (`copyAll` is `copy_all`, `nextURL` is `next_url`) |
+| `native "app::store().{name}"` | `app::store().nextName()` -- a member of what a function answers |
+| `native "g_jobs->{name}"` | `g_jobs->nextName()` |
+
+A function may name its own -- `function resume(id: int) native
+"app::jobs::resume_cut"`, the callee as written -- in any global and in a
+component too, and one with a `native { }` body keeps it. The C++ must be
+declared where the generated code sees it: the header in a `native { #include
+... }` block of the file. A call that does not compile -- no such function, a
+parameter of another type -- is reported at the function's line in the `.dil`.
+A function named with a C++ keyword (`delete`, `new`) cannot be found by its
+name: dilc says so, and its own `native "..."` names what it calls.
+
+`reads(...)` means what it does on any native function: with it a binding may
+call the function, and is worked out again when what it lists changes.
+
+Against `controller`: a controller is an object, so a test can register a fake
+and a call with none registered does nothing; this is a call the linker
+resolves, cheaper and with nothing to register, for an app whose C++ is
+functions or one long-lived object. A global is one or the other.
 
 #### Keyed reactive reads
 
@@ -9837,6 +9914,115 @@ for tearing down the link this was batching writes for, where the queued
 values are for a connection that is gone. Header-only (no thread, no
 timer of its own): `put()`/`put_now()` may be called from any thread,
 `pump()` from one at a time -- typically a `SerialWorker`'s tick.
+
+### Slow work and its answer: dil::async and dil::Alive
+
+`dil/runtime/dil_async.h`'s **`dil::async(work, done)`** is the thread, the
+`dil::post()` back, and the question of whether what the answer is for still
+exists, in one call:
+
+```cpp
+#include "dil/runtime/dil_async.h"
+
+// work: a background thread.  done: the frame thread, with what work returned.
+dil::async([path] { return count_words(path); },
+           [](int words) { ui::Stats::set_words(words); });
+
+// With an owner -- a dil::Receiver or a component: no answer once it has gone.
+dil::async(this, [id] { return load_profile(id); },
+           [this](Profile p) { show(std::move(p)); });
+
+// In order, on a worker of the app's own (one database connection, one device).
+dil::async(db_worker, [id] { return read_row(id); }, [](Row r) { /* ... */ });
+```
+
+`work` may take as long as it needs and returns anything that can be moved
+(or nothing: `done()` then takes nothing). `done` runs at the top of a frame,
+so it may touch a screen, a model or a global. Capture by value: `work` runs
+after the calling function has returned. With an owner, `done` belongs to it
+as a signal's `connect(owner, ...)` listener does: the owner's going destroys
+`done` and what it captured, on the frame thread, and the work's result is
+dropped when it arrives. The work itself is not interrupted -- work that
+should stop early reads a flag of the app's own.
+
+Without a worker the work runs on a small pool every call shares: threads
+started as work arrives (one per core, eight at most), each ending when there
+is no more, so an idle app holds none and nothing waits to be joined when the
+program ends. It starts in the order given and ends in any order.
+
+For work that reports as it goes -- progress, a line at a time -- the same
+check is **`dil::Alive`** (`dil/runtime/dil_after.h`), a member of the object
+the reports are for:
+
+```cpp
+#include "dil/runtime/dil_after.h"
+#include "dil/runtime/dil_worker.h"
+
+class Backup
+{
+public:
+    void start()
+    {
+        worker_.post([this] {
+            for (int i = 0; i < 100; ++i)
+                alive_.post([this, i] { set_progress(i); });   // the frame thread, if Backup is still there
+        });
+    }
+
+private:
+    void set_progress(int percent);
+    dil::Alive        alive_;    // before the worker: destroyed after it
+    dil::SerialWorker worker_;
+};
+```
+
+`alive_.post(fn)`, from any thread, is `dil::post(fn)` unless the `Alive` has
+been destroyed by the time the frame thread gets to it; then `fn` is not
+called and `this` is not touched. `alive_.mark()` is the `std::weak_ptr` it
+checks, for a callback the app carries further itself (a network reply, a
+picker's answer): `if (mark.lock()) ...` on the frame thread.
+
+### Text with values in it: dil::fmt
+
+```cpp
+#include "dil/runtime/dil_fmt.h"
+
+dil::fmt("{} of {}", done, total)                 // "3 of 12"
+dil::fmt("{1}, {0}", first, last)                 // by number: a translation may turn them round
+dil::fmt("{:.1} MB in {:02}:{:02}", mb, min, sec) // "12.5 MB in 03:07"
+dil::fmt("{:>8}|{:<6}|{:x}", "name", 42, 255)     // "    name|42    |ff"
+dil::fmt_to(line, "{}\n", path);                  // appended to `line`
+```
+
+In place of `std::to_string(a) + " of " + std::to_string(b)`, of `snprintf`
+into a buffer sized by guess, and of a `%d` handed a string. The values are
+checked when it is compiled: whole numbers, reals, bools, characters, text (a
+`std::string`, a `string_view`, a literal) and enums (as their number).
+
+A plain `{}` writes what `"{value}"` writes in a `.dil`: a whole number in
+full, a real in the fewest digits that read back as the same number (`0.1 +
+0.2` is `0.30000000000000004`; `{:.2}` for `0.30`), a bool as `true` or
+`false`. After a `:`, each part optional and in this order:
+
+| part | |
+|---|---|
+| `<` `>` `^` | to the left, the right or the middle of the width (numbers lean right, text left) |
+| `0` | a number's width filled with zeros after its sign: `{:05}` writes `-0042` |
+| a number | the width, in characters (code points); it never cuts |
+| `.3` | a real: that many digits after the point; text: at most that many characters |
+| `x` `X` | a whole number in hexadecimal |
+| `e` | a real with an exponent: `{:.2e}` writes `1.50e+03` |
+
+`{{` and `}}` write one brace. A place that cannot be filled -- no such value,
+a part that does not parse or does not go with the value -- is written out as
+it stands, so the mistake shows in the text and nothing is read that is not
+there. Nothing here follows the user's language: a number for a person to
+read in theirs is `dil::i18n::format_number`.
+
+What it costs: a call builds one small array of its values on the stack and
+calls one function every call shares (`dil_fmt.cpp`: `snprintf`, no streams,
+no `<format>`). An app that never calls it links none of it; the same holds
+for `dil::async`.
 
 ### An app project
 

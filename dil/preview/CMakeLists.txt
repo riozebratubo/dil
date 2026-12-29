@@ -549,6 +549,8 @@ add_library(dil_runtime SHARED
     "${DIL_DIR}/runtime/dil_file_dialog.cpp"   # the FileDialog control's native half
     "${DIL_DIR}/runtime/dil_after.cpp"     # dil::after/every, for an app's C++ -- likewise
     "${DIL_DIR}/runtime/dil_worker.cpp"    # dil::SerialWorker, likewise
+    "${DIL_DIR}/runtime/dil_async.cpp"     # dil::async, likewise
+    "${DIL_DIR}/runtime/dil_fmt.cpp"       # dil::fmt, likewise
     "${DIL_DIR}/runtime/dil_request.cpp"   # ...and Request, the same way
     "${DIL_DIR}/runtime/dil_fontelems.cpp" # FontLoader, FontMetrics, TextMetrics
     "${DIL_DIR}/runtime/dil_rich.cpp"      # RichText, for markup built while it runs

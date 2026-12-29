@@ -453,6 +453,10 @@ function(_dil_define_support consumer)
               # dil::SerialWorker: reached only by code
               # that makes one.
               "${DIL_ROOT}/runtime/dil_worker.cpp"
+              # dil::async's pool, and dil::fmt: each reached only by code
+              # that calls it.
+              "${DIL_ROOT}/runtime/dil_async.cpp"
+              "${DIL_ROOT}/runtime/dil_fmt.cpp"
               "${DIL_ROOT}/runtime/dil_pick.cpp"
               "${DIL_ROOT}/runtime/dil_file_dialog.cpp"
               "${DIL_ROOT}/runtime/dil_request.cpp"

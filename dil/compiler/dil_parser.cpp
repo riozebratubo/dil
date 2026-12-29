@@ -1,5 +1,7 @@
 #include "dil_parser.h"
 
+#include "dil_cxx_names.h"
+
 #include <algorithm>
 #include <cctype>
 #include <functional>
@@ -825,19 +827,116 @@ private:
     }
 
     // What may come between a global's name and its `{`, in any order:
-    // `reflect` (its reflection table in every build) and `controller` (its
-    // body-less functions go to an object the app registers).
-    static bool global_modifier(const Token& t)
+    // `reflect` (its reflection table in every build), `controller` (its
+    // body-less functions go to an object the app registers) and
+    // `native "app::jobs"` (they call the app's C++ functions of that
+    // namespace directly). How many tokens the one at `k` takes; 0 for none.
+    int global_modifier(int k) const
     {
-        return t.kind == Tok::Ident && (t.text == "reflect" || t.text == "controller");
+        const Token& t = peek(k);
+        if (t.kind != Tok::Ident)
+            return 0;
+        if (t.text == "reflect" || t.text == "controller")
+            return 1;
+        if (t.text == "native" && peek(k + 1).kind == Tok::String)
+            return 2;
+        return 0;
     }
 
     // From token `k` on, modifiers and then the global's `{`.
     bool global_head_ends(int k)
     {
-        while (global_modifier(peek(k)))
-            ++k;
+        while (const int n = global_modifier(k))
+            k += n;
         return is_punct("{", k);
+    }
+
+    // `nextName` as C++ written in snake case spells it: next_name. A run of
+    // capitals is one word (`nextURL` next_url, `URLNext` url_next).
+    static std::string snake_name(const std::string& n)
+    {
+        std::string s;
+        for (size_t i = 0; i < n.size(); ++i)
+        {
+            const unsigned char ch = (unsigned char)n[i];
+            if (std::isupper(ch))
+            {
+                const bool after_small = i > 0 && (std::islower((unsigned char)n[i - 1]) ||
+                                                   std::isdigit((unsigned char)n[i - 1]));
+                const bool word_start  = i > 0 && std::isupper((unsigned char)n[i - 1]) && i + 1 < n.size() &&
+                                         std::islower((unsigned char)n[i + 1]);
+                if (after_small || word_start)
+                    s += '_';
+                s += (char)std::tolower(ch);
+            }
+            else
+                s += (char)ch;
+        }
+        return s;
+    }
+
+    // A function whose C++ is one call of the app's own function with its
+    // parameters, in order: `to` says which. "app::jobs" is a namespace (or a
+    // class with statics): the function of the .dil's name in it. With a
+    // placeholder it is a pattern -- "app::jobs::{snake}" calls next_name for
+    // `nextName`, "app::store().{name}" a member of what store() returns.
+    // `whole` (a function's own `native "app::jobs::resume_cut"`): what is
+    // called, as written. The call is the function's native body, so a C++
+    // error in it -- no such function, a parameter of another type -- is
+    // reported at the function's line in the .dil.
+    void bind_native(FuncDecl& f, const std::string& to, const Loc& at, bool whole)
+    {
+        std::string callee;
+        bool        placed = false;
+        for (size_t i = 0; i < to.size();)
+        {
+            if (to.compare(i, 6, "{name}") == 0)
+            {
+                callee += f.name;
+                i      += 6;
+                placed  = true;
+            }
+            else if (to.compare(i, 7, "{snake}") == 0)
+            {
+                callee += snake_name(f.name);
+                i      += 7;
+                placed  = true;
+            }
+            else
+                callee += to[i++];
+        }
+        if (!placed && !whole)
+            callee += "::" + f.name;
+        // What a callee is made of: names, ::, ., ->, and the () of a call
+        // that answers the object. Anything else would be C++ of its own,
+        // which is what a `native { }` body is for.
+        bool ok = !callee.empty();
+        for (const char ch : callee)
+            ok = ok && (std::isalnum((unsigned char)ch) || ch == '_' || ch == ':' || ch == '.' || ch == '-' ||
+                        ch == '>' || ch == '(' || ch == ')' || ch == '<' || ch == ',' || ch == ' ');
+        if (!ok)
+        {
+            err(at, "native \"" + to + "\" names what is called -- a namespace (\"app::jobs\"), a function "
+                    "(\"app::jobs::cancel\") or a pattern with {name} or {snake} (\"app::jobs::{snake}\"); "
+                    "for other C++ write a native { } body");
+            callee = "dil_bad_native_";
+        }
+        // The last name in it, when it is the .dil's: one C++ keeps for itself
+        // is said here rather than as an error in generated code.
+        if (!whole)
+        {
+            const std::string called = to.find("{snake}") != std::string::npos ? snake_name(f.name) : f.name;
+            if (dil::cxx::is_keyword(called))
+                err(f.loc, "'" + f.name + "' would call " + callee + ", and '" + called +
+                               "' is a C++ word: name the function otherwise, or give it its own native \"...\"");
+        }
+        std::string args;
+        for (size_t i = 0; i < f.params.size(); ++i)
+            args += (i ? ", " : "") + f.params[i].name;
+        f.is_native    = true;
+        f.native_call  = callee;
+        f.native       = std::string(f.ret == Type::Void ? " " : " return ") + callee + "(" + args + ");";
+        f.native_line  = at.line;
     }
 
     // global Theme { property color accent: "#7a5af0" }
@@ -847,14 +946,27 @@ private:
         g.loc = peek().loc;
         next();   // 'global'
         g.name = next().text;
-        while (global_modifier(peek()))
+        Loc native_at;
+        while (global_modifier(0))
         {
             const Token& t = next();
-            bool&        flag = t.text == "reflect" ? g.reflect : g.controller;
+            if (t.text == "native")
+            {
+                if (g.has_native_to)
+                    err(t.loc, "'native' is written twice");
+                g.has_native_to = true;
+                g.native_to     = next().text;
+                native_at       = t.loc;
+                continue;
+            }
+            bool& flag = t.text == "reflect" ? g.reflect : g.controller;
             if (flag)
                 err(t.loc, "'" + t.text + "' is written twice");
             flag = true;
         }
+        if (g.controller && g.has_native_to)
+            err(native_at, "a global is 'controller' or 'native \"...\"', not both: each says where its "
+                           "body-less functions go");
         next();   // '{'
         while (!at_end() && !is_punct("}"))
         {
@@ -870,7 +982,7 @@ private:
             }
             if (is_ident("function") && peek(1).kind == Tok::Ident)
             {
-                g.funcs.push_back(func_decl(g.controller));
+                g.funcs.push_back(func_decl(g.controller, g.has_native_to ? &g.native_to : nullptr));
                 continue;
             }
             if ((is_ident("signal") || is_ident("callback")) && peek(1).kind == Tok::Ident)
@@ -3021,7 +3133,9 @@ private:
 
     // `bodyless`: in a `global X controller`, a function may end after its
     // signature (and reads list): its C++ is the controller's method.
-    FuncDecl func_decl(bool bodyless = false)
+    // `native_to`: in a `global X native "app::jobs"`, such a function calls
+    // the app's C++ function that names (bind_native).
+    FuncDecl func_decl(bool bodyless = false, const std::string* native_to = nullptr)
     {
         FuncDecl f;
         f.loc = peek().loc;
@@ -3132,6 +3246,26 @@ private:
             f.is_native   = true;
             f.native      = raw.text;
             f.native_line = raw.loc.line;
+            return f;
+        }
+
+        // `function resume(id: int) native "app::jobs::resume_cut"`: its C++
+        // is that function, called with its parameters.
+        if (is_ident("native") && peek(1).kind == Tok::String)
+        {
+            next();
+            const Token& to = next();
+            accept_punct(";");
+            bind_native(f, to.text, to.loc, true);
+            return f;
+        }
+
+        // In a `global X native "app::jobs"`, a function with no body: the
+        // app's function of its name there.
+        if (native_to && !is_punct("{"))
+        {
+            accept_punct(";");
+            bind_native(f, *native_to, f.loc, false);
             return f;
         }
 
@@ -3397,8 +3531,35 @@ private:
     void handler_body(Handler& h)
     {
         arrow_params(h);
+
+        // `function onAsked(pane, text) when (pane == win.pane) { ... }`, and
+        // `onAsked: when (pane == win.pane) { ... }`: the handler runs only
+        // when the test holds -- how one of many listeners of a global's
+        // signal takes the events meant for it. It is the body inside an
+        // `if`, no more. Only `when (...)` followed by a `{` is one: a
+        // statement that calls a function named `when` stays a statement.
+        ExprPtr   guard;
+        const Loc guard_at = peek().loc;
+        if (is_ident("when") && is_punct("(", 1))
+        {
+            const size_t back = i_;
+            next();   // 'when'
+            next();   // '('
+            ExprPtr test = expr();
+            if (is_punct(")") && (is_punct("{", 1) || (is_ident("native", 1) && peek(2).kind == Tok::Raw)))
+            {
+                next();   // ')'
+                guard = std::move(test);
+            }
+            else
+                i_ = back;
+        }
+
         if (is_ident("native") && peek(1).kind == Tok::Raw)
         {
+            if (guard)
+                err(guard_at, "a native handler makes its test in its own C++: 'when (...)' goes with a "
+                              "handler written in DIL");
             next();
             const Token& raw = next();
             h.is_native   = true;
@@ -3416,6 +3577,17 @@ private:
         {
             h.body.stmts.push_back(stmt());
             accept_punct(";");
+        }
+
+        if (guard)
+        {
+            auto s   = std::make_unique<Stmt>();
+            s->loc   = guard_at;
+            s->kind  = StmtKind::If;
+            s->value = std::move(guard);
+            s->body  = std::move(h.body.stmts);
+            h.body.stmts.clear();
+            h.body.stmts.push_back(std::move(s));
         }
     }
 

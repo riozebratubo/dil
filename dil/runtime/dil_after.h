@@ -27,6 +27,8 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <utility>
 
 namespace dil {
 
@@ -66,6 +68,56 @@ TimerHandle every(int ms, std::function<void()> fn);
 // or a global. Posts run in the order they were made. The one call here that
 // is not frame-thread only.
 void post(std::function<void()> fn);
+
+// A post that is dropped when what it is for has gone. A member (or a base)
+// of an object whose work on another thread hands results back to it:
+//
+//     class Uploader
+//     {
+//         void step(int done) { ... }
+//         dil::Alive       alive_;     // before the worker: destroyed after it
+//         dil::SerialWorker worker_;
+//         void start() { worker_.post([this] { ...; alive_.post([this] { step(1); }); }); }
+//     };
+//
+// alive_.post(fn), from ANY thread, is dil::post(fn) -- unless the Alive has
+// been destroyed by the time the frame thread gets to it, when `fn` is not
+// called: what it captured (`this`) is not touched. Destroy the owner on the
+// frame thread, as everything a screen touches is. 16 bytes; copying one
+// gives the copy a life of its own.
+//
+// (For a result computed off the frame thread in one piece, dil::async in
+// dil_async.h takes the owner itself; this is for work that reports as it goes.)
+class Alive
+{
+public:
+    Alive()
+        : mark_(std::make_shared<char>(char(0)))
+    {
+    }
+    Alive(const Alive&)
+        : Alive()
+    {
+    }
+    Alive& operator=(const Alive&) { return *this; }
+
+    // `fn` on the frame thread at the top of the next frame, if this is still there then.
+    template <class F>
+    void post(F fn) const
+    {
+        dil::post([mark = std::weak_ptr<char>(mark_), fn = std::move(fn)]() mutable {
+            if (mark.lock())
+                fn();
+        });
+    }
+
+    // What post() checks, for code that carries it further itself (a network
+    // callback, a timer): `if (still.lock()) ...` on the frame thread.
+    std::weak_ptr<char> mark() const { return mark_; }
+
+private:
+    std::shared_ptr<char> mark_;
+};
 
 // Runs whatever has been posted, now. The frame loop calls it; a test program
 // with no frame loop calls it itself while it waits.

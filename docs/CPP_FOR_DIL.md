@@ -130,6 +130,14 @@ A few C++ habits to know:
 - `(int)x` converts `x` to an `int`, cutting off the fraction.
 - `printf("%s", name.c_str())` prints; `%d` an int, `%f` a double, `%s` a
   string's `c_str()`.
+- To build text from values, `dil::fmt` (`dil/runtime/dil_fmt.h`) is written
+  the way a `.dil` writes one, and its values are checked when it is compiled:
+  `dil::fmt("{} of {}", done, total)` is `"3 of 12"`, `dil::fmt("{:.1} MB", mb)`
+  is `"12.5 MB"`. It takes the place of `std::to_string(a) + " of " + ...` and
+  of `snprintf` into a buffer.
+- DIL's own string functions -- `dil::str_trim`, `str_split`, `str_join`,
+  `str_replace_all`, `str_starts_with` and the rest a `.dil` has -- are in
+  `dil/runtime/dil_builtins.h`, for C++ to call too.
 
 ## 3. Functions and references
 
@@ -337,9 +345,30 @@ void count_in_background(const std::string& path)
 }
 ```
 
+That pattern -- a thread, the slow work, a `dil::post()` back -- is one call,
+`dil::async` (`dil/runtime/dil_async.h`): the first function runs on a
+background thread, the second on the frame thread with what the first returned.
+
+```cpp
+#include "dil/runtime/dil_async.h"
+
+void count_in_background(const std::string& path)
+{
+    dil::async([path] { return slow_count(path); },     // off the frame thread
+               [](int n) { screen.set_count(n); });     // back on it
+}
+```
+
+Given an owner first -- `dil::async(this, work, done)`, the owner a
+`dil::Receiver` or a component -- `done` is not called once the owner has gone,
+which is the usual way a callback comes to touch something that no longer
+exists. Work that reports as it goes posts through a `dil::Alive` member
+instead (`alive_.post([this, i] { set_progress(i); })`), dropped the same way.
+
 For a steady stream of background work, `dil::SerialWorker`
 (`dil/runtime/dil_worker.h`) is one thread with a queue: `io.post(task)` runs
-tasks in order on it. Do not share one `dil::sql::Database` between threads:
+tasks in order on it, and `dil::async(io, work, done)` does the same with an
+answer. Do not share one `dil::sql::Database` between threads:
 open one per thread.
 
 ---
@@ -498,6 +527,26 @@ recomputed exactly when one of them changes. Without the list, a native
 function may only be called from handlers.
 
 A C++ error inside a native body is reported at its line in the `.dil` file.
+
+**A function that is a C++ function.** Most native functions only pass their
+parameters on: `function cancel(id: int) native { app::jobs::cancel(id); }`.
+Name the C++ function instead of writing the call, or name the namespace once
+for a whole global and leave the bodies out:
+
+```dil fragment
+global Jobs native "app::jobs"
+{
+    function cancel(id: int)                                   // app::jobs::cancel(id)
+    function isRunning(id: int) -> bool reads()                // a binding may call it
+    function resume(id: int) native "app::jobs::resume_cut"    // another name
+}
+```
+
+Each is a direct call, as if written by hand; a mismatch between the two
+signatures is a compile error at the `.dil` line.
+`native "app::jobs::{snake}"` calls `next_name` for `nextName`, and
+`native "app::store().{name}"` a member of an object
+([the reference](../dil/README.md#globals-over-c-functions)).
 
 ## 11. From C++ to the screen: setters, globals, callbacks
 
@@ -669,6 +718,7 @@ needs (fake data, for instance).
 | symptom | cause |
 | --- | --- |
 | a crash in a callback, or garbage text | a lambda captured a local by reference (`[&]`) and ran after the function returned: capture by value |
+| a crash when a slow answer arrives after its page was closed | the callback's object was gone: `dil::async(owner, ...)`, `connect(owner, ...)` or a `dil::Alive` member drop the answer instead |
 | a scan, sound, process or request stops at once | the handle `start`/`open`/`connect` returned was not kept |
 | the screen does not update | a value was changed some way other than its setter (`self.set_x()`, `ui::Global::set_x()`), or a native function used in a binding has no `reads(...)` |
 | a random crash under load | a screen or global was touched from another thread: go through `dil::post()` |
