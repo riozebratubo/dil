@@ -7590,7 +7590,11 @@ It takes `hoverEnabled`, `acceptedButtons`, `preventStealing`,
 default -- half the common 800), `doubleClickInterval` and `cursorShape` (`Dil.SizeHorCursor`
 and the rest of Dil.CursorShape: the pointer's shape over the area, hover-enabled or
 not, kept while a press it took is held; the topmost area or HoverHandler under the
-pointer that names one wins. Shown by the Windows host;
+pointer that names one wins. Shown by the desktop hosts: Windows, Linux and the Mac.
+A `TextInput` and a `TextEdit` name the I-beam themselves where a mouse edits or
+selects, a text's link the hand when the element has `onLinkActivated`, and a header
+view's edge the split arrows when it can be dragged; an area above them that names a
+shape still wins.
 `dil::input::cursor_shape()` says what a frame found); reports `pressed`, `containsMouse`, `containsPress`,
 `pressedButtons`, `mouseX` and `mouseY`, and -- DIL's own --
 `velocityX` and `velocityY`, how fast the pointer was moving in dp a second as
@@ -8474,7 +8478,7 @@ does: "4:05", "1:02:03".
 ```cmake
 dil_app(
     ...
-    ACCESSIBILITY)   # TalkBack, Narrator, VoiceOver read the screen
+    ACCESSIBILITY)   # TalkBack, Narrator, VoiceOver, Orca read the screen
 ```
 
 Without the word an app pays nothing for it. dilc leaves out every
@@ -8483,7 +8487,7 @@ state) silently, the app's own with one warning per file -- so no element
 carries a `dil::AccessibleAttached` or a binding feeding one. The hosts never
 call a bridge, and the bridges are not compiled in: no `DilAccessView` in the
 Android dex, no UI Automation provider, no NSAccessibility or UIAccessibility
-classes. The preview and `dil::test` follow the same flag
+classes, no AT-SPI objects on a Linux desktop's accessibility bus. The preview and `dil::test` follow the same flag
 (`dil_add_test(... ACCESSIBILITY)`), so what `role:` and `name:` selectors and
 `--dump-a11y` find is what the app ships. Leaving it out makes the app
 invisible to screen readers: a store's review or accessibility law (the EU
@@ -10564,6 +10568,17 @@ colour, text scale, followed live), the FileChooser and OpenURI portals, Inhibit
 Secret Service for `dil::secret`, `org.freedesktop.Application` for single instance. Data goes to
 `$XDG_DATA_HOME/<id>`, caches to `$XDG_CACHE_HOME/<id>`, and `--log` writes `$XDG_STATE_HOME/<id>/logs`.
 
+**Screen readers** (an app with `ACCESSIBILITY`). The tree TalkBack reads is put on the desktop's accessibility
+bus as AT-SPI2 objects (`dil/support/linux/dil_a11y_atspi.*`, over the same D-Bus client: no libatspi and no ATK
+are linked or loaded), which is what Orca, Accerciser and dogtail read: the application, its window as a frame,
+and an object for each node, with roles, names, descriptions, states, frames and the node at a point; `click` for
+what takes a press, `increment` and `decrement` for a slider; and events for focus, checks, names, children that
+come and go, the window activated, and announcements. Nothing is walked until something reads -- the desktop says
+a screen reader runs, or a client has asked past the application object -- and with no accessibility bus there is
+one log line and no bridge. The main window only; an editor's text and a slider's number are not in the tree, as
+on the other systems. Written and checked for syntax only so far: `tools/linux/atspi-smoke.py` drives a built app
+through libatspi, and `tests/controls-a11y/LINUX-ATSPI-CHECK.md` is the list for a Linux desktop.
+
 **Tests.** `tests/dil-test.sh` is the Linux counterpart of `dil-test.ps1`; `--arch aarch64` runs under
 `qemu-aarch64-static` against the aarch64 sysroot (what that shows and does not: real GPU drivers and
 speed are not checked).
@@ -10581,6 +10596,9 @@ and Ninja.
 ./build.sh --platform macos --mac-arch x86_64 samples/notes   # one slice, faster while developing
 ./build.sh --platform macos --no-zip --run samples/fetch      # stop at the .app, and start it
 ./build.sh --platform macos --sign "Developer ID Application: You (TEAMID)" --notarize myprofile ../myapp
+./build.sh --platform macos --sign "Developer ID Application: You (TEAMID)" --notarize myprofile --dmg ../myapp
+./build.sh --platform macos --store --sign "Apple Distribution: You (TEAMID)" \
+           --installer-sign "3rd Party Mac Developer Installer: You (TEAMID)" --profile MyApp.provisionprofile ../myapp
 tools/macos/build-all-macos.sh                        # every app with a MacManifest.json
 ```
 
@@ -10592,7 +10610,11 @@ run -- and zipped with `ditto`, so the signature survives. `--sign` signs with a
 runtime on and only the entitlements the manifest's usages need; `--notarize <profile>` submits the zip with
 `notarytool` (a keychain profile made with `xcrun notarytool store-credentials`) and staples the ticket. An app
 downloaded unsigned is quarantined by Gatekeeper: right-click > Open the first time, or `xattr -d
-com.apple.quarantine`.
+com.apple.quarantine`. `--dmg` also makes `out/<app>-macos.dmg`, the app beside a link to `/Applications`, signed
+and notarized as the app is (`tools/macos/make-dmg.sh`). `--store` makes the Mac App Store's package instead,
+`out/<app>-macos-store.pkg`: the bundle signed with a distribution identity inside the App Sandbox, with the
+store profile's identifiers, in a signed installer (`tools/macos/store-macos.sh`; `docs/RELEASE.md`, "The Mac App
+Store", says what the sandbox changes for an app). The store path was written without a Mac and has not been run.
 
 **The window.** A real Mac window: resizable, Retina-sharp (`Screen.*` is the content in points, 1 dp is 1 point,
 and the backing scale is the density), and remembered (position, size, zoomed) in the app's data folder, put back
@@ -10689,8 +10711,11 @@ boot-time reasons DIL's APIs need; no tracking, no collected data), and for an a
 `Frameworks/pdfium.framework` (the prebuilt dylib wrapped as an embedded framework: iOS takes no loose dylib).
 The simulator build is signed ad hoc. A device build needs `--sign` (an Apple Development identity) and `--profile` (a
 development provisioning profile, embedded and its entitlements used): `.ipa` is `Payload/<App>.app` zipped. A free
-Personal Team's profiles last seven days. App Store and TestFlight builds are not in this plan (an `.ipa` signed for
-distribution, export compliance and review are theirs).
+Personal Team's profiles last seven days. `--store`, with a distribution identity and an App Store profile, makes
+`out/<app>-store.ipa`, what the App Store and TestFlight take: the icon in an asset catalog (`actool`, from one
+1024 px picture, `--icon`), the Info.plist keys Xcode would have written, and the store profile's entitlements
+(`tools/ios/store-ios.sh`; `--validate` and `--upload` hand it to App Store Connect). It needs the full Xcode, was
+written without a Mac and has not been run: `docs/RELEASE.md`, "The App Store and TestFlight".
 
 **The app.** One window scene, one view controller, one DIL view -- no storyboard and no nib; the launch screen is the
 system's. `main` brings the platform up and calls `dil_main` as on every host; `app.run<S>()` hands the thread to UIKit

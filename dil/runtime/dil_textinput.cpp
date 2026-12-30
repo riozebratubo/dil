@@ -1973,6 +1973,20 @@ TextInput::Press::Press(TextInput& t) : PointerHandler(Kind::MouseArea), t_(t)
     item_like = true;
 }
 
+// A desktop's own fields: the I-beam where a mouse edits or selects, the hand
+// over a link that answers a click, and nothing of its own (what is under it,
+// or the arrow) over text that can be neither edited nor selected.
+int TextInput::Press::cursor_at(const Ctx&, Vec2 at) const
+{
+    if (cursor_shape >= 0)
+        return cursor_shape;
+    if (t_.on_link_activated && !t_.links_.empty() && !t_.link_at_px(t_.to_local(at)).empty())
+        return 13;   // Dil.PointingHandCursor
+    if (t_.read_only && !t_.select_by_mouse)
+        return -1;
+    return 4;        // Dil.IBeamCursor
+}
+
 // A tap, or a mouse press: focus, and the cursor where it landed -- the word,
 // when it follows the last one quickly and close by.
 void TextInput::place(const Ctx& c, Vec2 at)

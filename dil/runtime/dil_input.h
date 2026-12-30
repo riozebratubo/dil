@@ -362,6 +362,10 @@ public:
     // MouseArea's own handler answers with the area's.
     int cursor_shape = -1;
     virtual int cursor() const { return cursor_shape; }
+    // The same, asked with where the pointer is (the frame's pixels), for a
+    // handler whose shape depends on it: a text's hand over a link, a table
+    // header's resize arrows on a column's edge. What the hover pass asks.
+    virtual int cursor_at(const Ctx&, Vec2) const { return cursor(); }
     // The hover pass's own: where this handler stood among those hovered the
     // last time (-1: it was not), and a scratch mark while a pass sorts them.
     int  hover_rank_ = -1;

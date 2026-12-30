@@ -458,6 +458,7 @@ $ScriptSuites = @(
     # tests\runtime-input\pointer-1111-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
     # tests\runtime-input\flick-1111-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
     # tests\runtime-input\text-mouse-1112-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
+    # tests\runtime-input\cursor-1229-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
     # tests\runtime-visuals\path-1112-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
     # tests\runtime-visuals\image-1112-dtest.ps1 -- in tests\regress\probes-material-bundle.ps1's one exe
     # ...and a screen reader starting reaches the names below a holder at rest

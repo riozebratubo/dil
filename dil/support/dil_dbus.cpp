@@ -1103,6 +1103,8 @@ void Connection::close()
     pending_.clear();
     matches_.clear();
     objects_.clear();
+    tree_prefix_.clear();
+    tree_ = MethodHandler();
     unique_name_.clear();
     fds_ok_ = false;
 }
@@ -1643,7 +1645,9 @@ void Connection::handle(Message& m)
             return;
         }
         std::map<std::string, MethodHandler>::iterator it = objects_.find(m.path);
-        if (it == objects_.end()) {
+        const bool in_tree = it == objects_.end() && tree_ && !tree_prefix_.empty() &&
+                             m.path.compare(0, tree_prefix_.size(), tree_prefix_) == 0;
+        if (it == objects_.end() && !in_tree) {
             if (want_reply) {
                 Message r = Message::error_to(m, "org.freedesktop.DBus.Error.UnknownObject",
                                               "No object at " + m.path);
@@ -1651,7 +1655,7 @@ void Connection::handle(Message& m)
             }
             return;
         }
-        MethodHandler h = it->second;
+        MethodHandler h = in_tree ? tree_ : it->second;
         std::vector<Value> out;
         std::string en, et;
         const bool ok = h(m, out, en, et);
@@ -1789,6 +1793,12 @@ void Connection::export_object(const std::string& path, MethodHandler h)
 void Connection::unexport_object(const std::string& path)
 {
     objects_.erase(path);
+}
+
+void Connection::export_tree(const std::string& prefix, MethodHandler h)
+{
+    tree_prefix_ = prefix;
+    tree_        = prefix.empty() ? MethodHandler() : std::move(h);
 }
 
 bool Connection::send_signal(const std::string& path, const std::string& iface, const std::string& member,

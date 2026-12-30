@@ -4,9 +4,13 @@
 #   tools/ios/build-ios.sh --project DIR [--variant V] [--clean] [--sdk simulator|device] [--arch ARCHS]
 #                          [--sign IDENTITY] [--profile FILE.mobileprovision] [--share-profile FILE] [--no-ipa]
 #                          [--run [--sim NAME|UDID]] [--install --device NAME|UDID]
+#                          [--store [--icon FILE.png] [--no-encryption|--encryption]
+#                                   [--validate|--upload --api-key ID --api-issuer UUID]]
 #
 # Output: out/<app>-ios-sim/<App>.app (simulator: x86_64 + arm64, ad-hoc signed) or
 #         out/<app>-ios-device/<App>.app and out/<app>.ipa (device: arm64, signed with --sign and --profile).
+#         With --store (a device build, --sign a distribution identity, --profile an App Store profile):
+#         out/<app>-store.ipa, what the App Store and TestFlight take (tools/ios/store-ios.sh).
 # No Xcode project: CMake with Ninja assembles the bundle, and Xcode's own tools finish it -- codesign here,
 # simctl and devicectl to run it.
 #
@@ -20,6 +24,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export DIL_ROOT="$root"
 
 project='' variant='' clean=0 sdk=simulator archs='' sign='' profile='' share_profile='' ipa=1 run=0 sim='iPhone 17 Pro' install=0 device='' extra=()
+store=0 store_args=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --project) project="$2"; shift 2 ;;
@@ -35,10 +40,20 @@ while [ $# -gt 0 ]; do
         --sim) sim="$2"; shift 2 ;;
         --install) install=1; shift ;;
         --device) device="$2"; shift 2 ;;
+        --store) store=1; shift ;;
+        --no-encryption|--encryption|--validate|--upload) store_args+=("$1"); shift ;;
+        --icon|--api-key|--api-issuer) store_args+=("$1" "$2"); shift 2 ;;
         *) extra+=("$1"); shift ;;
     esac
 done
 die() { echo "build-ios: $*" >&2; exit 1; }
+if [ "$store" = 1 ]; then
+    [ "$sdk" = device ] || die "--store is a device build (--sdk device)"
+    [ -n "$sign" ] && [ -n "$profile" ] || die "--store needs --sign (\"Apple Distribution: ...\") and --profile (an App Store profile)"
+    [ "$run" = 0 ] && [ "$install" = 0 ] || die "a --store build does not install: the store's signature runs only from TestFlight or the store"
+else
+    [ ${#store_args[@]} -eq 0 ] || die "${store_args[0]} is for --store"
+fi
 [ -d "$project" ] || die "no app project at '$project'"
 case "$sdk" in simulator|device) ;; *) die "--sdk is simulator or device" ;; esac
 case "$archs" in
@@ -88,6 +103,19 @@ exe="$dest/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$dest/Info.p
 strip -x "$exe"
 for f in "$dest"/Frameworks/*.framework/*; do [ -f "$f" ] && [ ! "${f##*.}" = plist ] && strip -x "$f" 2>/dev/null || true; done
 cp "$build/gen/PrivacyInfo.xcprivacy" "$dest/PrivacyInfo.xcprivacy" 2>/dev/null || true
+
+# The App Store's build: store-ios.sh finishes the bundle, signs it with the distribution identity and makes
+# the .ipa (and uploads it, when asked).
+if [ "$store" = 1 ]; then
+    args=(--app "$dest" --sign "$sign" --profile "$profile" --out "$root/out/$app_full-store.ipa")
+    [ -z "$share_profile" ] || args+=(--share-profile "$share_profile")
+    # the picture the build's icons were made from, unless --icon names another
+    case " ${store_args[*]-} " in
+        *' --icon '*) ;;
+        *) [ ! -f "$build/gen/icon-source.txt" ] || args+=(--icon "$(cat "$build/gen/icon-source.txt")") ;;
+    esac
+    exec bash "$root/tools/ios/store-ios.sh" "${args[@]}" ${store_args[@]+"${store_args[@]}"}
+fi
 
 # Signing: everything inside first, then the bundle. The simulator takes ad hoc; a device needs an identity and the
 # provisioning profile (embedded), and is signed with the entitlements the profile grants.

@@ -43,7 +43,6 @@ These were raised for a decision and have not been decided yet.
 | A `for`/`if` whose count or condition reads a child component's computed property | can create and drop copies for an in-between value in one frame | no in-between copies | 11-12 |
 | `lineHeight` ≠ 1 with `verticalAlignment` centre/bottom | the extra spacing stays under every line, so a centred single line at `lineHeight: 1.5` sits about a quarter line higher | aligns as if the last line had its natural height | 11-12 |
 | An int literal where a real is wanted | becomes a real: `property real r: n * 2` gives 4000000000 while `let v = n * 2` wraps to -294967296 (n = 2000000000) | — (JavaScript numbers) | 11-11 |
-| Mouse cursor shapes | `cursorShape` on a MouseArea or a HoverHandler works on Windows (11-16); the controls set none, so the pointer stays an arrow over a text field, a link, a SplitView handle; Linux and the Mac show none yet | `cursorShape`, and the I-beam, hand and resize cursors its controls set | 11-16 |
 | Outside press with several popups open | closes all of them | Qt 6.12 closes only the topmost | 11-11 |
 | RowLayout/ColumnLayout room to spare (no stretch factors given) | shared equally among the children that fill | shared in proportion to each filler's preferred size (`QGridLayoutEngine`) | 11-05 |
 | `Layout.horizontalStretchFactor` / `verticalStretchFactor` | a CSS flex line: proportions of the factors, held between preferred and maximum; no factor keeps the preferred size | the grid engine's own factors | 12-20 |
@@ -194,6 +193,15 @@ Also in [From Qt to DIL, chapter 7](from_qt_to_dil/07-input-animation-states.md)
   once). (11-12)
 - Slider/RangeSlider: a press waits for the drag (the touch rule). Switch: any
   sideways drag belongs to the thumb (Qt toggles on a release anywhere). (11-12)
+- The pointer's shape (shown on Windows, Linux and the Mac). A `TextInput` or a
+  `TextEdit` shows the I-beam where a mouse edits or selects, and names no shape
+  when it is `readOnly` with `selectByMouse: false` (Qt's keeps the I-beam). A
+  link shows the hand only where clicking it does something: the element has
+  `onLinkActivated`. A header view's edge shows the split arrows when it can be
+  dragged. A `cursorShape` written on a MouseArea or a HoverHandler above any of
+  them wins, as the topmost that names one always does. The Mac has no wait,
+  busy, help or up-arrow cursor (the arrow stays), and its diagonal resize
+  arrows need macOS 15. (11-16, 12-29)
 
 ## Keyboard and focus
 

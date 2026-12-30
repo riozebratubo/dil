@@ -6,8 +6,9 @@
 # for their role, name and state -- carries a dil::AccessibleAttached, and the
 # host bridges the tree to the platform's screen reader: TalkBack (Android,
 # dil/support/android/dil/DilAccessView.java), UI Automation (Windows,
-# dil_win32_uia.cpp), NSAccessibility (macOS) and UIAccessibility (iOS). Even
-# then the tree is only walked while a screen reader is actually running.
+# dil_win32_uia.cpp), NSAccessibility (macOS), UIAccessibility (iOS) and AT-SPI2
+# (Linux, dil/support/linux/dil_a11y_atspi.cpp, for Orca). Even then the tree
+# is only walked while a screen reader is actually running.
 #
 # Without it, dilc (no --accessibility) leaves every Accessible.* out -- an
 # app's own with a warning, the controls' silently -- the hosts never call a
@@ -50,6 +51,6 @@ function(dil_a11y_filter_sources srcs_var)
         return()
     endif()
     set(_s "${${srcs_var}}")
-    list(FILTER _s EXCLUDE REGEX "(dil_win32_uia\\.cpp|dil_a11y_cocoa\\.mm|dil_a11y_uikit\\.mm|DilAccessView\\.java)$")
+    list(FILTER _s EXCLUDE REGEX "(dil_win32_uia\\.cpp|dil_a11y_cocoa\\.mm|dil_a11y_uikit\\.mm|dil_a11y_atspi\\.cpp|DilAccessView\\.java)$")
     set(${srcs_var} "${_s}" PARENT_SCOPE)
 endfunction()

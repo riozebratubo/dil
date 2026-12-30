@@ -33,10 +33,21 @@
 #   --run                      Linux, macOS: start the result
 #   --no-zip                   macOS: stop at out/<app>-macos/<App>.app
 #   --sign ID / --notarize P   macOS: Developer ID signing and notarization (default: ad hoc)
+#   --dmg                      macOS: also out/<app>-macos.dmg, signed and notarized as the app is
+#   --store                    macOS, iOS: the App Store's build instead. --sign is then the distribution
+#                              identity ("Apple Distribution: ...") and --profile the store's provisioning
+#                              profile; macOS also takes --installer-sign ID ("3rd Party Mac Developer
+#                              Installer: ...") and --sandbox LIST. Out: out/<app>-macos-store.pkg,
+#                              out/<app>-store.ipa. docs/RELEASE.md has the whole path.
+#   --no-encryption            --store: the app uses no encryption of its own (ITSAppUsesNonExemptEncryption)
+#   --icon FILE.png            --store, iOS: the 1024 px icon of the store's listing
+#   --validate / --upload      --store: have App Store Connect check the result, or upload it; with
+#                              --api-key ID --api-issuer UUID (an App Store Connect API key)
 #   --mac-arch universal|arm64|x86_64   macOS slices (default universal)
 #   --sdk simulator|device     iOS: the simulator (x86_64 + arm64, ad hoc signed) or a device (arm64) (default simulator)
 #   --ios-arch ARCHS           iOS: arm64, x86_64 or universal
-#   --profile FILE             iOS device: the development provisioning profile (with --sign: a signing identity)
+#   --profile FILE             iOS device: the development provisioning profile (with --sign: a signing identity);
+#                              with --store, macOS too: the App Store profile
 #   --sim NAME                 iOS: the simulator --run uses (default "iPhone 17 Pro")
 #   --device NAME|UDID         iOS: the device --install uses
 #   --dil-root DIR             the DIL checkout that builds the app, when it is not this one: its own build.sh
@@ -67,6 +78,7 @@ platform=android abi=arm64-v8a abi_given=0 aab=0 armv7=0 arch="$(uname -m)" min_
 clean=0 install=0 serial="${ANDROID_SERIAL:-}" project='' variant=''
 appimage=1 run=0 tools_only=0 debug=0 app_arg='' extra=() zip=1 sign='' notarize='' mac_arch=universal
 ios_sdk=simulator ios_arch='' profile='' sim='iPhone 17 Pro' device= local_dil=0
+dmg=0 store=0 installer_sign='' sandbox='' store_icon='' store_args=()
 
 usage() { sed -n '2,/^set -e/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; }
 die() { echo "build.sh: $*" >&2; exit 1; }
@@ -75,7 +87,8 @@ orig_args=("$@")
 while [ $# -gt 0 ]; do
     case "$1" in
         --platform|--project|--variant|--abi|--arch|--min-sdk|--target-sdk|--stl|--serial|--sign|--notarize|--mac-arch|\
-        --sdk|--ios-arch|--profile|--sim|--device|--dil-root) [ $# -ge 2 ] || die "$1 needs a value (see --help)" ;;
+        --sdk|--ios-arch|--profile|--sim|--device|--dil-root|--installer-sign|--sandbox|--icon|--api-key|--api-issuer)
+            [ $# -ge 2 ] || die "$1 needs a value (see --help)" ;;
     esac
     case "$1" in
         --platform) platform="$2"; shift 2 ;;
@@ -103,6 +116,13 @@ while [ $# -gt 0 ]; do
         --profile)  profile="$2"; shift 2 ;;
         --sim)      sim="$2"; shift 2 ;;
         --device)   device="$2"; shift 2 ;;
+        --dmg)      dmg=1; shift ;;
+        --store)    store=1; shift ;;
+        --installer-sign) installer_sign="$2"; shift 2 ;;
+        --no-encryption|--encryption|--validate|--upload) store_args+=("$1"); shift ;;
+        --sandbox)  sandbox="$2"; shift 2 ;;
+        --icon)     store_icon="$2"; shift 2 ;;
+        --api-key|--api-issuer) store_args+=("$1" "$2"); shift 2 ;;
         --tools)    tools_only=1; shift ;;
         --local-dil) local_dil=1; shift ;;
         --dil-root) dil_root_arg="$2"; shift 2 ;;
@@ -135,9 +155,9 @@ for a in ${orig_args[@]+"${orig_args[@]}"}; do
         --install) for_='android ios' ;;
         --arch|--no-appimage) for_='linux' ;;
         --run) for_='linux macos ios' ;;
-        --no-zip|--notarize|--mac-arch) for_='macos' ;;
-        --sign) for_='macos ios' ;;
-        --sdk|--ios-arch|--profile|--sim|--device) for_='ios' ;;
+        --no-zip|--notarize|--mac-arch|--dmg|--installer-sign|--sandbox) for_='macos' ;;
+        --sign|--store|--profile|--no-encryption|--encryption|--validate|--upload|--api-key|--api-issuer) for_='macos ios' ;;
+        --sdk|--ios-arch|--sim|--device|--icon) for_='ios' ;;
         *) continue ;;
     esac
     case " $for_ " in *" $platform "*) ;; *) echo "warning: $a does nothing for --platform $platform (it is for: $for_)" >&2 ;; esac
@@ -239,6 +259,12 @@ if [ "$platform" = macos ]; then
     [ -z "$sign" ] || args+=(--sign "$sign")
     [ -z "$notarize" ] || args+=(--notarize "$notarize")
     [ "$debug" = 0 ] || args+=(--debug)
+    [ "$dmg" = 0 ] || args+=(--dmg)
+    [ "$store" = 0 ] || args+=(--store)
+    [ -z "$installer_sign" ] || args+=(--installer-sign "$installer_sign")
+    [ -z "$profile" ] || args+=(--profile "$profile")
+    [ -z "$sandbox" ] || args+=(--sandbox "$sandbox")
+    args+=(${store_args[@]+"${store_args[@]}"})
     args+=("$dil_local_def")
     exec "$root/tools/macos/build-macos.sh" "${args[@]}" ${extra[@]+"${extra[@]}"}
 fi
@@ -253,6 +279,9 @@ if [ "$platform" = ios ]; then
     [ -z "$profile" ] || args+=(--profile "$profile")
     [ "$run" = 0 ] || args+=(--run --sim "$sim")
     [ "$install" = 0 ] || args+=(--install --device "$device")
+    [ "$store" = 0 ] || args+=(--store)
+    [ -z "$store_icon" ] || args+=(--icon "$store_icon")
+    args+=(${store_args[@]+"${store_args[@]}"})
     args+=("$dil_local_def")
     exec "$root/tools/ios/build-ios.sh" "${args[@]}" ${extra[@]+"${extra[@]}"}
 fi

@@ -84,8 +84,8 @@ Five facts shape everything else in this guide:
    platforms work them out always.
 5. **One tree, every platform.** The same `dil::a11y::tree()` feeds TalkBack
    (Android), UI Automation (Windows: Narrator, NVDA, JAWS), NSAccessibility
-   (macOS: VoiceOver) and UIAccessibility (iOS: VoiceOver), and the preview's
-   inspector. Write `Accessible.*` once.
+   (macOS: VoiceOver), UIAccessibility (iOS: VoiceOver) and AT-SPI (Linux:
+   Orca), and the preview's inspector. Write `Accessible.*` once.
 
 What a node carries (`dil/runtime/dil_a11y.h`, `dil::a11y::Node`):
 
@@ -1523,7 +1523,7 @@ Accessibility → TalkBack, or hold both volume keys):
 | **Windows** | UI Automation provider (`dil/support/dil_win32_uia.cpp`) | control types, Name, HelpText, Invoke on clickable nodes, Toggle on check boxes and switches, SelectionItem on radio buttons, focus (a slider's moves the keyboard focus to it, for the arrows); every `Window` its own UIA root | UIA probes driven (`tests/controls-a11y/uia-*.ps1`); Narrator listening pass **owed** |
 | **macOS** | NSAccessibility (`dil/support/macos/dil_a11y_cocoa.mm`) | roles, labels, help, frames, focus, check state, press; increment/decrement and value on sliders; switch subrole | compile and VoiceOver pass **owed** |
 | **iOS** | UIAccessibility (`dil/support/ios/dil_a11y_uikit.mm`) | roles to traits, labels, hints, frames, check state, activate, two-finger Z (Back), three-finger scroll; sliders adjustable (increment/decrement, their value); editors' values not in the tree yet | VoiceOver pass **owed** |
-| **Linux** | **none** — no AT-SPI bridge | Orca does not see a DIL app | — |
+| **Linux** | AT-SPI2 on the desktop's accessibility bus (`dil/support/linux/dil_a11y_atspi.cpp`), over DIL's own D-Bus client: no libatspi, no ATK | roles, names, descriptions, states (enabled, focused, checked, selected), frames and the node at a point; `click` on clickable nodes, `increment` and `decrement` on sliders; events for focus, checks, names, children that come and go, the window activated, and announcements (a toast). Walked only once something reads: the desktop says a screen reader runs, or a client has asked. The main window only; no Text or Value interface (an editor's text and a slider's number are not in the tree, as elsewhere); an Orca before 46 on X11 does not hear its own key commands inside the window | written on 2026-12-29 and checked for syntax only: the Linux build, `tools/linux/atspi-smoke.py` and the Orca listening pass are **owed** (`tests/controls-a11y/LINUX-ATSPI-CHECK.md`) |
 | **the preview** | its inspector reads `dil::a11y::tree()` directly | everything the tree carries | yes |
 
 Text size: Android `Configuration.fontScale`, Windows' *Text size*, iOS Dynamic

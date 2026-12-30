@@ -146,6 +146,18 @@ public:
             point_ = -1;
     }
 
+    // The resize arrows on an edge that can be dragged, and while one is.
+    int cursor_at(const Ctx& c, Vec2 at) const override
+    {
+        if (cursor_shape >= 0)
+            return cursor_shape;
+        if (!(horizontal_ ? t_.resizable_columns : t_.resizable_rows))
+            return -1;
+        if (point_ < 0 && edge_at(c, at) < 0)
+            return -1;
+        return horizontal_ ? 12 : 11;   // Dil.SplitHCursor, Dil.SplitVCursor
+    }
+
 private:
     // The column whose right edge, or the row whose bottom edge, the point is
     // on; -1 for none.

@@ -207,6 +207,20 @@ struct Service
             et = "no " + call.member;
             return false;
         });
+        // A folder of objects that come and go (export_tree): every path under it whose last part is a
+        // number says where it is; the handler refuses the others.
+        conn.export_tree("/org/dil/tree/", [this](const Message& call, std::vector<Value>& out, std::string& en,
+                                                  std::string& et) {
+            ++calls;
+            const char last = call.path.empty() ? 'x' : call.path[call.path.size() - 1];
+            if (last < '0' || last > '9') {
+                en = "org.freedesktop.DBus.Error.UnknownObject";
+                et = call.path;
+                return false;
+            }
+            out.push_back(Value::String(call.path));
+            return true;
+        });
         th = std::thread([this] {
             while (!stop) {
                 pollfd p = { conn.fd(), POLLIN, 0 };
@@ -748,6 +762,33 @@ DIL_TEST(DBusBus, errors_come_back_as_errors)
     COMPARE(r.error_name, std::string("org.freedesktop.DBus.Error.UnknownObject"));
     VERIFY(c.call(Message::method_call("org.dil.test.Errors", "/org/dil/Obj", "org.dil.Test", "Nothing"), r, err));
     COMPARE(r.error_name, std::string("org.freedesktop.DBus.Error.UnknownMethod"));
+}
+
+DIL_TEST(DBusBus, a_tree_answers_for_every_path_under_it)
+{
+    if (!daemon_().ok)
+        SKIP("dbus-daemon could not be started");
+    Connection c;
+    std::string err;
+    VERIFY2(c.connect_address(daemon_().address, err), err.c_str());
+    Service s;
+    VERIFY(s.start("org.dil.test.Tree"));
+    Message r;
+    VERIFY(c.call(Message::method_call("org.dil.test.Tree", "/org/dil/tree/7", "org.dil.Test", "Where"), r, err));
+    VERIFY(!r.is_error());
+    COMPARE(r.body.size(), size_t(1));
+    COMPARE(r.body[0].str(), std::string("/org/dil/tree/7"));
+    VERIFY(c.call(Message::method_call("org.dil.test.Tree", "/org/dil/tree/a/42", "org.dil.Test", "Where"), r, err));
+    COMPARE(r.body[0].str(), std::string("/org/dil/tree/a/42"));
+    // What the handler refuses, and what is outside the folder.
+    VERIFY(c.call(Message::method_call("org.dil.test.Tree", "/org/dil/tree/gone", "org.dil.Test", "Where"), r, err));
+    COMPARE(r.error_name, std::string("org.freedesktop.DBus.Error.UnknownObject"));
+    VERIFY(c.call(Message::method_call("org.dil.test.Tree", "/org/dil/trees/7", "org.dil.Test", "Where"), r, err));
+    COMPARE(r.error_name, std::string("org.freedesktop.DBus.Error.UnknownObject"));
+    // An object of its own wins over the folder it would be in.
+    VERIFY(c.call(Message::method_call("org.dil.test.Tree", "/org/dil/Obj", "org.dil.Test", "Echo", { Value::Uint32(3) }), r, err));
+    COMPARE(r.body.size(), size_t(1));
+    COMPARE(r.body[0].uint(), uint64_t(3));
 }
 
 DIL_TEST(DBusBus, every_type_survives_a_trip_through_another_client)

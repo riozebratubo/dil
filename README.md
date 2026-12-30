@@ -160,7 +160,8 @@ version is a git tag of this repository, installed the first time a build asks f
 - Shapes, a canvas, layers, effects and shaders; animations, springs, states and gestures
 - Models and views that create only the rows on screen
 - Right-to-left text, shaping, emoji, hyphenation, translations and locale-aware dates
-- Screen readers: TalkBack on Android, UI Automation on Windows, VoiceOver on macOS and iOS
+- Screen readers: TalkBack on Android, UI Automation on Windows, VoiceOver on macOS and iOS,
+  AT-SPI (Orca) on Linux
 - Several windows, menus and a system tray icon on the desktop
 
 **Modules**

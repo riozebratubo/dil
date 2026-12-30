@@ -555,6 +555,8 @@ private:
         void handle_cancel(const Ctx& c, EventPoint& p) override;
         void handle_hold(const Ctx& c, EventPoint& p) override;
         bool approves_takeover(const PointerHandler& by) const override;
+        // The I-beam over text a mouse can select or edit, the hand over a link.
+        int  cursor_at(const Ctx& c, Vec2 at) const override;
 
     private:
         TextInput& t_;

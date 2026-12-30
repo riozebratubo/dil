@@ -256,6 +256,12 @@ public:
     // with no object gets org.freedesktop.DBus.Error.UnknownObject.
     void export_object(const std::string& path, MethodHandler h);
     void unexport_object(const std::string& path);
+    // Answers calls to every path that begins with `prefix` and has no object of
+    // its own -- objects that come and go faster than they could be exported
+    // one by one (the accessibility tree's nodes). One prefix at a time; an
+    // empty one takes it back. The handler says which paths exist: for one that
+    // does not it answers false with org.freedesktop.DBus.Error.UnknownObject.
+    void export_tree(const std::string& prefix, MethodHandler h);
 
     bool send_signal(const std::string& path, const std::string& iface, const std::string& member,
                      std::vector<Value> args = {}, const std::string& destination = std::string());
@@ -296,6 +302,8 @@ private:
     std::map<uint32_t, Pending> pending_;
     std::map<uint32_t, Match>   matches_;
     std::map<std::string, MethodHandler> objects_;
+    std::string   tree_prefix_;
+    MethodHandler tree_;
     bool        in_dispatch_ = false;
 };
 

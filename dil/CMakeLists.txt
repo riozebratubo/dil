@@ -915,6 +915,9 @@ function(_dil_define_support consumer)
                               # Our own D-Bus client and what rides on it: the XDG portals (settings, file
                               # dialogs, open-uri, inhibit), the Secret Service, single instance.
                               "${DIL_ROOT}/support/dil_dbus.cpp"
+                              # ACCESSIBILITY's bridge to the accessibility bus (AT-SPI2), taken out again
+                              # without the word (dil_a11y_filter_sources).
+                              "${DIL_ROOT}/support/linux/dil_a11y_atspi.cpp"
                               # systemd user timers: dil::work, dil::alarm and scheduled notifications
                               # start the program later with it (D92 stage 4).
                               "${DIL_ROOT}/support/linux/dil_user_timers.cpp"

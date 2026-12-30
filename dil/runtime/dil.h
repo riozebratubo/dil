@@ -2012,6 +2012,8 @@ public:
     void handle_press(const Ctx& c, EventPoint& p) override;
     void handle_release(const Ctx& c, EventPoint& p) override;
     void handle_cancel(const Ctx& c, EventPoint& p) override;
+    // The hand over a link; nothing of its own anywhere else in the text.
+    int  cursor_at(const Ctx& c, Vec2 at) const override;
 
 private:
     Text&       t_;

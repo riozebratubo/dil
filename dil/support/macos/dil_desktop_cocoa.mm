@@ -2466,6 +2466,17 @@ void show_cursor(int dil_shape)
     case 11: c = NSCursor.resizeUpDownCursor; break;
     case 6:
     case 12: c = NSCursor.resizeLeftRightCursor; break;
+    case 7:    // SizeBDiagCursor: the arrows a window's top right and bottom left corners show
+    case 8:    // SizeFDiagCursor: its top left and bottom right
+        // macOS 15's; before it AppKit has no public cursor for a diagonal, and the arrow stays.
+        c = NSCursor.arrowCursor;
+#if defined(__MAC_15_0) && __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_15_0
+        if (@available(macOS 15.0, *))
+            c = [NSCursor frameResizeCursorFromPosition:(dil_shape == 7 ? NSCursorFrameResizePositionTopRight
+                                                                        : NSCursorFrameResizePositionTopLeft)
+                                           inDirections:NSCursorFrameResizeDirectionsAll];
+#endif
+        break;
     case 13: c = NSCursor.pointingHandCursor; break;
     case 14: c = NSCursor.operationNotAllowedCursor; break;
     case 17: c = NSCursor.openHandCursor; break;

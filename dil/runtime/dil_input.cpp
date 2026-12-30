@@ -514,11 +514,14 @@ void hover(const Ctx& c, Item& root, const InputEvent& e)
     s.cursor_ = 0;
     if (!leaving)
         for (const PointerHandler* h : g_hits)
-            if (h->enabled && h->cursor() >= 0)
+        {
+            const int shape = h->enabled ? h->cursor_at(c, at) : -1;
+            if (shape >= 0)
             {
-                s.cursor_ = h->cursor();
+                s.cursor_ = shape;
                 break;
             }
+        }
 
     // A copy: a handler told it is hovered may do anything, this list included.
     // Those the pointer has left hear so first, in the order they were hovered

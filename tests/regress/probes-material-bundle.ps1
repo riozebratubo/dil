@@ -247,6 +247,9 @@ $probes = @(
     # Shift+click, a drag from its first pixel, a third click, a drag by words
     # after a double click, and the buttons that are not the left one.
     '..\runtime-input|text-mouse-1112-probe.dil|text_mouse_1112_probe_dtest.cpp',
+    # Cursor1229 -- the pointer's shape over text, 2026-12-29: the I-beam over a
+    # field, the hand over a link that answers, an area's own shape above them.
+    '..\runtime-input|cursor-1229-probe.dil|cursor_1229_probe_dtest.cpp',
     # ListNav1111 -- a ListView's current row against the reference Quick, 2026-11-11:
     # the last row under StrictlyEnforceRange, header and footer shown with
     # the first and last row, stepping back from no row.

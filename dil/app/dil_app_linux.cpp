@@ -45,6 +45,7 @@
 #include "dil/runtime/dil_window.h"
 #include "dil/runtime/dil_windows.h"
 #include "dil/support/dil_desktop.h"
+#include "dil/support/linux/dil_a11y_atspi.h"
 #include "dil/support/linux/dil_desktop_linux.h"
 #include "dil/support/linux/dil_egl.h"
 #include "dil/support/linux/dil_windows_linux.h"
@@ -110,6 +111,8 @@ void wake_loop()
 // The desktop's services over D-Bus: portals, secrets, single instance.
 dil::platform::linuxsvc::Services g_svc;
 bool                              g_svc_running = false;
+// The main window's title as it was last set: what a screen reader calls the window (dil_a11y_atspi.h).
+std::string                       g_window_title = DIL_LINUX_APP_NAME;
 
 // Command line, set once by main.
 struct Options
@@ -779,9 +782,31 @@ void AppLoop::draw_frame()
         g_frame_log.built(build_ms, woken ? FL::Msg : due ? FL::Due : FL::Asked);
         // The shape this frame's hover pass found (MouseArea.cursorShape).
         display->show_cursor(*win, dil::input::cursor_shape());
+        // The screen reader's tree (ACCESSIBILITY, AT-SPI): nothing until something reads it. X11 says where
+        // the window is and counts in pixels; Wayland keeps the place to itself and counts in logical pixels.
+        if (lx::atspi::fd() >= 0)
+        {
+            lx::atspi::WindowInfo wi;
+            wi.title      = g_window_title;
+            wi.active     = win->active;
+            wi.width      = (float)fb_w;
+            wi.height     = (float)fb_h;
+            wi.has_origin = win->has_pos;
+            wi.x          = win->x;
+            wi.y          = win->y;
+            wi.scale      = win->has_pos ? 1.0f : win->scale;
+            lx::atspi::update(screen().root(), wi);
+        }
 
         take(dil::take_frame_wants(), fb_w, fb_h);
         dil::phase_steps_use(nullptr);
+        // ...and the presses it asked for, as clicks on the next frame.
+        for (const dil::Vec2& tp : lx::atspi::take_taps())
+        {
+            win->in.changes.push_back({ true, tp.x, tp.y });
+            win->in.changes.push_back({ false, tp.x, tp.y });
+            next = true;
+        }
         // The `force` switch: every frame built; at 2, and drawn whole (below).
         if (g_frame_log.force)
         {
@@ -837,8 +862,9 @@ void AppLoop::draw_frame()
             static std::string seen_title;
             if (mw.title != seen_title)
             {
-                seen_title = mw.title;
-                display->set_title(mw.title.empty() ? std::string(DIL_LINUX_APP_NAME) : mw.title);
+                seen_title     = mw.title;
+                g_window_title = mw.title.empty() ? std::string(DIL_LINUX_APP_NAME) : mw.title;
+                display->set_title(g_window_title);
             }
         }
     }
@@ -1333,14 +1359,24 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
         const bool need_poll = d.prepare();
         const int  timeout   = need_poll ? loop.sleep_ms(d.repeat_timeout_ms()) : 0;
 
-        struct pollfd fds[3];
+        struct pollfd fds[4];
         int           nfds = 0;
         fds[nfds++] = { d.fd(), POLLIN, 0 };
         fds[nfds++] = { g_wake_fd, POLLIN, 0 };
         const int bus_slot = g_svc_running ? nfds : -1;
         if (g_svc_running)
             fds[nfds++] = { g_svc.fd(), POLLIN, 0 };
+        // The accessibility bus: a screen reader's questions (-1 without ACCESSIBILITY, or with no such bus).
+        const int ax_fd   = lx::atspi::fd();
+        const int ax_slot = ax_fd >= 0 ? nfds : -1;
+        if (ax_fd >= 0)
+            fds[nfds++] = { ax_fd, POLLIN, 0 };
         int wait = timeout;
+        {
+            const int at = lx::atspi::next_timeout_ms();
+            if (at >= 0 && (wait < 0 || at < wait))
+                wait = at;
+        }
         if (g_svc_running)
         {
             const int bt = g_svc.next_timeout_ms();   // a D-Bus call's own timeout
@@ -1357,6 +1393,9 @@ int Application::run_(Factory create, FrameFn per_frame, void* per_frame_ctx)
         }
         if (g_svc_running && ((bus_slot >= 0 && pr > 0 && (fds[bus_slot].revents & (POLLIN | POLLHUP))) || pr == 0))
             g_svc.dispatch();
+        // A client asked the tree something for the first time, or asked the app to do something: a frame.
+        if (ax_slot >= 0 && ((pr > 0 && (fds[ax_slot].revents & (POLLIN | POLLHUP))) || pr == 0) && lx::atspi::dispatch())
+            loop.dirty = true;
         d.dispatch(readable);
         d.repeat_tick();
         if (g_woken.exchange(false, std::memory_order_acq_rel))
@@ -1602,6 +1641,9 @@ struct AppHost
             else
                 LOGI("no D-Bus session bus (%s): no portals; dark mode, file dialogs and keep-awake are the app's own", err.c_str());
         }
+
+        // The accessibility bus (ACCESSIBILITY): the app's tree for a screen reader. Nothing without the word.
+        lx::atspi::start(DIL_LINUX_APP_NAME);
 
         dil::platform::linuxsvc::install_camera();
 

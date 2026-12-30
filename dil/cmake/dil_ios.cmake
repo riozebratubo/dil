@@ -586,6 +586,9 @@ function(_dil_app_ios)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/res/mipmap-xxxhdpi/ic_launcher.png")
         set(_icon_src "${CMAKE_CURRENT_SOURCE_DIR}/res/mipmap-xxxhdpi/ic_launcher.png")
     endif()
+    # Which picture that was, for a store build: its asset catalog is made from the same one
+    # (tools/ios/store-ios.sh).
+    file(WRITE "${_gen}/icon-source.txt" "${_icon_src}")
     set(_icons "")
     foreach(_ic "AppIcon60x60@2x:120" "AppIcon60x60@3x:180" "AppIcon76x76@2x:152" "AppIcon83.5x83.5@2x:167")
         string(REPLACE ":" ";" _if "${_ic}")

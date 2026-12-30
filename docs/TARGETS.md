@@ -1649,12 +1649,15 @@ tools/macos/bootstrap.sh
 ./build.sh --platform macos samples/targetsguide                       # universal .app + .zip, signed ad hoc
 ./build.sh --platform macos --mac-arch arm64 --run samples/targetsguide
 ./build.sh --platform macos --sign "Developer ID Application: You (TEAMID)" --notarize myprofile samples/targetsguide
+./build.sh --platform macos --sign "Developer ID Application: You (TEAMID)" --notarize myprofile --dmg samples/targetsguide
 ```
 
 macOS 12 or later. An unsigned download is quarantined by Gatekeeper
 (right-click > Open the first time); `--sign` with a Developer ID turns on the
-hardened runtime with only the entitlements the `usage` keys need, and
-`--notarize` submits and staples.
+hardened runtime with only the entitlements the `usage` keys need,
+`--notarize` submits and staples, and `--dmg` also makes a disk image. `--store`
+makes the Mac App Store's package instead, signed inside the App Sandbox:
+[Release](RELEASE.md), section 11.4.
 
 ### 17.5 iOS and iPadOS
 
@@ -1667,7 +1670,8 @@ hardened runtime with only the entitlements the `usage` keys need, and
 
 iOS 16 or later, iPhone and iPad in one app; a device build needs a signing
 identity and a development profile (a free Personal Team's last seven days).
-App Store and TestFlight packaging are not built.
+`--store`, with a distribution identity and an App Store profile, makes the
+`.ipa` the App Store and TestFlight take: [Release](RELEASE.md), section 12.1.
 
 ### 17.6 Every target from one place
 
@@ -1709,6 +1713,8 @@ with the matching manifest; `tests\dil-test.ps1 -Platform windows`,
 - No notifications, no background work, no `share_text`.
 - `share_file` is a Save dialog then "show in the file manager".
 - `Window` elements as real windows are X11's; check your compositor on Wayland.
+- With `ACCESSIBILITY`, Orca reads the main window through AT-SPI; a `Window`
+  element's own window is not described yet.
 - Owed: a pass on real desktops for the portals, the Secret Service, the
   clipboard's picture and file formats and Bluetooth (BlueZ); several were
   compile-checked and run under emulation rather than on a desktop.

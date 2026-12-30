@@ -3034,6 +3034,15 @@ void TextLinkTap::handle_cancel(const Ctx&, EventPoint& p)
         point_ = -1;
 }
 
+int TextLinkTap::cursor_at(const Ctx&, Vec2 at) const
+{
+    if (cursor_shape >= 0)
+        return cursor_shape;
+    if (!t_.on_link_activated || t_.link_at_px(t_.to_local(at)).empty())
+        return -1;
+    return 13;   // Dil.PointingHandCursor
+}
+
 std::string Text::link_at(float at_x, float at_y) const
 {
     const Laid& l = laid_[1];   // what paint() drew

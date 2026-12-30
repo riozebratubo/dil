@@ -954,11 +954,70 @@ xcrun notarytool store-credentials myprofile --apple-id you@example.com --team-i
 
 The script signs the dylibs in `Frameworks` first, then the bundle; verifies with
 `codesign --verify --deep --strict`; zips; submits with `notarytool submit --wait`; staples; and
-zips again, so the zip you publish carries the stapled ticket. A `.dmg` is not made. Use
-`hdiutil create` on the stapled `.app` if you want one, and notarize the `.dmg` too.
+zips again, so the zip you publish carries the stapled ticket.
 
-The Mac App Store is not supported (it needs an App Store signing identity, the App Sandbox
-entitlement and a provisioning profile).
+`--dmg` also makes `out/<app>-macos.dmg` (`tools/macos/make-dmg.sh`): the `.app` beside a link
+to `/Applications`, compressed. With `--sign` the image is signed, and with `--notarize` it is
+submitted and stapled too, after the `.app` inside it. It is made with `hdiutil` alone, so it
+has no window background and no icon layout.
+
+### 11.4 The Mac App Store
+
+> Written on 2026-12-29 from Apple's documentation, on a machine with no Mac. **Not run yet**:
+> treat the first build as a test of the script.
+
+```bash
+./build.sh --platform macos --store \
+           --sign "Apple Distribution: You (TEAMID)" \
+           --installer-sign "3rd Party Mac Developer Installer: You (TEAMID)" \
+           --profile ~/secure/MyApp_MacAppStore.provisionprofile \
+           --no-encryption --project ~/work/myapp
+# -> out/myapp-macos-store.pkg
+```
+
+`--store` replaces the Developer ID path (it refuses `--notarize` and `--dmg`: the store
+notarizes for itself). After the build, `tools/macos/store-macos.sh` does what Xcode's archive
+and export would:
+
+| step | what |
+| --- | --- |
+| Info.plist | adds the `DT*` keys that name the SDK and Xcode that built it, and `CFBundleSupportedPlatforms`; checks the version, category, minimum system and icon are there |
+| entitlements | the build's own (camera, microphone, Bluetooth, push, from `usage`) plus `com.apple.security.app-sandbox`, the sandbox switches, and the profile's application and team identifiers |
+| profile | embedded as `Contents/embedded.provisionprofile` |
+| signature | every library and helper inside, then the bundle, with the distribution identity |
+| package | `productbuild --component <App>.app /Applications`, signed with the installer identity |
+
+You need, from the Apple Developer account: an **Apple Distribution** certificate, a **Mac
+Installer Distribution** certificate (it shows in the keychain as "3rd Party Mac Developer
+Installer"), an App ID for the `bundle_id`, and a **Mac App Store** provisioning profile for it.
+`security find-identity -v` lists the identities by the names `--sign` takes.
+
+**The sandbox is the part that changes your app.** A store app runs in the App Sandbox:
+
+- `dil::platform::files_dir()` and `cache_dir()` land in `~/Library/Containers/<bundle id>/`. A
+  user moving from your Developer ID build to the store build starts with empty data.
+- It reads and writes outside its container only what the person picked in a file dialog or
+  dropped on it. A path kept from an earlier run does not open again (that needs a
+  security-scoped bookmark, which DIL does not keep).
+- `--sandbox` lists what else it may do, as the end of each `com.apple.security.` name:
+  the default is `network.client,files.user-selected.read-write`. Add `network.server` for an
+  app that listens, `files.downloads.read-write` for the Downloads folder, `print`; say
+  `--sandbox none` for an app that does none of it. App Review asks about switches an app does
+  not need.
+- `dil::process` cannot start programs outside the bundle, `dil::autostart` cannot write a
+  LaunchAgent, and Apple Events to other apps need an exception Apple grants case by case.
+  These have **not** been tried in the sandbox: run the signed `.app` from `out/` and use every
+  feature before you upload.
+
+`--no-encryption` writes `ITSAppUsesNonExemptEncryption` = false, which is right for an app
+whose only encryption is the system's (HTTPS, the Keychain); without it App Store Connect asks
+at every upload. An app with `dil::crypto` doing its own encryption says `--encryption` and
+answers the export questions.
+
+`--validate --api-key <ID> --api-issuer <UUID>` has App Store Connect check the package, and
+`--upload` sends it (`xcrun altool`); the key's `AuthKey_<ID>.p8` goes in
+`~/.appstoreconnect/private_keys/`. Nothing is uploaded without `--upload`. Or drag the `.pkg`
+into Apple's Transporter app. The build then appears under TestFlight.
 
 ---
 
@@ -978,14 +1037,53 @@ zipped) signed with an Apple Development identity and a *development* provisioni
 covers your devices and the ones registered in the profile. A free Personal Team's profiles
 expire after seven days.
 
-What does **not** exist: App Store and TestFlight builds (a distribution identity, an App Store
-profile, export compliance, upload through Transporter or `altool`), Ad Hoc distribution
-profiles as a tested path, push, and multiple scenes. The pieces a store build needs are mostly
-in place: the privacy manifest `PrivacyInfo.xcprivacy` is generated, usage strings are enforced
-(the build **fails** when the Android manifest uses the camera, microphone or Bluetooth and
-`IosManifest.json` has no `usage` sentence for it, because iOS would end the app on first use),
-and icons are made with `sips`. Re-signing the device `.app` with a distribution identity and
-profile and uploading it is the missing step, and it is untested.
+That is **development distribution**. What does **not** exist: Ad Hoc distribution profiles as
+a tested path, and multiple scenes.
+
+### 12.1 The App Store and TestFlight
+
+> Written on 2026-12-29 from Apple's documentation, on a machine with no Mac. **Not run yet**:
+> treat the first build as a test of the script.
+
+```bash
+./build.sh --platform ios --sdk device --store \
+           --sign "Apple Distribution: You (TEAMID)" \
+           --profile ~/secure/MyApp_AppStore.mobileprovision \
+           --icon ~/work/myapp/store-icon-1024.png \
+           --no-encryption --project ~/work/myapp
+# -> out/myapp-store.ipa
+```
+
+After the device build, `tools/ios/store-ios.sh` does what Xcode's archive and export would:
+
+| step | what |
+| --- | --- |
+| icon | an asset catalog compiled by `actool` (`Assets.car`), which the store requires, from one 1024 px picture; its alpha channel is dropped, since the store refuses one |
+| Info.plist | the `DT*` keys that name the SDK and Xcode that built it, `CFBundleSupportedPlatforms`, and the catalog's icon keys |
+| entitlements | exactly what the App Store profile grants; a development profile (`get-task-allow`) is refused |
+| signature | the frameworks, the share extension (with `--share-profile`, else it is left out), then the bundle |
+| `.ipa` | `Payload/<App>.app`, zipped |
+
+What was already in place: the privacy manifest `PrivacyInfo.xcprivacy` is generated, and
+usage strings are enforced (the build **fails** when the Android manifest uses the camera,
+microphone or Bluetooth and `IosManifest.json` has no `usage` sentence for it).
+
+- **The icon.** Give `--icon` a square, opaque PNG of 1024 x 1024. Without it the picture the
+  build's icons were made from is used (`IosManifest.json`'s `icon`), enlarged if it is smaller.
+- **Xcode.** This step needs the full Xcode, not the command-line tools alone: `actool` and the
+  iOS SDK are part of it. `actool` is known to hang inside some virtual machines, which is why
+  the ordinary build does not use it.
+- **Export compliance.** `--no-encryption` writes `ITSAppUsesNonExemptEncryption` = false (an
+  app whose only encryption is the system's); `--encryption` writes true. Without either App
+  Store Connect asks at every upload.
+- **Uploading.** `--validate --api-key <ID> --api-issuer <UUID>` has App Store Connect check
+  the `.ipa`; `--upload` sends it (`xcrun altool`), with the key's `AuthKey_<ID>.p8` in
+  `~/.appstoreconnect/private_keys/`. Nothing is uploaded without `--upload`. Apple's
+  Transporter app takes the same file.
+- A store build is not installed with `--install`: its signature runs from TestFlight or the
+  store. Test the same commit as a development build first.
+- Push (`PUSH`) in a store build needs the production `aps-environment`, which comes from the
+  App Store profile: make the profile after turning Push Notifications on for the App ID.
 
 ---
 
@@ -1422,11 +1520,29 @@ normal build instead.
       stapled one
 - [ ] opened on a second Mac after downloading it, with no Gatekeeper warning
 
-### iOS (development distribution only)
+### macOS, the Mac App Store
+
+- [ ] `--store` with the Apple Distribution identity, the installer identity and the Mac App
+      Store profile; `--sandbox` lists only what the app does
+- [ ] the signed `.app` in `out/<app>-macos/` started and every feature used: file dialogs,
+      drops, networking, anything that starts a program or talks to another app
+- [ ] data from the Developer ID build is not expected to be there (the container is new)
+- [ ] `--validate` passes before `--upload`
+
+### iOS, development
 
 - [ ] `IosManifest.json` `usage` sentences present (the build enforces camera, microphone and
       Bluetooth)
 - [ ] the profile includes the testers' devices and has not expired
+
+### iOS, the App Store and TestFlight
+
+- [ ] `--sdk device --store` with the Apple Distribution identity and the App Store profile
+- [ ] `--icon` a 1024 px opaque PNG
+- [ ] `CFBundleVersion` (the build number) higher than the last upload's
+- [ ] `--no-encryption` or `--encryption`, whichever is true
+- [ ] `--validate` passes before `--upload`; the build tried from TestFlight on a phone and an
+      iPad before it is submitted for review
 
 ---
 
@@ -1434,8 +1550,9 @@ normal build instead.
 
 **Not in DIL's build today**
 
-- App Store / TestFlight builds (iOS), Mac App Store builds, `.dmg` creation.
 - MSIX or any Windows installer.
+- A disk image with a background picture and an icon layout (`--dmg` makes a plain one).
+- An iOS Ad Hoc build as a tested path; App Store Connect's own steps (the listing, the review).
 - `.deb`, `.rpm`, Flatpak, Snap.
 - Play Feature Delivery, asset packs, in-app updates; a language or density split.
 - APK Signature Scheme v3 (key rotation for side-loaded apps).
