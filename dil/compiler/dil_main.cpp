@@ -175,6 +175,11 @@ int usage(bool help = false)
         "                           every Accessible.* is left out, the app's with a warning\n"
         "  --no-tips                none of the app's files writes ToolTip.* (dil_app read\n"
         "                           them): the windows' shared ToolTip is left out\n"
+        "  --bake-images            every PNG and JPEG a .dil names by a literal source is\n"
+        "                           decoded now and carried as pixels, whatever its size and\n"
+        "                           whatever `decode:` says: for a target that draws them from\n"
+        "                           where the program holds them and has no decoder (an\n"
+        "                           embedded app's BAKE_IMAGES)\n"
         "  --image-formats <list>   webp,avif,heic: the picture formats beyond PNG, JPEG and\n"
         "                           GIF the app asked for (dil_app IMAGE_WEBP / _AVIF / _HEIC);\n"
         "                           a packed asset in another one is an error\n"
@@ -2575,6 +2580,7 @@ static int dilc_main(int argc, char** argv)
         else if (a == "--em-font-sizes") g_em_font_sizes = true;
         else if (a == "--accessibility") g_accessibility = true;
         else if (a == "--no-tips")       dilc::ld::g_no_tips = true;
+        else if (a == "--bake-images")   dilc::ld::g_bake_images = true;
         else if (a == "--image-formats")
         {
             // webp,avif,heic: comma separated, as dil_image_formats.cmake writes it.

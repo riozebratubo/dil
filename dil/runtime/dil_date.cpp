@@ -549,8 +549,13 @@ bool local_ms_of(int64_t utc_ms, int64_t& local_ms, bool* dst = nullptr, std::st
                t.tm_hour * 3600000LL + t.tm_min * 60000LL + t.tm_sec * 1000LL + (utc_ms - secs * 1000);
     if (dst)
         *dst = t.tm_isdst > 0;
+#if !defined(__NEWLIB__)
+    // (newlib's tm has no zone name: a board's clock is UTC, with none.)
     if (abbr && alphabetic(t.tm_zone))
         *abbr = t.tm_zone;
+#else
+    (void)abbr;
+#endif
     return true;
 #endif
 }

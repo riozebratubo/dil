@@ -53,7 +53,16 @@ bool g_failed_quiet  = false;
             ::dil::log_error("dil::test", __VA_ARGS__);                                            \
     } while (0)
 
-#if defined(_WIN32)
+#if defined(DIL_SOFT)
+
+// The software renderer (dil_soft.h) draws into memory: there is no context
+// to make, on any system.
+bool make_context()
+{
+    return true;
+}
+
+#elif defined(_WIN32)
 
 LRESULT CALLBACK grab_wnd_proc(HWND h, UINT m, WPARAM w, LPARAM l)
 {

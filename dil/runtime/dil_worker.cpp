@@ -59,11 +59,26 @@ void SerialWorker::run_(std::shared_ptr<State> s)
                         s->tick_due = now + std::chrono::milliseconds(s->tick_ms);
                         break;
                     }
+#ifdef DIL_NO_THREADS
+                    // (A tick has no thread to run on: see below.)
+                    s->started = false;
+                    return;
+#else
                     s->wake.wait_until(hold, s->tick_due);
+#endif
                 }
                 else
                 {
+#ifdef DIL_NO_THREADS
+                    // One thread (dil/embedded/dil_no_threads.h): this is not a
+                    // thread of its own but the call that posted the task, and
+                    // nothing will wake a wait. It is over; the next task
+                    // posted starts it again.
+                    s->started = false;
+                    return;
+#else
                     s->wake.wait(hold);
+#endif
                 }
             }
         }

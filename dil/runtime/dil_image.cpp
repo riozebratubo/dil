@@ -53,6 +53,9 @@
 #endif
 
 #include "dil/render/dil_gpu.h"
+#ifdef DIL_SOFT
+#include "dil/render/dil_soft.h"
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -698,6 +701,18 @@ bool animates(ImageKind kind)
 bool decode_any(const uint8_t* data, size_t size, Decoded& out, int max_w, int max_h,
                 bool all_frames)
 {
+#ifdef DIL_NO_IMAGE_DECODERS
+    // A build that carries its pictures as pixels (dil_embedded_app()'s
+    // BAKE_IMAGES) and so no decoder: one that arrives any other way -- a
+    // source worked out while running -- cannot be shown.
+    (void)data;
+    (void)size;
+    (void)max_w;
+    (void)max_h;
+    (void)all_frames;
+    out.error = "this build decodes no pictures: only those a .dil names are carried (BAKE_IMAGES)";
+    return false;
+#else
     const ImageKind kind = image_kind(data, size);
 
     if (all_frames && animates(kind))
@@ -782,6 +797,7 @@ bool decode_any(const uint8_t* data, size_t size, Decoded& out, int max_w, int m
 
     shrink_to(out, max_w, max_h);
     return true;
+#endif
 }
 
 // The bytes `out` was decoded from were a temporary: if they are an
@@ -1143,6 +1159,17 @@ void upload(ImageData* t)
 
     // The old name belonged to a context that is gone, so there is nothing to
     // free: graphics_lost() already threw the whole generation away.
+#ifdef DIL_SOFT
+    // A picture in the program (dilc decoded it; `decode: "build"`, or every
+    // one under --bake-images) is drawn from where it lies: no copy of it in
+    // memory, which on a microcontroller is most of what there is.
+    if (t->borrowed)
+    {
+        t->id         = soft::create_texture_view(t->width, t->height, gpu::Format::RGBA8, t->borrowed, true);
+        t->generation = graphics_generation();
+        return;
+    }
+#endif
     t->id         = gpu::create_texture(t->width, t->height, gpu::Format::RGBA8,
                                         premultiplied(px, t->width, t->height));
     premultiplied_done();

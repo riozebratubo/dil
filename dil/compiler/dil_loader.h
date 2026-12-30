@@ -34,6 +34,9 @@ extern bool        g_accessibility;
 // --no-tips: no file of the app writes ToolTip.*; the shipped windows' shared
 // `ToolTip { shared: true }` are taken out as a control is parsed.
 extern bool        g_no_tips;
+// --bake-images: every PNG and JPEG a .dil names is carried as pixels (see
+// dil_main.cpp's usage).
+extern bool        g_bake_images;
 // --image-formats webp,avif,heic: the picture formats past PNG, JPEG and GIF
 // the app asked for (dil_app IMAGE_*). A packed asset in a format not listed
 // is an error that names the word, not a surprise on the device.

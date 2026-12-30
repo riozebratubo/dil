@@ -24,7 +24,7 @@ uint32_t add_specificity(uint32_t a, uint32_t b)
     for (int shift = 0; shift <= 16; shift += 8)
     {
         const uint32_t sum = ((a >> shift) & 0xFF) + ((b >> shift) & 0xFF);
-        out |= std::min(sum, 255u) << shift;
+        out |= std::min<uint32_t>(sum, 255u) << shift;   // (uint32_t is not `unsigned` on every target)
     }
     return out;
 }

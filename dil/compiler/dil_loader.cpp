@@ -159,6 +159,7 @@ bool g_accessibility = false;
 // --no-tips: none of the app's own files writes ToolTip.* (dil_app read them),
 // so the shared tips of the shipped windows are left out (strip_tips()).
 bool g_no_tips = false;
+bool g_bake_images = false;
 
 // --image-formats: dil_app(... IMAGE_WEBP IMAGE_AVIF IMAGE_HEIC).
 std::vector<std::string> g_image_formats;

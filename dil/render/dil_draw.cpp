@@ -106,7 +106,9 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 
+#ifndef DIL_SOFT
 inline uint32_t col_clear(uint32_t c) { return c & 0x00FFFFFFu; }
+#endif
 inline bool     invisible(uint32_t c) { return (c & 0xFF000000u) == 0; }
 
 // x * a / 255, rounded, exactly, for bytes.
@@ -388,6 +390,30 @@ void DrawList::remap_uv(DrawIdx from, const Mat2D& m)
     else if (!invert(xf_, inv))
         return;
     const Mat2D k = m * inv;
+#ifdef DIL_SOFT
+    // The items drawn with the variant since it was set have no uv to
+    // rewrite: their commands take the map itself, from a device pixel, which
+    // the renderer applies per pixel. -2 for a map that is not numbers: drawn
+    // as nothing, as below.
+    {
+        const bool numbers = (k.a + k.b + k.c + k.d + k.tx + k.ty) * 0.0f == 0.0f;
+        int16_t    at      = -2;
+        for (size_t i = cmds_.size(); i-- > 0;)
+        {
+            DrawCmd& c = cmds_[i];
+            if (c.variant != cur_variant_ || c.vparams != cur_vparams_ || c.uvmap != -1)
+                break;
+            if (c.kind == ItemKind::Mesh)
+                continue;
+            if (numbers && at == -2 && uvmaps_.size() < 32767)
+            {
+                uvmaps_.push_back(k);
+                at = (int16_t)(uvmaps_.size() - 1);
+            }
+            c.uvmap = at;
+        }
+    }
+#endif
     // A map that is not numbers -- a gradient whose line or centre was 0 / 0
     // for a frame: what it would have coloured is drawn as nothing (its
     // triangles folded onto a point) rather than with coordinates that are
@@ -444,6 +470,17 @@ void DrawList::begin(ClipRect r)
     refresh_transform();
     alpha_      = 1.0f;
     alpha_flat_ = true;
+#ifdef DIL_SOFT
+    rects_.clear();
+    quads_.clear();
+    shapes_.clear();
+    points_.clear();
+    brushes_.clear();
+    stops_.clear();
+    uvmaps_.clear();
+    open_kind_    = ItemKind::Mesh;
+    mesh_pending_ = false;
+#endif
 
     clip_stack_.push_back(r);
     tex_stack_.push_back(draw_shared().white_tex);
@@ -662,6 +699,9 @@ void DrawList::draw_back(int pass, const EffectParams& fx, float alpha, const Ma
         push_transform(*own);
 
     open_cmd();
+#ifdef DIL_SOFT
+    mesh_open();   // the command itself, now: it is written to before any vertex
+#endif
     DrawCmd& cmd = cmds_.back();
     cmd.tex_pass = pass;
     cmd.effect   = fx;
@@ -873,6 +913,10 @@ float DrawList::aa_size() const
 
 void DrawList::prim_vtx(Vec2 pos, Vec2 uv, uint32_t col)
 {
+#ifdef DIL_SOFT
+    if (mesh_pending_)
+        mesh_open();
+#endif
     if (!xf_flat_)
         pos = xf_.map(pos);
     uint32_t a = (col >> 24) & 0xFFu;
@@ -884,6 +928,10 @@ void DrawList::prim_vtx(Vec2 pos, Vec2 uv, uint32_t col)
 
 void DrawList::prim_vtx_pm(Vec2 pos, Vec2 uv, uint32_t col)
 {
+#ifdef DIL_SOFT
+    if (mesh_pending_)
+        mesh_open();
+#endif
     if (!xf_flat_)
         pos = xf_.map(pos);
     if (!alpha_flat_)
@@ -903,6 +951,7 @@ void DrawList::pop_texture()
         tex_stack_.pop_back();
 }
 
+#ifndef DIL_SOFT   // a build with DIL_SOFT: dil_draw_items.inc, to the end of the recordings
 void DrawList::open_cmd()
 {
     // Where this primitive's vertices and indices begin, for close_cmd().
@@ -981,6 +1030,7 @@ void DrawList::close_cmd()
     DrawCmd& b = cmds_.back();
     b.elem_count = (uint32_t)idx_.size() - b.idx_offset;
 }
+#endif   // !DIL_SOFT
 
 //-----------------------------------------------------------------------------
 // Recordings
@@ -998,6 +1048,7 @@ bool open_clip(const ClipRect& c)
 
 } // namespace
 
+#ifndef DIL_SOFT
 RecordMark DrawList::record_begin()
 {
     close_cmd();
@@ -1284,6 +1335,7 @@ void DrawList::prim_reserve(size_t idx_count, size_t vtx_count)
     reserve_more(idx_, idx_count);
     reserve_more(vtx_, vtx_count);
 }
+#endif   // !DIL_SOFT
 
 namespace {
 
@@ -1365,6 +1417,7 @@ int DrawList::circle_segments(float radius) const
 // Writing vertices directly
 //-----------------------------------------------------------------------------
 
+#ifndef DIL_SOFT
 void DrawList::prim_rect_uv(Vec2 a, Vec2 b, Vec2 uv_a, Vec2 uv_b, uint32_t col)
 {
     const DrawIdx i = vtx_index();
@@ -1375,6 +1428,7 @@ void DrawList::prim_rect_uv(Vec2 a, Vec2 b, Vec2 uv_a, Vec2 uv_b, uint32_t col)
     idx_.push_back(i);     idx_.push_back(i + 1); idx_.push_back(i + 2);
     idx_.push_back(i);     idx_.push_back(i + 2); idx_.push_back(i + 3);
 }
+#endif   // !DIL_SOFT
 
 void DrawList::prim_quad_uv(const Vec2 p[4], const Vec2 uv[4], uint32_t col)
 {
@@ -1389,6 +1443,7 @@ void DrawList::prim_quad_uv(const Vec2 p[4], const Vec2 uv[4], uint32_t col)
 // Filled shapes
 //-----------------------------------------------------------------------------
 
+#ifndef DIL_SOFT   // a build with DIL_SOFT: dil_draw_items.inc, down to add_polyline()
 namespace {
 
 // The inside of a convex polygon as n - 2 triangles, its i-th corner the
@@ -1928,6 +1983,11 @@ void DrawList::add_polyline(const Vec2* pts, int n, uint32_t col, bool closed, f
 
     close_cmd();
 }
+#else
+namespace {
+inline uint32_t pm(uint32_t c) { return premul_a(c, c >> 24); }
+} // namespace
+#endif   // !DIL_SOFT
 
 //-----------------------------------------------------------------------------
 // Paths
@@ -2130,6 +2190,7 @@ void whole_rows(float& lo, float& hi, int keep, bool up)
 
 } // namespace
 
+#ifndef DIL_SOFT
 void DrawList::add_rect_filled(Vec2 a, Vec2 b, uint32_t col, Corners r, Flush flush)
 {
     if (invisible(col) || b.x <= a.x || b.y <= a.y)
@@ -2183,6 +2244,7 @@ void DrawList::add_rect_filled(Vec2 a, Vec2 b, uint32_t col, Corners r, Flush fl
     path_rect(a, b, r);
     path_fill_convex(col);
 }
+#endif   // !DIL_SOFT
 
 void DrawList::add_rect(Vec2 a, Vec2 b, uint32_t col, Corners r, float thickness)
 {
@@ -2202,6 +2264,7 @@ void DrawList::add_rect(Vec2 a, Vec2 b, uint32_t col, Corners r, float thickness
     path_stroke(col, true, thickness);
 }
 
+#ifndef DIL_SOFT
 bool DrawList::add_rect_bordered(Vec2 a, Vec2 b, Corners r, float bw, uint32_t fill, uint32_t col)
 {
     if (b.x <= a.x || b.y <= a.y)
@@ -2336,6 +2399,7 @@ bool DrawList::add_rect_bordered(Vec2 a, Vec2 b, Corners r, float bw, uint32_t f
     close_cmd();
     return true;
 }
+#endif   // !DIL_SOFT
 
 void DrawList::add_line(Vec2 a, Vec2 b, uint32_t col, float thickness)
 {
@@ -2486,6 +2550,13 @@ struct KeyHash
         u((p * 0x9E3779B97F4A7C15ull) ^ ((t ^ ((uint64_t)v.col << 21)) * 0xC2B2AE3D27D4EB4Full));
     }
 };
+
+#ifdef DIL_SOFT
+// Item `i` of a command of `kind` into `h`, where it is from (ox, oy) to a
+// 64th of a pixel as a vertex's is (KeyHash::vert_from()), and the box it
+// draws inside (dil_draw_items.inc).
+void item_key(const DrawList& dl, ItemKind kind, uint32_t i, KeyHash& h, float ox, float oy, ClipRect& box);
+#endif
 
 } // namespace
 
@@ -2640,6 +2711,36 @@ ClipRect DamageTracker::frame(const DrawList& dl, int fb_w, int fb_h, uint32_t c
         const float cx1 = fminf(c.clip.x1, (float)fb_w), cy1 = fminf(c.clip.y1, (float)fb_h);
         if (cx1 <= cx0 || cy1 <= cy0)
             continue;
+#ifdef DIL_SOFT
+        if (c.kind != ItemKind::Mesh)
+        {
+            // An item for a triangle: hashed into the tiles its box covers.
+            if (c.uvmap >= 0 && (size_t)c.uvmap < dl.item_uvmaps().size())
+                s.bytes(&dl.item_uvmaps()[(size_t)c.uvmap], sizeof(Mat2D));
+            s.u((uint64_t)c.kind | ((uint64_t)(uint16_t)c.uvmap << 8));
+            for (uint32_t k = c.idx_offset; k < c.idx_offset + c.elem_count; ++k)
+            {
+                KeyHash t;
+                t.h = s.h;
+                ClipRect b;
+                item_key(dl, c.kind, k, t, 0.0f, 0.0f, b);
+                const float x0 = hi(b.x0, cx0), y0 = hi(b.y0, cy0);
+                const float x1 = lo(b.x1, cx1), y1 = lo(b.y1, cy1);
+                if (!(x1 > x0 && y1 > y0))
+                    continue;
+                const int tx0 = (int)(x0 / kTile), ty0 = (int)(y0 / kTile);
+                const int tx1 = (int)((x1 - 0.001f) / kTile), ty1 = (int)((y1 - 0.001f) / kTile);
+                for (int ty = ty0; ty <= ty1 && ty < th; ++ty)
+                    for (int tx = tx0; tx <= tx1 && tx < tw; ++tx)
+                    {
+                        uint64_t& v = cur_[(size_t)ty * (size_t)tw + (size_t)tx];
+                        v ^= t.h + 0x9E3779B97F4A7C15ull + (v << 6) + (v >> 2);
+                        v *= 0xBF58476D1CE4E5B9ull;
+                    }
+            }
+            continue;
+        }
+#endif
         for (uint32_t k = c.idx_offset; k + 2 < c.idx_offset + c.elem_count; k += 3)
         {
             const DrawVert& a = vtx[idx[k]];
@@ -2841,6 +2942,18 @@ void layer_keys(const DrawList& dl, const std::vector<std::vector<int>>& of_pass
                         if (sp > 0 && (size_t)sp < key.size())
                             h.u(key[(size_t)sp]);
                     }
+#ifdef DIL_SOFT
+                    if (c.kind != ItemKind::Mesh)
+                    {
+                        h.u(((uint64_t)c.kind << 32) | c.elem_count);
+                        if (c.uvmap >= 0 && (size_t)c.uvmap < dl.item_uvmaps().size())
+                            h.bytes(&dl.item_uvmaps()[(size_t)c.uvmap], sizeof(Mat2D));
+                        ClipRect unused;
+                        for (uint32_t k = c.idx_offset; k < c.idx_offset + c.elem_count; ++k)
+                            item_key(dl, c.kind, k, h, ox, oy, unused);
+                        continue;
+                    }
+#endif
                     // The vertices once each, and the indices relative to the
                     // first, rather than a vertex hashed for every index.
                     const uint32_t from = c.idx_offset, to = c.idx_offset + c.elem_count;
@@ -2974,6 +3087,35 @@ Pm paint_at(const DrawList& dl, int pass, Vec2 p, int depth)
             continue;
         if (c.variant != Variant::None || c.blend != BlendMode::Normal || c.stencil != StencilMode::None)
             continue;
+#ifdef DIL_SOFT
+        // The solid fills as items: plain rectangles, and the inside of a
+        // rounded one in one colour (its corners and its border passed over).
+        if (c.kind == ItemKind::Rects && c.tex == ds.white_tex)
+        {
+            for (uint32_t k = c.idx_offset; k < c.idx_offset + c.elem_count; ++k)
+            {
+                const ItemRect& r = dl.item_rects()[k];
+                if (p.x >= r.x0 && p.x < r.x1 && p.y >= r.y0 && p.y < r.y1)
+                    over(out, pm_of(r.col));
+            }
+            continue;
+        }
+        if (c.kind == ItemKind::Shapes)
+        {
+            for (uint32_t k = c.idx_offset; k < c.idx_offset + c.elem_count; ++k)
+            {
+                const ItemShape& s = dl.item_shapes()[k];
+                if (s.kind != ItemShape::RoundRect || s.brush >= 0)
+                    continue;
+                const float in = s.border + fmaxf(fmaxf(s.r[0], s.r[1]), fmaxf(s.r[2], s.r[3]));
+                if (p.x >= s.x0 + in && p.x < s.x1 - in && p.y >= s.y0 + in && p.y < s.y1 - in)
+                    over(out, pm_of(s.col));
+            }
+            continue;
+        }
+        if (c.kind != ItemKind::Mesh)
+            continue;
+#endif
         const bool layer = c.tex_pass > 0 && (size_t)c.tex_pass < passes.size();
         if (layer && (c.effect.kind != EffectKind::None || passes[(size_t)c.tex_pass].tex_w > 0))
             continue;
@@ -3029,3 +3171,7 @@ uint32_t solid_color_at(const DrawList& dl, Vec2 p, uint32_t under)
 }
 
 } // namespace dil
+
+#ifdef DIL_SOFT
+#include "dil/render/dil_draw_items.inc"
+#endif

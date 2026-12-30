@@ -1233,6 +1233,76 @@ bool watchers_hold(const PaintCache& pc)
     return true;
 }
 
+#ifdef DIL_SOFT
+// The software renderer's recording holds items (dil_draw.h), each with a box
+// of its own, and vertices only for what is still a mesh.
+ClipRect extent(const DrawRecording& r)
+{
+    ClipRect b;
+    bool     any = false;
+    auto     add = [&](float x0, float y0, float x1, float y1) {
+        if (!any)
+        {
+            b   = ClipRect{ x0, y0, x1, y1 };
+            any = true;
+            return;
+        }
+        b.x0 = x0 < b.x0 ? x0 : b.x0;
+        b.y0 = y0 < b.y0 ? y0 : b.y0;
+        b.x1 = x1 > b.x1 ? x1 : b.x1;
+        b.y1 = y1 > b.y1 ? y1 : b.y1;
+    };
+    for (const DrawVert& v : r.vtx)
+        add(v.pos.x, v.pos.y, v.pos.x, v.pos.y);
+    for (const ItemRect& s : r.rects)
+        add(s.x0, s.y0, s.x1, s.y1);
+    for (const ItemQuad& q : r.quads)
+        add(q.x0, q.y0, q.x1, q.y1);
+    for (const ItemShape& s : r.shapes)
+        add(s.x0, s.y0, s.x1, s.y1);
+    return b;
+}
+
+// Item for item, positions to a 256th of a pixel as the vertices' are below.
+bool same_items(const DrawRecording& a, const DrawRecording& b)
+{
+    const auto near_ = [](float x, float y) { return fabsf(x - y) <= 1.0f / 256.0f; };
+    if (a.rects.size() != b.rects.size() || a.quads.size() != b.quads.size() || a.shapes.size() != b.shapes.size() ||
+        a.points.size() != b.points.size() || a.brushes.size() != b.brushes.size() || a.stops.size() != b.stops.size())
+        return false;
+    for (size_t i = 0; i < a.rects.size(); ++i)
+    {
+        const ItemRect& x = a.rects[i];
+        const ItemRect& y = b.rects[i];
+        if (!near_(x.x0, y.x0) || !near_(x.y0, y.y0) || !near_(x.x1, y.x1) || !near_(x.y1, y.y1) || x.col != y.col)
+            return false;
+    }
+    for (size_t i = 0; i < a.quads.size(); ++i)
+    {
+        const ItemQuad& x = a.quads[i];
+        const ItemQuad& y = b.quads[i];
+        if (!near_(x.x0, y.x0) || !near_(x.y0, y.y0) || !near_(x.x1, y.x1) || !near_(x.y1, y.y1) || x.u0 != y.u0 ||
+            x.v0 != y.v0 || x.u1 != y.u1 || x.v1 != y.v1 || x.col != y.col)
+            return false;
+    }
+    for (size_t i = 0; i < a.shapes.size(); ++i)
+    {
+        const ItemShape& x = a.shapes[i];
+        const ItemShape& y = b.shapes[i];
+        if (x.kind != y.kind || x.even_odd != y.even_odd || x.col != y.col || (x.brush < 0) != (y.brush < 0) || !near_(x.x0, y.x0) ||
+            !near_(x.y0, y.y0) || !near_(x.x1, y.x1) || !near_(x.y1, y.y1) || x.border != y.border ||
+            x.border_col != y.border_col || x.count != y.count || memcmp(x.r, y.r, sizeof x.r) != 0)
+            return false;
+    }
+    for (size_t i = 0; i < a.points.size(); ++i)
+        if (!near_(a.points[i].x, b.points[i].x) || !near_(a.points[i].y, b.points[i].y))
+            return false;
+    for (size_t i = 0; i < a.stops.size(); ++i)
+        if (a.stops[i].at != b.stops[i].at || a.stops[i].col != b.stops[i].col)
+            return false;
+    return true;
+}
+#else
 ClipRect extent(const DrawRecording& r)
 {
     if (r.vtx.empty())
@@ -1247,11 +1317,16 @@ ClipRect extent(const DrawRecording& r)
     }
     return b;
 }
+#endif
 
 bool same_recording(const DrawRecording& a, const DrawRecording& b)
 {
     if (a.vtx.size() != b.vtx.size() || a.idx.size() != b.idx.size())
         return false;
+#ifdef DIL_SOFT
+    if (!same_items(a, b))
+        return false;
+#endif
     if (memcmp(a.idx.data(), b.idx.data(), a.idx.size() * sizeof(DrawIdx)) != 0)
         return false;
     // Positions to a 256th of a pixel: kept relative to a corner that moved by
@@ -1273,6 +1348,9 @@ bool same_recording(const DrawRecording& a, const DrawRecording& b)
     // once neighbours of one state are joined.
     auto same_state = [](const DrawRecording::Run& x, const DrawRecording::Run& y) {
         return x.own_clip == y.own_clip && x.tex == y.tex && x.sampler == y.sampler && x.blend == y.blend &&
+#ifdef DIL_SOFT
+               x.kind == y.kind &&
+#endif
                (!x.own_clip || (x.clip.x0 == y.clip.x0 && x.clip.y0 == y.clip.y0 && x.clip.x1 == y.clip.x1 &&
                                 x.clip.y1 == y.clip.y1));
     };
@@ -1792,7 +1870,13 @@ struct FastState
     // window of its own) draw in frames of their own after it, into a list
     // of their own.
     bool                            noting  = false;
+#ifdef DIL_SOFT
+    // Never, with the software renderer: a fast frame rewrites the vertices of
+    // what moved, and its draw list holds items, not vertices (dil_draw.h).
+    bool                            enabled = false;
+#else
     bool                            enabled = true;
+#endif
     FastCounters                    counters;
 };
 
@@ -1866,6 +1950,9 @@ void fast_forget(Item* it)
 
 void set_fast_frames(bool on)
 {
+#ifdef DIL_SOFT
+    on = false;   // see FastState::enabled
+#endif
     fast_state().enabled = on;
     fast_state().ready   = false;
 }

@@ -38,7 +38,12 @@
 #define HWCAP_AES (1 << 3)
 #endif
 #endif
+// (clang names the extension, GCC wants it as an addition to the architecture.)
+#if defined(__clang__)
 #define DIL_AES_TARGET __attribute__((target("aes")))
+#else
+#define DIL_AES_TARGET __attribute__((target("+aes")))
+#endif
 #endif
 
 namespace dil {

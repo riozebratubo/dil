@@ -146,6 +146,85 @@ struct DrawVert
     uint32_t col;
 };
 
+#ifdef DIL_SOFT
+//-----------------------------------------------------------------------------
+// Items (the software renderer's build)
+//-----------------------------------------------------------------------------
+//
+// A build with DIL_SOFT draws with dil_soft.cpp, on the CPU, and its draw list
+// keeps what it was asked for rather than the triangles a GPU wants: the same
+// DrawList, the same calls, and a command (DrawCmd) that is a run of one kind
+// of item. Rectangles, glyphs and pictures -- nearly all of a screen -- are a
+// few numbers each and are drawn a row at a time with no vertex in between;
+// rounded, bordered and gradient rectangles, polygons and strokes are shapes
+// the renderer works the coverage of out per pixel. Only what is written a
+// vertex at a time (prim_vtx(): a path's own mesh, a layer drawn back, a
+// perspective grid) is still triangles, in the same vertex and index buffers.
+//
+// Everything in an item is as the renderer draws it: device pixels, the
+// transform in force applied, the colour premultiplied and faded by the
+// opacity in force.
+
+enum class ItemKind : uint8_t
+{
+    Mesh,     // indices into vertices(): triangles, as every command of a GPU build is
+    Rects,    // ItemRect: upright, hard-edged, one colour
+    Quads,    // ItemQuad: an upright rectangle of the command's texture
+    Shapes,   // ItemShape: anti-aliased, by coverage
+};
+
+// A pixel is drawn when its centre is inside, as a GPU fills a quad.
+struct ItemRect
+{
+    float    x0, y0, x1, y1;
+    uint32_t col;
+};
+
+// uv runs from (u0, v0) at the top-left corner to (u1, v1) at the bottom-right.
+struct ItemQuad
+{
+    float    x0, y0, x1, y1;
+    float    u0, v0, u1, v1;
+    uint32_t col;
+};
+
+// A linear gradient as the renderer reads it: where a pixel is along the axis
+// is t = tx * x + ty * y + t0, its colour between the premultiplied stops
+// `first`..`first + count` of DrawList::item_stops().
+struct ItemBrush
+{
+    float    tx = 0.0f, ty = 0.0f, t0 = 0.0f;
+    uint32_t first = 0, count = 0;
+};
+
+struct ItemShape
+{
+    enum Kind : uint8_t
+    {
+        RoundRect,   // the box x0..y1 with radii `r` (tl, tr, br, bl), and a border inside it
+        Poly,        // the closed outline `first`..`first + count` of DrawList::item_points()
+    };
+
+    uint8_t  kind  = RoundRect;
+    // Poly: filled where the outline winds an odd number of times round a
+    // point, not wherever it winds at all (a path's fill rule).
+    uint8_t  even_odd = 0;
+    int16_t  brush = -1;        // an ItemBrush for the fill, or -1: `col`
+    uint32_t col   = 0;         // the fill; 0 with a border leaves the inside empty
+
+    // RoundRect's box; a Poly's bounds.
+    float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+    float r[4] = {};
+
+    // RoundRect: a border this wide inside the box, in `border_col`.
+    float    border     = 0.0f;
+    uint32_t border_col = 0;
+
+    // Poly: filled where the outline winds, whichever way round it goes.
+    uint32_t first = 0, count = 0;
+};
+#endif
+
 //-----------------------------------------------------------------------------
 // Effects
 //-----------------------------------------------------------------------------
@@ -542,6 +621,16 @@ struct DrawCmd
     const void* tex1 = nullptr;
 
     StencilMode stencil = StencilMode::None;
+
+#ifdef DIL_SOFT
+    // What the run is of: `idx_offset` and `elem_count` are then the first
+    // item and how many, in the list's array of that kind (indices for Mesh).
+    ItemKind kind = ItemKind::Mesh;
+
+    // Items drawn through a variant that reads uv (a gradient, a pattern):
+    // the map from a device pixel to it (DrawList::item_uvmaps()), or -1.
+    int16_t uvmap = -1;
+#endif
 };
 
 //-----------------------------------------------------------------------------
@@ -745,17 +834,35 @@ struct DrawRecording
         // A variant that replays (variant_replays()), and its parameters in `vps`.
         Variant   variant  = Variant::None;
         int16_t   vp       = -1;
+#ifdef DIL_SOFT
+        ItemKind  kind     = ItemKind::Mesh;   // `count` is of these
+#endif
     };
 
     std::vector<DrawVert>      vtx;
     std::vector<DrawIdx>       idx;
     std::vector<Run>           runs;
     std::vector<VariantParams> vps;
+#ifdef DIL_SOFT
+    // The items, as the list holds them, relative to the same corner.
+    std::vector<ItemRect>     rects;
+    std::vector<ItemQuad>     quads;
+    std::vector<ItemShape>    shapes;
+    std::vector<Vec2>         points;
+    std::vector<ItemBrush>    brushes;
+    std::vector<GradientStop> stops;
+#endif
 
     size_t bytes() const
     {
         return vtx.capacity() * sizeof(DrawVert) + idx.capacity() * sizeof(DrawIdx) +
-               runs.capacity() * sizeof(Run) + vps.capacity() * sizeof(VariantParams);
+               runs.capacity() * sizeof(Run) + vps.capacity() * sizeof(VariantParams)
+#ifdef DIL_SOFT
+               + rects.capacity() * sizeof(ItemRect) + quads.capacity() * sizeof(ItemQuad) +
+               shapes.capacity() * sizeof(ItemShape) + points.capacity() * sizeof(Vec2) +
+               brushes.capacity() * sizeof(ItemBrush) + stops.capacity() * sizeof(GradientStop)
+#endif
+            ;
     }
 };
 
@@ -763,6 +870,9 @@ struct DrawRecording
 struct RecordMark
 {
     size_t  vtx = 0, idx = 0, cmds = 0, passes = 0, shaders = 0, vparams = 0, customs = 0;
+#ifdef DIL_SOFT
+    size_t  rects = 0, quads = 0, shapes = 0, points = 0, brushes = 0, stops = 0, uvmaps = 0;
+#endif
     DrawCmd last;
     // A replay_fixed() span ended the list: what is drawn after the recording
     // still must not join its last command.
@@ -968,6 +1078,15 @@ public:
     void path_fill_convex(uint32_t col);
     void path_stroke(uint32_t col, bool closed, float thickness = 1.0f);
 
+#ifdef DIL_SOFT
+    // Closed outlines filled together, by a fill rule: `rings` of them, one
+    // after another in `pts`, ring i `sizes[i]` points. What dil_path.cpp's
+    // fills and strokes are in this build -- the outline itself, whose
+    // coverage the renderer works out, where a GPU build cuts it into
+    // triangles. Any outline: holes, crossings, pieces that overlap.
+    void add_path_fill(const Vec2* pts, const int* sizes, int rings, uint32_t col, bool even_odd);
+#endif
+
     //-- writing vertices directly -------------------------------------------
     //
     // For text, which knows exactly how much room it needs and fills it in one
@@ -985,7 +1104,16 @@ public:
     void prim_vtx(Vec2 pos, Vec2 uv, uint32_t col);
     // `col` premultiplied already: only the opacity in force is applied.
     void prim_vtx_pm(Vec2 pos, Vec2 uv, uint32_t col);
+#ifdef DIL_SOFT
+    void prim_idx(DrawIdx i)
+    {
+        if (mesh_pending_)
+            mesh_open();
+        idx_.push_back(i);
+    }
+#else
     void prim_idx(DrawIdx i) { idx_.push_back(i); }
+#endif
 
     // A primitive written from outside this class -- dil_path.cpp is the only
     // one -- has to be bracketed by these, so that what it writes lands in a
@@ -1101,6 +1229,18 @@ public:
 
     size_t vertex_count() const { return vtx_.size(); }
 
+#ifdef DIL_SOFT
+    // The items the commands are runs of (DrawCmd::kind), and what shapes
+    // point into.
+    const std::vector<ItemRect>&     item_rects()   const { return rects_; }
+    const std::vector<ItemQuad>&     item_quads()   const { return quads_; }
+    const std::vector<ItemShape>&    item_shapes()  const { return shapes_; }
+    const std::vector<Vec2>&         item_points()  const { return points_; }
+    const std::vector<ItemBrush>&    item_brushes() const { return brushes_; }
+    const std::vector<GradientStop>& item_stops()   const { return stops_; }
+    const std::vector<Mat2D>&        item_uvmaps()  const { return uvmaps_; }
+#endif
+
     // Fast frames (dil_fast.h): last frame's list drawn again with the
     // vertices of what an animation turned, scaled or faded rewritten in place.
     // begin() moves the serial, so a fast frame knows the list is still the
@@ -1181,6 +1321,35 @@ private:
     // The corners still to be cut off a convex polygon being triangulated
     // (convex_indices() in dil_draw.cpp).
     std::vector<DrawIdx> ring_;
+
+#ifdef DIL_SOFT
+    // Items (see ItemKind). open_cmd() opens a run of `open_kind_`; for a
+    // mesh it only notes that one is wanted (`mesh_pending_`) and the first
+    // vertex or index written makes it (mesh_open()) -- text and pictures
+    // bracket every quad as a primitive of vertices and then write none, and
+    // a command made for each would end the run of quads before it.
+    void   mesh_open();
+    void   open_run(ItemKind k);
+    size_t run_size(ItemKind k) const;
+    // The corners of an upright box through the transform in force, when that
+    // keeps it upright; false when it does not.
+    bool   device_box(Vec2 a, Vec2 b, float& x0, float& y0, float& x1, float& y1) const;
+    // A brush for `g` along from..to, in the coordinates being drawn in; -1
+    // when there is no room.
+    int    add_brush(const Gradient& g, Vec2 from, Vec2 to);
+    // The outline `pts` as a Poly shape, in `col` (premultiplied) or `brush`.
+    void   add_poly_shape(const Vec2* pts, int n, uint32_t col, int brush, bool even_odd = false);
+
+    std::vector<ItemRect>     rects_;
+    std::vector<ItemQuad>     quads_;
+    std::vector<ItemShape>    shapes_;
+    std::vector<Vec2>         points_;
+    std::vector<ItemBrush>    brushes_;
+    std::vector<GradientStop> stops_;
+    std::vector<Mat2D>        uvmaps_;
+    ItemKind                  open_kind_    = ItemKind::Mesh;
+    bool                      mesh_pending_ = false;
+#endif
 };
 
 //-----------------------------------------------------------------------------

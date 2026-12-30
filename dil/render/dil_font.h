@@ -676,5 +676,34 @@ struct AtlasStats
 };
 AtlasStats atlas_stats();
 
+#ifdef DIL_SOFT
+// Glyphs made ahead of time, for a device short of memory. The first page of
+// the atlas -- its pixels, and where each glyph on it is -- written out by a
+// run of the app somewhere with memory to spare (the simulator's
+// --bake-glyphs), carried in the device's program and drawn from where it
+// lies: the page then costs no memory and its glyphs no time. A glyph the run
+// never drew is made on the device as it always was, on a page of its own.
+//
+// write_baked(): the page as it is now, to a file. False when it could not be
+// written, or there is no page. `whole_sets`: first, every character each face
+// has, at every size and weight the run drew any of it in -- so a number the
+// run never showed is there too. For faces cut to what the app writes
+// (FONT_SUBSET); a whole face's set would not fit a page.
+bool write_baked(const char* path, bool whole_sets = true);
+// adopt_baked(): before the first frame and after every face is loaded, in
+// the order they were when the page was written. `data` has to stay where it
+// is. False, with the reason logged and nothing changed, when it is not this
+// build's page: another page size, other faces, a page already there.
+bool adopt_baked(const void* data, size_t size);
+// How many of the atlas's pages are drawn from where they were adopted.
+int baked_pages();
+// In a build with no TrueType code (DIL_FONT_BAKED: no font files, and nothing
+// that reads them -- text is laid out from the baked file's own tables, and a
+// size that was not baked is drawn from the nearest that was), the faces are
+// the baked file's: adopt_baked() makes them, and this hands them out, with
+// the weight each was registered at. Null past the last, and in any other build.
+Face* baked_face(int index, int* weight);
+#endif
+
 } // namespace font
 } // namespace dil

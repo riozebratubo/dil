@@ -766,6 +766,140 @@ void emit_round_cap(DrawList& dl, const Station& s, Vec2 p, Vec2 n, Vec2 away,
 
 } // namespace
 
+#ifdef DIL_SOFT
+namespace {
+
+// One piece of a stroke's outline into `pts`, wound the way every other piece
+// is: the renderer fills where the pieces wind, and two that overlap wound
+// opposite ways would cancel where they should cover.
+void add_piece(std::vector<Vec2>& pts, std::vector<int>& sizes, const Vec2* r, int n)
+{
+    const float a = area2(r, n);
+    if (n < 3 || a == 0.0f || !is_number(a))
+        return;
+    if (a > 0.0f)
+        pts.insert(pts.end(), r, r + n);
+    else
+        for (int i = n - 1; i >= 0; --i)
+            pts.push_back(r[i]);
+    sizes.push_back(n);
+}
+
+void add_disc(std::vector<Vec2>& pts, std::vector<int>& sizes, Vec2 c, float radius, float tol)
+{
+    const int n = round_steps(radius, kPi * 2.0f, tol) < 8 ? 8 : round_steps(radius, kPi * 2.0f, tol);
+    Vec2      r[64];
+    for (int i = 0; i < n; ++i)
+    {
+        const float t = kPi * 2.0f * (float)i / (float)n;
+        r[i] = Vec2(c.x + cosf(t) * radius, c.y + sinf(t) * radius);
+    }
+    add_piece(pts, sizes, r, n);
+}
+
+// A stroke as what it covers, in pieces: a rectangle a segment, and at each
+// corner what the join adds outside them -- a disc, a wedge to the bevel, or
+// to the miter's point while that is within the limit. Pieces overlap freely;
+// filled together, where any of them winds, the stroke is covered once, so a
+// translucent one is even over its corners and where it crosses itself.
+void stroke_outline(DrawList& dl, const Path& p, uint32_t col, float width, const StrokeStyle& style)
+{
+    static thread_local std::vector<Vec2> pts, line;
+    static thread_local std::vector<int>  sizes;
+    pts.clear();
+    sizes.clear();
+    const float hw  = width * 0.5f;
+    const float tol = p.tolerance();
+
+    for (int ci = 0; ci < p.contour_count(); ++ci)
+    {
+        const Vec2* src    = p.contour(ci);
+        const int   n      = p.contour_size(ci);
+        const bool  closed = p.contour_closed(ci);
+        if (n < 1)
+            continue;
+        // Points on top of the one before have no direction to give.
+        line.clear();
+        for (int i = 0; i < n; ++i)
+            if (line.empty() || fabsf(src[i].x - line.back().x) >= kSamePoint ||
+                fabsf(src[i].y - line.back().y) >= kSamePoint)
+                line.push_back(src[i]);
+        if (closed && line.size() > 2 && fabsf(line.front().x - line.back().x) < kSamePoint &&
+            fabsf(line.front().y - line.back().y) < kSamePoint)
+            line.pop_back();
+        const int m = (int)line.size();
+        if (m < 2)
+        {
+            // A dot: only a round cap shows it (see below, the GPU build's).
+            if (n == 1 && style.cap == Cap::Round && (closed || p.contour_dot(ci)))
+                add_disc(pts, sizes, src[0], hw, tol);
+            continue;
+        }
+        const bool loop = closed && m > 2;
+        const int  segs = loop ? m : m - 1;
+        auto dir = [&](int i) {
+            const Vec2 a = line[(size_t)i], b = line[(size_t)((i + 1) % m)];
+            Vec2       d(b.x - a.x, b.y - a.y);
+            const float l = sqrtf(d.x * d.x + d.y * d.y);
+            return l > 0.0f ? Vec2(d.x / l, d.y / l) : Vec2(1.0f, 0.0f);
+        };
+        for (int i = 0; i < segs; ++i)
+        {
+            Vec2       a = line[(size_t)i], b = line[(size_t)((i + 1) % m)];
+            const Vec2 d = dir(i), nr(d.y * hw, -d.x * hw);
+            if (!loop && style.cap == Cap::Square)
+            {
+                if (i == 0)
+                    a = Vec2(a.x - d.x * hw, a.y - d.y * hw);
+                if (i == segs - 1)
+                    b = Vec2(b.x + d.x * hw, b.y + d.y * hw);
+            }
+            const Vec2 q[4] = { Vec2(a.x + nr.x, a.y + nr.y), Vec2(b.x + nr.x, b.y + nr.y), Vec2(b.x - nr.x, b.y - nr.y),
+                                Vec2(a.x - nr.x, a.y - nr.y) };
+            add_piece(pts, sizes, q, 4);
+        }
+        // The corners: every point of a loop, the inner ones of an open line.
+        for (int j = loop ? 0 : 1; j < (loop ? m : m - 1); ++j)
+        {
+            const Vec2  c  = line[(size_t)j];
+            const Vec2  d0 = dir((j + m - 1) % m), d1 = dir(j);
+            const float cross = d0.x * d1.y - d0.y * d1.x, dot = d0.x * d1.x + d0.y * d1.y;
+            if (fabsf(cross) < 1e-5f && dot > 0.0f)
+                continue;   // straight on
+            if (style.join == Join::Round)
+            {
+                add_disc(pts, sizes, c, hw, tol);
+                continue;
+            }
+            // The side the corner opens on, and the two segments' rails' ends there.
+            const float s = cross > 0.0f ? 1.0f : -1.0f;
+            const Vec2  n0(d0.y * s, -d0.x * s), n1(d1.y * s, -d1.x * s);
+            const Vec2  a(c.x + n0.x * hw, c.y + n0.y * hw), b(c.x + n1.x * hw, c.y + n1.y * hw);
+            const float k = 1.0f + n0.x * n1.x + n0.y * n1.y;
+            if (style.join == Join::Miter && k > 1e-4f && sqrtf(2.0f / k) <= style.miter_limit)
+            {
+                const Vec2 tip(c.x + (n0.x + n1.x) * hw / k, c.y + (n0.y + n1.y) * hw / k);
+                const Vec2 q[4] = { c, a, tip, b };
+                add_piece(pts, sizes, q, 4);
+            }
+            else
+            {
+                const Vec2 q[3] = { c, a, b };
+                add_piece(pts, sizes, q, 3);
+            }
+        }
+        if (!loop && style.cap == Cap::Round)
+        {
+            add_disc(pts, sizes, line.front(), hw, tol);
+            add_disc(pts, sizes, line.back(), hw, tol);
+        }
+    }
+    dl.add_path_fill(pts.data(), sizes.data(), (int)sizes.size(), col, false);
+}
+
+} // namespace
+#endif
+
 void stroke_path(DrawList& dl, const Path& p, uint32_t col, const StrokeStyle& style)
 {
     if (invisible(col) || !(style.width > 0.0f) || !is_number(style.width) || p.empty())
@@ -786,6 +920,12 @@ void stroke_path(DrawList& dl, const Path& p, uint32_t col, const StrokeStyle& s
         if (invisible(col))
             return;
     }
+
+#ifdef DIL_SOFT
+    // The software renderer: the stroke's outline, filled (stroke_outline()).
+    stroke_outline(dl, p, col, width, style);
+    return;
+#endif
 
     const float half_in  = (width - aa) * 0.5f;
     const float half_out = half_in + aa;
@@ -2494,6 +2634,28 @@ void fill_path(DrawList& dl, const Path& p, uint32_t col, FillRule rule)
 {
     if (invisible(col) || p.empty())
         return;
+
+#ifdef DIL_SOFT
+    // The software renderer fills an outline as it is, by its fill rule
+    // (DrawList::add_path_fill()): nothing below, which cuts it into the
+    // triangles a GPU wants, is reached in such a build.
+    {
+        static thread_local std::vector<Vec2> pts;
+        static thread_local std::vector<int>  sizes;
+        pts.clear();
+        sizes.clear();
+        for (int ci = 0; ci < p.contour_count(); ++ci)
+        {
+            const int n = p.contour_size(ci);
+            if (n < 3)
+                continue;
+            pts.insert(pts.end(), p.contour(ci), p.contour(ci) + n);
+            sizes.push_back(n);
+        }
+        dl.add_path_fill(pts.data(), sizes.data(), (int)sizes.size(), col, rule == FillRule::OddEven);
+        return;
+    }
+#endif
 
     // ---- the contours ------------------------------------------------------
     // Scratch kept across calls, as ear_clip's is: an animated Shape runs

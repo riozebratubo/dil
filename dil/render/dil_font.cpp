@@ -21,6 +21,13 @@
 #include "dil/render/dil_linebreak.h"
 
 #include "dil/render/dil_gpu.h"
+#ifdef DIL_SOFT
+#include "dil/render/dil_soft.h"
+#include "dil/runtime/dil_log.h"
+#endif
+#if defined(DIL_FONT_BAKED) && !defined(DIL_SOFT)
+#error "DIL_FONT_BAKED is a software build's: the baked page is drawn from where the program carries it"
+#endif
 #include "dil/render/dil_font_detail.h"
 #include "dil/render/dil_textcx.h"
 #include "dil/render/dil_textcolor.h"
@@ -51,9 +58,18 @@
 #define STB_RECT_PACK_IMPLEMENTATION
 #include "dil/third_party/stb_rect_pack.h"
 
+#ifdef DIL_FONT_BAKED
+// No font files and nothing that reads them: the same names, answered from
+// the tables a run of the app wrote out.
+#include "dil/render/dil_font_baked.h"
+#else
 #define STBTT_STATIC
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "dil/third_party/stb_truetype.h"
+#ifdef DIL_SOFT
+#include "dil/render/dil_font_baked.h"
+#endif
+#endif
 
 namespace dil {
 namespace font {
@@ -131,8 +147,27 @@ float scale_for(Face* f, float px)
     return f->scale;
 }
 
-constexpr int kPageW      = 1024;
-constexpr int kPageH      = 1024;
+// A page of the atlas, in pixels a side. A megabyte for the first glyph is
+// nothing on a phone and everything on a small board: a build may say
+// otherwise (DIL_FONT_PAGE_SIZE; dil_embedded_app() says 256, 64 KB). A page
+// that fills is followed by another, and the one drawn from longest ago is
+// wiped for reuse, so a smaller one costs glyphs rasterised again, not text.
+#ifndef DIL_FONT_PAGE_SIZE
+#define DIL_FONT_PAGE_SIZE 1024
+#endif
+constexpr int kPageW      = DIL_FONT_PAGE_SIZE;
+constexpr int kPageH      = DIL_FONT_PAGE_SIZE;
+
+// A page's texture. The software renderer reads the page where it is
+// (dil_soft.h): a copy of it would be the atlas held twice.
+inline TextureId page_texture(bool color, const void* pixels)
+{
+#ifdef DIL_SOFT
+    return soft::create_texture_view(kPageW, kPageH, color ? gpu::Format::RGBA8 : gpu::Format::R8, pixels);
+#else
+    return gpu::create_texture(kPageW, kPageH, color ? gpu::Format::RGBA8 : gpu::Format::R8, pixels);
+#endif
+}
 constexpr int kMaxPages   = 8;
 constexpr int kMaxColorPages = 4;
 constexpr int kOversample = 2;    // horizontal; vertical oversampling is 1
@@ -167,6 +202,15 @@ struct Page
     // version. A glyph added where the page was empty changes nothing drawn
     // before, and its upload leaves the version alone (quiet_texture_notes()).
     bool                    wiped = false;
+#ifdef DIL_SOFT
+    // adopt_baked(): the page's pixels where the program carries them, and
+    // `pix` empty. Nothing is added to such a page; thaw() makes it an
+    // ordinary one for whatever has to write to it.
+    const uint8_t*          baked = nullptr;
+    const uint8_t* pixels() const { return baked ? baked : pix.data(); }
+#else
+    const uint8_t* pixels() const { return pix.data(); }
+#endif
 
     void dirty(int y0, int y1)
     {
@@ -254,6 +298,11 @@ struct State
     uint32_t epoch = 1;
 
     std::vector<Pinned> pinned;
+#ifdef DIL_FONT_BAKED
+    // Face, weight and size of what was baked -- a glyph's key without its
+    // code point -- in order: where baked_scaled() looks for the nearest size.
+    std::vector<uint64_t> baked_sets;
+#endif
 };
 
 State& st()
@@ -662,7 +711,7 @@ Page* add_page(bool color = false)
     // Straight away when there is a context, so a page added part-way through a
     // frame can still be drawn from in that frame; 0 if there is not, and
     // sync_pages() picks it up at the top of the next one.
-    p->tex = gpu::create_texture(kPageW, kPageH, color ? gpu::Format::RGBA8 : gpu::Format::R8, p->pix.data());
+    p->tex = page_texture(color, p->pix.data());
     return p;
 }
 
@@ -754,8 +803,7 @@ void sync_pages()
     for (Page* p : s.pages)
         if (p->tex == 0)
         {
-            p->tex = gpu::create_texture(kPageW, kPageH, p->color ? gpu::Format::RGBA8 : gpu::Format::R8,
-                                         p->pix.data());
+            p->tex = page_texture(p->color, p->pixels());
             if (p->tex)
             {
                 p->dirty_y0 = p->dirty_y1 = 0;   // made from the pixels as they are now
@@ -796,6 +844,10 @@ int pack_rect(stbrp_rect& r, bool color)
     {
         if (s.pages[i]->color != color)
             continue;
+#ifdef DIL_SOFT
+        if (s.pages[i]->baked)
+            continue;   // read where it lies: a new glyph goes on a page of its own
+#endif
         stbrp_pack_rects(&s.pages[i]->rp, &r, 1);
         if (r.was_packed)
             return (int)i;
@@ -838,8 +890,12 @@ const Rasterised* rasterise_sys(Face* f, uint32_t bucket, int gi, int bold, uint
     const float px    = (float)bucket / 8.0f;
     const float scale = scale_for(f, px);
     // The em in font units, from 'head' (unitsPerEm at 18).
+#ifdef DIL_FONT_BAKED
+    const int upem = (int)f->info.h.upem;
+#else
     const uint8_t* head = f->info.data + f->info.head;
     const int      upem = f->info.head ? (head[18] << 8) | head[19] : 2048;
+#endif
     detail::SysGlyph sg;
     Rasterised       g;
     if (!g_sys->glyph(f->id, f->data, f->size, face_index_of(f), gi, scale * (float)upem, bold, lcd, sg) ||
@@ -905,6 +961,56 @@ const Rasterised* rasterise_gi(Face* f, uint32_t bucket, int gi, int bold, uint6
     if (it != cache.end())
         return &it->second;
 
+#ifdef DIL_FONT_BAKED
+    // Nothing is rasterised here: a size that was not baked is the nearest
+    // that was -- the next one up, or failing that the biggest -- drawn
+    // smaller or bigger; in the weight asked for, or failing that the plain
+    // one. A character that was baked at no size is nothing.
+    if (gi != 0)
+    {
+        const uint64_t face = k >> 48, rest = k & 0x1FFFFFu;
+        for (const uint64_t weight : { (uint64_t)(bold & 3), (uint64_t)0 })
+        {
+            const uint64_t lo = (face << 27) | (weight << 25);
+            auto from = std::lower_bound(s.baked_sets.begin(), s.baked_sets.end(), lo | bucket);
+            if (from == s.baked_sets.end() || (*from >> 25) != (lo >> 25))
+            {
+                if (from == s.baked_sets.begin())
+                    continue;
+                --from;   // none as big: the biggest
+                if ((*from >> 25) != (lo >> 25))
+                    continue;
+            }
+            // Up from there, then down: the first size that has this character.
+            auto found = cache.end();
+            for (auto at = from; found == cache.end() && at != s.baked_sets.end() && (*at >> 25) == (lo >> 25); ++at)
+            {
+                auto hit = cache.find((*at << 21) | rest);
+                if (hit != cache.end() && !hit->second.blank)
+                    found = hit;
+            }
+            for (auto at = from; found == cache.end() && at != s.baked_sets.begin();)
+            {
+                --at;
+                if ((*at >> 25) != (lo >> 25))
+                    break;
+                auto hit = cache.find((*at << 21) | rest);
+                if (hit != cache.end() && !hit->second.blank)
+                    found = hit;
+            }
+            if (found == cache.end())
+                continue;
+            Rasterised     g  = found->second;
+            const float    by = (float)bucket / (float)((found->first >> 21) & 0x1FFFFFFu);
+            g.x0 *= by;
+            g.y0 *= by;
+            g.x1 *= by;
+            g.y1 *= by;
+            return &cache.emplace(k, g).first->second;
+        }
+    }
+    return &cache.emplace(k, Rasterised{}).first->second;
+#else
     const float px    = (float)bucket / 8.0f;
     const float scale = scale_for(f, px);
 
@@ -1025,6 +1131,7 @@ const Rasterised* rasterise_gi(Face* f, uint32_t bucket, int gi, int bold, uint6
     g.v1    = (float)(r.y + h) / (float)kPageH;
 
     return &cache.emplace(k, g).first->second;
+#endif   // DIL_FONT_BAKED
 }
 
 const Rasterised* rasterise(Face* f, uint32_t bucket, char32_t cp, int bold)
@@ -1333,6 +1440,9 @@ bool tables_inside(const uint8_t* d, size_t n, size_t off)
 // stb skips, and keep a kern table as well.
 int kern_source(Face* f)
 {
+#ifdef DIL_FONT_BAKED
+    return f->info.h.pairs ? 2 : 0;   // written out whichever table they came from
+#endif
     const uint8_t* d = f->data;
     const size_t   n = f->size;
     auto u16 = [&](size_t at) -> unsigned { return at + 2 <= n ? ((unsigned)d[at] << 8) | d[at + 1] : 0u; };
@@ -1382,9 +1492,17 @@ Face* make_face(std::vector<uint8_t>&& owned, const void* borrowed, size_t size)
     f->size = !f->owned.empty() ? f->owned.size() : size;
 
     // A collection's header, before stb reads the first font's offset from it.
+#ifdef DIL_FONT_BAKED
+    // A face's block of a baked file (dil_font_baked.h), not a font file.
+    BakedFaceHead bh{};
+    if (f->size >= sizeof bh)
+        memcpy(&bh, f->data, sizeof bh);
+    if (f->size < sizeof bh || bh.bytes > f->size || !stbtt_InitFont(&f->info, f->data, 0))
+#else
     const bool collection = f->size >= 4 && !memcmp(f->data, "ttcf", 4);
     const int  off        = f->size < 12 || (collection && f->size < 16) ? -1 : stbtt_GetFontOffsetForIndex(f->data, 0);
     if (off < 0 || !tables_inside(f->data, f->size, (size_t)off) || !stbtt_InitFont(&f->info, f->data, off))
+#endif
     {
         delete f;
         return nullptr;
@@ -1809,6 +1927,11 @@ namespace {
 // what a modern TTF carries, then the Macintosh/Roman table older ones use.
 std::string name_string(Face* f, int id)
 {
+#ifdef DIL_FONT_BAKED
+    (void)f;
+    (void)id;
+    return std::string();   // a baked face has no names: it is known by how it was registered
+#else
     int len = 0;
     const char* s = stbtt_GetFontNameString(&f->info, &len, STBTT_PLATFORM_ID_MICROSOFT,
                                             STBTT_MS_EID_UNICODE_BMP,
@@ -1842,6 +1965,7 @@ std::string name_string(Face* f, int id)
     s = stbtt_GetFontNameString(&f->info, &len, STBTT_PLATFORM_ID_MAC,
                                 STBTT_MAC_EID_ROMAN, STBTT_MAC_LANG_ENGLISH, id);
     return (s && len > 0) ? std::string(s, (size_t)len) : std::string();
+#endif
 }
 
 inline unsigned be16(const unsigned char* p) { return ((unsigned)p[0] << 8) | p[1]; }
@@ -1875,6 +1999,13 @@ namespace {
 // seen to it that every table's start and length lie inside the file.
 bool table_span(const Face* f, const char* tag, uint32_t& at, uint32_t& len)
 {
+#ifdef DIL_FONT_BAKED
+    (void)f;
+    (void)tag;
+    (void)at;
+    (void)len;
+    return false;   // no tables: what was read from them was written out
+#endif
     const uint8_t* d     = f->data;
     const size_t   n     = f->size;
     const size_t   start = (size_t)f->info.fontstart;
@@ -1901,6 +2032,10 @@ void face_style(Face* f, int* weight, bool* italic)
 {
     int  w  = WeightNormal;
     bool it = false;
+#ifdef DIL_FONT_BAKED
+    if (f)
+        w = (int)f->info.h.weight;
+#endif
     if (f)
     {
         const unsigned char* data = f->data;
@@ -1937,6 +2072,20 @@ void face_style(Face* f, int* weight, bool* italic)
 
 void decoration_metrics(Face* f, float px, int weight, float& under, float& thick)
 {
+#ifdef DIL_FONT_BAKED
+    if (f && f->info.h.has_post)
+    {
+        const float s   = scale_for(f, px);
+        const float pos = (float)f->info.h.under_pos * s;
+        const float th  = (float)f->info.h.under_thick * s;
+        if (th > 0.0f)
+        {
+            thick = th < 1.0f ? 1.0f : th;
+            under = -pos - th * 0.5f;
+            return;
+        }
+    }
+#endif
     uint32_t post = 0, post_len = 0;
     if (f && table_span(f, "post", post, post_len) && post_len >= 12)
     {
@@ -2125,6 +2274,14 @@ bool starts_pair(Face* f, int g)
             for (unsigned i = from; i <= to && i < glyphs; ++i)
                 f->lefts[i >> 3] |= (uint8_t)(1u << (i & 7));
         };
+#ifdef DIL_FONT_BAKED
+        for (uint32_t i = 0; i < f->info.h.pairs; ++i)
+        {
+            const unsigned left = dil_baked::pair_at(&f->info, i).g1;
+            mark(left, left);
+        }
+        (void)u16;
+#else
         if (f->kern_src == 1)
         {
             const size_t   gpos  = (size_t)f->info.gpos;
@@ -2159,6 +2316,7 @@ bool starts_pair(Face* f, int g)
                 mark(left, left);
             }
         }
+#endif
     }
     return g >= 0 && (size_t)(g >> 3) < f->lefts.size() && (f->lefts[(size_t)g >> 3] >> (g & 7)) & 1u;
 }
@@ -3706,6 +3864,10 @@ bool pinned_block(int w, int h, const uint8_t* pixels, int& id)
     // Page 0 is never wiped (evict_page() starts at 1), which is what makes a
     // block on it safe to keep.
     Page*      p = s.pages[0];
+#ifdef DIL_SOFT
+    if (p->baked)
+        return false;   // no room on a page that cannot be written to
+#endif
     stbrp_rect r{};
     r.w = w + kGutter;
     r.h = h + kGutter;
@@ -3763,6 +3925,12 @@ void frame_begin()
 void reset_atlas()
 {
     State& s = st();
+#ifdef DIL_FONT_BAKED
+    // Nothing here can be made again: the baked page and its glyphs stay.
+    for (const Page* p : s.pages)
+        if (p->baked)
+            return;
+#endif
     s.glyphs.clear();
     s.gglyphs.clear();
     s.cglyphs.clear();
@@ -3771,6 +3939,18 @@ void reset_atlas()
     for (size_t i = 0; i < s.pages.size(); ++i)
     {
         Page* p = s.pages[i];
+#ifdef DIL_SOFT
+        if (p->baked)
+        {
+            // Every glyph is to be made again, at another size perhaps: the
+            // page becomes an ordinary one, in memory.
+            p->baked = nullptr;
+            p->pix.assign((size_t)kPageW * kPageH, 0);
+            if (p->tex)
+                gpu::destroy_texture(p->tex);
+            p->tex = page_texture(false, p->pix.data());
+        }
+#endif
         std::fill(p->pix.begin(), p->pix.end(), (uint8_t)0);
         stbrp_init_target(&p->rp, kPageW, kPageH, p->nodes.data(), (int)p->nodes.size());
         p->dirty(0, kPageH);
@@ -3822,6 +4002,293 @@ void graphics_lost()
     st().gen = -1;
     draw_shared().white_tex = 0;
 }
+
+#ifdef DIL_SOFT
+// The file is dil_font_baked.h's: a header, a block a face, one entry a
+// glyph, the page's pixels.
+bool write_baked(const char* path, bool whole_sets)
+{
+#ifdef DIL_FONT_BAKED
+    (void)path;
+    (void)whole_sets;
+    return false;   // made where there are font files to make it from
+#else
+    State& s = st();
+    if (s.pages.empty() || s.pages[0]->color || !path)
+        return false;
+    if (whole_sets && !s.pages[0]->baked)
+    {
+        // face, weight and size of every glyph drawn: the key without its
+        // code point
+        std::vector<uint64_t> sets;
+        for (const auto& kv : s.glyphs)
+            if (kv.second.kind == 0)
+                sets.push_back(kv.first >> 21);
+        std::sort(sets.begin(), sets.end());
+        sets.erase(std::unique(sets.begin(), sets.end()), sets.end());
+        for (uint64_t set : sets)
+        {
+            Face* f = nullptr;
+            for (Face* q : s.faces)
+                if (q->id == (uint32_t)(set >> 27))
+                    f = q;
+            if (!f)
+                continue;
+            const uint32_t bucket = (uint32_t)(set & 0x1FFFFFFu);
+            const int      bold   = (int)((set >> 25) & 3u);
+            for (char32_t cp = 0x21; cp < 0x3000; ++cp)
+                if (stbtt_FindGlyphIndex(&f->info, (int)cp) != 0)
+                    rasterise(f, bucket, cp, bold);
+        }
+    }
+    std::vector<uint8_t> out;
+    auto put = [&](const void* p, size_t n) { out.insert(out.end(), (const uint8_t*)p, (const uint8_t*)p + n); };
+    BakedHead h{};
+    h.magic   = kBakedMagic;
+    h.version = kBakedVersion;
+    h.page_w  = (uint32_t)kPageW;
+    h.page_h  = (uint32_t)kPageH;
+    h.white_x = (uint32_t)s.white_x;
+    h.white_y = (uint32_t)s.white_y;
+    h.faces   = (uint32_t)s.faces.size();
+    std::vector<BakedGlyph> rows;
+    for (const auto& kv : s.glyphs)
+    {
+        const Rasterised& g = kv.second;
+        if ((g.page != 0 && !g.blank) || g.kind != 0)
+            continue;   // on a later page, or not a plain shape: made on the device, if it can
+        BakedGlyph b{};
+        b.key_lo = (uint32_t)kv.first;
+        b.key_hi = (uint32_t)(kv.first >> 32);
+        b.u0 = g.u0; b.v0 = g.v0; b.u1 = g.u1; b.v1 = g.v1;
+        b.x0 = g.x0; b.y0 = g.y0; b.x1 = g.x1; b.y1 = g.y1;
+        b.blank_kind = (g.blank ? 1u : 0u) | ((uint32_t)g.kind << 8);
+        rows.push_back(b);
+    }
+    // (in the keys' order, so that the same run writes the same file)
+    std::sort(rows.begin(), rows.end(), [](const BakedGlyph& a, const BakedGlyph& b) {
+        return a.key_hi != b.key_hi ? a.key_hi < b.key_hi : a.key_lo < b.key_lo;
+    });
+    h.glyphs = (uint32_t)rows.size();
+    put(&h, sizeof h);
+    for (Face* f : s.faces)
+    {
+        // What laying text out asks of the face, for a build that carries no
+        // font file: every character it has from the space up to the CJK
+        // blocks, with its advance, and every pair among them that kerns.
+        BakedFaceHead fh{};
+        fh.ttf_size = (uint32_t)f->size;
+        fh.weight   = WeightNormal;
+        {
+            bool found = false;
+            for (const Registered& r : s.registry)
+                if (r.face == f && !found)
+                {
+                    fh.weight = (uint32_t)r.weight;
+                    found     = true;
+                }
+            if (!found)
+            {
+                int w = WeightNormal;
+                face_style(f, &w, nullptr);
+                fh.weight = (uint32_t)w;
+            }
+        }
+        fh.upem = (uint32_t)(1.0f / stbtt_ScaleForMappingEmToPixels(&f->info, 1.0f) + 0.5f);
+        fh.asc  = f->asc_u;
+        fh.desc = f->desc_u;
+        fh.gap  = f->gap_u;
+        uint32_t post = 0, post_len = 0;
+        if (table_span(f, "post", post, post_len) && post_len >= 12)
+        {
+            fh.has_post    = 1;
+            fh.under_pos   = (int16_t)be16(f->data + post + 8);
+            fh.under_thick = (int16_t)be16(f->data + post + 10);
+        }
+        std::vector<BakedCp> cps;
+        std::vector<int>     gis;
+        auto take = [&](char32_t cp) {
+            const int gi = stbtt_FindGlyphIndex(&f->info, (int)cp);
+            if (gi == 0)
+                return;
+            BakedCp c{};
+            c.cp  = (uint32_t)cp;
+            const int adv = advance_unscaled(f, gi);
+            c.adv = (uint16_t)(adv < 0 ? 0 : (adv > 65535 ? 65535 : adv));
+            cps.push_back(c);
+            gis.push_back(gi);
+        };
+        for (char32_t cp = 0x20; cp < 0x3000; ++cp)
+            take(cp);
+        take(0xFFFD);
+        std::vector<BakedPair> pairs;
+        if (f->kern_src)
+            for (size_t a = 0; a < gis.size(); ++a)
+            {
+                if (!starts_pair(f, gis[a]))
+                    continue;
+                for (size_t b = 0; b < gis.size(); ++b)
+                {
+                    const int16_t k = kern_units(f, gis[a], gis[b]);
+                    if (!k)
+                        continue;
+                    BakedPair pr{};
+                    pr.g1    = (uint16_t)(a + 1);
+                    pr.g2    = (uint16_t)(b + 1);
+                    pr.units = k;
+                    pairs.push_back(pr);
+                }
+            }
+        fh.glyphs = (uint32_t)cps.size();
+        fh.pairs  = (uint32_t)pairs.size();
+        fh.bytes  = (uint32_t)(sizeof fh + cps.size() * sizeof(BakedCp) + pairs.size() * sizeof(BakedPair));
+        put(&fh, sizeof fh);
+        if (!cps.empty())
+            put(cps.data(), cps.size() * sizeof(BakedCp));
+        if (!pairs.empty())
+            put(pairs.data(), pairs.size() * sizeof(BakedPair));
+    }
+    if (!rows.empty())
+        put(rows.data(), rows.size() * sizeof(BakedGlyph));
+    put(s.pages[0]->pixels(), (size_t)kPageW * kPageH);
+    FILE* f = fopen(path, "wb");
+    if (!f)
+        return false;
+    const bool ok = fwrite(out.data(), 1, out.size(), f) == out.size();
+    fclose(f);
+    return ok;
+#endif
+}
+
+bool adopt_baked(const void* data, size_t size)
+{
+    State& s = st();
+    BakedHead h{};
+    if (!data || size < sizeof h)
+        return false;
+    memcpy(&h, data, sizeof h);
+    if (h.magic != kBakedMagic || h.version != kBakedVersion)
+    {
+        log_error("dil", "baked glyphs: not a file this build reads; made again, it would be");
+        return false;
+    }
+    if (h.page_w != (uint32_t)kPageW || h.page_h != (uint32_t)kPageH || !s.pages.empty())
+    {
+        log_error("dil", "baked glyphs: for a page of %u x %u, not this build's %d x %d, or adopted too late",
+                  h.page_w, h.page_h, kPageW, kPageH);
+        return false;
+    }
+    // The faces' blocks: every one inside the file, before any is believed.
+    const uint8_t* const base = (const uint8_t*)data;
+    size_t               at   = sizeof h;
+    std::vector<size_t>  blocks;
+    for (uint32_t i = 0; i < h.faces; ++i)
+    {
+        BakedFaceHead fh{};
+        if (at + sizeof fh > size)
+            return false;
+        memcpy(&fh, base + at, sizeof fh);
+        if (fh.bytes < sizeof fh || (fh.bytes & 3u) || fh.bytes > size - at)
+            return false;
+        blocks.push_back(at);
+        at += fh.bytes;
+    }
+    const size_t page_bytes = (size_t)h.page_w * h.page_h;
+    if ((size - at) / sizeof(BakedGlyph) < h.glyphs || size - at - (size_t)h.glyphs * sizeof(BakedGlyph) < page_bytes)
+        return false;
+#ifdef DIL_FONT_BAKED
+    // The faces are the file's own.
+    if (!s.faces.empty())
+    {
+        log_error("dil", "baked glyphs: faces were loaded before them");
+        return false;
+    }
+    for (size_t b : blocks)
+    {
+        BakedFaceHead fh{};
+        memcpy(&fh, base + b, sizeof fh);
+        if (!make_face({}, base + b, fh.bytes))
+        {
+            log_error("dil", "baked glyphs: a face could not be read");
+            return false;
+        }
+    }
+#else
+    // Made from the faces this program has, in this order?
+    bool same = h.faces == (uint32_t)s.faces.size();
+    for (size_t i = 0; same && i < blocks.size(); ++i)
+    {
+        BakedFaceHead fh{};
+        memcpy(&fh, base + blocks[i], sizeof fh);
+        same = fh.ttf_size == (uint32_t)s.faces[i]->size;
+    }
+    if (!same)
+    {
+        log_error("dil", "baked glyphs: made from other fonts than the program's; they are made here instead");
+        return false;
+    }
+#endif
+    Page* p  = new Page();
+    p->baked = base + at + (size_t)h.glyphs * sizeof(BakedGlyph);
+    p->nodes.resize(kPageW);
+    stbrp_init_target(&p->rp, kPageW, kPageH, p->nodes.data(), (int)p->nodes.size());
+    {
+        // Full, to everything that packs: nothing can be written to it.
+        stbrp_rect all{};
+        all.w = kPageW;
+        all.h = kPageH;
+        stbrp_pack_rects(&p->rp, &all, 1);
+    }
+    s.pages.push_back(p);
+    s.white_x = (int)h.white_x;
+    s.white_y = (int)h.white_y;
+    p->tex    = page_texture(false, p->baked);
+    const uint8_t* row = base + at;
+    for (uint32_t i = 0; i < h.glyphs; ++i, row += sizeof(BakedGlyph))
+    {
+        BakedGlyph b;
+        memcpy(&b, row, sizeof b);
+        Rasterised g;
+        g.blank = (b.blank_kind & 1u) != 0;
+        g.kind  = (uint8_t)(b.blank_kind >> 8);
+        g.page  = g.blank ? -1 : 0;
+        g.u0 = b.u0; g.v0 = b.v0; g.u1 = b.u1; g.v1 = b.v1;
+        g.x0 = b.x0; g.y0 = b.y0; g.x1 = b.x1; g.y1 = b.y1;
+        const uint64_t key = ((uint64_t)b.key_hi << 32) | b.key_lo;
+        s.glyphs.emplace(key, g);
+#ifdef DIL_FONT_BAKED
+        if (!g.blank && (s.baked_sets.empty() || s.baked_sets.back() != (key >> 21)))
+            s.baked_sets.push_back(key >> 21);   // (the file is in the keys' order)
+#endif
+    }
+    return true;
+}
+
+int baked_pages()
+{
+    int n = 0;
+    for (const Page* p : st().pages)
+        if (p->baked)
+            ++n;
+    return n;
+}
+
+Face* baked_face(int index, int* weight)
+{
+#ifdef DIL_FONT_BAKED
+    State& s = st();
+    if (index < 0 || (size_t)index >= s.faces.size())
+        return nullptr;
+    if (weight)
+        *weight = (int)s.faces[(size_t)index]->info.h.weight;
+    return s.faces[(size_t)index];
+#else
+    (void)index;
+    (void)weight;
+    return nullptr;
+#endif
+}
+#endif
 
 AtlasStats atlas_stats()
 {
@@ -4147,6 +4614,9 @@ int glyph_outline(Face* f, int gid, std::vector<OutlinePt>& out)
     out.clear();
     if (!f || gid < 0)
         return 0;
+#ifdef DIL_FONT_BAKED
+    return 0;   // no outlines on a device that carries no font files
+#else
     stbtt_vertex* v = nullptr;
     const int     n = stbtt_GetGlyphShape(&f->info, gid, &v);
     out.reserve((size_t)(n > 0 ? n : 0));
@@ -4165,6 +4635,7 @@ int glyph_outline(Face* f, int gid, std::vector<OutlinePt>& out)
     }
     stbtt_FreeShape(&f->info, v);
     return (int)out.size();
+#endif
 }
 
 float kern_px(Face* f, int g1, int g2, float px)

@@ -92,6 +92,16 @@ set(DIL_SIZE_FLAGS_C
 # code. Release builds are untouched.
 option(DIL_DEBUG "Build a debuggable app: -O0 -g, dilc --debug-lines" OFF)
 option(DIL_SPEED_HOT "Android: build the frame's hottest DIL files with -O2 (see dil_add_ui)" ON)
+
+# The software renderer (dil/render/dil_soft.h): every frame drawn on the CPU,
+# with no GPU backend in the build at all. For the targets that have no GPU --
+# a Linux board's framebuffer, a microcontroller -- and for a test run on a
+# machine with no graphics context. Every target of the build sees DIL_SOFT:
+# the draw list itself is another shape with it (dil_draw.h, "Items").
+option(DIL_SOFT "Draw with the software renderer; no GPU backend is built" OFF)
+if(DIL_SOFT)
+    add_compile_definitions(DIL_SOFT=1)
+endif()
 if(DIL_DEBUG)
     set(DIL_SIZE_FLAGS
         -O0 -g -fstandalone-debug
@@ -1050,6 +1060,23 @@ function(_dil_define_support consumer)
     endif()
     # ACCESSIBILITY not asked for (dil_a11y.cmake): no platform bridge compiled in.
     dil_a11y_filter_sources(_srcs)
+    # DIL_BARE_METAL (dil_embedded_app() for a microcontroller): no operating system under the
+    # runtime. What talks to one is left out -- sockets, directories, the desktop's platform file
+    # -- and dil_platform_mcu.cpp answers dil::platform with what such a device has.
+    if(DIL_BARE_METAL)
+        list(FILTER _srcs EXCLUDE REGEX "/dil/net/")
+        list(REMOVE_ITEM _srcs "${DIL_ROOT}/runtime/dil_fs.cpp" "${DIL_ROOT}/runtime/dil_date_zone.cpp"
+                               "${DIL_ROOT}/crypto/dil_crypto_util.cpp"
+                               "${DIL_ROOT}/platform/dil_platform_desktop.cpp")
+        list(APPEND _srcs "${DIL_ROOT}/platform/dil_platform_mcu.cpp")
+    endif()
+    # DIL_SOFT: the software renderer is dil::gpu, and no backend that draws with a GPU is built.
+    if(DIL_SOFT)
+        list(REMOVE_ITEM _srcs "${DIL_ROOT}/render/dil_gl.cpp" "${DIL_ROOT}/render/dil_gpu.cpp"
+                               "${DIL_ROOT}/render/dil_d3d11.cpp" "${DIL_ROOT}/render/dil_vulkan.cpp"
+                               "${DIL_ROOT}/render/dil_metal.mm")
+        list(APPEND _srcs "${DIL_ROOT}/render/dil_soft.cpp")
+    endif()
     add_library(dil_support STATIC ${_srcs})
     target_compile_features(dil_support PUBLIC cxx_std_17)
     if(_text_defs)
@@ -1779,6 +1806,10 @@ function(dil_add_ui target)
         # The picture formats a packed asset may be in (dil_image_formats.cmake).
         dil_image_formats_dilc_args(_imgf_arg)
         list(APPEND _extra ${_imgf_arg})
+        # Pictures as pixels, for a target with no decoder (dil_embedded_app()'s BAKE_IMAGES).
+        if(DIL_BAKE_IMAGES)
+            list(APPEND _extra --bake-images)
+        endif()
         if(ARG_COLORS STREQUAL "argb")
             list(APPEND _extra --argb-colors)
         endif()
@@ -3112,6 +3143,8 @@ include("${DIL_ROOT}/cmake/dil_windows_optin.cmake")
 include("${DIL_ROOT}/cmake/dil_shared_support.cmake")
 include("${DIL_ROOT}/cmake/dil_windows.cmake" OPTIONAL)
 include("${DIL_ROOT}/cmake/dil_linux.cmake" OPTIONAL)
+# dil_embedded_app(): a board with a panel and no window system (dil/embedded).
+include("${DIL_ROOT}/cmake/dil_embedded.cmake" OPTIONAL)
 include("${DIL_ROOT}/cmake/dil_macos.cmake" OPTIONAL)
 include("${DIL_ROOT}/cmake/dil_ios.cmake" OPTIONAL)
 

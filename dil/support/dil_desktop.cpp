@@ -57,7 +57,7 @@ struct State
     float  font_scale = 1.0f;   // the phone's font-size setting, simulated
     bool   dark       = false;  // the phone's dark-mode setting, simulated
     unsigned accent   = 0;      // the system accent colour, 0 for none
-    unsigned accent_palette[7] = {};   // its shades, Light3..Dark3, 0 for none
+    uint32_t accent_palette[7] = {};   // its shades, Light3..Dark3, 0 for none (uint32_t: not `unsigned` everywhere)
 };
 
 // Constant-initialisable, like dil_android.cpp's: no guard, no static constructor.
@@ -987,7 +987,48 @@ uint64_t hash_draw_list(uint64_t seed, const DrawList& dl)
         f.add(c.blend);
         f.add(c.tex1);
         f.add(c.stencil);
+#ifdef DIL_SOFT
+        f.add(c.kind);
+        f.add(c.uvmap);
+#endif
     }
+#ifdef DIL_SOFT
+    // The software renderer's list holds items for most of what is drawn (dil_draw.h, "Items"): rectangles
+    // and quads have no padding and go in whole, a shape field by field.
+    f.bytes(dl.item_rects().data(), dl.item_rects().size() * sizeof(ItemRect));
+    f.bytes(dl.item_quads().data(), dl.item_quads().size() * sizeof(ItemQuad));
+    f.bytes(dl.item_points().data(), dl.item_points().size() * sizeof(Vec2));
+    for (const ItemShape& s : dl.item_shapes())
+    {
+        f.add(s.kind);
+        f.add(s.even_odd);
+        f.add(s.brush);
+        f.add(s.col);
+        f.add(s.x0);
+        f.add(s.y0);
+        f.add(s.x1);
+        f.add(s.y1);
+        f.bytes(s.r, sizeof s.r);
+        f.add(s.border);
+        f.add(s.border_col);
+        f.add(s.first);
+        f.add(s.count);
+    }
+    for (const ItemBrush& b : dl.item_brushes())
+    {
+        f.add(b.tx);
+        f.add(b.ty);
+        f.add(b.t0);
+        f.add(b.first);
+        f.add(b.count);
+    }
+    for (const GradientStop& g : dl.item_stops())
+    {
+        f.add(g.at);
+        f.add(g.col);
+    }
+    f.bytes(dl.item_uvmaps().data(), dl.item_uvmaps().size() * sizeof(Mat2D));
+#endif
     return f.h;
 }
 } // namespace desktop

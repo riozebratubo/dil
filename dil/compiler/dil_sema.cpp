@@ -17070,7 +17070,11 @@ private:
                 d_.error(v.loc, "'" + file + "' cannot be read: " + why);
                 return;
             }
-            encoded_only = true;
+            // (--bake-images: a photo's pixels too, for a target with no decoder)
+            if (dilc::ld::g_bake_images)
+                rgba = std::move(tmp);
+            else
+                encoded_only = true;
         }
         else if (dil::is_gif(png.data(), png.size()))
         {
@@ -17106,6 +17110,7 @@ private:
             return;
         }
         const bool pixels = encoded_only ? false
+                          : dilc::ld::g_bake_images ? true
                           : force == 'b' ? true
                           : force == 'l' ? false
                           : rgba.size() <= kAlwaysPixels ||
