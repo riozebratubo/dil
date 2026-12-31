@@ -15,7 +15,9 @@ graphics context.
 | the Pico board and DIL on no operating system | yes: RP2350 firmware, 634 KB of flash with fonts and pictures baked, 803 KB without | **no** |
 
 The two that have not run were cross-compiled from Windows, where there is no
-Linux and no board. What to check first on each is at the end.
+Linux and no board. What to check first on each is at the end, and
+`docs/MCU_BRINGUP.md` is the full list for a microcontroller: what is still to
+write, and the bring-up steps in order.
 
 ## 1. What it is
 

@@ -9648,6 +9648,101 @@ private:
         return false;
     }
 
+    // A Button written straight into a ToolBar stands at its own height in the
+    // middle of the bar, unless it says how it is placed: a row stretches
+    // what it holds across, which is what a ToolButton and a Label are for
+    // and made a filled Button a slab as tall as the bar -- a 64 dp disc of a
+    // "Save" in a footer (controls audit 2026-12-31).
+    void bar_buttons(Info& info)
+    {
+        for (Element* e : info.elements)
+        {
+            if (!e->instance_of || !e->parent || !based_on(e->instance_of, "Button") ||
+                based_on(e->instance_of, "ToolButton") || based_on(e->instance_of, "DelayToolButton") ||
+                based_on(e->instance_of, "MenuBarItem"))
+                continue;
+            const auto pc = components_.find(e->parent->kind);
+            if (pc == components_.end() || !based_on(pc->second, "ToolBar") || !e->slot_name.empty())
+                continue;
+            bool said = false;
+            for (const Assignment& a : e->props)
+                said = said || a.name == "alignment" || a.name == "height" || a.name == "stretch" ||
+                       a.name.compare(0, 7, "Layout.") == 0 || a.name.compare(0, 8, "anchors.") == 0;
+            if (said)
+                continue;
+            Assignment al;
+            al.loc         = e->loc;
+            al.name        = "alignment";
+            al.value       = std::make_unique<Expr>();
+            al.value->kind = ExprKind::StringLit;
+            al.value->text = "center";
+            al.value->loc  = e->loc;
+            e->props.push_back(std::move(al));
+        }
+    }
+
+    // A Label at either end of a ToolBar keeps clear of the bar's edge
+    // (Theme.toolBarLabelInset on its outer side, where the style has one): the bar's own
+    // padding is the little a ToolButton needs round its disc, and a footer's
+    // "3 items" began 4 dp from the screen's edge (controls audit 2026-12-31).
+    // Not one that says its own padding or width.
+    void bar_labels(Info& info)
+    {
+        const GlobalDecl* theme = find_global("Theme");
+        bool known = false;
+        if (theme)
+            for (const PropDecl& tp : theme->props)
+                known = known || tp.name == "toolBarLabelInset";
+        if (!known)
+            return;
+        for (Element* e : info.elements)
+        {
+            if (!e->instance_of || !e->parent || !based_on(e->instance_of, "Label") || !e->slot_name.empty())
+                continue;
+            const auto pc = components_.find(e->parent->kind);
+            if (pc == components_.end() || !based_on(pc->second, "ToolBar"))
+                continue;
+            const Element* first = nullptr;
+            const Element* last  = nullptr;
+            for (const ElementPtr& ch : e->parent->children)
+                if (ch && ch->slot_name.empty() && !ch->repeat)
+                {
+                    if (!first)
+                        first = ch.get();
+                    last = ch.get();
+                }
+            if (e != first && e != last)
+                continue;
+            bool said = false;
+            for (const Assignment& a : e->props)
+                said = said || a.name == "padding" || a.name == "horizontalPadding" || a.name == "leftPadding" ||
+                       a.name == "rightPadding" || a.name == "width";
+            if (said)
+                continue;
+            // Its outer side only: a title after the navigation button stays
+            // where it was beside it. (Left and right as written: a bar laid
+            // out right to left keeps the inset on the inner side.)
+            for (const char* side : { "leftPadding", "rightPadding" })
+            {
+                if (e != (side[0] == 'l' ? first : last))
+                    continue;
+                Assignment pad;
+                pad.loc         = e->loc;
+                pad.name        = side;
+                pad.value       = std::make_unique<Expr>();
+                pad.value->kind = ExprKind::Member;
+                pad.value->loc  = e->loc;
+                pad.value->text = "toolBarLabelInset";
+                auto base       = std::make_unique<Expr>();
+                base->kind      = ExprKind::Ident;
+                base->loc       = e->loc;
+                base->text      = "Theme";
+                pad.value->a.push_back(std::move(base));
+                e->props.push_back(std::move(pad));
+            }
+        }
+    }
+
     // What a scroll bar is drawn with, when the screen did not say and the
     // style has a Theme to say it instead. Written as bindings, so switching
     // light and dark recolours the bars with everything else.
@@ -10882,6 +10977,8 @@ private:
         resolve_fed_blocks(info);
         theme_scroll_bars(c, info);
         theme_texts(c, info);
+        bar_buttons(info);
+        bar_labels(info);
 
         // `overlay: true`, which takes the element out of its parent's
         // layout. Written literally, so what is in the overlay is known here
@@ -15413,8 +15510,75 @@ private:
                     s.value = clone_expr(*up->value);
                     e->props.push_back(std::move(s));
                 }
+                else if (what == "foreground")
+                {
+                    // Nobody above wrote one: a Label or a ToolButton on a
+                    // tool bar is drawn in the bar's own ink, where the style
+                    // has one (see bar_ink()).
+                    if (const char* token = bar_ink(*e))
+                    {
+                        Assignment s;
+                        s.loc         = e->loc;
+                        s.name        = dotted;
+                        s.value       = std::make_unique<Expr>();
+                        s.value->kind = ExprKind::Member;
+                        s.value->loc  = e->loc;
+                        s.value->text = token;
+                        auto base     = std::make_unique<Expr>();
+                        base->kind    = ExprKind::Ident;
+                        base->loc     = e->loc;
+                        base->text    = "Theme";
+                        s.value->a.push_back(std::move(base));
+                        e->props.push_back(std::move(s));
+                    }
+                }
             }
         }
+    }
+
+    // The Theme colour a Label or a ToolButton standing on a ToolBar (or a
+    // LargeTopAppBar) is drawn in when no Material.foreground is written on
+    // it or above it: Theme.toolBarLabelColor, Theme.toolBarButtonColor. A
+    // style whose bars are not the page's colour (a primary-coloured bar)
+    // says there what reads on them; the bar's children had the page's ink,
+    // dark on indigo (controls audit 2026-12-31). Null for anything else, for
+    // what stands in a popup written inside the bar (a Dialog under a
+    // ToolButton is its own surface), and for a style whose Theme has no such
+    // colour.
+    const char* bar_ink(const Element& e) const
+    {
+        const Component* of = e.instance_of;
+        const char* token = based_on(of, "Label") ? "toolBarLabelColor"
+                          : based_on(of, "ToolButton") || based_on(of, "DelayToolButton") ? "toolBarButtonColor"
+                          : nullptr;
+        if (!token)
+            return nullptr;
+        const GlobalDecl* theme = find_global("Theme");
+        bool known = false;
+        if (theme)
+            for (const PropDecl& tp : theme->props)
+                known = known || tp.name == token;
+        if (!known)
+            return nullptr;
+
+        static const char* const kPopups[] = { "Menu", "Dialog", "MessageDialog", "Popup", "Drawer",
+                                               "FileDialog", "FolderDialog", "ColorDialog", "Window",
+                                               "ToolTip", "BottomSheet" };
+        for (const Element* up = e.parent; up; up = up->parent)
+        {
+            const auto it = components_.find(up->kind);
+            const Component* c = it != components_.end() ? it->second : nullptr;
+            if (!c)
+                continue;
+            if (based_on(c, "ToolBar") || based_on(c, "LargeTopAppBar"))
+                return token;
+            bool popup = declares_overlay(*c);
+            for (const char* p : kPopups)
+                popup = popup || based_on(c, p);
+            if (popup)
+                return nullptr;
+        }
+        return nullptr;
     }
 
     // A read of `Material.<what>`, from `from` up.
@@ -39987,12 +40151,20 @@ private:
                 else if (parent_kind(*p, e) == "GridLayout")
                 {
                     // Column widths come from every child, so this is blunt on
-                    // purpose.
+                    // purpose. Where the grid is moves its children and sizes
+                    // none of them: with the grid's place behind a child's
+                    // size too, a grid in a window's footer (a NavigationBar)
+                    // made the window's body margin, which reads the footer's
+                    // height, depend on itself through the footer's y -- a
+                    // layout cycle that was none (controls audit 2026-12-31).
                     for (Node k : { AVW, RX, RY, RW, RH })
                     {
                         g.edge(N(k), P(AVW));
-                        g.edge(N(k), P(RX));
-                        g.edge(N(k), P(RY));
+                        if (k == RX || k == RY)
+                        {
+                            g.edge(N(k), P(RX));
+                            g.edge(N(k), P(RY));
+                        }
                         g.edge(N(k), P(RW));
                         add_inputs(g, N(k), *p, true);
                         g.edge(N(k), content_of(*p));

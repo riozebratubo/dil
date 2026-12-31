@@ -1,0 +1,11 @@
+// The pages the controls audit photographs in every style, light and dark:
+// the controls gallery's own, and (audit-extra.dil) the controls it leaves out.
+//
+//   .\tools\controls-audit\pictures\shoot.ps1
+import "../../../samples/controlsgallery/gallery.dil"
+import "audit-extra.dil"
+
+AuditShots : Item {
+    width: fill
+    height: fill
+}

@@ -297,6 +297,13 @@ void menu_item_join(void* self, const Item* item,
                     std::string (*text)(void*) = nullptr);
 void menu_item_leave(void* self);
 
+// The row says whether it draws an icon before its text, and every row of the
+// same menu is told (`set_column`) whether any of them does: those with none
+// then keep the icon's room, so the rows' texts start in one line -- "Copy"
+// with an icon stood further in than "Paste" without (controls audit
+// 2026-12-31). Said again whenever the row's icon comes or goes.
+void menu_item_icon(void* self, bool has, void (*set_column)(void*, bool));
+
 // The pointer is over this row: its menu's currentIndex moves to it
 // hover moves the highlight.
 bool menu_item_hovered(void* self);

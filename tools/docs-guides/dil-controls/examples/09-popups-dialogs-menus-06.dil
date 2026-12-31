@@ -7,7 +7,7 @@ Profiles : Item {
     }
     MessageDialog {
         id: confirm
-        title: "Profiles"
+        title: "an app"
         text: "Delete this profile?"
         informativeText: "Its roasts stay in the log."
         buttons: MessageDialog.Yes | MessageDialog.No

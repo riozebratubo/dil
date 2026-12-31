@@ -61,6 +61,9 @@ public:
     // opens over, less its margins. A Dialog on a desktop, which would
     // otherwise fill the monitor its own window may span.
     bool  natural_width = false;
+    // ...and the least that width is, in dp (0: none): a dialog of a short
+    // title over a field that fills was as narrow as its buttons.
+    float natural_min = 0.0f;
 
     // Place::Anchor with a `width`: exactly that wide (never wider than the
     // frame), whatever the content asks -- Material Menu, 200 dp with its

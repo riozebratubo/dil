@@ -228,6 +228,10 @@ struct MenuItemEntry
     // The row the menu's currentIndex names (menu_current): a row that goes
     // while it is takes the highlight with it (menu_item_leave).
     bool        lit = false;
+    // menu_item_icon(): whether it draws an icon, and how it is told that
+    // some row of its menu does.
+    bool        has_icon = false;
+    void      (*set_column)(void*, bool) = nullptr;
 };
 
 struct MenuEntry
@@ -1729,6 +1733,31 @@ void menu_item_join(void* self, const Item* item,
         return;
     }
     menu_item_set().add(MenuItemEntry{ self, item, set_highlighted, click, submenu, text });
+}
+
+void menu_item_icon(void* self, bool has, void (*set_column)(void*, bool))
+{
+    MenuItemEntry* e = menu_item_set().find(self);
+    if (!e || !e->item)
+        return;
+    e->has_icon   = has;
+    e->set_column = set_column;
+    const Item* column = e->item->parent;
+    if (!column)
+        return;
+    // The rows of one menu are the registered ones under its column. Told
+    // from a copy: a setter may lay rows out, never add or drop one.
+    bool any = false;
+    std::vector<MenuItemEntry> rows;
+    for (const MenuItemEntry& o : menu_item_set().v)
+        if (o.item && o.item->parent == column)
+        {
+            any = any || o.has_icon;
+            rows.push_back(o);
+        }
+    for (const MenuItemEntry& o : rows)
+        if (o.set_column)
+            o.set_column(o.self, any);
 }
 
 void menu_item_leave(void* self)

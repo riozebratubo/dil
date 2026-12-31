@@ -303,6 +303,7 @@ struct NativeWin
     int      ab_edge       = -1;
     RECT     ab_strip{};
     HMONITOR ab_monitor    = nullptr;
+    float    ab_scale      = 0.0f;    // px per dp when last docked: at another it docks again (prepare_window)
     bool     ab_reserved   = false;   // ...and its strip is the shell's (ABM_SETPOS); an auto-hide bar's is not
 
     // A see-through AppBarWindow: its window was made for a surface whose

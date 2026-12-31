@@ -293,7 +293,12 @@ Rect Popup::where(const Ctx& c, const Rect& room)
         con.max_w = fminf(con.max_w, fmaxf(c.bounds.w - 2.0f * margin * scale, 1.0f));
         Constraints free = con;
         free.max_w = kUnbounded;
-        con.max_w = fminf(content->measure(c, free).w, con.max_w);
+        // A pixel over what it measured: a text laid out at exactly its own
+        // width wrapped when the sums on the way down came out a hair under
+        // it -- a dialog as wide as its title showed the title on two lines
+        // (controls audit 2026-12-31).
+        const float own = ceilf(content->measure(c, free).w) + 1.0f;
+        con.max_w = fminf(fmaxf(own, natural_min * scale), con.max_w);
     }
     else if (width > 0.0f && !fixed_width)
     {

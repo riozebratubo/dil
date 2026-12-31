@@ -1705,6 +1705,7 @@ void appbar_dock(NativeWin& nw, bool force = false)
         return;
     const float s = scale_on(mon);
     const int   t = (std::max)(1, (int)lroundf(ab.thickness * s));
+    nw.ab_scale   = window_scale(nw);
     RECT strip = mi.rcMonitor;
     strip_for_edge(strip, ab.edge, t);
 
@@ -3209,6 +3210,10 @@ void prepare_window(NativeWin& nw)
         if (!(nw.pending & (kWantX | kWantY | kWantW | kWantH)))
             report(nw);
     }
+    // A docked bar's strip is its thickness in dp: docked again at the new
+    // scale, or it kept the old one's pixels (dock_k is the other hosts').
+    if (w.docked() && nw.ab_applied && fabsf(s - nw.ab_scale) > 0.0005f)
+        nw.pending |= kWantDock;
 
     // Its own width and height written again by the .dil (`camera.width =
     // 800`): what the window is, as `w.width = 800` through a property would.

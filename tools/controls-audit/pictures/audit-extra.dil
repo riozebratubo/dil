@@ -1,0 +1,228 @@
+// The audit's own pages: the controls samples/controlsgallery leaves out, and
+// the states (disabled, invalid, hovered, focused) its pages do not show.
+// Photographed with the gallery's by audit_shots.cpp.
+
+AuditHeading : Label {
+    fontSize: Theme.smallFontSize
+    color: Theme.onSurfaceVariant
+    font.weight: 600
+}
+
+// Dates: a DatePicker on a fixed day, and one with a range.
+AuditDates : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        AuditHeading { text: "DatePicker" }
+        DatePicker { selectedDate: Date.ymd(2026, 8, 21); alignment: "center" }
+    }
+}
+
+AuditDateRange : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        AuditHeading { text: "DateRangePicker" }
+        DateRangePicker { startDate: Date.ymd(2026, 8, 11); endDate: Date.ymd(2026, 8, 21); alignment: "center" }
+    }
+}
+
+AuditDateTime : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        AuditHeading { text: "DatePicker, showTime" }
+        DatePicker { selectedDate: Date.ymd(2026, 8, 21); showTime: true; alignment: "center" }
+        AuditHeading { text: "TimeSpinner" }
+        TimeSpinner { hour: 14; minute: 2; second: 5 }
+        TimeSpinner { hour: 14; minute: 2; showSeconds: false; is24Hour: false }
+    }
+}
+
+// Segments, tabs and the navigation bars.
+AuditNav : ApplicationWindow {
+    header: TabBar {
+        TabButton { text: "Day" }
+        TabButton { text: "Week" }
+        TabButton { text: "Month"; enabled: false }
+    }
+    footer: NavigationBar {
+        NavigationItem { icon.source: "icons/star.svg"; text: "Home" }
+        NavigationItem { icon.source: "icons/share.svg"; text: "Mail"; badge: "3" }
+        NavigationItem { icon.source: "icons/settings.svg"; text: "Alerts"; badgeDot: true }
+        NavigationItem { icon.source: "icons/delete.svg"; text: "Off"; enabled: false }
+    }
+    HorizontalLayout {
+        width: fill
+        height: fill
+        NavigationRail {
+            height: fill
+            NavigationItem { icon.source: "icons/star.svg"; text: "Home" }
+            NavigationItem { icon.source: "icons/share.svg"; text: "Mail"; badge: "12" }
+            NavigationItem { icon.source: "icons/settings.svg"; text: "Alerts" }
+        }
+        VerticalLayout {
+            stretch: 1
+            padding: 16
+            spacing: 12
+            AuditHeading { text: "SegmentedButton" }
+            SegmentedButton { options: ["Show", "Overflow", "Hide"]; currentIndex: 1 }
+            SegmentedButton { options: ["One", "Two"]; currentIndex: 0; enabled: false }
+            AuditHeading { text: "MenuBar" }
+            MenuBar {
+                MenuBarItem { text: "File" }
+                MenuBarItem { text: "Edit" }
+                MenuBarItem { text: "View"; enabled: false }
+            }
+            AuditHeading { text: "PageIndicator" }
+            PageIndicator { count: 4; currentIndex: 2 }
+        }
+    }
+}
+
+// Fields in the states the gallery does not show.
+AuditFields : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 10
+        AuditHeading { text: "TextField: label, invalid, disabled" }
+        TextField { placeholderText: "Label, empty"; floatingLabel: true }
+        TextField { placeholderText: "Label"; text: "With text"; floatingLabel: true }
+        TextField { placeholderText: "Email"; text: "not an address"; invalid: true }
+        TextField { text: "Read only"; readOnly: true }
+        TextField { text: "Disabled"; enabled: false }
+        TextField { placeholderText: "Disabled, empty"; enabled: false }
+        AuditHeading { text: "AutocompleteField, TextArea disabled" }
+        AutocompleteField { placeholderText: "Country"; model: ["Argentina", "Brazil", "Chile"] }
+        TextArea { placeholderText: "Notes"; text: "A TextArea with a label"; floatingLabel: true }
+        TextArea { text: "A disabled TextArea"; enabled: false }
+        AuditHeading { text: "ComboBox, SpinBox disabled" }
+        HorizontalLayout {
+            spacing: 12
+            ComboBox { model: ["Disabled"]; enabled: false }
+            SpinBox { value: 3; enabled: false }
+        }
+    }
+}
+
+// Disabled and partial checkables, sliders and buttons.
+AuditDisabled : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 10
+        AuditHeading { text: "Disabled checkables" }
+        Flow {
+            width: fill
+            spacing: 8
+            CheckBox { text: "Off"; enabled: false }
+            CheckBox { text: "On"; checked: true; enabled: false }
+            CheckBox { text: "Partial"; tristate: true; checkState: 1 }
+            CheckBox { text: "Partial"; tristate: true; checkState: 1; enabled: false }
+        }
+        Flow {
+            width: fill
+            spacing: 8
+            RadioButton { text: "Off"; enabled: false }
+            RadioButton { text: "On"; checked: true; enabled: false }
+            Switch { text: "On"; checked: true; enabled: false }
+        }
+        AuditHeading { text: "Disabled buttons" }
+        Flow {
+            width: fill
+            spacing: 8
+            Button { text: "Highlighted"; highlighted: true; enabled: false }
+            Button { text: "Flat"; flat: true; enabled: false }
+            Button { text: "Checked"; checkable: true; checked: true; enabled: false }
+            ToolButton { icon.source: "icons/search.svg"; enabled: false }
+            RoundButton { icon.source: "icons/add.svg"; highlighted: true; enabled: false }
+            DelayButton { text: "Hold"; enabled: false }
+        }
+        AuditHeading { text: "Disabled RangeSlider, Dial, ProgressBar, delegates" }
+        RangeSlider { width: fill; from: 0; to: 100; first.value: 20; second.value: 70; enabled: false }
+        HorizontalLayout {
+            spacing: 16
+            Dial { from: 0; to: 100; value: 30; enabled: false }
+            Tumbler { model: ["1", "2", "3"]; visibleItemCount: 3; enabled: false }
+            BusyIndicator { running: false }
+        }
+        ItemDelegate { text: "A disabled row"; enabled: false; width: fill }
+        CheckDelegate { text: "A disabled checkable row"; checked: true; enabled: false; width: fill }
+    }
+}
+
+// Loading stand-ins and a large top bar.
+AuditLoading : ApplicationWindow {
+    header: LargeTopAppBar {
+        title: "Inbox"
+        size: "medium"
+        navigationIcon: ToolButton { icon.source: "icons/menu.svg" }
+        ToolButton { icon.source: "icons/search.svg" }
+    }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        AuditHeading { text: "Skeleton" }
+        HorizontalLayout {
+            width: fill
+            spacing: 12
+            Skeleton { shape: "circle"; width: 40; height: 40; running: false }
+            Skeleton { shape: "text"; lines: 2; stretch: 1; running: false }
+        }
+        Skeleton { width: fill; height: 80; running: false }
+    }
+}
+
+// A BottomSheet at its first detent.
+AuditSheet : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: { if show == 1 { sheet.open() } }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        Label { text: "The page under the sheet" }
+    }
+    BottomSheet {
+        id: sheet
+        detents: [0.5, 1.0]
+        VerticalLayout {
+            width: fill
+            padding: 16
+            spacing: 12
+            Label { text: "A BottomSheet"; fontSize: Theme.titleFontSize }
+            ItemDelegate { text: "Share"; icon.source: "icons/share.svg"; width: fill }
+            ItemDelegate { text: "Delete"; icon.source: "icons/delete.svg"; width: fill }
+        }
+    }
+}
+
+// One of each, for hover, press and keyboard-focus pictures: every control is
+// in a row of its own so that audit_shots.cpp can find it by its place.
+AuditStates : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        Button { id: stBtn; text: "Button" }
+        Button { text: "Highlighted"; highlighted: true }
+        Button { text: "Flat"; flat: true }
+        CheckBox { text: "CheckBox" }
+        RadioButton { text: "RadioButton" }
+        Switch { text: "Switch" }
+        TextField { placeholderText: "TextField" }
+        ComboBox { model: ["ComboBox"] }
+        Slider { width: fill; from: 0; to: 100; value: 40 }
+        ItemDelegate { text: "ItemDelegate"; width: fill }
+        SpinBox { value: 3 }
+        TabBar {
+            TabButton { text: "One" }
+            TabButton { text: "Two" }
+        }
+    }
+}

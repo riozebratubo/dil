@@ -247,6 +247,11 @@ Dialog : ControlBase {
     // width it is given; a dialog that wants more says so. A desktop's is as
     // wide as what it holds (present()), and is left alone.
     property real maximumWidth: 560
+    // The least a desktop's dialog is wide (Material's 280): as wide as what
+    // it holds alone, a title over a field that fills its row was the width
+    // of its buttons, the field too narrow for its text (controls audit
+    // 2026-12-31). 0 for none. A phone's fills the screen's width as before.
+    property real minimumWidth: 280
     // (No most at all on a desktop -- 1e30 is the layout's "unbounded". A large
     // number instead is a most like any other: the dialog, which fills, then
     // took all of it when asked what it would take with nothing to fill, and
@@ -747,6 +752,7 @@ Dialog : ControlBase {
         // desktop it is as wide as what it holds, up to the window.
         // (A preview showing a phone shows the phone's.)
         p_.natural_width = dil::platform::is_desktop();
+        p_.natural_min   = (float)self.minimumWidth();
         if (self.dil_placed())
         {
             // From the element it is written in, or the screen's corner.
