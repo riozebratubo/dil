@@ -223,6 +223,11 @@ $probes = @(
     # pops, and is counted by a dialog that keeps it; an empty ComboBox opens
     # nothing; a BottomSheet says opened once it is up; the months' keys.
     'controls-1225d|fix-probe.dil|fix_probe_dtest.cpp',
+    # Fix1231b -- the controls audit of 2026-12-31 (tests\regress\controls-1231b):
+    # Return on a SwipeDelegate, + and - on a TimePicker's boxes, steps from off
+    # the grid, the wheel on a wrapping Dial, a clicked SpinBox's ring, a
+    # TextArea's padding, a ComboBox's floating label.
+    'controls-1231b|fix-probe.dil|fix_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.

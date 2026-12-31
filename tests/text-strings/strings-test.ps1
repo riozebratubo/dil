@@ -42,6 +42,7 @@ $srcs = @((Join-Path $here $Test),
 if (-not ($srcs | Where-Object { $_ -like '*\dil\runtime\dil.cpp' })) {
     $srcs += @('dil.cpp', 'dil_input.cpp', 'dil_tap.cpp', 'dil_focus.cpp', 'dil_item.cpp') |
         ForEach-Object { Join-Path $root "dil\runtime\$_" }
+    $srcs += Join-Path $here 'app_stub.cpp'
     $srcs += Get-ChildItem (Join-Path $root 'dil\render') -Filter '*.cpp' | ForEach-Object { $_.FullName }
 }
 

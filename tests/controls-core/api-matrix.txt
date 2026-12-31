@@ -8,7 +8,7 @@ rightPadding: AbstractButton Button ToolButton RoundButton DelayButton CheckBox 
 topPadding: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox SpinBox TextField TextArea Label Pane Frame GroupBox Page ToolBar MenuBar Popup Dialog Menu Drawer ToolTip
 bottomPadding: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox SpinBox TextField TextArea Label Pane Frame GroupBox Page ToolBar MenuBar Popup Dialog Menu Drawer ToolTip
 spacing: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox SpinBox TextField TextArea Label PageIndicator Pane Frame GroupBox Page ToolBar TabBar MenuBar Popup Dialog Menu Drawer ToolTip
-topInset: Button ToolButton RoundButton DelayButton MenuBarItem TextField TextArea
+topInset: Button ToolButton RoundButton DelayButton MenuBarItem ComboBox TextField TextArea
 bottomInset: Button ToolButton RoundButton DelayButton MenuBarItem
 leftInset: Button ToolButton RoundButton DelayButton MenuBarItem
 rightInset: Button ToolButton RoundButton DelayButton MenuBarItem
@@ -62,7 +62,7 @@ interactive: PageIndicator Drawer SwipeView SplitView
 editable: ComboBox SpinBox
 read pressed: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox Slider RangeSlider Dial
 read down: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton
-read hovered: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox Slider RangeSlider Dial TextField TextArea
+read hovered: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox SpinBox Slider RangeSlider Dial TextField TextArea
 read visualFocus: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate SwipeDelegate MenuItem MenuBarItem TabButton ComboBox SpinBox Slider RangeSlider Dial Tumbler TextField TextArea
 read mirrored: DelayButton CheckBox RadioButton Switch MenuItem ComboBox SpinBox Slider RangeSlider Dial TextField TextArea ProgressBar PageIndicator TabBar SwipeView
 read pressX: AbstractButton Button ToolButton RoundButton DelayButton CheckBox RadioButton Switch CheckDelegate ItemDelegate MenuBarItem TabButton

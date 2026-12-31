@@ -23,7 +23,7 @@ PAIRS = [
     ("onSurface", "surface", 4.5), ("onSurfaceVariant", "surface", 4.5),
     ("labelColor", "pageColor", 4.5), ("titleColor", "pageColor", 4.5),
     ("placeholderText", "surface", 4.5), ("error", "surface", 4.5),
-    ("accent", "surface", 3.0), ("onAccent", "accent", 4.5),
+    ("accentInk", "surface", 3.0), ("onAccent", "accent", 4.5),
     ("buttonTextColor", "buttonColor", 4.5),
     ("highlightedButtonTextColor", "highlightedButtonColor", 4.5),
     ("checkedButtonTextColor", "checkedButtonColor", 4.5),

@@ -81,6 +81,10 @@ void walk(Item& it, int parent, std::vector<Node>& out, const void* layer = null
         n.role        = a->role;
         n.name        = a->name;
         n.description = a->description;
+        // Said once: a box with no label is called by its value, which is its
+        // description too (ComboBox).
+        if (n.description == n.name)
+            n.description.clear();
         n.checkable   = a->checkable;
         n.checked     = a->checked;
         n.enabled     = it.effective_enabled();

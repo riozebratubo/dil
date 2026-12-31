@@ -149,7 +149,8 @@ int control_type(AccessibleRole role)
 // The roles whose state is a value, read out by the Value pattern (review
 // 2026-11-21b U1). The common controls write it into Accessible.description
 // (Slider "{value}", ProgressBar "37%", a TextField its text unless masked);
-// a ComboBox's is its name, which combo_box.dil makes currentText.
+// a ComboBox's too, where a label or the screen names it; with neither it is
+// called by its value, which is said once, as the name (dil_a11y.cpp).
 bool has_value(AccessibleRole role)
 {
     using R = AccessibleRole;
@@ -158,14 +159,14 @@ bool has_value(AccessibleRole role)
 
 const std::string& value_of(const a11y::Node& n)
 {
-    return n.role == AccessibleRole::ComboBox ? n.name : n.description;
+    return n.role == AccessibleRole::ComboBox && n.description.empty() ? n.name : n.description;
 }
 
 // What UIA names it: the name, or for want of one the description -- except
-// where the description (a ComboBox's name) is the value, said as the value.
+// where either is the value (an unlabelled ComboBox's name), said as the value.
 const std::string& name_of(const a11y::Node& n)
 {
-    if (n.role == AccessibleRole::ComboBox)
+    if (n.role == AccessibleRole::ComboBox && n.description.empty())
         return n.description;
     if (n.name.empty() && !has_value(n.role))
         return n.description;

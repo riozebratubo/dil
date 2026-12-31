@@ -669,7 +669,7 @@ own `Accessible.*` (all styles share them). From the sources:
 | `ToolTip` | `StaticText` | `text` | | |
 | `TextField` | `EditableText` | `placeholderText` | the text (empty with a password `echoMode`) | |
 | `TextArea` | `EditableText` | `placeholderText` | the text | |
-| `ComboBox` | `ComboBox` | `currentText` | | |
+| `ComboBox` | `ComboBox` | `placeholderText`, or `currentText` with none | `currentText`; "Invalid entry" before it while `invalid` | |
 | `Slider` | `Slider` | *(none)* | the value | |
 | `RangeSlider` | two `Slider`s, one a handle, adjusted each on its own | "Range start", "Range end" (translated) | each handle's value | |
 | `Dial` | `Slider` | *(none)* | the value | |
@@ -1187,7 +1187,8 @@ Switch {
 The shipped controls have the same switch for their own motion:
 `Theme.reduceMotion = true` makes popups, pages, drawers, sheets, a Switch's
 thumb, a field's floating label, the ripples and the rest go straight to
-where they rest. Set it from the same app setting.
+where they rest, in every style (what says something is busy still moves; a
+`LoadingIndicator` changes shape without turning). Set it from the same app setting.
 
 `samples/calculator` goes further, with one `lively` property every effect
 reads (`readonly property bool lively: !reduceMotion`). Things worth turning

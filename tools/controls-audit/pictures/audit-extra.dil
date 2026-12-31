@@ -106,6 +106,12 @@ AuditFields : ApplicationWindow {
             ComboBox { model: ["Disabled"]; enabled: false }
             SpinBox { value: 3; enabled: false }
         }
+        AuditHeading { text: "ComboBox with a label, invalid" }
+        HorizontalLayout {
+            spacing: 12
+            ComboBox { stretch: 1; model: ["Red", "Green"]; placeholderText: "Colour"; floatingLabel: true }
+            ComboBox { stretch: 1; model: ["Red", "Green"]; placeholderText: "Colour"; floatingLabel: true; currentIndex: -1; invalid: true }
+        }
     }
 }
 

@@ -249,7 +249,8 @@ DIL_TEST(Ctl1115Buttons, space_and_click_do_what_a_tap_does)
         r.s.key(dil::keys::Key_Return);
         r.s.frames(2);
         const std::string id = kind.id;
-        const bool push = id == "ab" || id == "bt" || id == "tb" || id == "rb" || id == "db" || id == "idl";
+        const bool push = id == "ab" || id == "bt" || id == "tb" || id == "rb" || id == "db" || id == "idl"
+                          || id == "sd";   // (a SwipeDelegate: controls audit 2026-12-31b)
         DIL_EXPECT_COMPARE(std::string(kind.id) + ":" + r.log(k), std::string(kind.id) + ":" + (push ? kind.click : ""));
 
         // click(): every one of them has it (RoundButton, DelayButton,
