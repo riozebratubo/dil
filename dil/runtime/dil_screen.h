@@ -69,6 +69,11 @@ struct Metrics
     // The system's dark-mode setting (Android's uiMode night bit).
     bool        dark = false;
 
+    // The system's "reduce motion" setting, Screen.reduceMotion: Windows'
+    // "Animation effects" off, Android's "Remove animations", reduce motion
+    // on iOS and macOS, GNOME's enable-animations off.
+    bool        reduce_motion = false;
+
     // The system's accent colour as a packed dil::Color (0xAABBGGRR), or 0 when
     // the platform has none (a phone). Windows: the colour the person chose in
     // Settings > Personalisation. `Screen.accent`; a style opts in by binding
@@ -107,6 +112,7 @@ void set_font_scale(float scale);
 void set_app_font_scale(float scale);
 float app_font_scale();
 void set_dark(bool dark);
+void set_reduce_motion(bool reduce);
 void set_accent(uint32_t packed_color);
 void set_accent_palette(const uint32_t shades[7]);
 void set_keyboard(float height_dp);

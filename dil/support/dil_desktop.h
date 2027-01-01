@@ -116,6 +116,7 @@ void use_fluent_faces(bool on);
 // the preview's --font-scale and --dark.
 void set_font_scale(float scale);
 void set_dark(bool dark);
+void set_reduce_motion(bool reduce);
 
 // The system accent colour, packed as dil::Color (0xAABBGGRR); Screen.accent.
 void set_accent(unsigned packed_color);

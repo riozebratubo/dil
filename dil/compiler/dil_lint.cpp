@@ -1265,6 +1265,13 @@ private:
                         "this " + el.instance_of->name + " has no text, so a screen reader has nothing "
                         "to call it; give it `Accessible.name`");
             }
+            // A control that says its value and nothing of what the value is
+            // (controls audit 2027-01-01g): "60", not "Volume, 60".
+            static const std::set<std::string> kValued = { "Slider", "Dial", "Tumbler", "SpinBox" };
+            if (el.instance_of && kValued.count(el.instance_of->name) && !named)
+                say("a11y-no-name", el.loc,
+                    "this " + el.instance_of->name + " tells a screen reader its value and not what the "
+                    "value is of; give it `Accessible.name`");
             if ((el.kind == "MouseArea" || el.kind == "TapHandler") && parent && !parent->instance_of &&
                 !parent->has_accessible && !parent->stripped_accessible &&
                 !assignment(*parent, "Accessible.name"))

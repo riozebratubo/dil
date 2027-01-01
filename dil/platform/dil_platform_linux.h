@@ -49,6 +49,7 @@ struct Theme
     bool     dark          = false;
     bool     high_contrast = false;
     float    text_scale    = 1.0f;   // GNOME's text-scaling-factor, 1.0 elsewhere
+    bool     reduce_motion = false;  // GNOME's enable-animations off
     unsigned accent        = 0;      // packed dil::Color (0xAABBGGRR), 0 when the desktop has none
     unsigned accent_palette[7] = {}; // Light3, Light2, Light1, the accent, Dark1, Dark2, Dark3; 0 without an accent
 };

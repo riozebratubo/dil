@@ -39,6 +39,11 @@ SystemTheme read_system_theme()
     if (read_dword(L"Software\\Microsoft\\Accessibility", L"TextScaleFactor", v) && v >= 100 && v <= 225)
         t.text_scale = (float)v / 100.0f;
 
+    // "Animation effects": off is the system's reduce motion.
+    BOOL anim = TRUE;
+    if (::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0))
+        t.reduce_motion = anim == FALSE;
+
     // AccentColor is 0xAABBGGRR, the packing dil::Color uses.
     if (read_dword(L"Software\\Microsoft\\Windows\\DWM", L"AccentColor", v))
         t.accent = (unsigned)v | 0xFF000000u;

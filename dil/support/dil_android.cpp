@@ -1123,6 +1123,7 @@ struct Config
     int   density_dpi = 160;
     float font_scale  = 1.0f;
     bool  dark        = false;
+    bool  reduce_motion = false;   // "Remove animations": the animator scale at 0
 };
 Config g_config;
 
@@ -1552,6 +1553,41 @@ void read_displays(JNIEnv* env)
 // comes here twice a second, and none of them changes that often. Neither the
 // display list (a monitor plugged in) nor the 24-hour switch is part of the
 // Configuration, so the timer is what catches those.
+// Settings > Accessibility > Remove animations (or the developer options'
+// animator duration scale at "off"): Settings.Global's animator_duration_scale
+// is 0. Not in the Configuration, so it is read with the displays, every few
+// seconds and on a configuration change.
+static bool read_reduce_motion(JNIEnv* env)
+{
+    jobject   activity = g_state.activity->clazz;
+    jclass    act_cls  = env->GetObjectClass(activity);
+    jmethodID get_cr   = env->GetMethodID(act_cls, "getContentResolver", "()Landroid/content/ContentResolver;");
+    jobject   cr       = get_cr ? env->CallObjectMethod(activity, get_cr) : nullptr;
+    env->DeleteLocalRef(act_cls);
+    bool   off    = false;
+    jclass global = env->ExceptionCheck() ? nullptr : env->FindClass("android/provider/Settings$Global");
+    if (cr && global && !env->ExceptionCheck())
+    {
+        jmethodID get = env->GetStaticMethodID(global, "getFloat",
+                                               "(Landroid/content/ContentResolver;Ljava/lang/String;F)F");
+        jstring   key = get ? env->NewStringUTF("animator_duration_scale") : nullptr;
+        if (get && key)
+            off = env->CallStaticFloatMethod(global, get, cr, key, 1.0f) == 0.0f;
+        if (key)
+            env->DeleteLocalRef(key);
+    }
+    if (env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+        off = false;
+    }
+    if (global)
+        env->DeleteLocalRef(global);
+    if (cr)
+        env->DeleteLocalRef(cr);
+    return off;
+}
+
 static void config_refresh(bool full)
 {
     JNIEnv* env = jni();
@@ -1625,6 +1661,7 @@ static void config_refresh(bool full)
     {
         g_sig     = sig;
         next_full = now_ms + kFullEveryMs;
+        c.reduce_motion = read_reduce_motion(env);
     }
     g_config = c;
     if (full)
@@ -1750,6 +1787,7 @@ void push_screen()
     dil::screen::set_density(s, (float)g_config.density_dpi / 25.4f);
     dil::screen::set_font_scale(g_config.font_scale);
     dil::screen::set_dark(g_config.dark);
+    dil::screen::set_reduce_motion(g_config.reduce_motion);
 }
 
 void set_lifecycle(app::State s)

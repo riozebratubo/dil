@@ -364,6 +364,7 @@ const PlatformProp kPlatform[] = {
     { "Screen", "devicePixelRatio", TypeKind::Real,   true,  "dil::screen::metrics().device_pixel_ratio", "dil::screen::version()" },
     { "Screen", "fontScale",        TypeKind::Real,   true,  "dil::screen::font_scale()",                 "dil::screen::version()" },
     { "Screen", "darkMode",         TypeKind::Bool,   false, "dil::screen::metrics().dark",               "dil::screen::version()" },
+    { "Screen", "reduceMotion",     TypeKind::Bool,   false, "dil::screen::metrics().reduce_motion",      "dil::screen::version()" },
     { "Screen", "accent",           TypeKind::Color,  false, "dil::Color(dil::screen::metrics().accent)",  "dil::screen::version()" },
     { "Screen", "safeLeft",         TypeKind::Real,   true,  "dil::screen::metrics().safe_left",          "dil::screen::version()" },
     { "Screen", "safeTop",          TypeKind::Real,   true,  "dil::screen::metrics().safe_top",           "dil::screen::version()" },

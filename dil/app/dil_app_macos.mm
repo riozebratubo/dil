@@ -324,6 +324,7 @@ void apply_appearance()
 {
     const mac::Appearance a = mac::appearance();
     dil::desktop::set_dark(a.dark);
+    dil::desktop::set_reduce_motion(a.reduce_motion);
     if (a.accent)
     {
         unsigned shades[7];

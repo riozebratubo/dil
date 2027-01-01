@@ -1,0 +1,15 @@
+// The seventh audit's pages (2027-01-01): nothing new to look at, every page
+// of the earlier audits again. audit_seven.cpp writes each page's
+// accessibility tree as text (a11y_report.py reads them) and photographs some
+// pages at display scales between the whole ones.
+//
+//   .\tools\controls-audit\pictures\shoot-seven.ps1
+import "../../../samples/controlsgallery/gallery.dil"
+import "audit-extra.dil"
+import "audit-five.dil"
+import "audit-six.dil"
+
+SevenShots : Item {
+    width: fill
+    height: fill
+}

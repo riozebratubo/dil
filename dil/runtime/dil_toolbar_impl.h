@@ -1026,6 +1026,19 @@ inline void ToolBarState::fit(const Ctx& c, BoxLayout& row, Rect content, int ph
                               rtl_ ? Rect{ f.x, f.y, std::max(0.0f, edge + gap - f.x), f.h }
                                    : Rect{ edge - gap, f.y, std::max(0.0f, f.x + f.w - (edge - gap)), f.h });
     }
+    // A piece whose middle is under the end items is not a screen reader's:
+    // its box was told whole, and the tap a reader makes in the middle of it
+    // pressed the end item drawn over it (controls audit 2027-01-01g).
+    {
+        const bool over = ba && ba->drawn;
+        for (const std::vector<Item*>& items : placed_)
+            for (Item* it : items)
+                if (it && it->accessible)
+                {
+                    const float mid = it->frame.x + it->frame.w * 0.5f;
+                    it->accessible->covered = over && (rtl_ ? mid < edge + gap : mid > edge - gap);
+                }
+    }
     if (!editing_)
     {
         if (edit_right_ != -1.0f)

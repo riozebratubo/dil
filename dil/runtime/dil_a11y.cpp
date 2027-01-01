@@ -73,7 +73,7 @@ void walk(Item& it, int parent, std::vector<Node>& out, const void* layer = null
     int here = parent;
     if (const AccessibleAttached* a = it.accessible)
     {
-        if (a->ignored)
+        if (a->ignored || a->covered)
             return;
 
         Node n;
@@ -153,10 +153,21 @@ std::vector<Node> tree_with(Item& root, std::vector<overlay::A11yLayer>& layers)
             page = false;
             break;
         }
+    // Nothing outside the window: a shut Drawer keeps its panel laid out just
+    // past the edge, and a BottomSheet taller than a short window runs off
+    // its bottom. Their rows were nodes no one could see, and a tap in the
+    // middle of one lands outside the window (controls audit 2027-01-01g).
+    const Rect window = root.frame.w > 0.0f && root.frame.h > 0.0f ? root.frame : kEverywhere;
     if (page)
-        walk(root, -1, out);
+        walk(root, -1, out, nullptr, Vec2(0.0f, 0.0f), nullptr, window);
     for (size_t i = from; i < layers.size(); ++i)
-        walk(const_cast<Item&>(*layers[i].tree), -1, out, layers[i].layer, layers[i].shift, layers[i].opener);
+    {
+        // A layer's frames are its own; `shift` takes them to the screen.
+        Rect clip = window;
+        clip.x -= layers[i].shift.x;
+        clip.y -= layers[i].shift.y;
+        walk(const_cast<Item&>(*layers[i].tree), -1, out, layers[i].layer, layers[i].shift, layers[i].opener, clip);
+    }
     return out;
 }
 

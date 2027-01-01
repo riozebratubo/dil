@@ -556,12 +556,13 @@ void AppLoop::read_theme(bool force)
     for (int i = 0; i < 7; ++i)
         same_palette = same_palette && now.accent_palette[i] == theme.accent_palette[i];
     if (!force && now.dark == theme.dark && now.text_scale == theme.text_scale && now.accent == theme.accent &&
-        same_palette)
+        now.reduce_motion == theme.reduce_motion && same_palette)
         return;
     theme = now;
     LOGI("system theme: %s, text %.2f, accent #%06x", now.dark ? "dark" : "light", (double)now.text_scale,
          (unsigned)(now.accent & 0xFFFFFFu));
     dil::desktop::set_dark(now.dark);
+    dil::desktop::set_reduce_motion(now.reduce_motion);
     dil::desktop::set_font_scale(now.text_scale);
     dil::desktop::set_accent(now.accent);
     dil::desktop::set_accent_palette(now.accent_palette);

@@ -56,6 +56,7 @@ struct State
     Rect   screen{};   // empty: the whole viewport
     float  font_scale = 1.0f;   // the phone's font-size setting, simulated
     bool   dark       = false;  // the phone's dark-mode setting, simulated
+    bool   reduce_motion = false;   // the system's "reduce motion"
     unsigned accent   = 0;      // the system accent colour, 0 for none
     uint32_t accent_palette[7] = {};   // its shades, Light3..Dark3, 0 for none (uint32_t: not `unsigned` everywhere)
 };
@@ -215,6 +216,7 @@ bool open_url_hook(const char* url)
 
 void set_font_scale(float s) { g_state.font_scale = s > 0.0f ? s : 1.0f; }
 void set_dark(bool d)        { g_state.dark = d; }
+void set_reduce_motion(bool r) { g_state.reduce_motion = r; }
 void set_accent(unsigned c)  { g_state.accent = c; }
 void set_accent_palette(const unsigned shades[7])
 {
@@ -236,6 +238,7 @@ void push_screen()
     dil::screen::set_density(dens, g_state.px_per_inch / 25.4f);
     dil::screen::set_font_scale(g_state.font_scale);
     dil::screen::set_dark(g_state.dark);
+    dil::screen::set_reduce_motion(g_state.reduce_motion);
     dil::screen::set_accent(g_state.accent);
     dil::screen::set_accent_palette(g_state.accent_palette);
 }

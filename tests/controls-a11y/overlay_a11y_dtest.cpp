@@ -275,3 +275,52 @@ DIL_TEST(OverlayA11y, a_node_in_a_scaled_or_turned_holder_is_where_it_is_drawn)
         DIL_EXPECT2(b.x == 40.0f && b.y == 40.0f && b.w == 120.0f && b.h >= 60.0f, "the scaled button's bounds are the scaled button");
     }
 }
+
+// Controls audit 2027-01-01g.
+static int named(const std::vector<a11y::Node>& nodes, const std::string& name)
+{
+    int n = 0;
+    for (const a11y::Node& k : nodes)
+        n += k.name == name ? 1 : 0;
+    return n;
+}
+
+DIL_TEST(OverlayA11y, a_shut_drawer_is_not_read_and_a_swipe_row_is_read_once)
+{
+    dil::test::ScreenOptions o;
+    o.width  = 400.0f;
+    o.height = 700.0f;
+    o.scale  = 1.0f;
+    Screen<ui::AuditA11y> s(o);
+    s.set_size(400.0f, 700.0f);
+    s.frames(5);
+    const std::vector<a11y::Node> shut = a11y::tree(s.root());
+    COMPARE(named(shut, "Inbox"), 0);
+    COMPARE(named(shut, "Swipe"), 1);
+    s.call(&ui::AuditA11y::fn_openDrawer);
+    s.advance(900);
+    s.frames(5);
+    COMPARE(named(a11y::tree(s.root()), "Inbox"), 1);
+}
+
+DIL_TEST(OverlayA11y, a_date_dialog_is_named_and_says_nothing_twice)
+{
+    dil::test::ScreenOptions o;
+    o.width  = 400.0f;
+    o.height = 700.0f;
+    o.scale  = 1.0f;
+    Screen<ui::AuditA11y> s(o);
+    s.set_size(400.0f, 700.0f);
+    s.frames(5);
+    s.call(&ui::AuditA11y::fn_openDate);
+    s.advance(900);
+    s.frames(5);
+    const std::vector<a11y::Node> open = a11y::tree(s.root());
+    const int                     dlg  = index_of(open, "Select date");
+    DIL_EXPECT2(dlg >= 0 && open[(size_t)(dlg < 0 ? 0 : dlg)].role == dil::AccessibleRole::Dialog, "the dialog is named by its title");
+    COMPARE(named(open, "Select date"), 1);
+    // A day is its date in full, once: its number is not a node of its own.
+    COMPARE(named(open, "21"), 0);
+    // The page under a modal dialog is not there.
+    COMPARE(named(open, "Swipe"), 0);
+}

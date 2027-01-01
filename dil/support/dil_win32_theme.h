@@ -20,6 +20,7 @@ struct SystemTheme
 {
     bool     dark       = false;   // Settings > Personalisation > Colours > "Choose your mode" (apps)
     float    text_scale = 1.0f;    // Settings > Accessibility > Text size, 1.0 to 2.25
+    bool     reduce_motion = false;   // Settings > Accessibility > Visual effects > "Animation effects" off
     unsigned accent     = 0;       // packed dil::Color (0xAABBGGRR), 0 if unreadable
     // The shades Windows made of it (Explorer\Accent\AccentPalette): Light3,
     // Light2, Light1, the accent, Dark1, Dark2, Dark3, packed the same way; all

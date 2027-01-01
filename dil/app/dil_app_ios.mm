@@ -223,6 +223,7 @@ void apply_appearance()
 {
     const ios::ViewState& s = ios::state();
     dil::desktop::set_dark(s.dark);
+    dil::desktop::set_reduce_motion(s.reduce_motion);
     dil::desktop::set_font_scale(s.font_scale);
     dil::platform::set_system_24_hour(s.clock_24h ? 1 : 0);
     dil::platform::locale_changed();

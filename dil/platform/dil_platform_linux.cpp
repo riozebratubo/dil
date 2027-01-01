@@ -361,10 +361,13 @@ struct Services::Impl
             const double f = v.real(1.0);
             t.text_scale = f >= 0.5 && f <= 3.0 ? (float)f : 1.0f;
         }
+        else if (ns == "org.gnome.desktop.interface" && key == "enable-animations")
+            t.reduce_motion = !v.boolean(true);
         else
             return;
         const bool changed = t.dark != theme.dark || t.high_contrast != theme.high_contrast ||
-                             t.text_scale != theme.text_scale || t.accent != theme.accent;
+                             t.text_scale != theme.text_scale || t.accent != theme.accent ||
+                             t.reduce_motion != theme.reduce_motion;
         theme = t;
         if (changed && notify && theme_cb)
             theme_cb(theme);
@@ -558,6 +561,8 @@ bool Services::start(const std::string& app_id, std::string& err, const std::str
         d->apply_setting("org.freedesktop.appearance", "contrast", v, false);
     if (d->read("org.gnome.desktop.interface", "text-scaling-factor", v))
         d->apply_setting("org.gnome.desktop.interface", "text-scaling-factor", v, false);
+    if (d->read("org.gnome.desktop.interface", "enable-animations", v))
+        d->apply_setting("org.gnome.desktop.interface", "enable-animations", v, false);
     d->bus.add_match("type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged'",
                      [this](const Message& m) {
                          if (m.body.size() >= 3)

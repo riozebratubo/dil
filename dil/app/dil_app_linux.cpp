@@ -1595,6 +1595,7 @@ struct AppHost
                 g_svc_running = true;
                 g_svc.set_theme_callback([](const dil::platform::linuxsvc::Theme& t) {
                     dil::desktop::set_dark(t.dark);
+                    dil::desktop::set_reduce_motion(t.reduce_motion);
                     dil::desktop::set_accent(t.accent);
                     dil::desktop::set_accent_palette(t.accent_palette);
                     dil::desktop::set_font_scale(t.text_scale);
@@ -1614,6 +1615,7 @@ struct AppHost
                 g_svc.install();
                 const dil::platform::linuxsvc::Theme& t = g_svc.theme();
                 dil::desktop::set_dark(t.dark);
+                dil::desktop::set_reduce_motion(t.reduce_motion);
                 dil::desktop::set_accent(t.accent);
                 dil::desktop::set_accent_palette(t.accent_palette);
                 dil::desktop::set_font_scale(t.text_scale);

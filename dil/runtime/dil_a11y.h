@@ -77,6 +77,12 @@ struct AccessibleAttached
     // from the tree -- a decorative element that would otherwise say nothing
     // useful, the way Accessible.ignored works.
     bool           ignored = false;
+
+    // Set by a control's own layout, never by a .dil: something is drawn over
+    // the item, so it is not there to read or to tap -- an EditableToolBar's
+    // piece under the end items pinned over a row too long for the bar
+    // (controls audit 2027-01-01g). Left out of the tree as `ignored` is.
+    bool           covered = false;
 };
 
 namespace a11y {

@@ -44,6 +44,7 @@ void set_metrics(const Metrics& m)
     set_density(m.device_pixel_ratio, m.pixel_density);
     set_font_scale(m.font_scale);
     set_dark(m.dark);
+    set_reduce_motion(m.reduce_motion);
     set_accent(m.accent);
     set_accent_palette(m.accent_palette);
 }
@@ -266,6 +267,14 @@ void set_dark(bool dark)
     if (g_metrics.dark == dark)
         return;
     g_metrics.dark = dark;
+    ++g_version;
+}
+
+void set_reduce_motion(bool reduce)
+{
+    if (g_metrics.reduce_motion == reduce)
+        return;
+    g_metrics.reduce_motion = reduce;
     ++g_version;
 }
 
