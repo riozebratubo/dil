@@ -38,6 +38,7 @@ native {
 #include "dil/runtime/dil_screen.h"
 #include "dil/runtime/dil_mnemonic.h"
 #include "dil/runtime/dil_keycodes.h"
+#include "dil/runtime/dil_text_edit.h"
 #include <cstring>
 
 // The button layouts, as the flags of
@@ -223,9 +224,21 @@ Dialog : ControlBase {
         } else {
             control.dil_altHeld = false   // Alt let go in another window
             control.dil_defaultOn = false
+            // The field this opening put the keyboard in gives it back to the
+            // dialog: closed, it still read as having the focus.
+            if control.dil_fieldOn {
+                control.dil_fieldOn = false
+                control.forceActiveFocus()
+            }
             control.closed()
         }
     }
+    // A dialog that holds a field opens with the keyboard in the first one
+    // (present()); `fieldFocus: false` leaves it on the accepting button, for
+    // a dialog whose field is a side way in (a ColorDialog's hex box).
+    property bool fieldFocus: true
+    // Whether this opening put the keyboard in a field.
+    property bool dil_fieldOn: false
 
     // How many standard buttons are at the left end and how many at the right.
     readonly property int leftButtons: control.countStandard(true)
@@ -420,6 +433,12 @@ Dialog : ControlBase {
                 readonly property int dil_focusTick: control.dil_defaultTick
                 onDil_focusTickChanged: { if dil_isDefault && !control.dil_stacked { forceActiveFocus() } }
             }
+
+            // Where the style's dialogs stand in the middle (an iOS alert:
+            // Theme.dialogAlignment), so do the buttons: as much room after
+            // them as before. The title was in the middle over buttons at the
+            // right-hand end (controls audit 2027-01-01).
+            Item { stretch: 1; visible: !control.dil_stacked && Theme.dialogAlignment == "center" }
 
             // Stacked: the same buttons one under the other, each as wide
             // as the dialog, the accepting ones on top -- what the row turns
@@ -812,7 +831,40 @@ Dialog : ControlBase {
             // ...and on Windows and Linux, onto the accepting button
             // (dil_isDefault), as their dialogs open; a phone and the Mac show
             // no focus until the keyboard is used.
-            if (dil::platform::is_desktop() && dil_dialog_kind() != 0)
+            // A dialog that is a form starts in its first field instead --
+            // a "Rename" is opened to type the new name, and Enter from the
+            // field still presses the accepting button (it opened on "Save",
+            // a Shift+Tab away from the name; controls audit 2027-01-01). The
+            // first field in the content that is shown, enabled and can be
+            // typed in; on a desktop only, as the button is: on a phone the
+            // focus would raise the keyboard over the dialog just opened.
+            dil::Item* field_ = nullptr;
+            if (dil::platform::is_desktop() && self.fieldFocus())
+            {
+                struct Find_
+                {
+                    static dil::Item* first(dil::Item* it_)
+                    {
+                        if (!it_ || !it_->visible || !it_->enabled || (it_->parent && !it_->parent->shows(it_)))
+                            return nullptr;
+                        // (as_text_input(): the runtime builds without RTTI)
+                        if (dil::TextInput* ti_ = it_->as_text_input())
+                            return ti_->read_only ? nullptr : it_;
+                        if (const std::vector<dil::Item*>* k_ = it_->child_list())
+                            for (dil::Item* ch_ : *k_)
+                                if (dil::Item* f_ = first(ch_))
+                                    return f_;
+                        return nullptr;
+                    }
+                };
+                field_ = Find_::first(&column);
+            }
+            if (field_)
+            {
+                field_->force_active_focus();
+                self.set_dil_fieldOn(true);
+            }
+            else if (dil::platform::is_desktop() && dil_dialog_kind() != 0)
             {
                 self.set_dil_defaultOn(true);
                 self.set_dil_defaultTick(self.dil_defaultTick() + 1);

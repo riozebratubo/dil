@@ -404,6 +404,7 @@ struct Ctx
 
 class Item;
 class Flickable;
+class TextInput;
 
 // What a static subtree painted, and what it was painted under.
 // A member of the generated component beside the item it belongs to, so a
@@ -1342,6 +1343,10 @@ public:
     // This item as the Image it is, or null: what a Canvas's drawImage() and
     // createPattern() ask of an element they are handed.
     virtual Image* as_image() { return nullptr; }
+
+    // This item as the TextInput (or TextEdit) it is, or null: what a Dialog
+    // asks of what it holds, to find the field a form starts in.
+    virtual TextInput* as_text_input() { return nullptr; }
 
     // Keys, for an item that edits text itself, once its Keys and
     // KeyNavigation have had them and not accepted them. True when it took

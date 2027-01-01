@@ -1,0 +1,237 @@
+// Controls audit, fourth round (2027-01-01): what the earlier pages never
+// showed -- labels far longer than their room, long text in the popups, and
+// controls given nothing or next to nothing (an empty model, a count of 0,
+// a width of a few dp). Photographed by audit_long.cpp through shoot-long.ps1.
+
+LongHeading : Label {
+    fontSize: Theme.smallFontSize
+    color: Theme.onSurfaceVariant
+    font.weight: 600
+}
+
+// Long labels in narrow boxes: each control is told `width: fill` in a column
+// 180 dp wide, then the rows that lay several out side by side.
+AuditLong : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+
+    header: ToolBar {
+        ToolButton { icon.source: "icons/menu.svg" }
+        Label { text: "A tool bar title that is far too long to fit the bar"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton { text: "Action" }
+        ToolButton { icon.source: "icons/more_vert.svg" }
+    }
+    footer: NavigationBar {
+        NavigationItem { icon.source: "icons/star.svg"; text: "Favourites and more" }
+        NavigationItem { icon.source: "icons/share.svg"; text: "Shared with me"; badge: "1234" }
+        NavigationItem { icon.source: "icons/settings.svg"; text: "Notifications" }
+        NavigationItem { icon.source: "icons/delete.svg"; text: "Recently deleted" }
+        NavigationItem { icon.source: "icons/add.svg"; text: "Administration" }
+    }
+
+    HorizontalLayout {
+        width: fill
+        padding: 12
+        spacing: 12
+        VerticalLayout {
+            width: 180
+            spacing: 6
+            LongHeading { text: "180 dp wide" }
+            Button { text: root.lots; width: fill }
+            Button { text: root.lots; icon.source: "icons/add.svg"; highlighted: true; width: fill }
+            DelayButton { text: root.lots; width: fill }
+            CheckBox { text: root.lots; width: fill }
+            RadioButton { text: root.lots; width: fill }
+            Switch { text: root.lots; width: fill }
+            ComboBox { model: [root.lots]; width: fill }
+            TextField { text: root.lots; width: fill }
+            TextField { placeholderText: root.lots; floatingLabel: true; width: fill }
+            ItemDelegate { text: root.lots; icon.source: "icons/star.svg"; width: fill }
+            CheckDelegate { text: root.lots; width: fill }
+            SwipeDelegate { text: root.lots; width: fill }
+        }
+        VerticalLayout {
+            stretch: 1
+            spacing: 6
+            LongHeading { text: "The rest of the row" }
+            TabBar {
+                width: fill
+                TabButton { text: "Overview" }
+                TabButton { text: "Notifications" }
+                TabButton { text: "Administration" }
+                TabButton { text: "Diagnostics" }
+            }
+            SegmentedButton { options: ["Automatic", "Overflowing", "Hidden away"]; currentIndex: 1 }
+            MenuBar {
+                MenuBarItem { text: "File" }
+                MenuBarItem { text: "Edit" }
+                MenuBarItem { text: "Selection" }
+                MenuBarItem { text: "View" }
+                MenuBarItem { text: "Window" }
+            }
+            SpinBox { from: -1000000; to: 1000000; value: -1000000 }
+            GroupBox {
+                title: root.lots
+                Label { text: "A GroupBox with a long title" }
+            }
+            Label { text: root.lots; width: fill }
+            ToolButton { text: root.lots; icon.source: "icons/share.svg"; width: fill }
+            RoundButton { text: "Round and long" }
+            PageIndicator { count: 30; currentIndex: 12 }
+        }
+    }
+}
+
+// Long text in what opens over the page.
+AuditLongPopups : ApplicationWindow {
+    id: root
+    property int show: 0
+    property string lots: "A sentence that runs on well past the width of anything it is put in, so that it has to wrap or be cut"
+    onShowChanged: {
+        if show == 1 { ask.open() }
+        if show == 2 { confirm.open() }
+        if show == 3 { more.open() }
+        if show == 4 { sizes.open() }
+        if show == 5 { tip.show() }
+        if show == 6 { toasts.show(root.lots, Toast.Long) }
+        if show == 7 { word.open() }
+    }
+
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        ComboBox {
+            id: sizes
+            width: 160
+            model: ["Short", "An item much longer than the box it drops from", "Supercalifragilisticexpialidocious-and-then-some"]
+            currentIndex: 1
+        }
+        Flow {
+            width: fill
+            spacing: 8
+            Button {
+                text: "Dialog"
+                Dialog {
+                    id: ask
+                    title: "A dialog title that is too long for one line of the dialog"
+                    modal: true
+                    standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
+                    saveText: "Save everything now"
+                    discardText: "Discard all of it"
+                    Label { text: root.lots; width: fill; wrapMode: "WordWrap" }
+                }
+            }
+            Button {
+                text: "MessageDialog"
+                MessageDialog {
+                    id: confirm
+                    title: "A message title that is too long for one line"
+                    text: root.lots
+                    informativeText: root.lots
+                    buttons: MessageDialog.Yes | MessageDialog.No
+                }
+            }
+            Button {
+                text: "One word"
+                MessageDialog {
+                    id: word
+                    title: "Supercalifragilisticexpialidocious-and-then-some-more"
+                    text: "https://example.com/a/very/long/path/with/no/spaces/in/it/at/all/index.html"
+                    buttons: MessageDialog.Ok
+                }
+            }
+            ToolButton {
+                icon.source: "icons/more_vert.svg"
+                Menu {
+                    id: more
+                    MenuItem { text: "Copy"; shortcutText: "Ctrl+C" }
+                    MenuItem { text: "A menu item with far more to say than a menu has room for"; icon.source: "icons/share.svg"; shortcutText: "Ctrl+Shift+Alt+K" }
+                    MenuItem { text: "A checkable one that is long as well, longer than most"; checkable: true; checked: true }
+                }
+            }
+        }
+        Item { width: 1; height: 260 }
+        HorizontalLayout {
+            spacing: 8
+            ToolButton {
+                icon.source: "icons/share.svg"
+                ToolTip { id: tip; text: root.lots }
+            }
+        }
+        Rectangle {
+            width: fill
+            height: 160
+            radius: Theme.radius
+            color: Theme.surfaceContainer
+            ToastManager { id: toasts }
+        }
+    }
+}
+
+// Nothing, or next to nothing.
+AuditOdd : ApplicationWindow {
+    id: root
+    property list<string> none: []
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 8
+        LongHeading { text: "Empty: ComboBox, Tumbler, SegmentedButton, TabBar, PageIndicator, MenuBar" }
+        HorizontalLayout {
+            spacing: 12
+            ComboBox { model: root.none }
+            Tumbler { model: root.none; visibleItemCount: 3 }
+            Tumbler { model: ["Only"]; visibleItemCount: 3 }
+        }
+        SegmentedButton { options: root.none }
+        SegmentedButton { options: ["Alone"] }
+        TabBar { width: fill }
+        TabBar { width: fill; TabButton { text: "Alone" } }
+        PageIndicator { count: 0 }
+        PageIndicator { count: 1 }
+        MenuBar { }
+        LongHeading { text: "No label: Button, CheckBox, RadioButton, Switch, ItemDelegate, GroupBox" }
+        HorizontalLayout {
+            spacing: 12
+            Button { }
+            Button { highlighted: true }
+            CheckBox { }
+            RadioButton { }
+            Switch { }
+            DelayButton { }
+            RoundButton { }
+            ToolButton { }
+        }
+        ItemDelegate { width: fill }
+        GroupBox { Label { text: "A GroupBox with no title" } }
+        LongHeading { text: "A span of nothing: Slider, RangeSlider, Dial, SpinBox, ProgressBar" }
+        HorizontalLayout {
+            spacing: 12
+            Slider { width: 120; from: 5; to: 5; value: 5 }
+            RangeSlider { width: 120; from: 5; to: 5; first.value: 5; second.value: 5 }
+            Dial { from: 5; to: 5; value: 5 }
+            SpinBox { from: 5; to: 5; value: 5 }
+        }
+        ProgressBar { from: 5; to: 5; value: 5 }
+        LongHeading { text: "A few dp wide: TextField 24, ComboBox 40, Slider 12, SpinBox 40, Button 16" }
+        HorizontalLayout {
+            spacing: 24
+            TextField { width: 24; text: "Text" }
+            ComboBox { width: 40; model: ["Choice"] }
+            Slider { width: 12; value: 0.5 }
+            SpinBox { width: 40; value: 55 }
+            Button { width: 16; text: "Go" }
+            Switch { width: 20; text: "On" }
+        }
+        LongHeading { text: "Sizes written: a tall Button, a tall TextField, a large BusyIndicator, a tiny one" }
+        HorizontalLayout {
+            spacing: 12
+            Button { text: "Tall"; height: 96 }
+            TextField { text: "Tall"; height: 96; width: 100 }
+            BusyIndicator { width: 96; height: 96; running: false }
+            BusyIndicator { width: 10; height: 10; running: false }
+            CheckBox { text: "Big font"; font.pixelSize: 28 }
+        }
+    }
+}

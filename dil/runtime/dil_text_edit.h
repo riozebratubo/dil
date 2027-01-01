@@ -303,6 +303,8 @@ private:
 class TextInput : public Item
 {
 public:
+    TextInput* as_text_input() override { return this; }
+
     enum class EchoMode : uint8_t { Normal, NoEcho, Password, PasswordEchoOnEdit };
     enum class WrapMode : uint8_t { NoWrap, WordWrap, WrapAnywhere, Wrap };
 

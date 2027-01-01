@@ -1250,6 +1250,18 @@ void TextInput::keep_cursor_in_view()
         scroll_ = 0.0f;
         return;
     }
+    // Without the keyboard there is no caret to keep in view, and the line
+    // is shown from where it starts (its right-hand end, a line that runs
+    // right to left): a field set to a text longer than itself showed the
+    // text's end, the caret being there, and "...e box it drops from" says
+    // less than how it begins (controls audit 2027-01-01). Not while a
+    // selection that persists is shown, which is wherever it was made.
+    // (active_focus() too: the focus just given is `focused_` from the next tick.)
+    if (auto_scroll && !focused_ && !active_focus() && !(persistent_selection && buf_.has_selection()))
+    {
+        scroll_ = line_rtl(0) ? cw - room : 0.0f;
+        return;
+    }
     if (auto_scroll)
     {
         const float cx = lx(0, display_pos(buf_.cursor()));

@@ -1,0 +1,171 @@
+// Controls audit 2027-01-01: the page audit-long.dil's AuditLong, cut into
+// parts, to find which control leaves the test program crashing as it exits
+// (exit_crash_probe_dtest.cpp builds the one DIL_EXIT_PART names).
+
+ExitA : ApplicationWindow {
+    header: ToolBar {
+        ToolButton { icon.glyph: "M" }
+        Label { text: "A tool bar title that is far too long to fit the bar"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton { text: "Action" }
+    }
+}
+
+ExitB : ApplicationWindow {
+    footer: NavigationBar {
+        NavigationItem { text: "Favourites and more" }
+        NavigationItem { text: "Shared with me"; badge: "1234" }
+        NavigationItem { text: "Notifications" }
+        NavigationItem { text: "Recently deleted" }
+        NavigationItem { text: "Administration" }
+    }
+}
+
+ExitC : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+    VerticalLayout {
+        width: 180
+        spacing: 6
+        Button { text: root.lots; width: fill }
+        DelayButton { text: root.lots; width: fill }
+        CheckBox { text: root.lots; width: fill }
+        RadioButton { text: root.lots; width: fill }
+        Switch { text: root.lots; width: fill }
+    }
+}
+
+ExitD : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+    VerticalLayout {
+        width: 180
+        spacing: 6
+        ComboBox { model: [root.lots]; width: fill }
+        TextField { text: root.lots; width: fill }
+        TextField { placeholderText: root.lots; floatingLabel: true; width: fill }
+    }
+}
+
+ExitE : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+    VerticalLayout {
+        width: 180
+        spacing: 6
+        ItemDelegate { text: root.lots; width: fill }
+        CheckDelegate { text: root.lots; width: fill }
+        SwipeDelegate { text: root.lots; width: fill }
+    }
+}
+
+ExitF : ApplicationWindow {
+    VerticalLayout {
+        width: 196
+        TabBar {
+            width: fill
+            TabButton { text: "Overview" }
+            TabButton { text: "Notifications" }
+            TabButton { text: "Administration" }
+            TabButton { text: "Diagnostics" }
+        }
+    }
+}
+
+ExitG : ApplicationWindow {
+    VerticalLayout {
+        width: 196
+        SegmentedButton { options: ["Automatic", "Overflowing", "Hidden away"]; currentIndex: 1 }
+        MenuBar {
+            MenuBarItem { text: "File" }
+            MenuBarItem { text: "Edit" }
+            MenuBarItem { text: "Selection" }
+            MenuBarItem { text: "View" }
+            MenuBarItem { text: "Window" }
+        }
+    }
+}
+
+ExitH : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+    VerticalLayout {
+        width: 196
+        SpinBox { from: -1000000; to: 1000000; value: -1000000 }
+        GroupBox {
+            title: root.lots
+            Label { text: "A GroupBox with a long title" }
+        }
+        Label { text: root.lots; width: fill }
+    }
+}
+
+ExitI : ApplicationWindow {
+    id: root
+    property string lots: "A label much longer than the room it is given here"
+    VerticalLayout {
+        width: 196
+        ToolButton { text: root.lots; width: fill }
+        RoundButton { text: "Round and long" }
+        PageIndicator { count: 30; currentIndex: 12 }
+    }
+}
+
+// The three that crash (A, B, F), cut finer.
+ExitJ : ApplicationWindow {
+    header: ToolBar {
+        Label { text: "Short"; stretch: 1 }
+    }
+}
+ExitK : ApplicationWindow {
+    header: ToolBar {
+        Label { text: "A tool bar title that is far too long to fit the bar at all, whatever its width"; stretch: 1 }
+    }
+}
+ExitL : ApplicationWindow {
+    header: ToolBar {
+        ToolButton { text: "Action" }
+    }
+}
+ExitM : ApplicationWindow {
+    header: ToolBar {
+        ToolButton { icon.glyph: "M" }
+    }
+}
+ExitN : ApplicationWindow {
+    footer: NavigationBar {
+        NavigationItem { text: "One" }
+        NavigationItem { text: "Two" }
+    }
+}
+ExitO : ApplicationWindow {
+    footer: NavigationBar {
+        NavigationItem { text: "One"; badge: "1234" }
+        NavigationItem { text: "Two" }
+    }
+}
+ExitP : ApplicationWindow {
+    footer: NavigationBar {
+        NavigationItem { text: "Favourites and more and more and more and more and more and more" }
+        NavigationItem { text: "Two" }
+    }
+}
+ExitQ : ApplicationWindow {
+    VerticalLayout {
+        width: 196
+        TabBar {
+            width: fill
+            TabButton { text: "A" }
+            TabButton { text: "B" }
+        }
+    }
+}
+ExitR : ApplicationWindow {
+    header: TabBar {
+        TabButton { text: "Overview" }
+        TabButton { text: "Notifications" }
+        TabButton { text: "Administration" }
+        TabButton { text: "Diagnostics" }
+        TabButton { text: "Administration again" }
+        TabButton { text: "Diagnostics again" }
+    }
+}

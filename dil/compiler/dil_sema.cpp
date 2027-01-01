@@ -9653,8 +9653,20 @@ private:
     // what it holds across, which is what a ToolButton and a Label are for
     // and made a filled Button a slab as tall as the bar -- a 64 dp disc of a
     // "Save" in a footer (controls audit 2026-12-31).
+    //
+    // And one at either end of the bar keeps as clear of the bar's edge as a
+    // Label there does (Theme.toolBarLabelInset on its outer side, as
+    // bar_labels() gives a Label): the bar's own padding is the little a
+    // ToolButton needs round its disc, and a footer's "Save" stood 4 dp from
+    // the screen's edge across from a label 16 dp in (controls audit
+    // 2027-01-01). Not one that says a Layout.* or an anchor of its own.
     void bar_buttons(Info& info)
     {
+        const GlobalDecl* theme = find_global("Theme");
+        bool inset = false;
+        if (theme)
+            for (const PropDecl& tp : theme->props)
+                inset = inset || tp.name == "toolBarLabelInset";
         for (Element* e : info.elements)
         {
             if (!e->instance_of || !e->parent || !based_on(e->instance_of, "Button") ||
@@ -9664,11 +9676,43 @@ private:
             const auto pc = components_.find(e->parent->kind);
             if (pc == components_.end() || !based_on(pc->second, "ToolBar") || !e->slot_name.empty())
                 continue;
-            bool said = false;
+            bool said = false, placed = false;
             for (const Assignment& a : e->props)
-                said = said || a.name == "alignment" || a.name == "height" || a.name == "stretch" ||
-                       a.name.compare(0, 7, "Layout.") == 0 || a.name.compare(0, 8, "anchors.") == 0;
-            if (said)
+            {
+                placed = placed || a.name.compare(0, 7, "Layout.") == 0 || a.name.compare(0, 8, "anchors.") == 0;
+                said   = said || a.name == "alignment" || a.name == "height" || a.name == "stretch";
+            }
+            if (inset && !placed)
+            {
+                const Element* first = nullptr;
+                const Element* last  = nullptr;
+                for (const ElementPtr& ch : e->parent->children)
+                    if (ch && ch->slot_name.empty() && !ch->repeat)
+                    {
+                        if (!first)
+                            first = ch.get();
+                        last = ch.get();
+                    }
+                for (const char* side : { "Layout.leftMargin", "Layout.rightMargin" })
+                {
+                    if (e != (side[7] == 'l' ? first : last))
+                        continue;
+                    Assignment pad;
+                    pad.loc         = e->loc;
+                    pad.name        = side;
+                    pad.value       = std::make_unique<Expr>();
+                    pad.value->kind = ExprKind::Member;
+                    pad.value->loc  = e->loc;
+                    pad.value->text = "toolBarLabelInset";
+                    auto base       = std::make_unique<Expr>();
+                    base->kind      = ExprKind::Ident;
+                    base->loc       = e->loc;
+                    base->text      = "Theme";
+                    pad.value->a.push_back(std::move(base));
+                    e->props.push_back(std::move(pad));
+                }
+            }
+            if (said || placed)
                 continue;
             Assignment al;
             al.loc         = e->loc;
@@ -9692,6 +9736,12 @@ private:
     // where the style's titles do (Theme.toolBarTitleAlignment: the middle,
     // in the iOS style), unless it says its own horizontalAlignment
     // (controls audit 2026-12-31b).
+    //
+    // And a Label that takes the room the buttons leave is cut with an
+    // ellipsis where that room ends, unless it says its own `elide` or
+    // `wrapMode`: a Label is painted as wide as its words, so a title longer
+    // than its room ran on under the buttons after it, or pushed them off
+    // the bar (controls audit 2027-01-01).
     void bar_labels(Info& info)
     {
         const GlobalDecl* theme = find_global("Theme");
@@ -9703,14 +9753,50 @@ private:
                 known  = known || tp.name == "toolBarLabelInset";
                 titled = titled || tp.name == "toolBarTitleAlignment";
             }
-        if (!known && !titled)
-            return;
         for (Element* e : info.elements)
         {
             if (!e->instance_of || !e->parent || !based_on(e->instance_of, "Label") || !e->slot_name.empty())
                 continue;
             const auto pc = components_.find(e->parent->kind);
             if (pc == components_.end() || !based_on(pc->second, "ToolBar"))
+                continue;
+            {
+                bool stretches = false, cut = false, fills = false;
+                for (const Assignment& a : e->props)
+                {
+                    stretches = stretches || a.name == "stretch";
+                    cut       = cut || a.name == "elide" || a.name == "wrapMode";
+                    fills     = fills || a.name.compare(0, 7, "Layout.") == 0 || a.name == "width" ||
+                                a.name == "minWidth";
+                }
+                if (stretches && !cut)
+                {
+                    Assignment el;
+                    el.loc         = e->loc;
+                    el.name        = "elide";
+                    el.value       = std::make_unique<Expr>();
+                    el.value->kind = ExprKind::StringLit;
+                    el.value->text = "ElideRight";
+                    el.value->loc  = e->loc;
+                    e->props.push_back(std::move(el));
+                    // ...and it gives room back when the row has too little,
+                    // which a row asks only of a child that fills
+                    // (Layout.fillWidth; BoxLayout::arrange): `stretch` alone
+                    // takes room to spare and never gives any up.
+                    if (!fills)
+                    {
+                        Assignment fw;
+                        fw.loc          = e->loc;
+                        fw.name         = "Layout.fillWidth";
+                        fw.value        = std::make_unique<Expr>();
+                        fw.value->kind  = ExprKind::BoolLit;
+                        fw.value->bval  = true;
+                        fw.value->loc   = e->loc;
+                        e->props.push_back(std::move(fw));
+                    }
+                }
+            }
+            if (!known && !titled)
                 continue;
             const Element* first = nullptr;
             const Element* last  = nullptr;

@@ -1,0 +1,122 @@
+// Controls audit 2027-01-01: how wide a control ends up when a screen writes
+// a width narrower than what it shows (width_probe_dtest.cpp prints them).
+WidthProbe : Item {
+    id: root
+    width: 900
+    height: 900
+    property string lots: "An item much longer than the box it drops from"
+
+    property real comboFree: comboA.width
+    property real comboInColumn: comboB.width
+    property real comboFill: comboC.width
+    property real comboEditable: comboD.width
+    property real spinFree: spinA.width
+    property real spinInRow: spinB.width
+    property real fieldInColumn: fieldB.width
+    property real buttonInColumn: buttonB.width
+    property real segInColumn: segB.width
+    property real tabsInColumn: tabsB.width
+    property real menuBarInColumn: menuB.width
+    property real groupInColumn: groupB.width
+    property real pagesInColumn: pagesB.width
+    property real sliderInRow: sliderB.width
+    property real switchInRow: switchB.width
+    property real nestedColumn: nestCol.width
+    property real nestedCombo: nestCombo.width
+    property real nestedField: nestField.width
+    property real writtenButton: wrButton.width
+    property real writtenRect: wrRect.width
+    property real writtenCombo: wrCombo.width
+    property real comboInContentRow: rowCombo.width
+    property real comboLongInContentRow: rowComboLong.width
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    ComboBox { id: comboA; x: 10; y: 10; width: 160; model: [root.lots] }
+    SpinBox { id: spinA; x: 10; y: 80; width: 40; value: 55 }
+
+    VerticalLayout {
+        x: 10
+        y: 160
+        width: 180
+        spacing: 4
+        ComboBox { id: comboB; width: 160; model: [root.lots] }
+        ComboBox { id: comboC; width: fill; model: [root.lots] }
+        ComboBox { id: comboD; width: fill; model: [root.lots]; editable: true }
+        TextField { id: fieldB; width: fill; text: root.lots }
+        Button { id: buttonB; width: fill; text: root.lots }
+        SegmentedButton { id: segB; width: fill; options: ["Automatic", "Overflowing", "Hidden away"] }
+        TabBar {
+            id: tabsB
+            width: fill
+            TabButton { text: "Overview" }
+            TabButton { text: "Notifications" }
+            TabButton { text: "Administration" }
+        }
+        MenuBar {
+            id: menuB
+            width: fill
+            MenuBarItem { text: "File" }
+            MenuBarItem { text: "Edit" }
+            MenuBarItem { text: "Selection" }
+            MenuBarItem { text: "Window" }
+        }
+        GroupBox { id: groupB; width: fill; title: root.lots; Label { text: "x" } }
+        PageIndicator { id: pagesB; width: fill; count: 30; maximumWidth: 180 }
+    }
+    HorizontalLayout {
+        x: 300
+        y: 160
+        spacing: 8
+        SpinBox { id: spinB; width: 40; value: 55 }
+        Slider { id: sliderB; width: 12 }
+        Switch { id: switchB; width: 20; text: "On" }
+    }
+
+    // A 180 column inside a row, as a two-column form has it.
+    HorizontalLayout {
+        x: 450
+        y: 300
+        width: 400
+        spacing: 12
+        VerticalLayout {
+            id: nestCol
+            width: 180
+            ComboBox { id: nestCombo; width: fill; model: [root.lots] }
+            TextField { id: nestField; width: fill; text: root.lots }
+        }
+        Item { stretch: 1; height: 10 }
+    }
+    // A width written on a column's child.
+    VerticalLayout {
+        x: 450
+        y: 500
+        width: 300
+        Button { id: wrButton; width: 100; text: "Go" }
+        Rectangle { id: wrRect; width: 100; height: 10 }
+        ComboBox { id: wrCombo; width: 100; model: ["Go"] }
+    }
+
+    // In a row as wide as its content: 100% is of nothing there.
+    HorizontalLayout {
+        x: 450
+        y: 650
+        spacing: 8
+        ComboBox { id: rowCombo; model: ["Go"] }
+        ComboBox { id: rowComboLong; model: [root.lots] }
+    }
+
+    // A bar with a title longer than its room, and two actions after it.
+    Item {
+        x: 10
+        y: 780
+        width: 360
+        height: 60
+        ToolBar {
+            ToolButton { text: "Menu" }
+            Label { text: "A tool bar title that is far too long to fit the bar"; stretch: 1 }
+            ToolButton { text: "Action" }
+            ToolButton { text: "More" }
+        }
+    }
+}

@@ -820,8 +820,14 @@ uint32_t layout_requests()
 Item* anchor_parent()
 {
     // Never placed, never drawn: only its address means anything.
-    static Rectangle marker;
-    return &marker;
+    // Made once and never destroyed: as a static object it was destroyed at
+    // exit, and ~Item then erased it from the reflection tables
+    // (kinds_forget, dil_reflect.cpp) -- statics of their own, already gone
+    // whenever this was made before them (a window whose first bar's
+    // InsetProbe is the first `parent` anchor). A test program passed and
+    // then crashed as it ended (controls audit 2027-01-01).
+    static Rectangle* const marker = new Rectangle;
+    return marker;
 }
 
 namespace {
