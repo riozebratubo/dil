@@ -11,7 +11,7 @@ import sys
 from PIL import Image, ImageDraw
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-SHOTS = os.path.join(ROOT, 'build', 'controls-audit-shots')
+SHOTS = os.environ.get('DIL_AUDIT_SHOTS') or os.path.join(ROOT, 'build', 'controls-audit-shots')
 OUT = os.path.join(SHOTS, 'sheets')
 GROUPS = {'a': ['simple', 'material', 'material2', 'materialp'],
           'b': ['materialyou', 'fluent', 'cupertino', 'neu']}

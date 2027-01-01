@@ -1,0 +1,121 @@
+// Controls audit: what the controls make of values a screen should not have
+// written -- an index past the end, a value out of its range, a model that
+// shrinks under the choice, a range that runs backwards
+// (edge_probe_dtest.cpp prints what each is left holding).
+EdgeProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property list<string> names: ["Ada", "Grace", "Linus", "Margaret"]
+
+    property int  comboIndex: combo.currentIndex
+    property string comboText: combo.currentText
+    property string comboShown: combo.displayText
+    property int  tumblerIndex: tumbler.currentIndex
+    property string tumblerText: tumbler.currentText
+    property int  tabIndex: tabs.currentIndex
+    property int  tabCount: tabs.count
+    property int  segIndex: seg.currentIndex
+    property int  pageIndex: pages.currentIndex
+    property int  spinValue: spin.value
+    property string spinShown: spin.displayText
+    property int  backSpinValue: backSpin.value
+    property int  bigStepValue: bigStep.value
+    property real barPos: bar.position
+    property real flatBarPos: flatBar.position
+    property real backValue: backSl.value
+    property real backPos: backSl.position
+    property real flatValue: flatSl.value
+    property real rangeFirst: rs.first.value
+    property real rangeSecond: rs.second.value
+    property int  triState: tri.checkState
+    property bool triChecked: tri.checked
+    property bool radioA: ra.checked
+    property bool radioB: rb.checked
+    property int  buttonClicks: 0
+    property int  swIndex: sw.currentIndex
+    property int  swCount: sw.count
+    property real narrowSegW: narrowSeg.width
+    property real wideSegW: seg.width
+
+    function shrink() { root.names = ["Ada"] }
+    function empty() { root.names = [] }
+    function comboTo(i: int) { combo.currentIndex = i }
+    function tumblerTo(i: int) { tumbler.currentIndex = i }
+    function tabTo(i: int) { tabs.currentIndex = i }
+    function segTo(i: int) { seg.currentIndex = i }
+    function pageTo(i: int) { pages.currentIndex = i }
+    function spinTo(v: int) { spin.value = v }
+    function swTo(i: int) { sw.currentIndex = i }
+    function cross() { rs.first.value = 0.9 }
+    function focusOn(n: int) {
+        if n == 0 { combo.forceActiveFocus() }
+        else if n == 1 { tumbler.forceActiveFocus() }
+        else if n == 2 { tabs.forceActiveFocus() }
+        else if n == 3 { spin.forceActiveFocus() }
+        else if n == 4 { backSl.forceActiveFocus() }
+        else if n == 5 { flatSl.forceActiveFocus() }
+        else if n == 6 { rs.forceActiveFocus() }
+        else if n == 7 { tri.forceActiveFocus() }
+        else if n == 8 { ra.forceActiveFocus() }
+        else if n == 9 { btn.forceActiveFocus() }
+        else if n == 10 { backSpin.forceActiveFocus() }
+        else if n == 11 { bigStep.forceActiveFocus() }
+        else if n == 12 { pages.forceActiveFocus() }
+    }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    ComboBox { id: combo; x: 10; y: 10; width: 260; model: root.names; currentIndex: 2 }
+    Tumbler { id: tumbler; x: 300; y: 10; model: root.names; currentIndex: 3 }
+    TabBar {
+        id: tabs
+        x: 10
+        y: 240
+        width: 400
+        currentIndex: 1
+        TabButton { text: "One" }
+        TabButton { text: "Two" }
+        TabButton { text: "Three"; enabled: false }
+        TabButton { text: "Four" }
+    }
+    SegmentedButton { id: seg; x: 10; y: 310; options: root.names; currentIndex: 3 }
+    PageIndicator { id: pages; x: 10; y: 370; count: root.names.length; currentIndex: 3; interactive: true }
+
+    SpinBox { id: spin; x: 10; y: 420; from: 10; to: 20; value: 15; editable: true }
+    SpinBox { id: backSpin; x: 200; y: 420; from: 20; to: 10; value: 15 }
+    SpinBox { id: bigStep; x: 390; y: 420; from: 0; to: 10; stepSize: 7; value: 0; wrap: true }
+
+    ProgressBar { id: bar; x: 10; y: 500; width: 300; from: 0; to: 10; value: 25 }
+    ProgressBar { id: flatBar; x: 10; y: 520; width: 300; from: 5; to: 5; value: 5 }
+
+    Slider { id: backSl; x: 10; y: 550; width: 300; from: 10; to: 0; value: 2; stepSize: 1 }
+    Slider { id: flatSl; x: 10; y: 610; width: 300; from: 3; to: 3; value: 3 }
+    RangeSlider { id: rs; x: 10; y: 670; width: 300; from: 0; to: 1; stepSize: 0.25; first.value: 0.25; second.value: 0.5 }
+
+    CheckBox { id: tri; x: 400; y: 500; text: "Tri"; tristate: true }
+    RadioButton { id: ra; x: 400; y: 560; text: "A"; checked: true }
+    RadioButton { id: rb; x: 500; y: 560; text: "B" }
+    Button { id: btn; x: 400; y: 620; text: "Press"; onClicked: { root.buttonClicks = root.buttonClicks + 1 } }
+
+    // A row of segments given less room than it asks.
+    VerticalLayout {
+        x: 600
+        y: 300
+        width: 150
+        SegmentedButton { id: narrowSeg; options: ["Show", "Overflow", "Hide"]; currentIndex: 1 }
+    }
+
+    SwipeView {
+        id: sw
+        x: 600
+        y: 10
+        width: 280
+        height: 200
+        currentIndex: 1
+        Page { Label { text: "first" } }
+        Page { Label { text: "second" } }
+        Page { Label { text: "third" } }
+    }
+}

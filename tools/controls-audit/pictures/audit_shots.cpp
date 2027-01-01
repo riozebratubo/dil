@@ -6,6 +6,7 @@
 #include "audit-shots.dil.h"
 #include "theme.dil.h"
 
+#include "dil/runtime/dil_i18n.h"
 #include "dil/runtime/dil_input.h"
 #include "dil/runtime/dil_keycodes.h"
 #include "dil/test/dil_test.h"
@@ -36,12 +37,20 @@ static dil::test::ScreenOptions opts(float w = 412.0f, float h = 900.0f)
     if (!tried)
     {
         tried           = true;
+        // DIL_AUDIT_LANG: the language the pages are laid out in ("ar": right to left).
+        if (const char* lang = getenv("DIL_AUDIT_LANG"))
+            if (*lang)
+                dil::i18n::set_language(lang);
         std::string dir = __FILE__;
         for (int up = 0; up < 4; ++up)   // tools/controls-audit/pictures/x.cpp -> the root
             dir = dir.substr(0, dir.find_last_of("/\\"));
         if (dil::font::Face* f = dil::font::load_file((dir + "/dil/fonts/roboto-flex/RobotoFlex-Regular.ttf").c_str()))
             dil::font::set_default(f, 16.0f);
     }
+    // DIL_AUDIT_WIDTH: the pages of the usual phone width at this one instead.
+    if (const char* ww = getenv("DIL_AUDIT_WIDTH"))
+        if (atof(ww) > 0.0 && w == 412.0f)
+            w = (float)atof(ww);
     dil::test::ScreenOptions o;
     o.width  = w;
     o.height = h;

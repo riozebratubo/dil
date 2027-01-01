@@ -16,13 +16,24 @@
 #>
 param(
     [string[]] $Styles = @('simple', 'material', 'material2', 'materialp', 'materialyou', 'fluent', 'cupertino', 'neu'),
-    [switch] $NoSheets
+    [switch] $NoSheets,
+    # A language to lay the pages out in ("ar": right to left); its pictures go
+    # to build\controls-audit-shots-<lang>\.
+    [string] $Lang = '',
+    # The phone pages at this width (dp) instead of 412; its pictures go to
+    # build\controls-audit-shots-w<width>\.
+    [int] $Width = 0
 )
 $ErrorActionPreference = 'Continue'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $Styles = @($Styles | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $dilc = Join-Path $root 'build\dilc\bin\dilc.exe'
 $icons = Join-Path $root 'samples\controlsgallery\icons'
+$tagged = (@($(if ($Lang) { $Lang }), $(if ($Width -gt 0) { "w$Width" })) | Where-Object { $_ }) -join '-'
+$shots = if ($tagged) { "build\controls-audit-shots-$tagged" } else { 'build\controls-audit-shots' }
+$env:DIL_AUDIT_LANG = $Lang
+$env:DIL_AUDIT_WIDTH = if ($Width -gt 0) { "$Width" } else { '' }
+$env:DIL_AUDIT_SHOTS = if ($tagged) { Join-Path $root $shots } else { '' }
 
 foreach ($style in $Styles) {
     $tag  = if ($style -ne 'material') { "-$style" } else { '' }
@@ -44,7 +55,7 @@ foreach ($style in $Styles) {
     }
     if ($failed) { continue }
 
-    $out = Join-Path $root "build\controls-audit-shots\$style"
+    $out = Join-Path $root "$shots\$style"
     New-Item -ItemType Directory -Force -Path $out | Out-Null
     $env:DIL_AUDIT_OUT = $out
     $log = try {

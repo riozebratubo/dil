@@ -400,7 +400,13 @@ Rect Popup::where(const Ctx& c, const Rect& room)
                 py = (above >= h) ? a.y - g - h : in.y + in.h - h;
             }
         }
-        px = a.x;
+        // Its leading edge on the anchor's -- the right-hand ones right to
+        // left for one narrower or wider than its anchor (hug): a tip or a
+        // palette opened toward the screen's end there. Or its middle over
+        // the anchor's (center_on_anchor).
+        px = center_on_anchor ? a.x + (a.w - w) * 0.5f
+           : hug && i18n::is_rtl(i18n::current_language()) ? a.x + a.w - w
+                                                            : a.x;
     }
 
     // Inside the room less its margins, whichever way it was placed.

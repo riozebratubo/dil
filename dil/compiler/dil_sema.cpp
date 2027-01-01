@@ -9686,14 +9686,24 @@ private:
     // padding is the little a ToolButton needs round its disc, and a footer's
     // "3 items" began 4 dp from the screen's edge (controls audit 2026-12-31).
     // Not one that says its own padding or width.
+    //
+    // And a bar's title -- a Label that takes the room the buttons leave
+    // (`stretch`) and is not the bar's first thing -- stands in that room
+    // where the style's titles do (Theme.toolBarTitleAlignment: the middle,
+    // in the iOS style), unless it says its own horizontalAlignment
+    // (controls audit 2026-12-31b).
     void bar_labels(Info& info)
     {
         const GlobalDecl* theme = find_global("Theme");
         bool known = false;
+        bool titled = false;
         if (theme)
             for (const PropDecl& tp : theme->props)
-                known = known || tp.name == "toolBarLabelInset";
-        if (!known)
+            {
+                known  = known || tp.name == "toolBarLabelInset";
+                titled = titled || tp.name == "toolBarTitleAlignment";
+            }
+        if (!known && !titled)
             return;
         for (Element* e : info.elements)
         {
@@ -9711,6 +9721,33 @@ private:
                         first = ch.get();
                     last = ch.get();
                 }
+            if (titled && e != first)
+            {
+                bool stretches = false, aligned = false;
+                for (const Assignment& a : e->props)
+                {
+                    stretches = stretches || a.name == "stretch";
+                    aligned   = aligned || a.name == "horizontalAlignment";
+                }
+                if (stretches && !aligned)
+                {
+                    Assignment al;
+                    al.loc         = e->loc;
+                    al.name        = "horizontalAlignment";
+                    al.value       = std::make_unique<Expr>();
+                    al.value->kind = ExprKind::Member;
+                    al.value->loc  = e->loc;
+                    al.value->text = "toolBarTitleAlignment";
+                    auto base      = std::make_unique<Expr>();
+                    base->kind     = ExprKind::Ident;
+                    base->loc      = e->loc;
+                    base->text     = "Theme";
+                    al.value->a.push_back(std::move(base));
+                    e->props.push_back(std::move(al));
+                }
+            }
+            if (!known)
+                continue;
             if (e != first && e != last)
                 continue;
             bool said = false;

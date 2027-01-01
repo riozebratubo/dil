@@ -457,6 +457,11 @@ void split_hook(void* owner, void (*replace)(void*));
 // split_place(), as on the first; the hook split_hook() gave is kept.
 void split_reset(void* owner);
 
+// Right to left: a row's first pane is at the right-hand end of the box, the
+// handles between as before. Takes effect at the next split_place(); a drag's
+// distance is the control's to turn over (split_drag() counts toward the end).
+void split_mirror(void* owner, bool mirrored);
+
 void split_drop(void* owner);
 
 } // namespace dil

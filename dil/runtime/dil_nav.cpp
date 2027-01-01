@@ -312,6 +312,7 @@ struct SplitEntry
     bool               horizontal = true;
     float              handle_px = 0.0f;
     float              scale = 0.0f;   // the display scale `size` is in the pixels of
+    bool               mirrored = false;   // right to left: the first pane at the right (split_mirror)
     void             (*replace)(void*) = nullptr;
 };
 
@@ -2100,6 +2101,11 @@ void split_hook(void* owner, void (*replace)(void*))
     add_frame_task_hook(&split_poll);
 }
 
+void split_mirror(void* owner, bool mirrored)
+{
+    split_entry(owner).mirrored = mirrored;
+}
+
 void split_reset(void* owner)
 {
     for (SplitEntry& s : splits())
@@ -2298,6 +2304,12 @@ int split_place(void* owner, Item& box, Item* handles, bool horizontal, float ha
     if (handles)
         kids_of(*handles, bars);
 
+    // Right to left the panes of a row run from the box's right-hand edge
+    // (split_mirror): each is placed as far from that edge as it would be
+    // from the left one.
+    const bool  flip  = horizontal && s.mirrored;
+    const float box_w = box.frame.w;
+
     float at = 0.0f;
     for (size_t i = 0; i < n; ++i)
     {
@@ -2306,7 +2318,7 @@ int split_place(void* owner, Item& box, Item* handles, bool horizontal, float ha
         {
             if (horizontal)
             {
-                p.x = at;
+                p.x = flip ? box_w - at - s.size[i] : at;
                 p.y = 0.0f;
                 p.w_mode = SizeMode::Affine;
                 p.w_frac = 0.0f;
@@ -2335,7 +2347,7 @@ int split_place(void* owner, Item& box, Item* handles, bool horizontal, float ha
             {
                 if (horizontal)
                 {
-                    h.x = at;
+                    h.x = flip ? box_w - at - handle_px : at;
                     h.y = 0.0f;
                     h.w_mode = SizeMode::Affine;
                     h.w_frac = 0.0f;

@@ -55,6 +55,11 @@ public:
     // Anchored, but as wide as what is in it rather than as wide as the
     // anchor: a tooltip beside a small button.
     bool  hug = false;
+    // Anchored (and hugging): its middle over the anchor's middle rather
+    // than its leading edge on the anchor's -- where every style puts a
+    // tooltip. Left edge on left edge, a tip for a small button at a row's
+    // end hung off to one side of it (controls audit 2026-12-31b).
+    bool  center_on_anchor = false;
 
     // Place::Center and Place::Point: as wide as its content is with no room
     // to fill -- the implicit width -- and never wider than the window it
