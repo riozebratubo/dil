@@ -1,0 +1,251 @@
+// Controls audit (sixth): what a control is left holding when something
+// changes under it in the middle of a press, a drag, a hover or an open
+// popup -- disabled, hidden, its model emptied, the window made smaller
+// (mid_probe_dtest.cpp prints each; it asserts nothing).
+MidProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property list<string> names: ["Ada", "Grace", "Linus", "Margaret"]
+
+    property int  clicks: 0
+    property int  cancels: 0
+    property int  releases: 0
+    property bool bPressed: b1.pressed
+    property bool bDown: b1.down
+    property bool bHovered: b1.hovered
+    property bool bFocus: b1.activeFocus
+    property int  b2Clicks: 0
+    property bool b2Pressed: b2.pressed
+    property int  repClicks: 0
+    property bool repPressed: rep.pressed
+    property int  chkToggles: 0
+    property bool chkChecked: repChk.checked
+
+    property real slValue: sl.value
+    property bool slPressed: sl.pressed
+    property int  slMoves: 0
+    property real rsFirst: rs.first.value
+    property bool rsPressed: rs.pressed
+    property real dialValue: dl.value
+    property bool dialPressed: dl.pressed
+    property bool swChecked: sw.checked
+    property real swPos: sw.position
+    property bool swPressed: sw.pressed
+    property int  spinValue: spin.value
+    property bool spinUp: spin.up.pressed
+    property real delayProgress: db.progress
+    property bool delayPressed: db.pressed
+    property int  delayActs: 0
+
+    property bool comboOpen: combo.opened
+    property int  comboIndex: combo.currentIndex
+    property int  comboHi: combo.highlightedIndex
+    property string comboText: combo.currentText
+    property bool menuOpen: menu.opened
+    property bool dlgOpen: dlg.opened
+    property real dlgW: dlg.width
+    property real dlgH: dlg.height
+    property bool tfFocus: tf.activeFocus
+    property string tfText: tf.text
+    property int  tfFinished: 0
+    property bool tipHover: tipB.hovered
+    property int  rowHover: -1
+    property int  rowClicks: 0
+    property int  lastRow: -1
+    property bool raChecked: ra.checked
+    property bool rbChecked: rb.checked
+    property int  tabIndex: tabs.currentIndex
+    property int  segIndex: seg.currentIndex
+    property bool sheetOpen: sheet.opened
+    property bool drawerOpen: drawer.opened
+    property real drawerPos: drawer.position
+    property int  tumblerIndex: tum.currentIndex
+    property int  swipeIndex: pages.currentIndex
+    property bool boxShown: true
+    property bool boxOn: true
+
+    function b1Enabled(on: bool) { b1.enabled = on }
+    function b1Visible(on: bool) { b1.visible = on }
+    function b1Move(to: real) { b1.x = to }
+    function repEnabled(on: bool) { rep.enabled = on }
+    function repVisible(on: bool) { rep.visible = on }
+    function slEnabled(on: bool) { sl.enabled = on }
+    function slVisible(on: bool) { sl.visible = on }
+    function slSet(v: real) { sl.value = v }
+    function rsEnabled(on: bool) { rs.enabled = on }
+    function dialEnabled(on: bool) { dl.enabled = on }
+    function swEnabled(on: bool) { sw.enabled = on }
+    function swSet(on: bool) { sw.checked = on }
+    function spinEnabled(on: bool) { spin.enabled = on }
+    function spinVisible(on: bool) { spin.visible = on }
+    function delayEnabled(on: bool) { db.enabled = on }
+    function comboEnabled(on: bool) { combo.enabled = on }
+    function comboVisible(on: bool) { combo.visible = on }
+    function comboOpenIt() { combo.open() }
+    function comboTo(i: int) { combo.currentIndex = i }
+    function empty() { root.names = [] }
+    function shrink() { root.names = ["Ada"] }
+    function grow() { root.names = ["Zed", "Ada", "Grace", "Linus", "Margaret"] }
+    function menuOpenIt() { menu.open() }
+    function menuHostVisible(on: bool) { menuHost.visible = on }
+    function dlgOpenIt() { dlg.open() }
+    function dlgCloseIt() { dlg.close() }
+    function tfEnabled(on: bool) { tf.enabled = on }
+    function tfVisible(on: bool) { tf.visible = on }
+    function tfFocusIt() { tf.forceActiveFocus() }
+    function tfReadOnly(on: bool) { tf.readOnly = on }
+    function tipVisible(on: bool) { tipB.visible = on }
+    function focusB1() { b1.forceActiveFocus() }
+    function focusRa() { ra.forceActiveFocus() }
+    function rbSet() { rb.checked = true }
+    function rbEnabled(on: bool) { rb.enabled = on }
+    function sheetOpenIt() { sheet.open() }
+    function drawerOpenIt() { drawer.open() }
+    function box(shown: bool, on: bool) { root.boxShown = shown; root.boxOn = on }
+    function dlgSet(on: bool) { dlg.opened = on }
+    function comboSet(on: bool) { combo.opened = on }
+    function menuSet(on: bool) { menu.opened = on }
+    function sheetSet(on: bool) { sheet.opened = on }
+    function drawerSet(on: bool) { drawer.opened = on }
+    property int dlgOpens: 0
+    property bool dlgComboOpen: dlgCombo.opened
+    function dlgComboOpenIt() { dlgCombo.open() }
+    property int tumActs: 0
+    property int tabActs: 0
+    property int pageActs: 0
+    function tumTo(i: int) { tum.currentIndex = i }
+    function pageTo(i: int) { pages.currentIndex = i }
+    property int dlgCloses: 0
+    property int sheetShows: 0
+    function tabTo(i: int) { tabs.currentIndex = i }
+    function focusTabs() { tabs.forceActiveFocus() }
+    function focusSeg() { seg.forceActiveFocus() }
+    function focusSpin() { spin.forceActiveFocus() }
+    function focusSl() { sl.forceActiveFocus() }
+    function focusCombo() { combo.forceActiveFocus() }
+    function focusSw() { sw.forceActiveFocus() }
+    function focusTum() { tum.forceActiveFocus() }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    // Everything in a box that can be hidden or disabled as a whole.
+    Item {
+        id: holder
+        width: 900
+        height: 900
+        visible: root.boxShown
+        enabled: root.boxOn
+
+        Button {
+            id: b1; x: 10; y: 10; width: 120; text: "One"
+            onClicked: { root.clicks = root.clicks + 1 }
+            onCanceled: { root.cancels = root.cancels + 1 }
+            onReleased: { root.releases = root.releases + 1 }
+        }
+        Button { id: b2; x: 150; y: 10; width: 120; text: "Two"; onClicked: { root.b2Clicks = root.b2Clicks + 1 } }
+        Button { id: rep; x: 290; y: 10; width: 120; text: "Repeat"; autoRepeat: true; onClicked: { root.repClicks = root.repClicks + 1 } }
+        CheckBox { id: repChk; x: 430; y: 10; text: "Rep"; autoRepeat: true; onToggled: { root.chkToggles = root.chkToggles + 1 } }
+
+        Slider { id: sl; x: 10; y: 80; width: 300; from: 0; to: 100; value: 20; onMoved: { root.slMoves = root.slMoves + 1 } }
+        RangeSlider { id: rs; x: 10; y: 130; width: 300; from: 0; to: 100; first.value: 20; second.value: 80 }
+        Switch { id: sw; x: 10; y: 180; text: "Switch" }
+        SpinBox { id: spin; x: 10; y: 240; value: 5 }
+        DelayButton { id: db; x: 10; y: 310; text: "Hold"; delay: 1000; onActivated: { root.delayActs = root.delayActs + 1 } }
+        ComboBox { id: combo; x: 10; y: 380; width: 220; model: root.names; currentIndex: 2 }
+        TextField { id: tf; x: 10; y: 450; width: 220; text: "abc"; onEditingFinished: { root.tfFinished = root.tfFinished + 1 } }
+        Button { id: tipB; x: 10; y: 520; text: "Tip"; ToolTip.visible: tipB.hovered; ToolTip.text: "A tip"; ToolTip.delay: 0 }
+
+        RadioButton { id: ra; x: 10; y: 580; text: "A"; checked: true }
+        RadioButton { id: rb; x: 110; y: 580; text: "B" }
+        RadioButton { id: rc; x: 210; y: 580; text: "C"; enabled: false }
+
+        TabBar {
+            id: tabs
+            onActivated: { root.tabActs = root.tabActs + 1 }
+            x: 10
+            y: 640
+            width: 400
+            TabButton { text: "One" }
+            TabButton { text: "Two" }
+            TabButton { text: "Three" }
+        }
+        SegmentedButton { id: seg; x: 10; y: 700; options: ["One", "Two", "Three"]; currentIndex: 0 }
+
+        Dial { id: dl; x: 340; y: 80; from: 0; to: 100; value: 50 }
+        Tumbler { id: tum; x: 520; y: 80; model: root.names; currentIndex: 1; onActivated: { root.tumActs = root.tumActs + 1 } }
+
+        Item {
+            id: menuHost
+            x: 340
+            y: 380
+            width: 200
+            height: 50
+            Button { id: menuB; text: "Menu"; onClicked: { menu.open() } }
+            Menu {
+                id: menu
+                MenuItem { text: "Copy" }
+                MenuItem { text: "Paste" }
+                MenuItem { text: "Delete" }
+            }
+        }
+
+        Frame {
+            x: 620
+            y: 380
+            width: 260
+            padding: 1
+            ListView {
+                id: list
+                width: fill
+                height: 200
+                model: 30
+                delegate: ItemDelegate {
+                    id: row
+                    text: "Row {index}"
+                    onHoveredChanged: { if row.hovered { root.rowHover = index } else if root.rowHover == index { root.rowHover = -1 } }
+                    onClicked: { root.rowClicks = root.rowClicks + 1; root.lastRow = index }
+                }
+            }
+        }
+
+        SwipeView {
+            id: pages
+            onActivated: { root.pageActs = root.pageActs + 1 }
+            x: 620
+            y: 620
+            width: 260
+            height: 120
+            Page { Label { text: "first" } }
+            Page { Label { text: "second" } }
+            Page { Label { text: "third" } }
+        }
+    }
+
+    Dialog {
+        id: dlg
+        title: "A dialog"
+        onOpened: { root.dlgOpens = root.dlgOpens + 1 }
+        onClosed: { root.dlgCloses = root.dlgCloses + 1 }
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        VerticalLayout {
+            spacing: 8
+            Label { text: "Something to read in the dialog, long enough to give it a width." }
+            TextField { id: dlgField; text: "field" }
+            ComboBox { id: dlgCombo; model: ["In", "a", "dialog"] }
+            Label { text: "Line 3" }
+            Rectangle { width: 40; height: 400; color: Theme.primary }
+            Label { text: "The last line" }
+        }
+    }
+    BottomSheet {
+        id: sheet
+        onAboutToShow: { root.sheetShows = root.sheetShows + 1 }
+        Label { text: "A sheet"; height: 200 }
+    }
+    Drawer {
+        id: drawer
+        Label { text: "A drawer" }
+    }
+}

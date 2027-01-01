@@ -76,6 +76,7 @@ AutocompleteField : ControlBase {
     // review 2026-12-25).
     property alias invalid: field.invalid
     property alias color: field.color
+    property alias textColor: field.textColor
     property alias placeholderColor: field.placeholderColor
     property alias fontSize: field.fontSize
     property alias floatingLabel: field.floatingLabel
@@ -89,6 +90,13 @@ AutocompleteField : ControlBase {
     property string font.family: ""
     property int    font.weight: 0
     property bool   font.italic: false
+    // The rest of a TextField's font, which it is (controls audit
+    // 2027-01-01f: only the three above were handed on).
+    property real   font.pixelSize: control.fontSize
+    property bool   font.bold: control.font_weight > 500
+    property bool   font.strikeout: false
+    property bool   font.underline: false
+    property string font.capitalization: "MixedCase"
 
     property real rowHeight: Theme.menuItemHeight
     // The style's combo list rows; where it has no cap (material2's list
@@ -105,6 +113,24 @@ AutocompleteField : ControlBase {
     // The row the arrows or the pointer are on, -1 for none.
     property int  highlightedIndex: -1
     property bool opened: false
+    // Written -- `opened: true`, or a binding -- it opens or closes: it used
+    // to say opened() with nothing on the screen (controls audit
+    // 2027-01-01f). Whether the popup itself is up is the runtime's to say;
+    // what would not open (a list with no rows) is put back.
+    function dil_isUp() -> bool native { return dil::popup_for(&self).opened(); }
+    readonly property bool dil_openedNow: control.opened
+    onDil_openedNowChanged: {
+        if control.opened != control.dil_isUp() {
+            if control.opened { control.open() } else { control.close() }
+            if control.opened != control.dil_isUp() { control.opened = control.dil_isUp() }
+        }
+    }
+    // Hidden or disabled with its list up -- a page turned under it by a
+    // timer, a form greyed while it loads -- the list goes too: it stayed,
+    // over nothing, and a disabled box's list took no keys and could only be
+    // pressed away (controls audit 2027-01-01f).
+    readonly property bool dil_usable: control.visible && control.enabled
+    onDil_usableChanged: { if !control.dil_usable && control.opened { control.close() } }
 
     readonly property bool visualFocus: field.visualFocus
 
@@ -128,6 +154,11 @@ AutocompleteField : ControlBase {
         font.family: control.font_family
         font.weight: control.font_weight
         font.italic: control.font_italic
+        font.pixelSize: control.font_pixelSize
+        font.bold: control.font_bold
+        font.strikeout: control.font_strikeout
+        font.underline: control.font_underline
+        font.capitalization: control.font_capitalization
         onTextEdited: {
             // New text, new rows: nothing lit, the list from its top. The
             // row number walked to before named another word now, which
@@ -465,7 +496,7 @@ AutocompleteField : ControlBase {
     // (only those in sight are made), and a repeated slot needs an eager block.
 
     function open() native {
-        if (self.opened()) return;
+        if (dil::popup_for(&self).opened()) return;
         dil::Popup& p_ = dil::popup_for(&self);
         p_.content = &list;
         p_.enter_ms    = (float)self.enterDuration();
@@ -502,7 +533,7 @@ AutocompleteField : ControlBase {
     }
 
     function close() native {
-        if (!self.opened()) return;
+        if (!dil::popup_for(&self).opened() && !self.opened()) return;
         dil::popup_for(&self).close();
         self.set_opened(false);
         self.set_highlightedIndex(-1);

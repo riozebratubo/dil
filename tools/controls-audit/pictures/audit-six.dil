@@ -1,0 +1,376 @@
+// The sixth audit's pages (2027-01-01): the same controls on three surfaces
+// (the window, a tinted Pane, a Dialog), popups opened at the screen's edges,
+// and the dialogs in a short window (a phone on its side). Photographed by
+// audit_six.cpp.
+//
+//   .\tools\controls-audit\pictures\shoot-six.ps1
+
+SixHeading : Label {
+    color: Theme.secondaryTextColor
+    fontSize: Theme.smallFontSize
+}
+
+// One of each control whose art might be painted with the window's colour in
+// mind: disabled handles and ticks, a field's label notch, raised faces.
+SixSet : VerticalLayout {
+    width: fill
+    spacing: 10
+    HorizontalLayout {
+        spacing: 8
+        Button { text: "Button" }
+        Button { text: "Flat"; flat: true }
+        Button { text: "Off"; enabled: false }
+    }
+    HorizontalLayout {
+        spacing: 8
+        CheckBox { text: "On"; checked: true }
+        CheckBox { text: "Off"; checked: true; enabled: false }
+        RadioButton { text: "Off"; checked: true; enabled: false }
+    }
+    HorizontalLayout {
+        spacing: 8
+        Switch { checked: true }
+        Switch { }
+        Switch { checked: true; enabled: false }
+        Switch { enabled: false }
+    }
+    Slider { width: fill; from: 0; to: 10; stepSize: 2; value: 4 }
+    Slider { width: fill; from: 0; to: 10; stepSize: 2; value: 4; enabled: false }
+    RangeSlider { width: fill; from: 0; to: 10; stepSize: 2; first.value: 2; second.value: 6; enabled: false }
+    TextField { width: fill; placeholderText: "Name"; floatingLabel: true; text: "Ada" }
+    TextField { width: fill; placeholderText: "Name"; floatingLabel: true; text: "Ada"; enabled: false }
+    ComboBox { width: fill; model: ["Red", "Green"] }
+    HorizontalLayout {
+        spacing: 8
+        SpinBox { value: 3 }
+        SpinBox { value: 3; enabled: false }
+    }
+    SegmentedButton { options: ["One", "Two", "Three"]; currentIndex: 1 }
+    ProgressBar { width: fill; value: 0.4 }
+    HorizontalLayout {
+        spacing: 12
+        Tumbler { model: ["1", "2", "3", "4"]; visibleItemCount: 3 }
+        Dial { from: 0; to: 100; value: 30; size: 72 }
+        Dial { from: 0; to: 100; value: 30; size: 72; enabled: false }
+        BusyIndicator { running: false }
+    }
+    ItemDelegate { text: "A row"; width: fill }
+    ItemDelegate { text: "A highlighted row"; highlighted: true; width: fill }
+    SwipeDelegate { text: "A swipe row"; width: fill }
+}
+
+// The set on the window and in a tinted Pane, side by side.
+SixSurfaces : ApplicationWindow {
+    HorizontalLayout {
+        width: fill
+        padding: 12
+        spacing: 12
+        VerticalLayout {
+            stretch: 1
+            spacing: 8
+            SixHeading { text: "On the window" }
+            SixSet { }
+        }
+        Pane {
+            stretch: 1
+            background: Theme.surfaceContainerHighest
+            padding: 12
+            VerticalLayout {
+                width: fill
+                spacing: 8
+                SixHeading { text: "In a Pane of surfaceContainerHighest" }
+                SixSet { }
+            }
+        }
+    }
+}
+
+// ...and in a Dialog.
+SixInDialog : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: { if show == 1 { dlg.open() } }
+    Dialog {
+        id: dlg
+        title: "In a Dialog"
+        standardButtons: Dialog.Ok
+        fieldFocus: false
+        VerticalLayout {
+            width: 380
+            SixSet { }
+        }
+    }
+}
+
+// Popups asked for at the screen's edges.
+SixEdges : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: {
+        if show == 1 { brMenu.open() }
+        if show == 2 { blCombo.open() }
+        if show == 3 { trMenu.open() }
+        if show == 4 { trMenu.open(); sub.openBeside() }
+        if show == 5 { tipR.show(); }
+        if show == 6 { tipL.show(); }
+        if show == 7 { ac.forceActiveFocus(); ac.text = "a"; ac.open() }
+        if show == 8 { pal.open() }
+    }
+    Item {
+        anchors.fill: parent
+        Button {
+            id: tr
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 4
+            text: "Top right"
+            Menu {
+                id: trMenu
+                MenuItem { text: "Copy"; shortcutText: "Ctrl+C" }
+                MenuItem { text: "Paste"; shortcutText: "Ctrl+V" }
+                Menu {
+                    id: sub
+                    title: "More"
+                    MenuItem { text: "A first row of the submenu" }
+                    MenuItem { text: "A second" }
+                    MenuItem { text: "A third" }
+                }
+            }
+            ToolTip { id: tipR; text: "A tip about the button in the top right corner" }
+        }
+        Button {
+            id: tl
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.margins: 4
+            text: "TL"
+            ToolTip { id: tipL; text: "A tip about the button in the top left corner" }
+        }
+        Button {
+            id: br
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 4
+            text: "Bottom right"
+            Menu {
+                id: brMenu
+                MenuItem { text: "One" }
+                MenuItem { text: "Two" }
+                MenuItem { text: "Three" }
+                MenuItem { text: "Four" }
+                MenuItem { text: "Five" }
+                MenuItem { text: "Six" }
+                MenuItem { text: "Seven" }
+                MenuItem { text: "Eight" }
+                MenuItem { text: "Nine" }
+                MenuItem { text: "Ten" }
+                MenuItem { text: "Eleven" }
+                MenuItem { text: "Twelve" }
+            }
+        }
+        ComboBox {
+            id: blCombo
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.margins: 4
+            width: 160
+            model: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"]
+            currentIndex: 17
+        }
+        AutocompleteField {
+            id: ac
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 70
+            width: 200
+            model: ["Ada", "Alan", "Barbara", "Grace", "Margaret", "Radia", "Frances", "Anita", "Adele", "Annie"]
+        }
+        ColorPickerPalette {
+            id: pal
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: 4
+        }
+    }
+}
+
+// The dialogs in a short window: a phone on its side.
+SixShort : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: {
+        if show == 1 { dateDlg.open() }
+        if show == 2 { timeDlg.open() }
+        if show == 3 { rangeDlg.open() }
+        if show == 4 { dateTime.open() }
+        if show == 5 { colorDlg.open() }
+        if show == 6 { msg.open() }
+        if show == 7 { sheet.open() }
+        if show == 8 { menu.open() }
+        if show == 9 { drawer.open() }
+    }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        Label { text: "The page under the dialog" }
+        Button {
+            text: "Menu"
+            Menu {
+                id: menu
+                MenuItem { text: "One" }
+                MenuItem { text: "Two" }
+                MenuItem { text: "Three" }
+                MenuItem { text: "Four" }
+                MenuItem { text: "Five" }
+                MenuItem { text: "Six" }
+                MenuItem { text: "Seven" }
+                MenuItem { text: "Eight" }
+                MenuItem { text: "Nine" }
+                MenuItem { text: "Ten" }
+            }
+        }
+    }
+    DatePickerDialog { id: dateDlg; selectedDate: Date.ymd(2026, 8, 21) }
+    TimePickerDialog { id: timeDlg; hour: 7; minute: 30 }
+    DateRangePickerDialog { id: rangeDlg; startDate: Date.ymd(2026, 8, 11); endDate: Date.ymd(2026, 8, 21) }
+    DatePickerDialog { id: dateTime; selectedDate: Date.ymd(2026, 8, 21); showTime: true }
+    ColorDialog { id: colorDlg; selectedColor: "#3366CC" }
+    MessageDialog {
+        id: msg
+        title: "Replace the file?"
+        text: "A file of this name is already in the folder. Replacing it will overwrite what it holds now, and that cannot be undone."
+        informativeText: "The file in the folder is newer than the one being copied and a good deal larger, so it may well be the one worth keeping. Look at both before deciding which of them to keep."
+        detailedText: "report-final-2026.pdf, 2.4 MB, changed yesterday at 18:02\nreport-final-2026.pdf, 1.1 MB, changed on Monday at 09:40"
+        buttons: MessageDialog.Yes | MessageDialog.No | MessageDialog.Cancel
+    }
+    BottomSheet {
+        id: sheet
+        VerticalLayout {
+            width: fill
+            padding: 16
+            spacing: 8
+            Label { text: "A BottomSheet"; fontSize: Theme.titleFontSize }
+            ItemDelegate { text: "Share"; width: fill }
+            ItemDelegate { text: "Copy"; width: fill }
+            ItemDelegate { text: "Move"; width: fill }
+            ItemDelegate { text: "Rename"; width: fill }
+            ItemDelegate { text: "Delete"; width: fill }
+            ItemDelegate { text: "The last row"; width: fill }
+        }
+    }
+    Drawer {
+        id: drawer
+        VerticalLayout {
+            width: fill
+            Label { text: "A Drawer"; padding: 16 }
+            ItemDelegate { text: "Inbox"; width: fill }
+            ItemDelegate { text: "Sent"; width: fill }
+            ItemDelegate { text: "Drafts"; width: fill }
+            ItemDelegate { text: "Archive"; width: fill }
+            ItemDelegate { text: "Spam"; width: fill }
+            ItemDelegate { text: "Bin"; width: fill }
+            ItemDelegate { text: "The last row"; width: fill }
+        }
+    }
+}
+
+// What the sixth audit's fixes added: a TimePicker's seconds, its earliest
+// and latest time, a ProgressBar's own colour, a toast with an action.
+SixNew : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: { if show == 1 { toasts.show("The message was deleted", 1, "Undo") } }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 16
+        HorizontalLayout {
+            spacing: 24
+            TimePicker { hour: 7; minute: 30; second: 15; showSeconds: true; mode: "second"; is24Hour: false }
+            TimePicker { hour: 10; minute: 0; is24Hour: true; minimumHour: 9; maximumHour: 17; maximumMinute: 30 }
+            TimePicker { hour: 10; minute: 20; is24Hour: true; mode: "minute"; minimumHour: 9; minimumMinute: 15; maximumHour: 10; maximumMinute: 40 }
+        }
+        HorizontalLayout {
+            spacing: 24
+            TimePicker { hour: 19; minute: 5; second: 9; showSeconds: true; inputMode: "keyboard"; is24Hour: true }
+            TimePicker { hour: 7; minute: 30; sideBySide: true; dialSize: 180; is24Hour: false }
+        }
+        ProgressBar { width: 300; value: 0.4; color: "#C62828" }
+        ProgressBar { width: 300; value: 0.4 }
+    }
+    ToastManager { id: toasts; anchors.fill: parent }
+}
+
+SixShots : Item {
+    width: fill
+    height: fill
+}
+
+// Every control the keyboard can reach, for a walk with Tab: audit_six.cpp
+// photographs the page after each Tab, and focus_walk.py reports where each
+// stop's ring shows (or that nothing on the screen changed).
+SixFocus : ApplicationWindow {
+    HorizontalLayout {
+        width: fill
+        padding: 16
+        spacing: 24
+        VerticalLayout {
+            stretch: 1
+            spacing: 14
+            HorizontalLayout {
+                spacing: 12
+                Button { text: "Button" }
+                Button { text: "Flat"; flat: true }
+                Button { text: "High"; highlighted: true }
+            }
+            HorizontalLayout {
+                spacing: 12
+                ToolButton { text: "Tool" }
+                RoundButton { text: "+" }
+                DelayButton { text: "Delay" }
+            }
+            HorizontalLayout {
+                spacing: 12
+                CheckBox { text: "Check" }
+                RadioButton { text: "Radio" }
+                Switch { text: "Switch" }
+            }
+            TextField { width: fill; placeholderText: "TextField" }
+            TextArea { width: fill; height: 70; placeholderText: "TextArea" }
+            ComboBox { width: fill; model: ["ComboBox", "Two"] }
+            ComboBox { width: fill; model: ["Editable", "Two"]; editable: true }
+            AutocompleteField { width: fill; placeholderText: "Autocomplete"; model: ["Ada", "Alan"] }
+            HorizontalLayout {
+                spacing: 12
+                SpinBox { value: 3 }
+                SpinBox { value: 3; editable: true }
+            }
+            Slider { width: fill; from: 0; to: 10; value: 4 }
+            RangeSlider { width: fill; from: 0; to: 10; first.value: 2; second.value: 6 }
+            HorizontalLayout {
+                spacing: 16
+                Dial { from: 0; to: 100; value: 30; size: 80 }
+                Tumbler { model: ["1", "2", "3", "4"]; visibleItemCount: 3 }
+                Slider { vertical: true; height: 110; from: 0; to: 10; value: 4 }
+            }
+            SegmentedButton { options: ["One", "Two", "Three"]; currentIndex: 1 }
+            PageIndicator { count: 5; currentIndex: 1; interactive: true }
+            TabBar {
+                width: fill
+                TabButton { text: "One" }
+                TabButton { text: "Two" }
+            }
+            ItemDelegate { text: "ItemDelegate"; width: fill }
+            CheckDelegate { text: "CheckDelegate"; width: fill }
+            SwipeDelegate { text: "SwipeDelegate"; width: fill }
+        }
+        VerticalLayout {
+            stretch: 1
+            spacing: 14
+            ColorPickerPalette { inlineMode: true }
+            TimeSpinner { hour: 7; minute: 30 }
+            TimePicker { hour: 7; minute: 30 }
+            DatePicker { selectedDate: Date.ymd(2026, 8, 21) }
+        }
+    }
+}

@@ -76,10 +76,16 @@ bool close_topmost(const Ctx& c)
 
 } // namespace
 
+namespace {
+void close_orphans();
+}
+
 void Popup::open()
 {
     if (open_)
         return;
+    // (installed once: add_frame_task_hook() takes the same hook only once)
+    add_frame_task_hook(&close_orphans);
     overlay::set_back_key(&close_topmost, overlay::kBackRankPopup);
     // Still going: it turns back from what is drawn. Otherwise it starts
     // from nothing on the first frame it is drawn in.
@@ -952,6 +958,47 @@ void close_nested(const Item* content)
             continue;
         Popup* const p = o.popup;
         if (!p->opened() || !p->anchor || !inside(p->anchor, content))
+            continue;
+        p->close();
+        if (p->on_dismiss)
+            p->on_dismiss(p->ctx);
+    }
+}
+
+} // namespace
+
+namespace {
+
+// A popup placed beside an element that is no longer shown -- its page turned
+// under it by a timer or a reply, its box hidden -- goes, as a press outside
+// would have sent it: it stayed up over nothing (controls audit 2027-01-01f).
+// Run from the frame tasks, before the screen is built: nothing is being laid
+// out or drawn, so a handler may close or drop what it likes.
+void close_orphans()
+{
+    bool any = false;
+    for (const Owned& o : owned())
+        if (o.popup->opened() && o.popup->anchor && !o.popup->anchor->effective_visible())
+        {
+            any = true;
+            break;
+        }
+    if (!any)
+        return;
+    const std::vector<Owned> snapshot = owned();
+    for (const Owned& o : snapshot)
+    {
+        bool alive = false;
+        for (const Owned& now : owned())
+            if (now.popup == o.popup)
+            {
+                alive = true;
+                break;
+            }
+        if (!alive)
+            continue;
+        Popup* const p = o.popup;
+        if (!p->opened() || !p->anchor || p->anchor->effective_visible())
             continue;
         p->close();
         if (p->on_dismiss)
