@@ -1,0 +1,9 @@
+// expect: function 'f' has no body: a global's function with none belongs to a global that is 'controller' or 'native "..."'
+// has: a function's result is written with ->, as in function g(...) -> int
+// absent: expected '}'
+// absent: a global holds only
+global Err0101Plain { function f() }
+Err0101NoBody : Item {
+    width: 1; height: 1
+    function g(a: int): int { return a }
+}

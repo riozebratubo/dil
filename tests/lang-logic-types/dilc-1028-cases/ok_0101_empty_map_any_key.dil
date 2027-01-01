@@ -1,0 +1,13 @@
+// expect: ok
+// dilc review 2027-01-01: `{}` is an empty map whatever its keys are; only a
+// map<string, T> took it.
+Ok0101Maps : Item {
+    width: 1; height: 1
+    property map<int, string> byId: {}
+    function fill() -> int {
+        let seen: map<bool, int> = {}
+        seen[true] = 1
+        byId[3] = "c"
+        return seen[true] + byId.keys().length
+    }
+}

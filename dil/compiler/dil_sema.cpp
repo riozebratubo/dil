@@ -3057,6 +3057,15 @@ bool parse_combo(const std::string& text, int& key, int& mods)
     return dil::keys::combo_of(text, key, mods);
 }
 
+// Accessible.role's words, as dil_a11y.h's AccessibleRole spells them. The one
+// list: the check of a role written literally, its message, and the table of
+// enums worked out while running (kRunEnums) all read it. (kRoleNums, the
+// reference's numbers for them, is beside that table.)
+const char* const kRoleWords[]  = { "None", "Button", "CheckBox", "RadioButton", "Switch",
+                                    "StaticText", "EditableText", "Image", "Slider",
+                                    "ProgressBar", "ComboBox", "Link", "Header", "ListItem", "AlertMessage",
+                                    "PageTab", "MenuItem", "Dialog", "List" };
+
 // A handler written inside the element it watches, rather than something to
 // look at. MouseArea is deliberately not one: it is an Item.
 bool is_pointer_handler(const std::string& kind)
@@ -6443,7 +6452,8 @@ private:
         if (env.comp)
         {
             for (const FuncDecl& f : env.comp->funcs)
-                out.push_back(f.name);
+                if (f.name.compare(0, 9, "dil_arrow") != 0)   // dilc's own name for an arrow
+                    out.push_back(f.name);
             for (const CallbackDecl& k : env.comp->callbacks)
                 out.push_back(k.name);
         }
@@ -6495,7 +6505,8 @@ private:
             for (const PropDecl& p : env.comp->props)
                 out.push_back(p.dotted.empty() ? p.name : p.dotted);
             for (const FuncDecl& f : env.comp->funcs)
-                out.push_back(f.name);
+                if (f.name.compare(0, 9, "dil_arrow") != 0)   // dilc's own name for an arrow
+                    out.push_back(f.name);
             if (!env.comp->state_enum.empty())
             {
                 const auto en = enums_.find(env.comp->state_enum);
@@ -6921,7 +6932,16 @@ private:
                     continue;
                 }
                 for (const Param& p : fn.params)
+                {
                     native_name(p.name, fn.loc, "a parameter of a global's function");
+                    // As a component's native function says it: the C++ is
+                    // written against the names as they are (`function
+                    // put(delete: int) native` went through: dilc review
+                    // 2027-01-01).
+                    if (const char* why = dil::cxx::why_reserved(p.name))
+                        d_.error(fn.loc, "a native function's parameter cannot be called '" + p.name +
+                                         "': it is " + why + ", and the body sees it by that name");
+                }
                 fn.param_used.assign(fn.params.size(), 1);
 
                 // `reads(key id) notify paramChanged` (F4): a
@@ -9013,7 +9033,8 @@ private:
                     // through dil_window.h), and -- with no onBackPressed of
                     // its own on the root -- at Back too, as a phone closes one.
                     lower(h, true);
-                    h.name = "onAppClosing";
+                    h.name        = "onAppClosing";
+                    h.app_closing = true;
                 }
             }
             for (ElementPtr& ch : e.children)
@@ -9648,6 +9669,55 @@ private:
         return false;
     }
 
+    // The first and the last of what stands in a bar's row. Not what takes no
+    // place there: a Timer or a pointer handler, which draw nothing, and a Menu,
+    // a Dialog or anything else shown over the window. Written after the last
+    // Label, a Menu was the bar's last thing, and the Label kept no clear of
+    // the bar's edge (dilc review 2027-01-01).
+    void bar_ends(const Element& bar, const Element*& first, const Element*& last) const
+    {
+        static const char* const kPopups[] = { "Menu", "Dialog", "MessageDialog", "Popup", "Drawer",
+                                               "FileDialog", "FolderDialog", "ColorDialog", "Window",
+                                               "ToolTip", "BottomSheet" };
+        for (const ElementPtr& ch : bar.children)
+        {
+            if (!ch || !ch->slot_name.empty() || !ch->attached_as.empty() || ch->repeat)
+                continue;
+            static const char* const kNoPlace[] = { "Timer", "Connections", "Binding", "Shortcut",
+                                                    "Behavior", "Transition", "Component", "ListModel",
+                                                    "DelegateModel", "Request", "Query" };
+            bool none = ch->kind.size() > 9 && ch->kind.compare(ch->kind.size() - 9, 9, "Animation") == 0;
+            for (const char* k : kNoPlace)
+                none = none || ch->kind == k;
+            if (none)
+                continue;
+            if (runtime_class(ch->kind) != nullptr)
+            {
+                if (!takes_transform(ch->kind))   // a handler, a validator: not in the picture
+                    continue;
+            }
+            else
+            {
+                const auto it = components_.find(ch->kind);
+                const Component* of = it != components_.end() ? it->second : nullptr;
+                bool popup = of && declares_overlay(*of);
+                for (const char* p : kPopups)
+                    popup = popup || (of && based_on(of, p));
+                if (popup)
+                    continue;
+            }
+            bool over = false;
+            for (const Assignment& a : ch->props)
+                over = over || (a.name == "overlay" && a.value && a.value->kind == ExprKind::BoolLit &&
+                                a.value->bval);
+            if (over)
+                continue;
+            if (!first)
+                first = ch.get();
+            last = ch.get();
+        }
+    }
+
     // A Button written straight into a ToolBar stands at its own height in the
     // middle of the bar, unless it says how it is placed: a row stretches
     // what it holds across, which is what a ToolButton and a Label are for
@@ -9686,42 +9756,17 @@ private:
             {
                 const Element* first = nullptr;
                 const Element* last  = nullptr;
-                for (const ElementPtr& ch : e->parent->children)
-                    if (ch && ch->slot_name.empty() && !ch->repeat)
-                    {
-                        if (!first)
-                            first = ch.get();
-                        last = ch.get();
-                    }
+                bar_ends(*e->parent, first, last);
                 for (const char* side : { "Layout.leftMargin", "Layout.rightMargin" })
                 {
                     if (e != (side[7] == 'l' ? first : last))
                         continue;
-                    Assignment pad;
-                    pad.loc         = e->loc;
-                    pad.name        = side;
-                    pad.value       = std::make_unique<Expr>();
-                    pad.value->kind = ExprKind::Member;
-                    pad.value->loc  = e->loc;
-                    pad.value->text = "toolBarLabelInset";
-                    auto base       = std::make_unique<Expr>();
-                    base->kind      = ExprKind::Ident;
-                    base->loc       = e->loc;
-                    base->text      = "Theme";
-                    pad.value->a.push_back(std::move(base));
-                    e->props.push_back(std::move(pad));
+                    e->props.push_back(given_value(e->loc, side, member_expr(e->loc, "Theme", "toolBarLabelInset")));
                 }
             }
             if (said || placed)
                 continue;
-            Assignment al;
-            al.loc         = e->loc;
-            al.name        = "alignment";
-            al.value       = std::make_unique<Expr>();
-            al.value->kind = ExprKind::StringLit;
-            al.value->text = "center";
-            al.value->loc  = e->loc;
-            e->props.push_back(std::move(al));
+            e->props.push_back(given_value(e->loc, "alignment", text_expr(e->loc, "center")));
         }
     }
 
@@ -9771,28 +9816,14 @@ private:
                 }
                 if (stretches && !cut)
                 {
-                    Assignment el;
-                    el.loc         = e->loc;
-                    el.name        = "elide";
-                    el.value       = std::make_unique<Expr>();
-                    el.value->kind = ExprKind::StringLit;
-                    el.value->text = "ElideRight";
-                    el.value->loc  = e->loc;
-                    e->props.push_back(std::move(el));
+                    e->props.push_back(given_value(e->loc, "elide", text_expr(e->loc, "ElideRight")));
                     // ...and it gives room back when the row has too little,
                     // which a row asks only of a child that fills
                     // (Layout.fillWidth; BoxLayout::arrange): `stretch` alone
                     // takes room to spare and never gives any up.
                     if (!fills)
                     {
-                        Assignment fw;
-                        fw.loc          = e->loc;
-                        fw.name         = "Layout.fillWidth";
-                        fw.value        = std::make_unique<Expr>();
-                        fw.value->kind  = ExprKind::BoolLit;
-                        fw.value->bval  = true;
-                        fw.value->loc   = e->loc;
-                        e->props.push_back(std::move(fw));
+                        e->props.push_back(given_value(e->loc, "Layout.fillWidth", bool_expr(e->loc, true)));
                     }
                 }
             }
@@ -9800,13 +9831,7 @@ private:
                 continue;
             const Element* first = nullptr;
             const Element* last  = nullptr;
-            for (const ElementPtr& ch : e->parent->children)
-                if (ch && ch->slot_name.empty() && !ch->repeat)
-                {
-                    if (!first)
-                        first = ch.get();
-                    last = ch.get();
-                }
+            bar_ends(*e->parent, first, last);
             if (titled && e != first)
             {
                 bool stretches = false, aligned = false;
@@ -9817,19 +9842,7 @@ private:
                 }
                 if (stretches && !aligned)
                 {
-                    Assignment al;
-                    al.loc         = e->loc;
-                    al.name        = "horizontalAlignment";
-                    al.value       = std::make_unique<Expr>();
-                    al.value->kind = ExprKind::Member;
-                    al.value->loc  = e->loc;
-                    al.value->text = "toolBarTitleAlignment";
-                    auto base      = std::make_unique<Expr>();
-                    base->kind     = ExprKind::Ident;
-                    base->loc      = e->loc;
-                    base->text     = "Theme";
-                    al.value->a.push_back(std::move(base));
-                    e->props.push_back(std::move(al));
+                    e->props.push_back(given_value(e->loc, "horizontalAlignment", member_expr(e->loc, "Theme", "toolBarTitleAlignment")));
                 }
             }
             if (!known)
@@ -9849,19 +9862,7 @@ private:
             {
                 if (e != (side[0] == 'l' ? first : last))
                     continue;
-                Assignment pad;
-                pad.loc         = e->loc;
-                pad.name        = side;
-                pad.value       = std::make_unique<Expr>();
-                pad.value->kind = ExprKind::Member;
-                pad.value->loc  = e->loc;
-                pad.value->text = "toolBarLabelInset";
-                auto base       = std::make_unique<Expr>();
-                base->kind      = ExprKind::Ident;
-                base->loc       = e->loc;
-                base->text      = "Theme";
-                pad.value->a.push_back(std::move(base));
-                e->props.push_back(std::move(pad));
+                e->props.push_back(given_value(e->loc, side, member_expr(e->loc, "Theme", "toolBarLabelInset")));
             }
         }
     }
@@ -9904,19 +9905,7 @@ private:
                 if (!known || !find_spec(k, pair[0]))
                     continue;
 
-                Assignment a;
-                a.loc  = e->loc;
-                a.name = pair[0];
-                a.value = std::make_unique<Expr>();
-                a.value->kind = ExprKind::Member;
-                a.value->loc  = e->loc;
-                a.value->text = pair[1];
-                auto base = std::make_unique<Expr>();
-                base->kind = ExprKind::Ident;
-                base->loc  = e->loc;
-                base->text = "Theme";
-                a.value->a.push_back(std::move(base));
-                e->props.push_back(std::move(a));
+                e->props.push_back(given_value(e->loc, pair[0], member_expr(e->loc, "Theme", pair[1])));
             }
         }
         (void)c;
@@ -9948,19 +9937,7 @@ private:
             if (has)
                 continue;
 
-            Assignment a;
-            a.loc  = e->loc;
-            a.name = "color";
-            a.value = std::make_unique<Expr>();
-            a.value->kind = ExprKind::Member;
-            a.value->loc  = e->loc;
-            a.value->text = "foreground";
-            auto base = std::make_unique<Expr>();
-            base->kind = ExprKind::Ident;
-            base->loc  = e->loc;
-            base->text = "Theme";
-            a.value->a.push_back(std::move(base));
-            e->props.push_back(std::move(a));
+            e->props.push_back(given_value(e->loc, "color", member_expr(e->loc, "Theme", "foreground")));
         }
         (void)c;
     }
@@ -15640,19 +15617,7 @@ private:
                     // has one (see bar_ink()).
                     if (const char* token = bar_ink(*e))
                     {
-                        Assignment s;
-                        s.loc         = e->loc;
-                        s.name        = dotted;
-                        s.value       = std::make_unique<Expr>();
-                        s.value->kind = ExprKind::Member;
-                        s.value->loc  = e->loc;
-                        s.value->text = token;
-                        auto base     = std::make_unique<Expr>();
-                        base->kind    = ExprKind::Ident;
-                        base->loc     = e->loc;
-                        base->text    = "Theme";
-                        s.value->a.push_back(std::move(base));
-                        e->props.push_back(std::move(s));
+                        e->props.push_back(given_value(e->loc, dotted, member_expr(e->loc, "Theme", token)));
                     }
                 }
             }
@@ -15857,45 +15822,7 @@ private:
     // A copy of an expression, before sema has filled anything in.
     static ExprPtr clone_expr(const Expr& e)
     {
-        auto c    = std::make_unique<Expr>();
-        c->kind   = e.kind;
-        c->loc    = e.loc;
-        c->num    = e.num;
-        c->unit   = e.unit;
-        c->is_int = e.is_int;
-        c->bval   = e.bval;
-        c->text   = e.text;
-        c->qual   = e.qual;
-        c->op     = e.op;
-        c->fields = e.fields;
-        c->css_color = e.css_color;
-        // `a?.b ?? c` stays optional, and a block binding keeps its own
-        // statements, as the parser's clone() does: copied without them,
-        // `active: { ... }` on a Loader of two choices was emitted as `{}`.
-        c->optional_chain = e.optional_chain;
-        c->inline_fn      = e.inline_fn;
-        c->inline_params  = e.inline_params;
-        c->inline_body_elem = e.inline_body_elem;
-        if (e.block)
-        {
-            c->block = std::make_shared<Body>();
-            for (const StmtPtr& s : e.block->stmts)
-                c->block->stmts.push_back(s ? clone_stmt(*s) : nullptr);
-        }
-        if (e.object)
-            c->object = clone_expr(*e.object);
-        for (const ExprPtr& x : e.a)
-            c->a.push_back(clone_expr(*x));
-        for (const InterpPart& part : e.parts)
-        {
-            InterpPart q;
-            q.is_expr = part.is_expr;
-            q.literal = part.literal;
-            if (part.expr)
-                q.expr = clone_expr(*part.expr);
-            c->parts.push_back(std::move(q));
-        }
-        return c;
+        return dilc::clone_expr(e);   // dil_ast.h: the one copier
     }
 
     static ExprPtr bool_lit(bool v, Loc loc)
@@ -16586,6 +16513,15 @@ private:
     {
         if (dil::cxx::is_keyword(n))
             return "a C++ keyword";
+        // NULL, errno, assert: the preprocessor's before they are C++'s.
+        // uint32_t, size_t: types the generated code writes bare, which a
+        // member or a type of the name would hide (dilc review 2027-01-01).
+        // (linux and unix are guarded by the emitter instead, as min and
+        // near are.)
+        if (dil::cxx::is_c_macro(n))
+            return "a macro of the C headers every generated file includes";
+        if (dil::cxx::is_std_typedef(n))
+            return "the name of a type the generated C++ uses, which it would hide";
         if (kind == 'r')
         {
             static const char* const kOwnR[] = { "dirty", "self" };   // `up` is free: the copy pointer is dil_up_ (dilc review 2026-10-21b)
@@ -20544,7 +20480,7 @@ private:
     // enumerator.
     static bool cxx_keyword(const std::string& n)
     {
-        return dil::cxx::is_keyword(n);
+        return dil::cxx::is_keyword(n) || dil::cxx::is_c_macro(n) || dil::cxx::is_std_typedef(n);
     }
 
     // Whether a state's name can be an enumerator: an identifier, not C++'s.
@@ -24108,25 +24044,21 @@ private:
         }
         if (spec.sink == Sink::RoleEnum)
         {
-            static const char* const kWords[] = { "None", "Button", "CheckBox", "RadioButton",
-                                                   "Switch", "StaticText", "EditableText", "Image",
-                                                   "Slider", "ProgressBar", "ComboBox", "Link",
-                                                   "Header", "ListItem", "AlertMessage",
-                                                   "PageTab", "MenuItem", "Dialog", "List" };
             if (v.kind == ExprKind::Member && v.a.size() == 1 && v.a[0]->kind == ExprKind::Ident &&
                 v.a[0]->text == "Accessible")
-                for (const char* w : kWords)
+                for (const char* w : kRoleWords)
                     if (v.text == w)
                         a.literal = w;
             if (a.literal.empty())
-                d_.error(v.loc, "'Accessible.role' takes Accessible.Button, Accessible.CheckBox, "
-                                "Accessible.RadioButton, Accessible.Switch, Accessible.StaticText, "
-                                "Accessible.EditableText, Accessible.Image, Accessible.Slider, "
-                                "Accessible.ProgressBar, Accessible.ComboBox, Accessible.Link, "
-                                "Accessible.Header, Accessible.ListItem, Accessible.AlertMessage, "
-                                "Accessible.PageTab, Accessible.MenuItem, Accessible.Dialog or Accessible.List, written "
-                                "literally; the "
-                                "name as a string does as well");
+            {
+                // Every role but None, from the list itself.
+                std::string    all;
+                const size_t   n = sizeof(kRoleWords) / sizeof(*kRoleWords);
+                for (size_t i = 1; i < n; ++i)
+                    all += std::string(i == 1 ? "" : i + 1 == n ? " or " : ", ") + "Accessible." + kRoleWords[i];
+                d_.error(v.loc, "'Accessible.role' takes " + all + ", written literally; the name as a "
+                                "string does as well");
+            }
             return;
         }
         if (spec.sink == Sink::NotationEnum)
@@ -26411,7 +26343,7 @@ private:
         // layers above it have declined the key and before the app would
         // leave.
         if (h.name == "onActivated" || h.name == "onSuspended" || h.name == "onBackPressed" ||
-            h.name == "onAppClosing")
+            (h.name == "onAppClosing" && h.app_closing))
         {
             if (&el != c.root.get())
             {
@@ -26421,7 +26353,7 @@ private:
             }
             h.kind = h.name == "onActivated"   ? HandlerKind::Activated
                    : h.name == "onSuspended"   ? HandlerKind::Suspended
-                   : h.name == "onAppClosing"  ? HandlerKind::AppClosing
+                   : h.app_closing             ? HandlerKind::AppClosing
                                                : HandlerKind::BackPressed;
             return true;
         }
@@ -26688,9 +26620,9 @@ private:
                     d_.error(fn.loc, "a native function's parameters need their types, as in " +
                                      p.name + ": int; C++ cannot work them out");
                 // Its body is C++ against the names as written: no renaming.
-                if (dil::cxx::is_keyword(p.name))
+                if (const char* why = dil::cxx::why_reserved(p.name))
                     d_.error(fn.loc, "a native function's parameter cannot be called '" + p.name +
-                                     "': it is a C++ keyword, and the body sees it by that name");
+                                     "': it is " + why + ", and the body sees it by that name");
             }
 
         std::vector<std::pair<std::string, int>> scope;
@@ -30027,7 +29959,11 @@ private:
             const Type t = call(e, env);
             if (t == Type::Void)
             {
-                d_.error(e.loc, "'" + e.text + "' returns nothing, so there is no value to use here");
+                // (A list's push() is its append by now: both are named.)
+                const bool pushed = e.callee == Callee::ListMethod && e.text == "append";
+                d_.error(e.loc, pushed ? std::string("a list's append (push) returns nothing, so there is no "
+                                                     "value to use here; its length is xs.length")
+                                       : "'" + e.text + "' returns nothing, so there is no value to use here");
                 return e.type = Type::Unknown;
             }
             return t;
@@ -30165,6 +30101,20 @@ private:
                 require_assignable(got, *want.elem, e.a[i]->loc, "key \"" + e.fields[i] + "\"");
             }
             return e.type = want;
+        }
+        // `{}` where any other map goes is that map, empty: only map<string, T>
+        // took it, and a map<int, string> was told about struct literals (dilc
+        // review 2027-01-01). With keys, they are strings: said as that.
+        if (e.text.empty() && want.kind == TypeKind::Map && want.key && want.elem)
+        {
+            if (e.a.empty())
+                return e.type = want;
+            d_.error(e.loc, "a map written out, as in { \"a\": 1 }, has strings for keys; a " +
+                            type_name(want) + " starts empty, {}, and takes its values one by one, "
+                            "as in m[key] = value");
+            for (ExprPtr& a : e.a)
+                check(*a, env, Type::Unknown);
+            return e.type = Type::Unknown;
         }
         // `{ name: "Fig" }`: the struct is whatever is wanted here.
         if (e.text.empty())
@@ -30627,6 +30577,17 @@ private:
         // An arrow given as a value is a function of the component: what the
         // handler that wrote it has in scope is not there (no closures).
         const bool in_arrow = env.func && env.func->name.compare(0, 9, "dil_arrow") == 0;
+        // The arrow itself, where no function is taken (`const sq = x => x *
+        // x`, a replace()'s callback): it was "unknown name 'dil_arrow0_5_38'",
+        // the name dilc gives it (dilc review 2027-01-01).
+        if (e.text.compare(0, 9, "dil_arrow") == 0)
+        {
+            d_.error(e.loc, "a function cannot be a value here: DIL passes no functions around. An "
+                            "arrow is taken by Dil.callLater(), a signal's connect() and a property "
+                            "function; anywhere else write a function of the component and call it "
+                            "by its name");
+            return e.type = Type::Unknown;
+        }
         d_.error(e.loc, "unknown name '" + e.text + "'" +
                         (in_arrow ? std::string("; an arrow given as a value runs later, as a function of ") +
                                         (env.comp ? env.comp->name : std::string("the component")) +
@@ -34461,6 +34422,17 @@ private:
             // JavaScript's push(v), with one value: append.
             if (e.text == "push" && e.a.size() == 1)
                 e.text = "append";
+            // ...and with none or several it is still the list's own, called
+            // wrongly: it was "a list has no method 'push'; it has append
+            // (push)" (dilc review 2027-01-01).
+            if (e.text == "push")
+            {
+                d_.error(e.loc, "'push' takes one value, as in xs.push(v) -- it is append; add several "
+                                "one by one");
+                check_args(e, env, nullptr);
+                e.callee = Callee::None;
+                return e.type = Type::Unknown;
+            }
             if (e.text == "append")
             {
                 p.name = "value";
@@ -34842,10 +34814,14 @@ private:
                 e = std::move(w);
                 return e.type = Type::Real;
             }
-            e.object = std::move(e.a[0]);
-            e.a.clear();
-            e.text = "toFloat";
-            return method(e, env);
+            // Anything else has no number to be: said of Number(), not of the
+            // toFloat() it used to be turned into ("a bool has no method
+            // 'toFloat'": dilc review 2027-01-01).
+            if (t != Type::Unknown)
+                d_.error(e.loc, "Number() takes a number or a string, not " + type_name(t) +
+                                (t == Type::Bool ? std::string("; write the two numbers, as in b ? 1 : 0")
+                                                 : std::string()));
+            return e.type = Type::Unknown;
         }
 
         // JavaScript's parseInt(s, radix) and parseFloat(s): the number a string
@@ -35979,31 +35955,7 @@ private:
     // A copy of statements as parsed, before sema has filled anything in.
     static StmtPtr clone_stmt(const Stmt& s)
     {
-        auto c    = std::make_unique<Stmt>();
-        c->kind   = s.kind;
-        c->loc    = s.loc;
-        c->name   = s.name;
-        c->decl   = s.decl;
-        c->op     = s.op;
-        c->is_const = s.is_const;
-        c->handler_part   = s.handler_part;
-        c->handler_params = s.handler_params;
-        c->is_native      = s.is_native;
-        c->native         = s.native;
-        c->native_line    = s.native_line;
-        if (s.target)
-            c->target = clone_expr(*s.target);
-        if (s.value)
-            c->value = clone_expr(*s.value);
-        if (s.end)
-            c->end = clone_expr(*s.end);
-        for (const StmtPtr& b : s.body)
-            if (b)
-                c->body.push_back(clone_stmt(*b));
-        for (const StmtPtr& b : s.else_body)
-            if (b)
-                c->else_body.push_back(clone_stmt(*b));
-        return c;
+        return dilc::clone_stmt(s);
     }
 
     // A function written in a delegate, at a call: its parameters as locals
@@ -41279,11 +41231,8 @@ const char* const kElideWords[] = { "ElideNone", "ElideLeft", "ElideMiddle", "El
 const char* const kAlignWords[] = { "start", "center", "end", "stretch" };
 const char* const kFillWords[]  = { "Stretch", "PreserveAspectFit", "PreserveAspectCrop",
                                     "Tile", "TileVertically", "TileHorizontally", "Pad" };
-// Accessible.role's words, as dil_a11y.h's AccessibleRole spells them.
-const char* const kRoleWords[]  = { "None", "Button", "CheckBox", "RadioButton", "Switch",
-                                    "StaticText", "EditableText", "Image", "Slider",
-                                    "ProgressBar", "ComboBox", "Link", "Header", "ListItem", "AlertMessage",
-                                    "PageTab", "MenuItem", "Dialog", "List" };
+// (Accessible.role's words, kRoleWords, are further up: the check of a role
+// written literally reads the same list.)
 const char* const kCaseWords[]  = { "MixedCase", "AllUppercase", "AllLowercase", "Capitalize", "SmallCaps" };
 const char* const kTStyleWords[] = { "Normal", "Outline", "Raised", "Sunken" };
 

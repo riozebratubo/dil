@@ -1,0 +1,7 @@
+// expect: unknown handler 'onAppClosing'
+// dilc review 2027-01-01: the name dilc gives the app window's onClosing is
+// no handler of DIL's; any component's root took it.
+Err0101Closing : Item {
+    width: 1; height: 1
+    onAppClosing: { return true }
+}

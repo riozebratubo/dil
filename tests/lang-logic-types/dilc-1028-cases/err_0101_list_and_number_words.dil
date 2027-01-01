@@ -1,0 +1,11 @@
+// expect: 'push' takes one value, as in xs.push(v)
+// has: a list's append (push) returns nothing
+// has: Number() takes a number or a string, not bool
+// absent: toFloat
+// absent: has no method 'push'
+Err0101Words : Item {
+    width: 1; height: 1
+    function g() { let a = [1, 2]; a.push(3, 4) }
+    function h() -> int { let a = [1, 2]; let n = a.push(3); return n }
+    function i() -> real { return Number(true) }
+}

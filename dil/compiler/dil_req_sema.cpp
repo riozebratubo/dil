@@ -77,7 +77,14 @@ bool is_identifier(const std::string& s)
 // itself. The one list every front end shares (dil_cxx_names.h).
 bool is_cxx_keyword(const std::string& n)
 {
-    return dil::cxx::is_keyword(n);
+    return dil::cxx::why_reserved(n) != nullptr;
+}
+// ...and what it is: "a C++ keyword", a C macro (NULL), a type the generated
+// code uses (size_t).
+std::string cxx_reserved(const std::string& n)
+{
+    const char* why = dil::cxx::why_reserved(n);
+    return why ? why : "";
 }
 
 // The names the generated .req.h/.req.cpp declare themselves in namespace req
@@ -251,8 +258,8 @@ private:
                 d_.error(b.loc, "\"" + b.name +
                                     "\" is a C++ class name, so it has to be an identifier");
             else if (is_cxx_keyword(b.name))
-                d_.error(b.loc, "\"" + b.name + "\" is a C++ class name, and a C++ keyword "
-                                                "cannot be one; call the block something else");
+                d_.error(b.loc, "\"" + b.name + "\" is a C++ class name, and " + cxx_reserved(b.name) +
+                                    " cannot be one; call the block something else");
             else if (const char* r = reserved_block_name(b.name))
                 d_.error(b.loc, "\"" + b.name + "\" is a C++ class name, and " +
                                     (std::string(r) == "map_"
@@ -603,8 +610,8 @@ private:
                                            "identifier; `type native \"" + cxx +
                                   "\"` is how a class the app already has is named");
             else if (is_cxx_keyword(cxx))
-                d_.error(loc, "\"" + cxx + "\" is a struct dilc writes, and a C++ keyword "
-                                           "cannot name one");
+                d_.error(loc, "\"" + cxx + "\" is a struct dilc writes, and " + cxx_reserved(cxx) +
+                                  " cannot name one");
             else if (cxx == "std" || cxx == "dil")
                 d_.error(loc, "\"" + cxx + "\" is a struct dilc writes, and that name would "
                                            "shadow the " + cxx + ":: namespace every generated "
@@ -640,10 +647,9 @@ private:
                 d_.error(m.loc, "\"" + m.name + "\" is the member it is written to, so it has to "
                                                 "be an identifier; `path` is where it comes from");
             else if (is_cxx_keyword(m.name))
-                d_.error(m.loc, "\"" + m.name + "\" is the member it is written to, and a C++ "
-                                                "keyword cannot name one; call the member "
-                                                "something else and say `path` for where it "
-                                                "comes from");
+                d_.error(m.loc, "\"" + m.name + "\" is the member it is written to, and " +
+                                    cxx_reserved(m.name) + " cannot name one; call the member "
+                                    "something else and say `path` for where it comes from");
 
             auto other = seen.find(m.name);
             if (other != seen.end())

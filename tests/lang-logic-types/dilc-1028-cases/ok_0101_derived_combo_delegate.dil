@@ -1,0 +1,8 @@
+// expect: ok
+// dilc review 2027-01-01: a component based on ComboBox that gives `delegate:`.
+// The slot's holder keeps what has an id, hidden -- and a HoverHandler there
+// has no `visible` to take ("'HoverHandler' has no property 'visible'").
+Ok0101Combo : ComboBox {
+    model: ["a", "b"]
+    delegate: ItemDelegate { text: "row"; onClicked: { if (index == 0) return; console.log("picked") } }
+}

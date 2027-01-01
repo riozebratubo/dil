@@ -498,10 +498,11 @@ bool path_char(char c)
            c == '.' || c == '_' || c == '~';
 }
 
-// The one shared C++ keyword list (dil_cxx_names.h).
+// The one shared list (dil_cxx_names.h): C++'s keywords, and the macros and
+// types a name written into C++ as it is would meet (NULL, size_t, linux).
 bool cxx_keyword(const std::string& n)
 {
-    return dil::cxx::is_keyword(n);
+    return dil::cxx::why_reserved(n) != nullptr;
 }
 
 // What a path segment looks like to the matcher: literals as they are, a hole

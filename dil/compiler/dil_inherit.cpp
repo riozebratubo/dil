@@ -133,6 +133,15 @@ void fill_slot(Element& holder, ElementPtr fill)
     {
         if (!ch || !has_id_below(*ch))
             continue;
+        // What draws nothing -- a HoverHandler on the holder, a Timer -- has no
+        // `visible` to take, and goes on working for the holder as it did:
+        // ComboBox's rowHover made `delegate:` on a component based on one
+        // "'HoverHandler' has no property 'visible'" (dilc review 2027-01-01).
+        if (runtime_class(ch->kind) != nullptr && element_spec(ch->kind, "visible") == nullptr)
+        {
+            kept.push_back(std::move(ch));
+            continue;
+        }
         Assignment hide;
         hide.loc         = ch->loc;
         hide.name        = "visible";
@@ -769,6 +778,17 @@ bool inherit(Component& d, Component& b, const std::set<std::string>& structs, D
                     h.name = "onClicked";
                     given[i]->handlers.push_back(std::move(h));
                     on = &given[i]->handlers.back();
+                }
+                // After what the handler does, whatever that is: its statements
+                // are a part of their own, so a `return` in them leaves them
+                // and the row is still picked -- as an instance's delegate,
+                // whose pick is connected apart, always was (dilc review
+                // 2027-01-01: `if (...) return` left the row unpicked).
+                if (!on->merged && !on->body.stmts.empty())
+                {
+                    on->body.stmts = take_parts(*on, on->has_param_list ? on->param_names
+                                                                        : std::vector<std::string>());
+                    on->merged     = true;
                 }
                 on->body.stmts.push_back(std::move(st));
             }

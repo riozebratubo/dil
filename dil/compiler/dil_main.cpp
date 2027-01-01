@@ -169,7 +169,7 @@ int usage(bool help = false)
         "                           search <controls>/<name>/ (audio: dil_app's AUDIO)\n"
         "  --argb-colors            colour strings with alpha are #aarrggbb and #argb\n"
         "                           in this app's own files (the controls stay CSS)\n"
-        "  --em-font-sizes         a font size is the em rather than the line height;\n"
+        "  --em-font-sizes          a font size is the em rather than the line height;\n"
         "                           the styles' own type sizes are kept as they look\n"
         "  --accessibility          keep Accessible.* (dil_app ACCESSIBILITY); without it\n"
         "                           every Accessible.* is left out, the app's with a warning\n"
@@ -200,7 +200,7 @@ int usage(bool help = false)
         "                           may name and their property setters\n"
         "  --schema <out.json>      write the JSON Schema of data layouts: the\n"
         "                           primitives, and each --dyn component\n"
-        "  --dyn <Name>            a component a data-built tree may name: its own\n"
+        "  --dyn <Name>             a component a data-built tree may name: its own\n"
         "                           .dil.cpp registers it with dil::dyn (repeatable)\n"
         "  --extract-strings <out.pot>  instead of code, write a gettext template of\n"
         "                           every dTr()/dTranslate() with a literal source\n"
@@ -221,6 +221,9 @@ int usage(bool help = false)
         "                           editor's language server runs\n"
         "  --overlay <file> <text>  read <file> as the contents of <text> (an editor's unsaved\n"
         "                           buffer); repeatable\n"
+        "  --lint                   the linter's rules after the checks (.dillint beside the file\n"
+        "                           says which); alone it checks and lints and writes nothing,\n"
+        "                           with -o it lints what it compiles (dil_app LINT)\n"
         "  --format [--write|-i|--check] [--path <file>|--kind <ext>] [file...]\n"
         "                           re-indent .dil/.req/.qry/.nav by bracket depth (stdin to\n"
         "                           stdout with no file); strings, comments and native blocks\n"
@@ -236,6 +239,15 @@ int usage(bool help = false)
         "                           (see zed/ for the Zed integration)\n"
         "  --version                print the DIL version and exit\n";
     return help ? 0 : 2;
+}
+
+// A command line dilc refuses, once it has said why: where the options are,
+// in a line. The whole page after the one line that mattered -- 140 of them --
+// took it off the screen (dilc review 2027-01-01).
+int refused()
+{
+    std::cerr << "dilc: see dilc --help for the options\n";
+    return 2;
 }
 
 // --check: analyse, report, and stop before anything is written.
@@ -2561,7 +2573,7 @@ static int dilc_main(int argc, char** argv)
             if (i + 1 >= argc)
             {
                 std::cerr << "dilc: " << what << " needs an argument\n";
-                std::exit(usage());
+                std::exit(refused());
             }
             return argv[++i];
         };
@@ -2594,7 +2606,7 @@ static int dilc_main(int argc, char** argv)
                     if (!one.empty() && one != "webp" && one != "avif" && one != "heic")
                     {
                         std::cerr << "dilc: --image-formats takes webp, avif and heic, not '" << one << "'\n";
-                        return usage();
+                        return refused();
                     }
                     if (!one.empty())
                         dilc::ld::g_image_formats.push_back(one);
@@ -2650,7 +2662,7 @@ static int dilc_main(int argc, char** argv)
             if (!dilc::qry_use_sqlite(engine))
             {
                 std::cerr << "dilc: --sqlite is bundled or android, not '" << engine << "'\n";
-                return usage();
+                return refused();
             }
         }
         else if (a == "--regex")           sopt.regex_runtime = true;
@@ -2716,7 +2728,7 @@ static int dilc_main(int argc, char** argv)
             if (end == v.c_str() || *end != '\0' || n < 1 || n > 64)
             {
                 std::cerr << "dilc: --max-layout-passes takes a whole number from 1 to 64\n";
-                return usage();
+                return refused();
             }
             sopt.max_layout_passes = (int)n;
         }
@@ -2730,13 +2742,13 @@ static int dilc_main(int argc, char** argv)
         else if (!a.empty() && a[0] == '-')
         {
             std::cerr << "dilc: unknown option " << a << "\n";
-            return usage();
+            return refused();
         }
         else if (a.empty())
         {
             // "" counted as an input: "only one input file at a time" (T-23).
             std::cerr << "dilc: an empty argument is not a file\n";
-            return usage();
+            return refused();
         }
         else
         {
@@ -2895,17 +2907,17 @@ static int dilc_main(int argc, char** argv)
     if (links_given && !is_nav)
     {
         std::cerr << "dilc: --links is for a .nav (the app's link prefixes)\n";
-        return usage();
+        return refused();
     }
     if (sqlite_given && !is_qry && query_files.empty())
     {
         std::cerr << "dilc: --sqlite is for a .qry, or a .dil compiled with --queries\n";
-        return usage();
+        return refused();
     }
     if (use_fuzzy && !compile_catalog)
     {
         std::cerr << "dilc: --use-fuzzy goes with --compile-catalog\n";
-        return usage();
+        return refused();
     }
 
     if (is_nav)
@@ -2915,7 +2927,7 @@ static int dilc_main(int argc, char** argv)
         {
             std::cerr << "dilc: a .nav is compiled on its own; --registry, --extract-strings, "
                          "--compile-catalog, --requests, --queries and --routes are about .dil\n";
-            return usage();
+            return refused();
         }
         if (outdir.empty() && !g_check_only)
             return usage();
@@ -2925,12 +2937,12 @@ static int dilc_main(int argc, char** argv)
     if (dump_req && !is_req)
     {
         std::cerr << "dilc: --dump-req takes one .req file\n";
-        return usage();
+        return refused();
     }
     if ((dump_qry || !with_files.empty()) && !is_qry)
     {
         std::cerr << "dilc: --dump-qry and --with take one .qry file\n";
-        return usage();
+        return refused();
     }
 
     if (is_qry)
@@ -2940,7 +2952,7 @@ static int dilc_main(int argc, char** argv)
         {
             std::cerr << "dilc: a .qry is compiled on its own; --registry, --extract-strings, "
                          "--compile-catalog, --requests and --queries are about .dil\n";
-            return usage();
+            return refused();
         }
         if (outdir.empty() && !dump_qry && !g_check_only)
             return usage();
@@ -2955,7 +2967,7 @@ static int dilc_main(int argc, char** argv)
         {
             std::cerr << "dilc: a .req is compiled on its own; --registry, --extract-strings, "
                          "--compile-catalog, --requests and --queries are about .dil\n";
-            return usage();
+            return refused();
         }
         if (outdir.empty() && !dump_req && !g_check_only)
             return usage();
@@ -2995,7 +3007,7 @@ static int dilc_main(int argc, char** argv)
         if (!outdir.empty() || !emit_to.empty())
         {
             std::cerr << "dilc: --registry writes only the table; generate code in a separate run\n";
-            return usage();
+            return refused();
         }
         return write_registry(inputs, registry, ns);
     }
@@ -3008,7 +3020,7 @@ static int dilc_main(int argc, char** argv)
         {
             std::cerr << "dilc: --extract-strings writes only the .pot; "
                           "generate code in a separate run\n";
-            return usage();
+            return refused();
         }
         if (!route_files.empty() &&
             std::find(dilc::ld::g_modules.begin(), dilc::ld::g_modules.end(), "nav") == dilc::ld::g_modules.end())
@@ -3021,7 +3033,7 @@ static int dilc_main(int argc, char** argv)
         if (inputs.size() != 1 || outdir.empty())
         {
             std::cerr << "dilc: --compile-icons takes one manifest and -o <dir>\n";
-            return usage();
+            return refused();
         }
         return write_icons(inputs[0], outdir, emit_to);
     }
@@ -3031,20 +3043,20 @@ static int dilc_main(int argc, char** argv)
         if (inputs.size() != 1 || outdir.empty())
         {
             std::cerr << "dilc: --compile-catalog takes one .po file and -o <dir>\n";
-            return usage();
+            return refused();
         }
         if (!registry.empty() || !extract_strings.empty())
-            return usage();
+            return refused();
         return write_catalog(inputs[0], outdir, emit_to, use_fuzzy);
     }
 
     if (inputs.size() > 1)
     {
         std::cerr << "dilc: only one input file at a time\n";
-        return usage();
+        return refused();
     }
     if (inputs.empty() || (outdir.empty() && !g_check_only))
-        return usage();
+        return refused();
 
     const std::string& input = inputs[0];
     if (!controls_ok())

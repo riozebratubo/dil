@@ -14,6 +14,7 @@ probes, picture scripts, example checkers); the guides' tests are in the `guide-
 | Everything, Windows | `.\tests\dil-test.ps1` (`-Filter`, `-Suites`, `-Test`, `-Jobs`, `-Verbose`) |
 | Everything, Linux / macOS / iOS simulator | `tests/dil-test.sh [--platform linux\|macos\|ios-sim]` |
 | A device | `.\tests\dil-test.ps1 -Device -Serial <serial>` (`tests\dil-test-device.ps1`) |
+| Every `// expect:` case, dilc alone, in under a minute | `python tests/expect-cases.py` (after a change to the compiler or a control, before the suites) |
 | Compiler cases on Linux | `tools/linux/dilc-tests.sh` |
 | One suite | run its `*-dtest.ps1` (or the generated `*-dtest.sh` port) directly |
 

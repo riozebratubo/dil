@@ -1,0 +1,13 @@
+// expect: ok
+// emits: set_rightPadding(Theme::toolBarLabelInset
+// emits: set_leftPadding(Theme::toolBarLabelInset
+// dilc review 2027-01-01: the bar's last Label keeps clear of its edge with a
+// Menu and a Timer written after it; they take no place in the row.
+Ok0101Bar : Page {
+    header: ToolBar {
+        Label { text: "first" }
+        Label { text: "last" }
+        Menu { id: more; MenuItem { text: "x" } }
+        Timer { interval: 100 }
+    }
+}

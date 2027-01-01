@@ -260,6 +260,7 @@ struct Dump
         if (e.branch >= 0) out << " branch=" << e.branch;
         if (e.if_chain) out << " if_chain";
         if (e.loader_choice) out << " loader_choice";
+        if (e.in_menu) out << " in_menu";
         if (e.repeat_var_made) out << " var_made";
         if (!e.row_struct_name.empty()) out << " rows=" << e.row_struct_name;
         if (!e.state_enum.empty()) out << " state_enum=" << e.state_enum;
@@ -344,6 +345,7 @@ struct Dump
             if (h.from_derived) out << " from_derived";
             if (h.function_value) out << " function_value";
             if (h.link_watch) out << " link_watch";
+            if (h.merged) out << " merged";
             if (!h.watch_prop.empty()) out << " watch=" << h.watch_prop;
             if (h.is_native) { out << " native="; str(h.native); }
             loc(h.loc);
@@ -445,7 +447,9 @@ struct Dump
         }
         for (const GlobalDecl& g : f.globals)
         {
-            out << "global " << g.name << (g.imported ? " imported" : "") << '\n';
+            out << "global " << g.name << (g.imported ? " imported" : "");
+            if (g.has_native_to) { out << " native_to="; str(g.native_to); }
+            out << '\n';
             for (const PropDecl& p : g.props)
                 prop(1, p);
             for (const CallbackDecl& k : g.signals)

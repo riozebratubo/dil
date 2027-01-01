@@ -1,5 +1,7 @@
-// expect: 'sync' cannot be the name of an id
-// E1-7: a container called sync would redeclare the private sync().
+// expect: ok
+// E1-7: a container called sync would redeclare the private sync() -- until
+// that became dil_bind_sync_ (review 2026-11-12): the id is free, and its
+// accessor compiles.
 S1IdSync : Item {
     Rectangle { id: sync; width: 10; height: 10; Text { text: "a" } }
 }

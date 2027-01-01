@@ -40,8 +40,8 @@ bool is_identifier(const std::string& s)
 // itself would collide with it or hide it (dilc review 2026-10-19).
 std::string cxx_name_problem(const std::string& n, bool in_class)
 {
-    if (::dil::cxx::is_keyword(n))
-        return "it is a C++ keyword";
+    if (const char* why = ::dil::cxx::why_reserved(n))
+        return std::string("it is ") + why;
     static const char* const kNamespace[] = { "std", "dil", "DilQ_", "name_of", "from_name" };
     for (const char* w : kNamespace)
         if (n == w)
@@ -161,9 +161,9 @@ private:
                 continue;
             }
             for (const QryEnumValue& v : e.values)
-                if (::dil::cxx::is_keyword(v.name))
+                if (const char* what = ::dil::cxx::why_reserved(v.name))
                     dp_->error(v.loc, "\"" + v.name + "\" cannot be a value of enum " + e.name +
-                                          ": it is a C++ keyword, and the value is an enumerator of "
+                                          ": it is " + what + ", and the value is an enumerator of "
                                           "the C++ enum; rename it");
             claim(e.name, "an enum", e.loc);
             if (in_context.count(e.name))

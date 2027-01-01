@@ -1,0 +1,8 @@
+// expect: an arrow's parameters are names, as in (a, b) => a + b
+// absent: comma operator
+// absent: expected
+Err0101Defaults : Item {
+    width: 1; height: 1
+    function j() -> int { const f = (a, b = 5) => a + b; return 1 }
+    function k() -> int { const f = (g, ...xs) => 2; return 1 }
+}

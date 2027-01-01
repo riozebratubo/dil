@@ -666,6 +666,86 @@ struct Body
     std::vector<Local> locals;
 };
 
+// A copy of an expression or a statement as it was written (nothing sema
+// filled in). The one copier: the parser (a Component's template, read again
+// for every copy) and sema each had their own, a field at a time, and the two
+// had drifted -- the parser's left out inline_params and inline_body_elem --
+// while every new field had to be added twice (dilc review 2027-01-01).
+StmtPtr clone_stmt(const Stmt& s);
+
+inline ExprPtr clone_expr(const Expr& e)
+{
+    auto c    = std::make_unique<Expr>();
+    c->kind   = e.kind;
+    c->loc    = e.loc;
+    c->num    = e.num;
+    c->unit   = e.unit;
+    c->is_int = e.is_int;
+    c->bval   = e.bval;
+    c->text   = e.text;
+    c->qual   = e.qual;
+    c->op     = e.op;
+    c->fields = e.fields;
+    c->css_color = e.css_color;
+    // `a?.b ?? c` stays optional, and a block binding keeps its own
+    // statements: copied without them, `active: { ... }` on a Loader of two
+    // choices was emitted as `{}`. (Its own: literal_handler() moves out of a
+    // Body, so a copy sharing one would be emptied behind its back.)
+    c->optional_chain = e.optional_chain;
+    c->inline_fn      = e.inline_fn;
+    c->inline_params  = e.inline_params;
+    c->inline_body_elem = e.inline_body_elem;
+    if (e.block)
+    {
+        c->block = std::make_shared<Body>();
+        for (const StmtPtr& s : e.block->stmts)
+            c->block->stmts.push_back(s ? clone_stmt(*s) : nullptr);
+    }
+    if (e.object)
+        c->object = clone_expr(*e.object);
+    for (const ExprPtr& x : e.a)
+        c->a.push_back(x ? clone_expr(*x) : nullptr);
+    for (const InterpPart& part : e.parts)
+    {
+        InterpPart q;
+        q.is_expr = part.is_expr;
+        q.literal = part.literal;
+        if (part.expr)
+            q.expr = clone_expr(*part.expr);
+        c->parts.push_back(std::move(q));
+    }
+    return c;
+}
+
+inline StmtPtr clone_stmt(const Stmt& s)
+{
+    auto c    = std::make_unique<Stmt>();
+    c->kind   = s.kind;
+    c->loc    = s.loc;
+    c->name   = s.name;
+    c->decl   = s.decl;
+    c->op     = s.op;
+    c->is_const = s.is_const;
+    c->handler_part   = s.handler_part;
+    c->handler_params = s.handler_params;
+    c->is_native      = s.is_native;
+    c->native         = s.native;
+    c->native_line    = s.native_line;
+    if (s.target)
+        c->target = clone_expr(*s.target);
+    if (s.value)
+        c->value = clone_expr(*s.value);
+    if (s.end)
+        c->end = clone_expr(*s.end);
+    for (const StmtPtr& b : s.body)
+        if (b)
+            c->body.push_back(clone_stmt(*b));
+    for (const StmtPtr& b : s.else_body)
+        if (b)
+            c->else_body.push_back(clone_stmt(*b));
+    return c;
+}
+
 //-----------------------------------------------------------------------------
 // Declarations
 //-----------------------------------------------------------------------------
@@ -885,11 +965,6 @@ struct FuncDecl
     // (GlobalDecl::controller).
     bool                 dispatched  = false;
 
-    // `native "app::jobs::cancel"`, or a body-less function of a
-    // `global X native "app::jobs"`: native, its C++ one call of this with
-    // the function's parameters (`native` holds that call).
-    std::string          native_call;
-
     // Filled in by sema.
     std::vector<char> param_used;         // one per parameter
     bool              writes   = false;   // assigns state or emits, itself or through a call
@@ -1055,6 +1130,57 @@ struct Assignment
     bool per_item = false;
 };
 
+// The nodes dilc writes itself -- a default a style gives, a lowered form --
+// made in one line each. Sema built them a field at a time, a dozen lines for
+// `name: Theme.token` wherever one was given (dilc review 2027-01-01).
+inline ExprPtr ident_expr(Loc loc, const std::string& name)
+{
+    auto e  = std::make_unique<Expr>();
+    e->kind = ExprKind::Ident;
+    e->loc  = loc;
+    e->text = name;
+    return e;
+}
+
+// `object.name`, the object a name: Theme.accentColor.
+inline ExprPtr member_expr(Loc loc, const std::string& object, const std::string& name)
+{
+    auto e  = std::make_unique<Expr>();
+    e->kind = ExprKind::Member;
+    e->loc  = loc;
+    e->text = name;
+    e->a.push_back(ident_expr(loc, object));
+    return e;
+}
+
+inline ExprPtr bool_expr(Loc loc, bool value)
+{
+    auto e  = std::make_unique<Expr>();
+    e->kind = ExprKind::BoolLit;
+    e->loc  = loc;
+    e->bval = value;
+    return e;
+}
+
+inline ExprPtr text_expr(Loc loc, const std::string& text)
+{
+    auto e  = std::make_unique<Expr>();
+    e->kind = ExprKind::StringLit;
+    e->loc  = loc;
+    e->text = text;
+    return e;
+}
+
+// `name: value`, as if written on an element.
+inline Assignment given_value(Loc loc, const std::string& name, ExprPtr value)
+{
+    Assignment a;
+    a.loc   = loc;
+    a.name  = name;
+    a.value = std::move(value);
+    return a;
+}
+
 // What an `on<Something>:` block is, decided by sema.
 enum class HandlerKind
 {
@@ -1156,6 +1282,11 @@ struct Handler
     // Its body is several handlers' (Stmt::handler_part), a base's and its
     // derived's.
     bool        merged = false;
+
+    // The app window's onClosing, which sema calls onAppClosing: that name is
+    // dilc's, and written in a .dil it is no handler (dilc review 2027-01-01:
+    // any component's root took it, and became the app's close query).
+    bool        app_closing = false;
 
     // Filled in by sema.
     int index = -1;

@@ -1,4 +1,4 @@
-// expect: 'inputMethodHints' takes the Imh flags
+// expect: 'inputMethodHints' takes Imh flags
 Screen : VerticalLayout {
     TextInput { inputMethodHints: Dil.ImhDigitsOnly | Dil.ImhSparkles }
 }

@@ -1,0 +1,6 @@
+// expect: a map written out, as in { "a": 1 }, has strings for keys; a map<int, string> starts empty
+// absent: struct literal
+Err0101Map : Item {
+    width: 1; height: 1
+    property map<int, string> byId: { "a": "b" }
+}

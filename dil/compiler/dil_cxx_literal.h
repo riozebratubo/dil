@@ -25,7 +25,11 @@ inline std::string cxx_string_literal(const std::string& s, size_t piece = 8000)
     size_t      run = 0;   // escaped bytes in the current piece
     for (char c : s)
     {
-        if (run >= piece)
+        // (Between two characters, never inside one: a piece that ends part
+        // way through a UTF-8 sequence leaves a source file that is not UTF-8,
+        // which a compiler is free to refuse or to repair: dilc review
+        // 2027-01-01.)
+        if (run >= piece && ((unsigned char)c & 0xC0) != 0x80)
         {
             out += "\" \"";
             run = 0;

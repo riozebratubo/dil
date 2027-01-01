@@ -1,0 +1,9 @@
+// expect: a native function's parameter cannot be called 'delete': it is a C++ keyword
+// has: cannot be called 'linux': it is a macro GCC and Clang define on Linux
+// dilc review 2027-01-01: a global's native function is C++ against the names
+// as written, as a component's is; only the component's said so.
+global Err0101Jobs native "app::jobs" {
+    function cancel(delete: int)
+    function put(linux: int) native { (void)linux; }
+}
+Err0101Keyword : Item { width: 1; height: 1 }

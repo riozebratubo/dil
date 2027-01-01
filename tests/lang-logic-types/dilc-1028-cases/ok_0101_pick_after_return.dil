@@ -1,0 +1,17 @@
+// expect: ok
+// order: "early" | }(); | fn_pick(
+// dilc review 2027-01-01: `slot ... clicked pick` on a component based on the
+// control. The pick went after the delegate's own statements, so a `return`
+// in them left the row unpicked; an instance's delegate always picked.
+Ok0101Pick : Item {
+    id: control
+    width: 10; height: 10
+    property int count: 2
+    property int picked: -1
+    function pick(i: int) { picked = i }
+    Column { for i in 0..control.count { StackLayout { id: rowHolder; Text { text: "d" } } } }
+    slot delegate: rowHolder clicked pick
+}
+Ok0101PickDerived : Ok0101Pick {
+    delegate: MouseArea { width: 5; height: 5; onClicked: { if (index == 0) return; console.log("early") } }
+}

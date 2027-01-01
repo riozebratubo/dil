@@ -1,0 +1,11 @@
+// expect: 'read' is written twice
+// has: 'write' is written twice
+// has: 'ro' is readonly and has 'write'
+// has: native "app::g::put f" names what is called
+global Err0101Native native "app::g" {
+    property int a read read
+    property int c read write write
+    readonly property int ro read write
+    property int f read write "app::g::put f"
+}
+Err0101NativeForms : Item { width: 1; height: 1 }

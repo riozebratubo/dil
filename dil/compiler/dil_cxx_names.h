@@ -37,12 +37,79 @@ inline bool is_keyword(const std::string& n)
     return false;
 }
 
+// The macros of the C library's headers, which every generated file includes
+// one way or another: a member or a type of one of these names is rewritten by
+// the preprocessor before C++ reads it (`int NULL() const`, `int errno_`'s
+// getter). Not guarded the way the Windows words below are: the generated code
+// and a native { } block use them as what they are.
+inline bool is_c_macro(const std::string& n)
+{
+    static const char* const kWords[] = {
+        "NULL", "EOF", "errno", "assert", "stdin", "stdout", "stderr", "offsetof",
+        "va_start", "va_arg", "va_end", "va_copy", "setjmp", "BUFSIZ", "FILENAME_MAX",
+        "SEEK_SET", "SEEK_CUR", "SEEK_END", "RAND_MAX", "EXIT_SUCCESS", "EXIT_FAILURE",
+        "CHAR_BIT", "CHAR_MAX", "CHAR_MIN", "INT_MAX", "INT_MIN", "UINT_MAX", "LONG_MAX",
+        "LONG_MIN", "ULONG_MAX", "SIZE_MAX", "INT32_MAX", "INT32_MIN", "UINT32_MAX",
+        "INT64_MAX", "INT64_MIN", "UINT64_MAX", "FLT_MAX", "FLT_MIN", "FLT_EPSILON",
+        "DBL_MAX", "DBL_MIN", "DBL_EPSILON", "NAN", "INFINITY", "HUGE_VAL", "M_PI", "M_E",
+    };
+    for (const char* w : kWords)
+        if (n == w)
+            return true;
+    return false;
+}
+
+// The types of <cstddef> and <cstdint>, which the generated C++ writes without
+// a namespace: a member or a type of one of these names hides it from
+// everything declared after it (`uint32_t seen_x_` in a class with a property
+// called uint32_t).
+inline bool is_std_typedef(const std::string& n)
+{
+    static const char* const kWords[] = {
+        "size_t", "ptrdiff_t", "nullptr_t", "max_align_t", "int8_t", "int16_t", "int32_t",
+        "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "intptr_t", "uintptr_t",
+        "intmax_t", "uintmax_t",
+    };
+    for (const char* w : kWords)
+        if (n == w)
+            return true;
+    return false;
+}
+
+// What GCC and Clang define to 1 on their own under -std=gnu++NN, which is what
+// CMake passes for cxx_std_17 on Linux and Android: `property bool linux` was
+// `bool 1() const` there. The .dil emitter guards these as it does the Windows
+// words below; a front end with no such guard refuses them (why_reserved).
+inline bool is_gnu_platform_macro(const std::string& n)
+{
+    return n == "linux" || n == "unix" || n == "i386";
+}
+
+// Why a front end that writes `n` into C++ as it is, with no guard, cannot:
+// "a C++ keyword" and the like, to follow "it is " or "and " in its message;
+// null when it can.
+inline const char* why_reserved(const std::string& n)
+{
+    if (is_keyword(n))
+        return "a C++ keyword";
+    if (is_c_macro(n))
+        return "a macro of the C headers";
+    if (is_std_typedef(n))
+        return "a type the generated C++ uses";
+    if (is_gnu_platform_macro(n))
+        return "a macro GCC and Clang define on Linux";
+    return nullptr;
+}
+
 // Object-like and function-like macros <windows.h> (and the headers it pulls
 // in) define over plain lowercase or common words. A generated header that
 // declares one of these names guards itself with push_macro / #undef /
 // pop_macro, so the name stays usable in DIL whatever the app includes first.
+// (And the three GCC and Clang define on Linux: see is_gnu_platform_macro.)
 inline bool is_windows_macro(const std::string& n)
 {
+    if (is_gnu_platform_macro(n))
+        return true;
     static const char* const kWords[] = {
         "min", "max", "near", "far", "small", "interface", "pascal", "cdecl", "FAR", "NEAR",
         "IN", "OUT", "OPTIONAL", "ERROR", "DELETE", "CONST", "VOID", "TRUE", "FALSE",

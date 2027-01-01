@@ -1,0 +1,12 @@
+// expect: ok
+// emits: #pragma push_macro("linux")
+// emits: #pragma push_macro("unix")
+// dilc review 2027-01-01: GCC and Clang define `linux` and `unix` to 1 under
+// -std=gnu++17, which is what CMake passes on Linux and Android. Guarded as
+// the Windows words are.
+Ok0101Linux : Item {
+    width: 1; height: 1
+    property bool linux: false
+    property bool unix: true
+    function both() -> bool { return linux && unix }
+}

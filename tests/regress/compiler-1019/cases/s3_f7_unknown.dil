@@ -1,4 +1,4 @@
-// expect: the reference has no value 'AlignRigth' here; did you mean 'AlignRight'
+// expect: Dil has no value 'AlignRigth' here; did you mean 'AlignRight'
 // S4-7: an unknown the reference name is said as one.
 S3Unknown : Item {
     property int a: Dil.AlignRigth

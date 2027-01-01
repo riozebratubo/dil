@@ -48,10 +48,16 @@ std::string upper_of(const std::string& s)
     return o;
 }
 
-// The one keyword list every front end shares (dil_cxx_names.h).
+// The one list every front end shares (dil_cxx_names.h): why a name cannot be
+// written into C++ as it is -- "a C++ keyword", a C macro (NULL), a type the
+// generated code uses (size_t) -- or null.
+const char* cxx_reserved(const std::string& s)
+{
+    return ::dil::cxx::why_reserved(s);
+}
 bool is_cxx_keyword(const std::string& s)
 {
-    return ::dil::cxx::is_keyword(s);
+    return cxx_reserved(s) != nullptr;
 }
 
 bool usable_member(const std::string& s)
@@ -390,8 +396,8 @@ void qry_resolve_mapping(QryQuery& q, const QryMapContext& ctx, Diags& d)
         if (!usable_member(mp.member))
         {
             d.error(mp.loc, "`" + mp.member + "` cannot be a member's name: " +
-                                (is_cxx_keyword(mp.member) ? "it is a C++ keyword"
-                                                           : "it is not an identifier"));
+                                (is_cxx_keyword(mp.member) ? std::string("it is ") + cxx_reserved(mp.member)
+                                                           : std::string("it is not an identifier")));
             bad = true;
             continue;
         }
@@ -542,7 +548,8 @@ void qry_resolve_mapping(QryQuery& q, const QryMapContext& ctx, Diags& d)
                     continue;
                 d.error(at, q.name + ": the column `" + c.raw + "` cannot be a member of the struct "
                                     "dilc writes: " +
-                                (is_cxx_keyword(c.name) ? "it is a C++ keyword" : "it is not an identifier") +
+                                (is_cxx_keyword(c.name) ? std::string("it is ") + cxx_reserved(c.name)
+                                                        : std::string("it is not an identifier")) +
                                 ". Give it an alias that says its type: `AS \"name:int\"` (int, real, "
                                 "string, bool or bytes; add ? for one that may be NULL), or map it "
                                 "with a `map` line");

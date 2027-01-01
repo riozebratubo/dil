@@ -113,7 +113,10 @@ $runtime = @('dil', 'dil_input', 'dil_tap', 'dil_drag', 'dil_pinch', 'dil_wheel'
              'dil_anim_anchor', 'dil_anim_parent', 'dil_view_transition',
              'dil_textbuffer', 'dil_validator', 'dil_textinput', 'dil_input_mask',
              'dil_file_dialog', 'dil_pick', 'dil_drop', 'dil_flick', 'dil_fling',
-             'dil_scrollbar', 'dil_builtins', 'dil_log', 'dil_unicode', 'dil_regex', 'dil_i18n',
+             'dil_scrollbar', 'dil_builtins', 'dil_log',
+             # localeCompare() and normalize(): a probe that called one did not link
+             'dil_builtins_collate', 'dil_collate', 'dil_collate_root', 'dil_normalize', 'dil_locale_case',
+             'dil_unicode', 'dil_regex', 'dil_i18n',
              'dil_a11y', 'dil_screen', 'dil_settings', 'dil_window', 'dil_fontelems',
              'dil_timer', 'dil_after', 'dil_model', 'dil_loader', 'dil_created', 'dil_signal', 'dil_view',
              'dil_shape', 'dil_shape_ext', 'dil_shader_effect', 'dil_effects', 'dil_perspective', 'dil_pathview', 'dil_table', 'dil_tree', 'dil_reflect',

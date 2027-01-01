@@ -1,0 +1,11 @@
+// expect: 'NULL' cannot be the name of a property: it is a macro of the C headers
+// has: 'uint32_t' cannot be the name of a property: it is the name of a type the generated C++ uses
+// has: 'errno' cannot be the name of an id
+// dilc review 2027-01-01: names the preprocessor rewrites, and the types the
+// generated code writes bare, went through to C++ that did not compile.
+Err0101Macros : Item {
+    width: 1; height: 1
+    property int NULL: 1
+    property int uint32_t: 2
+    Item { id: errno }
+}

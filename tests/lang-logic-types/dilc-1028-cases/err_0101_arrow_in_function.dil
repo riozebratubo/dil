@@ -1,0 +1,9 @@
+// expect: a function cannot be a value here: DIL passes no functions around
+// absent: dil_arrow
+// dilc review 2027-01-01: an arrow where no function is taken was "unknown
+// name 'dil_arrow0_5_38'", dilc's own name for it.
+Err0101Arrow : Item {
+    width: 1; height: 1
+    function a() -> int { const sq = x => x * x; return 1 }
+    function b() -> string { return "a-b".replace(/-(\w)/g, (m, c) => c.toUpperCase()) }
+}

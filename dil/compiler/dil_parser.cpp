@@ -916,6 +916,19 @@ private:
         for (const char ch : callee)
             ok = ok && (std::isalnum((unsigned char)ch) || ch == '_' || ch == ':' || ch == '.' || ch == '-' ||
                         ch == '>' || ch == '(' || ch == ')' || ch == '<' || ch == ',' || ch == ' ');
+        // (A space is for what is inside < > and ( ), not between two names:
+        // "app::put f" is no callee.)
+        for (size_t i = 1; ok && i + 1 < callee.size(); ++i)
+            if (callee[i] == ' ')
+            {
+                size_t a = i, b = i;
+                while (a > 0 && callee[a] == ' ')
+                    --a;
+                while (b + 1 < callee.size() && callee[b] == ' ')
+                    ++b;
+                const auto word = [](char ch) { return std::isalnum((unsigned char)ch) || ch == '_'; };
+                ok = !(word(callee[a]) && word(callee[b]));
+            }
         if (!ok)
         {
             err(at, "native \"" + to + "\" names what is called -- a namespace (\"app::jobs\"), a function "
@@ -936,6 +949,10 @@ private:
     // assign the property.
     void native_prop(const GlobalDecl& g, PropDecl& p)
     {
+        // `readonly` says no .dil assigns it, `write` how one does.
+        if (p.readonly && p.has_write)
+            err(p.loc, "'" + p.name + "' is readonly and has 'write': leave one of them out (a 'read' "
+                       "property with no 'write' is readonly already)");
         if (!p.has_read)
         {
             err(p.loc, "'write' goes with 'read': a property the app's C++ holds is read from it too, as in "
@@ -977,7 +994,12 @@ private:
         // is said here rather than as an error in generated code.
         if (!whole)
         {
-            const std::string called = to.find("{snake}") != std::string::npos ? snake_name(f.name) : f.name;
+            // (The name as C++ reads it: under "app::do_{name}" `delete` is
+            // do_delete, which is no word of C++'s.)
+            size_t from = callee.size();
+            while (from > 0 && (std::isalnum((unsigned char)callee[from - 1]) || callee[from - 1] == '_'))
+                --from;
+            const std::string called = callee.substr(from);
             if (dil::cxx::is_keyword(called))
                 err(f.loc, "'" + f.name + "' would call " + callee + ", and '" + called +
                                "' is a C++ word: name the function otherwise, or give it its own native \"...\"");
@@ -986,7 +1008,6 @@ private:
         for (size_t i = 0; i < f.params.size(); ++i)
             args += (i ? ", " : "") + f.params[i].name;
         f.is_native    = true;
-        f.native_call  = callee;
         f.native       = std::string(f.ret == Type::Void ? " " : " return ") + callee + "(" + args + ");";
         f.native_line  = at.line;
     }
@@ -1007,7 +1028,7 @@ private:
                 if (g.has_native_to)
                     err(t.loc, "'native' is written twice");
                 g.has_native_to = true;
-                g.native_to     = next().text;
+                g.native_to     = unescape(next().text);
                 native_at       = t.loc;
                 continue;
             }
@@ -1038,7 +1059,9 @@ private:
             }
             if (is_ident("function") && peek(1).kind == Tok::Ident)
             {
+                in_global_fn_ = true;
                 g.funcs.push_back(func_decl(g.controller, g.has_native_to ? &g.native_to : nullptr));
+                in_global_fn_ = false;
                 continue;
             }
             if ((is_ident("signal") || is_ident("callback")) && peek(1).kind == Tok::Ident)
@@ -1077,23 +1100,8 @@ private:
     // cannot take there are said here, not as errors in generated code.
     void check_controller(const GlobalDecl& g)
     {
-        static const char* const kCxx[] = {
-            "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break", "case",
-            "catch", "char", "class", "compl", "concept", "const", "consteval", "constexpr", "constinit",
-            "const_cast", "continue", "co_await", "co_return", "co_yield", "decltype", "default", "delete", "do",
-            "double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false", "float", "for",
-            "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "not",
-            "not_eq", "nullptr", "operator", "or", "or_eq", "private", "protected", "public", "register",
-            "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static", "static_assert",
-            "static_cast", "struct", "switch", "template", "this", "thread_local", "throw", "true", "try",
-            "typedef", "typeid", "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
-            "wchar_t", "while", "xor", "xor_eq" };
-        auto keyword = [](const std::string& n) {
-            for (const char* k : kCxx)
-                if (n == k)
-                    return true;
-            return false;
-        };
+        // (The one list every front end shares: dil_cxx_names.h. This had a copy of its own.)
+        const auto keyword = [](const std::string& n) { return dil::cxx::is_keyword(n); };
         for (const PropDecl& p : g.props)
             if (p.name == "controller")
                 err(p.loc, "a controller global's property cannot be named 'controller': " + g.name +
@@ -3160,6 +3168,8 @@ private:
         {
             const Loc  at = peek().loc;
             const bool rd = next().text == "read";
+            if (rd ? p.has_read : p.has_write)
+                err(at, std::string("'") + (rd ? "read" : "write") + "' is written twice");
             (rd ? p.has_read : p.has_write) = true;
             if (rd)
                 p.read_loc = at;
@@ -3371,7 +3381,7 @@ private:
             next();
             const Token& to = next();
             accept_punct(";");
-            bind_native(f, to.text, to.loc, true);
+            bind_native(f, unescape(to.text), to.loc, true);
             return f;
         }
 
@@ -3394,6 +3404,31 @@ private:
             return f;
         }
 
+        // No body where one is owed: said as that, once. "expected '{'" went on
+        // to read the next declaration as the body, and to two more errors
+        // (dilc review 2027-01-01).
+        // `function f(a: int): int { }`, as TypeScript writes a result: said,
+        // and read as the `-> int` it stands for.
+        if (is_punct(":") && peek(1).kind == Tok::Ident)
+        {
+            err(peek().loc, "a function's result is written with ->, as in function " + f.name +
+                            "(...) -> " + peek(1).text + " { ... }");
+            next();
+            f.ret          = parse_type("a return type");
+            f.ret_declared = true;
+        }
+        if (!is_punct("{"))
+        {
+            err(peek().loc, in_global_fn_
+                                ? "function '" + f.name + "' has no body: a global's function with none "
+                                  "belongs to a global that is 'controller' or 'native \"...\"'; here write "
+                                  "native { ... } after it"
+                                : "function '" + f.name + "' has no body: write { ... } after it");
+            accept_punct(";");
+            if (in_global_fn_)
+                f.is_native = true;   // what it was meant to be: sema says nothing more of it
+            return f;
+        }
         expect_punct("{");
         block_items(f.body.stmts);
         expect_punct("}");
@@ -4480,68 +4515,13 @@ private:
     // A copy of an expression as parsed, before sema has filled anything in.
     static ExprPtr clone(const Expr& e)
     {
-        auto c    = std::make_unique<Expr>();
-        c->kind   = e.kind;
-        c->loc    = e.loc;
-        c->num    = e.num;
-        c->unit   = e.unit;
-        c->is_int = e.is_int;
-        c->bval   = e.bval;
-        c->text   = e.text;
-        c->qual   = e.qual;
-        c->op     = e.op;
-        c->fields = e.fields;
-        // A block binding's statements are copied too: literal_handler()
-        // moves out of a Body, so a copy sharing one would be emptied behind
-        // its back (dilc review 2026-10-19).
-        if (e.block)
-        {
-            c->block = std::make_shared<Body>();
-            for (const StmtPtr& s : e.block->stmts)
-                c->block->stmts.push_back(s ? clone_stmt(*s) : nullptr);
-        }
-        c->inline_fn = e.inline_fn;
-        c->optional_chain = e.optional_chain;
-        c->css_color = e.css_color;
-        if (e.object)
-            c->object = clone(*e.object);
-        for (const ExprPtr& a : e.a)
-            c->a.push_back(clone(*a));
-        for (const InterpPart& p : e.parts)
-        {
-            InterpPart q;
-            q.is_expr = p.is_expr;
-            q.literal = p.literal;
-            if (p.expr)
-                q.expr = clone(*p.expr);
-            c->parts.push_back(std::move(q));
-        }
-        return c;
+        return dilc::clone_expr(e);   // dil_ast.h: the one copier
     }
 
     // A copy of a statement as parsed, for clone().
     static StmtPtr clone_stmt(const Stmt& s)
     {
-        auto c    = std::make_unique<Stmt>();
-        c->kind   = s.kind;
-        c->loc    = s.loc;
-        c->name   = s.name;
-        c->decl   = s.decl;
-        c->op     = s.op;
-        c->is_const = s.is_const;
-        c->handler_part   = s.handler_part;
-        c->handler_params = s.handler_params;
-        c->is_native      = s.is_native;
-        c->native         = s.native;
-        c->native_line    = s.native_line;
-        c->target = s.target ? clone(*s.target) : nullptr;
-        c->value  = s.value ? clone(*s.value) : nullptr;
-        c->end    = s.end ? clone(*s.end) : nullptr;
-        for (const StmtPtr& b : s.body)
-            c->body.push_back(b ? clone_stmt(*b) : nullptr);
-        for (const StmtPtr& b : s.else_body)
-            c->else_body.push_back(b ? clone_stmt(*b) : nullptr);
-        return c;
+        return dilc::clone_stmt(s);
     }
 
     //-------------------------------------------------------------------------
@@ -4960,10 +4940,55 @@ private:
             // `(a, b)`: JavaScript's comma operator, said once and read past.
             if (is_punct(","))
             {
-                err(peek().loc, "DIL has no comma operator; write each expression as a statement "
-                                "of its own");
+                // `(a, b = 5) => ...`, `(f, ...xs) => ...`: an arrow whose
+                // parameters are more than names is no arrow DIL reads, and
+                // was told about the comma operator (dilc review 2027-01-01).
+                bool arrow = false;
+                {
+                    int depth = 1;
+                    int k     = 0;
+                    for (; peek(k).kind != Tok::End && depth > 0; ++k)
+                        if (is_punct("(", k) || is_punct("[", k) || is_punct("{", k))
+                            ++depth;
+                        else if (is_punct(")", k) || is_punct("]", k) || is_punct("}", k))
+                            --depth;
+                    arrow = depth == 0 && is_punct("=>", k);
+                }
+                if (arrow)
+                    err(peek().loc, "an arrow's parameters are names, as in (a, b) => a + b: DIL has no "
+                                    "default values and no rest parameters there");
+                else
+                    err(peek().loc, "DIL has no comma operator; write each expression as a statement "
+                                    "of its own");
                 while (accept_punct(","))
+                {
+                    while (is_punct(".") || is_punct(".."))   // a rest parameter's dots
+                        next();
                     ExprPtr skipped = expr();
+                    if (arrow && accept_punct("="))           // ...and a default's value
+                        ExprPtr value = expr();
+                }
+                no_struct_ = saved;
+                expect_punct(")");
+                // ...and its body is read past, so the one mistake is said once.
+                if (arrow && accept_punct("=>"))
+                {
+                    if (is_punct("{"))
+                    {
+                        int depth = 0;
+                        do
+                        {
+                            if (is_punct("{"))
+                                ++depth;
+                            else if (is_punct("}"))
+                                --depth;
+                            next();
+                        } while (!at_end() && depth > 0);
+                    }
+                    else
+                        ExprPtr skipped = expr();
+                }
+                return e;
             }
             no_struct_ = saved;
             expect_punct(")");
@@ -5332,6 +5357,7 @@ private:
     int                       stmts_     = 0;        // statements inside statements
     bool                      gave_up_  = false;     // too deep: said, and the file abandoned
     bool                      in_global_ = false;   // a global's property or signal is being read
+    bool                      in_global_fn_ = false;   // ...or one of its functions
     bool                      quiet_ = false;   // parsing again what was parsed once
     int                       quiet_errors_ = 0;   // what quiet_ kept to itself
     int                       submenus_ = 0;       // ids nest_submenus() gave submenus written without one
