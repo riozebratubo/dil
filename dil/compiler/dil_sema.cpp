@@ -15693,7 +15693,9 @@ private:
             const Component* c = it != components_.end() ? it->second : nullptr;
             if (!c)
                 continue;
-            if (based_on(c, "ToolBar") || based_on(c, "LargeTopAppBar"))
+            // An EditableToolBar too: its pieces had the page's ink, black on
+            // a primary-coloured bar (controls audit 2027-01-01).
+            if (based_on(c, "ToolBar") || based_on(c, "LargeTopAppBar") || based_on(c, "EditableToolBar"))
                 return token;
             bool popup = declares_overlay(*c);
             for (const char* p : kPopups)

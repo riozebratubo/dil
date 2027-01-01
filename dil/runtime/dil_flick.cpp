@@ -962,8 +962,12 @@ bool Flickable::pull_tick(const Ctx& c)
         return false;
     if (l.mode == 1)
     {
-        // The content rests with the gap open while refreshing.
-        if (holding && v_.pos < 0.0f && !v_.flinging)
+        // The content rests with the gap open while refreshing -- also when
+        // the app began the refresh with the list at its top and no pull:
+        // the gap stayed shut and the spinner was drawn half above the
+        // list's edge (controls audit 2027-01-01). Scrolled down, the list
+        // is left where it is.
+        if (holding && (v_.pos < 0.0f || (refreshing && v_.pos == 0.0f)) && !v_.flinging)
         {
             v_.vel = 0.0f;
             v_.pos = -hold + (v_.pos + hold) * expf(-12.0f * dt);
@@ -992,6 +996,10 @@ void Flickable::pull_paint(const Ctx& c) const
         return;
     pull::Look l;
     pull::look(l);
+    // In the gap there is nothing to draw in while it is shut (a refreshing
+    // list scrolled down): the spinner stood half over the first row.
+    if (l.mode == 1 && pull_ < 0.5f)
+        return;
     const float dp    = c.scale > 0.0f ? c.scale : 1.0f;
     const float thr   = fmaxf(1.0f, l.threshold * dp);
     const float k     = fminf(pull_ / thr, 1.0f);

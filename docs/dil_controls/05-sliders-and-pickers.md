@@ -355,7 +355,10 @@ AlarmEditor : VerticalLayout {
   does. `mode` is `"hour"` or `"minute"`.
 - `inputMode` is `"dial"` or `"keyboard"`. The screen puts its own button, as
   above, or sets `showModeToggle: true` for the picker's own under the dial
-  (its words are `typeText` and `dialText`).
+  (its words are `typeText` and `dialText`; `toggleColor` is its ink). The
+  typed boxes go compact -- + above each number, - below -- where two full
+  ones do not fit a dialog on the screen (a 360 dp phone); `stackedInput`
+  says so outright.
 - `edited` says **a person** changed the time, once per change -- a finger
   resting on one minute says nothing more; writing `hour` or `minute` does not
   say it, and a value out of range is clamped.

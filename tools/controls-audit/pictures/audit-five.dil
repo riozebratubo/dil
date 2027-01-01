@@ -1,0 +1,170 @@
+// The fifth audit's pages (2027-01-01): controls no earlier audit had a
+// picture of. Photographed by audit_five.cpp, which also flips every page of
+// the gallery and of audit-extra.dil between light and dark while it is up,
+// and shoots them all at a larger text size.
+//
+//   .\tools\controls-audit\pictures\shoot-five.ps1
+import "../../../samples/controlsgallery/gallery.dil"
+import "audit-extra.dil"
+
+FiveShots : Item {
+    width: fill
+    height: fill
+}
+
+// A NavigationSuite: a bar on a narrow window, a rail on a wide one.
+FiveSuite : ApplicationWindow {
+    NavigationSuite {
+        id: suite
+        anchors.fill: parent
+        NavigationItem { icon.source: "icons/star.svg"; text: "Home" }
+        NavigationItem { icon.source: "icons/share.svg"; text: "Mail"; badge: "3" }
+        NavigationItem { icon.source: "icons/settings.svg"; text: "Settings" }
+        content: VerticalLayout {
+            padding: 16
+            spacing: 12
+            AuditHeading { text: "NavigationSuite content" }
+            Label { text: suite.isRail ? "A rail" : "A bar" }
+            Button { text: "A button" }
+        }
+    }
+}
+
+// An EditableToolBar at rest and (show: 1) being arranged.
+FiveEditBar : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: { if show == 1 { bar.startEdit() } }
+    header: EditableToolBar {
+        id: bar
+        menuButton: true
+        ToolButton { EditableToolBar.key: "back"; icon.source: "icons/menu.svg"; text: "Back" }
+        ToolButton { EditableToolBar.key: "find"; icon.source: "icons/search.svg" }
+        EditableToolBarDivider {}
+        ToolButton { EditableToolBar.key: "add"; icon.source: "icons/add.svg" }
+        ToolButton { EditableToolBar.key: "share"; icon.source: "icons/share.svg" }
+        ToolButton { EditableToolBar.key: "del"; icon.source: "icons/delete.svg" }
+        ToolButton { EditableToolBar.key: "star"; icon.source: "icons/star.svg" }
+        ToolButton { EditableToolBar.key: "set"; icon.source: "icons/settings.svg" }
+        ToolButton { EditableToolBar.key: "txt"; text: "Words" }
+    }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        Label { text: "Under an EditableToolBar" }
+    }
+}
+
+// Tool bars with what the gallery's does not hold, and checked buttons.
+FiveTools : ApplicationWindow {
+    header: ToolBar {
+        ToolButton { icon.source: "icons/menu.svg" }
+        Label { text: "Title"; stretch: 1; fontSize: Theme.titleFontSize }
+        ToolButton { icon.source: "icons/star.svg"; checkable: true; checked: true }
+        ToolButton { text: "Text" }
+        DelayToolButton { text: "Hold"; delay: 1000 }
+    }
+    footer: ToolBar {
+        ToolButton { icon.source: "icons/search.svg"; text: "Both" }
+        ToolButton { text: "Highlighted"; highlighted: true }
+        ToolButton { text: "Off"; enabled: false }
+        Button { text: "Button" }
+    }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 10
+        AuditHeading { text: "Checked buttons" }
+        Flow {
+            width: fill
+            spacing: 8
+            Button { text: "Checked"; checkable: true; checked: true }
+            Button { text: "Flat"; flat: true; checkable: true; checked: true }
+            Button { text: "High"; highlighted: true; checkable: true; checked: true }
+            RoundButton { icon.source: "icons/add.svg"; checkable: true; checked: true }
+            RoundButton { icon.source: "icons/add.svg" }
+            RoundButton { icon.source: "icons/add.svg"; flat: true }
+        }
+        AuditHeading { text: "Buttons with an icon" }
+        Flow {
+            width: fill
+            spacing: 8
+            Button { text: "Icon"; icon.source: "icons/star.svg" }
+            Button { text: "High"; icon.source: "icons/star.svg"; highlighted: true }
+            Button { text: "Flat"; icon.source: "icons/star.svg"; flat: true }
+            Button { icon.source: "icons/star.svg" }
+            DelayButton { text: "Hold me" }
+            DelayButton { text: "Held"; checked: true }
+        }
+        AuditHeading { text: "Checkables, mirrored and checked" }
+        Flow {
+            width: fill
+            spacing: 8
+            CheckBox { text: "On"; checked: true }
+            RadioButton { text: "On"; checked: true }
+            Switch { text: "On"; checked: true }
+            Switch { checked: true }
+            Switch { }
+        }
+        AuditHeading { text: "Delegates, checked and highlighted" }
+        CheckDelegate { text: "CheckDelegate"; checked: true; width: fill }
+        ItemDelegate { text: "Highlighted row"; highlighted: true; width: fill }
+        SwipeDelegate { text: "SwipeDelegate"; width: fill }
+        AuditHeading { text: "Progress" }
+        ProgressBar { width: fill; value: 0.4 }
+        ProgressBar { width: fill; value: 0 }
+        ProgressBar { width: fill; value: 1 }
+        Slider { width: fill; from: 0; to: 10; value: 0 }
+        Slider { width: fill; from: 0; to: 10; value: 10; stepSize: 1 }
+        Slider { width: fill; from: 0; to: 10; value: 4; enabled: false }
+    }
+}
+
+// The picker dialogs, one at a time.
+FivePickers : ApplicationWindow {
+    id: root
+    property int show: 0
+    onShowChanged: {
+        if show == 1 { dateDlg.open() }
+        if show == 2 { timeDlg.open() }
+        if show == 3 { rangeDlg.open() }
+        if show == 4 { timeKeys.open() }
+        if show == 5 { dateKeys.open() }
+        if show == 6 { dateTime.open() }
+    }
+    VerticalLayout {
+        width: fill
+        padding: 16
+        Label { text: "The page under the dialog" }
+    }
+    DatePickerDialog { id: dateDlg; selectedDate: Date.ymd(2026, 8, 21) }
+    TimePickerDialog { id: timeDlg; hour: 7; minute: 30 }
+    DateRangePickerDialog { id: rangeDlg; startDate: Date.ymd(2026, 8, 11); endDate: Date.ymd(2026, 8, 21) }
+    TimePickerDialog { id: timeKeys; hour: 19; minute: 5; inputMode: "keyboard" }
+    DatePickerDialog { id: dateKeys; selectedDate: Date.ymd(2026, 8, 21); inputMode: "keyboard" }
+    DatePickerDialog { id: dateTime; selectedDate: Date.ymd(2026, 8, 21); showTime: true }
+}
+
+// A list held out by a refresh, and an inline ColorPicker.
+FivePull : ApplicationWindow {
+    PullToRefresh {
+        anchors.fill: parent
+        refreshing: true
+        ListView {
+            width: fill
+            height: fill
+            model: ["One", "Two", "Three", "Four"]
+            delegate: ItemDelegate { text: modelData; width: fill }
+        }
+    }
+}
+
+FiveColor : ApplicationWindow {
+    VerticalLayout {
+        width: fill
+        padding: 16
+        spacing: 12
+        AuditHeading { text: "ColorPicker, with alpha" }
+        ColorPicker { width: fill; selectedColor: "#3f7fbf"; showAlpha: true }
+    }
+}
