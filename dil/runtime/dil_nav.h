@@ -243,6 +243,10 @@ void tab_button_leave(void* self);
 
 // The button was tapped: its bar's currentIndex moves to it.
 void tab_button_clicked(void* self);
+// ...tapped while it is the bar's current one already: the bar's set_current
+// is called with -1 - its index, for a bar that says so (a NavigationBar's
+// `activated`; a TabBar takes no notice).
+void tab_button_again(void* self);
 
 // A word the bar says about itself to its buttons -- a NavigationBar 0 and a
 // NavigationRail 1, which is how a NavigationItem knows which way to lay

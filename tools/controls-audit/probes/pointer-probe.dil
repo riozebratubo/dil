@@ -1,0 +1,181 @@
+// Controls audit (ninth): pointers the earlier probes never sent -- the right
+// and middle mouse buttons, two fingers at once, a pen -- and controls written
+// inside or under other controls (a Switch in a row, a disabled Button over
+// something that listens). pointer_probe_dtest.cpp prints the counts.
+PointerProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property int  aClicks: 0
+    property int  bClicks: 0
+    property bool boxOn: cb.checked
+    property bool swOn: sw.checked
+    property real slValue: sl.value
+    property real sl2Value: sl2.value
+    property int  spinValue: spin.value
+    property bool comboOpen: combo.opened
+    property int  comboIndex: combo.currentIndex
+    property int  tabIndex: tabs.currentIndex
+    property int  segIndex: seg.currentIndex
+    property real dialValue: dl.value
+    property int  tumIndex: tum.currentIndex
+    property bool fieldFocus: tf.activeFocus
+    property int  rowClicks: 0
+    property int  rowHolds: 0
+    property int  innerClicks: 0
+    property bool innerSwitch: rowSw.checked
+    property bool innerBox: rowCb.checked
+    property int  swipeClicks: 0
+    property int  swipeInner: 0
+    property int  underClicks: 0
+    property int  overClicks: 0
+    property bool aHovered: a.hovered
+    property bool aPressed: a.pressed
+    property bool bPressed: b.pressed
+    property bool rowHovered: row.hovered
+    property bool rowPressed: row.pressed
+    property bool menuOpen: menu.opened
+    property int  menuPicks: 0
+    property int  labelUnder: 0
+    property int  paneUnder: 0
+    property int  frameUnder: 0
+    property int  groupUnder: 0
+    property int  barUnder: 0
+    property int  checkDelegateInner: 0
+    property bool cdOn: cdel.checked
+
+    function overEnabled(on: bool) { over.enabled = on }
+    function openMenu() { menu.open() }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Button { id: a; x: 10; y: 10; width: 120; text: "A"; onClicked: { root.aClicks = root.aClicks + 1 } }
+    Button { id: b; x: 150; y: 10; width: 120; text: "B"; onClicked: { root.bClicks = root.bClicks + 1 } }
+    CheckBox { id: cb; x: 290; y: 10; text: "Box" }
+    Switch { id: sw; x: 400; y: 10; text: "Switch" }
+    Slider { id: sl; x: 10; y: 80; width: 300; from: 0; to: 100; value: 20 }
+    Slider { id: sl2; x: 10; y: 130; width: 300; from: 0; to: 100; value: 20 }
+    SpinBox { id: spin; x: 10; y: 190; value: 5 }
+    ComboBox { id: combo; x: 200; y: 190; width: 200; model: ["Ada", "Grace", "Linus"] }
+    TextField { id: tf; x: 420; y: 190; width: 160; text: "abc" }
+    TabBar {
+        id: tabs
+        x: 10
+        y: 260
+        width: 400
+        TabButton { text: "One" }
+        TabButton { text: "Two" }
+        TabButton { text: "Three" }
+    }
+    SegmentedButton { id: seg; x: 10; y: 330; options: ["One", "Two", "Three"]; currentIndex: 0 }
+    Dial { id: dl; x: 620; y: 10; from: 0; to: 100; value: 50 }
+    Tumbler { id: tum; x: 760; y: 10; model: ["Ada", "Grace", "Linus", "Margaret"]; currentIndex: 1 }
+
+    // Controls written inside a row: whose click is it?
+    ItemDelegate {
+        id: row
+        x: 10
+        y: 400
+        width: 420
+        text: "A row with controls in it"
+        onClicked: { root.rowClicks = root.rowClicks + 1 }
+        onPressAndHold: { root.rowHolds = root.rowHolds + 1 }
+        Button { id: rowBtn; x: 210; y: 4; width: 70; text: "In"; onClicked: { root.innerClicks = root.innerClicks + 1 } }
+        Switch { id: rowSw; x: 290; y: 4 }
+        CheckBox { id: rowCb; x: 360; y: 4 }
+    }
+    CheckDelegate {
+        id: cdel
+        x: 450
+        y: 400
+        width: 300
+        text: "Check row"
+    }
+    // (CheckDelegate and SwipeDelegate take no children: these lie over them.)
+    Button { id: cdBtn; x: 600; y: 404; width: 70; text: "In"; onClicked: { root.checkDelegateInner = root.checkDelegateInner + 1 } }
+    SwipeDelegate {
+        id: swr
+        x: 10
+        y: 470
+        width: 420
+        text: "A swipe row"
+        onClicked: { root.swipeClicks = root.swipeClicks + 1 }
+    }
+    Button { id: swrBtn; x: 310; y: 474; width: 80; text: "In"; onClicked: { root.swipeInner = root.swipeInner + 1 } }
+
+    // Something that listens, under a control.
+    MouseArea {
+        id: under
+        x: 10
+        y: 550
+        width: 860
+        height: 70
+        onClicked: { root.underClicks = root.underClicks + 1 }
+    }
+    Button { id: over; x: 20; y: 560; width: 120; text: "Over"; onClicked: { root.overClicks = root.overClicks + 1 } }
+    Label { id: overLabel; x: 160; y: 570; text: "A label over it" }
+    Pane { id: overPane; x: 300; y: 555; width: 100; height: 60; Label { text: "Pane" } }
+    Frame { id: overFrame; x: 410; y: 555; width: 100; height: 60; Label { text: "Frame" } }
+    GroupBox { id: overGroup; x: 520; y: 555; width: 110; height: 60; title: "Group" }
+    ToolBar { id: overBar; x: 640; y: 555; width: 120; Label { text: "Bar" } }
+    ProgressBar { id: overProgress; x: 770; y: 580; width: 90; value: 0.5 }
+
+    MouseArea {
+        id: under2
+        x: 0
+        y: 640
+        width: 900
+        height: 260
+        onClicked: { root.underClicks = root.underClicks + 1 }
+    }
+    Page { id: overPage; x: 10; y: 650; width: 120; height: 60; Label { text: "Page" } }
+    MenuBar {
+        id: overMenuBar
+        x: 140
+        y: 650
+        width: 300
+        Menu { title: "File"; MenuItem { text: "Open" } }
+    }
+    TabBar {
+        id: overTabs
+        x: 450
+        y: 650
+        width: 300
+        TabButton { text: "One"; width: 80 }
+    }
+    Popup {
+        id: pop
+        x: 20
+        y: 730
+        width: 200
+        height: 80
+        modal: false
+        closePolicy: Popup.NoAutoClose
+        Label { text: "A popup" }
+    }
+    Drawer {
+        id: drawer
+        modal: false
+        interactive: false
+        drawerWidth: 200
+        Label { text: "A drawer" }
+    }
+    function popOpen() { pop.open() }
+    function popClose() { pop.close() }
+    function drawerOpen() { drawer.open() }
+    function drawerClose() { drawer.close() }
+    property int aClicksNow: root.aClicks
+
+    Item {
+        x: 620
+        y: 260
+        width: 100
+        height: 40
+        Menu {
+            id: menu
+            MenuItem { id: mi; text: "Copy"; onTriggered: { root.menuPicks = root.menuPicks + 1 } }
+            MenuItem { text: "Paste" }
+        }
+    }
+}

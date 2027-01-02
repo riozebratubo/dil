@@ -1,0 +1,716 @@
+// Controls audit (ninth): what a control costs. One small screen per kind that
+// repeats the control `n` times (all at one place: it is the building and the
+// drawing that is timed, not the look); cost_probe_dtest.cpp times building
+// thirty of each, a frame with them at rest, and taking them away again.
+
+CostRect : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Rectangle { width: 80; height: 30; color: Theme.primary }
+        }
+    }
+}
+
+CostText : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Text { text: "Plain text" }
+        }
+    }
+}
+
+CostLabel : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Label { text: "A label" }
+        }
+    }
+}
+
+CostButton : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Button { text: "Button" }
+        }
+    }
+}
+
+CostToolButton : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ToolButton { text: "Tool" }
+        }
+    }
+}
+
+CostRoundButton : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: RoundButton { text: "+" }
+        }
+    }
+}
+
+CostDelayButton : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: DelayButton { text: "Hold" }
+        }
+    }
+}
+
+CostCheckBox : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: CheckBox { text: "Box"; checked: true }
+        }
+    }
+}
+
+CostRadioButton : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: RadioButton { text: "Radio"; checked: true }
+        }
+    }
+}
+
+CostSwitch : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Switch { text: "Switch"; checked: true }
+        }
+    }
+}
+
+CostSlider : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Slider { width: 240; value: 0.5 }
+        }
+    }
+}
+
+CostRangeSlider : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: RangeSlider { width: 240; first.value: 0.2; second.value: 0.7 }
+        }
+    }
+}
+
+CostDial : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Dial { value: 0.5 }
+        }
+    }
+}
+
+CostSpinBox : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: SpinBox { value: 5 }
+        }
+    }
+}
+
+CostComboBox : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ComboBox { width: 200; model: ["Ada", "Grace", "Linus"] }
+        }
+    }
+}
+
+CostTextField : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: TextField { width: 200; text: "Field" }
+        }
+    }
+}
+
+CostTextArea : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: TextArea { width: 200; height: 80; text: "Area" }
+        }
+    }
+}
+
+CostProgressBar : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ProgressBar { width: 240; value: 0.5 }
+        }
+    }
+}
+
+CostBusyIndicator : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: BusyIndicator { running: false }
+        }
+    }
+}
+
+CostItemDelegate : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ItemDelegate { width: 300; text: "Row" }
+        }
+    }
+}
+
+CostCheckDelegate : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: CheckDelegate { width: 300; text: "Row" }
+        }
+    }
+}
+
+CostSwipeDelegate : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: SwipeDelegate { width: 300; text: "Row" }
+        }
+    }
+}
+
+CostTumbler : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Tumbler { model: ["Ada", "Grace", "Linus", "Margaret", "Alan"] }
+        }
+    }
+}
+
+CostSegmented : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: SegmentedButton { options: ["One", "Two", "Three"] }
+        }
+    }
+}
+
+CostPageIndicator : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: PageIndicator { count: 5 }
+        }
+    }
+}
+
+CostTabBar : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: TabBar {
+                width: 300
+                TabButton { text: "One" }
+                TabButton { text: "Two" }
+                TabButton { text: "Three" }
+            }
+        }
+    }
+}
+
+CostNavigationBar : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: NavigationBar {
+                width: 300
+                NavigationItem { text: "Home"; icon.glyph: "H" }
+                NavigationItem { text: "Find"; icon.glyph: "F" }
+                NavigationItem { text: "More"; icon.glyph: "M" }
+            }
+        }
+    }
+}
+
+CostGroupBox : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: GroupBox { width: 200; height: 80; title: "Group" }
+        }
+    }
+}
+
+CostFrame : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Frame { width: 200; height: 80 }
+        }
+    }
+}
+
+CostPane : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Pane { width: 200; height: 80 }
+        }
+    }
+}
+
+CostToolBar : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ToolBar { width: 300 }
+        }
+    }
+}
+
+CostDatePicker : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: DatePicker { }
+        }
+    }
+}
+
+CostTimePicker : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: TimePicker { }
+        }
+    }
+}
+
+CostTimeSpinner : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: TimeSpinner { }
+        }
+    }
+}
+
+CostColorPicker : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: ColorPicker { width: 300 }
+        }
+    }
+}
+
+CostDialog : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Dialog { title: "A dialog"; standardButtons: Dialog.Ok | Dialog.Cancel; Label { text: "Closed, never opened" } }
+        }
+    }
+}
+
+CostMenu : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Menu { MenuItem { text: "Copy" }; MenuItem { text: "Paste" }; MenuItem { text: "Delete" } }
+        }
+    }
+}
+
+CostDateDialog : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: DatePickerDialog { }
+        }
+    }
+}
+
+CostToolTipOn : Item {
+    id: root
+    width: 900
+    height: 900
+    property int n: 0
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    Item {
+        x: 20
+        y: 20
+        width: 860
+        height: 860
+        Repeater {
+            model: root.n
+            delegate: Button { text: "Tip"; ToolTip.text: "A tip"; ToolTip.visible: false }
+        }
+    }
+}

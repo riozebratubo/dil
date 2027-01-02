@@ -1,0 +1,143 @@
+// Controls audit (ninth): `Material.accent` written on a container, and what
+// the controls inside it make of it. The left column stands in a plain Item
+// (the style's own accent), the right in one that writes a pink accent no
+// style uses; accent_probe_dtest.cpp counts pink in each control's picture,
+// then changes the accent while running and counts again.
+AccentProbe : Item {
+    id: root
+    width: 1100
+    height: 1000
+
+    property color brand: "#ff0080"
+    function rebrand() { root.brand = "#ff6d00" }
+    function openPopups() { dlg.open() }
+    function openMenu() { menu.open() }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    // The style's own accent.
+    Item {
+        id: plain
+        x: 0
+        y: 0
+        width: 540
+        height: 1000
+        Button { id: p_high; x: 10; y: 10; text: "Highlighted"; highlighted: true }
+        Button { id: p_flat; x: 170; y: 10; text: "Flat"; flat: true; highlighted: true }
+        Button { id: p_checked; x: 290; y: 10; text: "Checked"; checkable: true; checked: true }
+        CheckBox { id: p_check; x: 10; y: 70; text: "Box"; checked: true }
+        RadioButton { id: p_radio; x: 130; y: 70; text: "Radio"; checked: true }
+        Switch { id: p_switch; x: 260; y: 70; text: "Switch"; checked: true }
+        Slider { id: p_slider; x: 10; y: 130; width: 240; value: 0.6 }
+        RangeSlider { id: p_range; x: 270; y: 130; width: 240; first.value: 0.2; second.value: 0.7 }
+        ProgressBar { id: p_bar; x: 10; y: 190; width: 240; value: 0.6 }
+        BusyIndicator { id: p_busy; x: 270; y: 180 }
+        Dial { id: p_dial; x: 400; y: 180; value: 0.6 }
+        SpinBox { id: p_spin; x: 10; y: 230; value: 5 }
+        TextField { id: p_field; x: 200; y: 230; width: 180; text: "Field"; placeholderText: "Name" }
+        TabBar {
+            id: p_tabs
+            x: 10
+            y: 310
+            width: 380
+            TabButton { text: "One" }
+            TabButton { text: "Two" }
+        }
+        SegmentedButton { id: p_seg; x: 10; y: 380; options: ["One", "Two", "Three"]; currentIndex: 1 }
+        PageIndicator { id: p_dots; x: 330; y: 390; count: 4; currentIndex: 1 }
+        CheckDelegate { id: p_row; x: 10; y: 440; width: 240; text: "Check row"; checked: true }
+        ItemDelegate { id: p_item; x: 270; y: 440; width: 240; text: "Chosen row"; highlighted: true }
+        NavigationBar {
+            id: p_nav
+            x: 10
+            y: 510
+            width: 380
+            NavigationItem { text: "Home"; icon.glyph: "H" }
+            NavigationItem { text: "Find"; icon.glyph: "F" }
+        }
+        DatePicker { id: p_date; x: 10; y: 600; selectedDate: Date.ymd(2026, 4, 12) }
+        RoundButton { id: p_round; x: 420; y: 310; text: "+"; highlighted: true }
+        Tumbler { id: p_tum; x: 400; y: 600; model: ["Ada", "Grace", "Linus"]; currentIndex: 1 }
+        ComboBox { id: p_combo; x: 400; y: 380; width: 130; model: ["Ada", "Grace"] }
+    }
+
+    // The accent written on the control itself.
+    CheckBox { id: d_check; x: 10; y: 900; text: "Box"; checked: true; Material.accent: "#ff0080" }
+    Switch { id: d_switch; x: 130; y: 900; checked: true; Material.accent: "#ff0080" }
+    Slider { id: d_slider; x: 220; y: 900; width: 160; value: 0.6; Material.accent: "#ff0080" }
+    Button { id: d_high; x: 400; y: 900; text: "High"; highlighted: true; Material.accent: "#ff0080" }
+    ProgressBar { id: d_bar; x: 10; y: 960; width: 200; value: 0.6; Material.accent: "#ff0080" }
+    BusyIndicator { id: d_busy; x: 240; y: 950; Material.accent: "#ff0080" }
+
+    // The same, under a pink accent.
+    Item {
+        id: tinted
+        x: 550
+        y: 0
+        width: 540
+        height: 1000
+        Material.accent: root.brand
+        Button { id: t_high; x: 10; y: 10; text: "Highlighted"; highlighted: true }
+        Button { id: t_flat; x: 170; y: 10; text: "Flat"; flat: true; highlighted: true }
+        Button { id: t_checked; x: 290; y: 10; text: "Checked"; checkable: true; checked: true }
+        CheckBox { id: t_check; x: 10; y: 70; text: "Box"; checked: true }
+        RadioButton { id: t_radio; x: 130; y: 70; text: "Radio"; checked: true }
+        Switch { id: t_switch; x: 260; y: 70; text: "Switch"; checked: true }
+        Slider { id: t_slider; x: 10; y: 130; width: 240; value: 0.6 }
+        RangeSlider { id: t_range; x: 270; y: 130; width: 240; first.value: 0.2; second.value: 0.7 }
+        ProgressBar { id: t_bar; x: 10; y: 190; width: 240; value: 0.6 }
+        BusyIndicator { id: t_busy; x: 270; y: 180 }
+        Dial { id: t_dial; x: 400; y: 180; value: 0.6 }
+        SpinBox { id: t_spin; x: 10; y: 230; value: 5 }
+        TextField { id: t_field; x: 200; y: 230; width: 180; text: "Field"; placeholderText: "Name" }
+        TabBar {
+            id: t_tabs
+            x: 10
+            y: 310
+            width: 380
+            TabButton { text: "One" }
+            TabButton { text: "Two" }
+        }
+        SegmentedButton { id: t_seg; x: 10; y: 380; options: ["One", "Two", "Three"]; currentIndex: 1 }
+        PageIndicator { id: t_dots; x: 330; y: 390; count: 4; currentIndex: 1 }
+        CheckDelegate { id: t_row; x: 10; y: 440; width: 240; text: "Check row"; checked: true }
+        ItemDelegate { id: t_item; x: 270; y: 440; width: 240; text: "Chosen row"; highlighted: true }
+        NavigationBar {
+            id: t_nav
+            x: 10
+            y: 510
+            width: 380
+            NavigationItem { text: "Home"; icon.glyph: "H" }
+            NavigationItem { text: "Find"; icon.glyph: "F" }
+        }
+        DatePicker { id: t_date; x: 10; y: 600; selectedDate: Date.ymd(2026, 4, 12) }
+        RoundButton { id: t_round; x: 420; y: 310; text: "+"; highlighted: true }
+        Tumbler { id: t_tum; x: 400; y: 600; model: ["Ada", "Grace", "Linus"]; currentIndex: 1 }
+        ComboBox { id: t_combo; x: 400; y: 380; width: 130; model: ["Ada", "Grace"] }
+
+        Dialog {
+            id: dlg
+            title: "Inside the pink"
+            standardButtons: Dialog.Ok | Dialog.Cancel
+            VerticalLayout {
+                id: t_dialog
+                spacing: 8
+                CheckBox { text: "A box in a dialog"; checked: true }
+                Switch { text: "A switch in a dialog"; checked: true }
+                Slider { width: 240; value: 0.6 }
+                Button { text: "Highlighted"; highlighted: true }
+            }
+        }
+        Item {
+            x: 400
+            y: 440
+            width: 10
+            height: 10
+            Menu {
+                id: menu
+                MenuItem { id: t_menuItem; text: "Checked"; checkable: true; checked: true }
+                MenuItem { text: "Plain" }
+            }
+        }
+    }
+}

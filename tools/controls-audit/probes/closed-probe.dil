@@ -1,0 +1,384 @@
+// Controls audit (ninth): does a popup that is closed -- never opened, or
+// opened and closed again -- take clicks meant for what lies under where it
+// would be? One small screen per kind, each written as an app would write it,
+// over a MouseArea that fills the screen; closed_probe_dtest.cpp clicks a grid
+// and prints what got through. (Written by gen in the ninth audit's notes:
+// the components differ only in the popup.)
+
+ClosedSheet : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    BottomSheet {
+        id: it
+        modal: false
+        Label { text: "A sheet"; height: 200 }
+    }
+}
+
+ClosedSheetModal : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    BottomSheet {
+        id: it
+        Label { text: "A sheet"; height: 200 }
+    }
+}
+
+ClosedDrawerPlain : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Drawer {
+        id: it
+        modal: false
+        drawerWidth: 240
+        Label { text: "A drawer" }
+    }
+}
+
+ClosedDrawerModal : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Drawer {
+        id: it
+        drawerWidth: 240
+        Label { text: "A drawer" }
+    }
+}
+
+ClosedDrawerRight : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Drawer {
+        id: it
+        edge: "right"
+        drawerWidth: 240
+        Label { text: "A drawer" }
+    }
+}
+
+ClosedPopupPlain : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Popup {
+        id: it
+        x: 300
+        y: 300
+        width: 300
+        height: 200
+        modal: false
+        Label { text: "A popup" }
+    }
+}
+
+ClosedPopupModal : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Popup {
+        id: it
+        x: 300
+        y: 300
+        width: 300
+        height: 200
+        modal: true
+        Label { text: "A popup" }
+    }
+}
+
+ClosedDialogPlain : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Dialog {
+        id: it
+        modal: false
+        title: "A dialog"
+        standardButtons: Dialog.Ok
+        Label { text: "Something to read in the dialog." }
+    }
+}
+
+ClosedDialogModal : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Dialog {
+        id: it
+        title: "A dialog"
+        standardButtons: Dialog.Ok
+        Label { text: "Something to read in the dialog." }
+    }
+}
+
+ClosedMenuOne : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Item {
+        x: 300
+        y: 300
+        width: 10
+        height: 10
+        Menu {
+            id: it
+            MenuItem { text: "Copy" }
+            MenuItem { text: "Paste" }
+        }
+    }
+}
+
+ClosedComboOne : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    ComboBox { id: it; x: 300; y: 300; width: 200; model: ["Ada", "Grace", "Linus"] }
+}
+
+ClosedDateDialog : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    DatePickerDialog { id: it }
+}
+
+ClosedTimeDialog : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    TimePickerDialog { id: it }
+}
+
+ClosedColorDlg : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    ColorDialog { id: it }
+}
+
+ClosedMessageDlg : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    MessageDialog { id: it; title: "A message"; text: "Something to read." }
+}
+
+// A closed popup whose `modal` or `enabled` the screen changes while it is shut.
+
+ClosedPopupModalFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Popup {
+        id: it
+        x: 300
+        y: 300
+        width: 300
+        height: 200
+        modal: root.m
+        Label { text: "A popup" }
+    }
+}
+
+ClosedPopupEnabledFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Popup {
+        id: it
+        x: 300
+        y: 300
+        width: 300
+        height: 200
+        enabled: root.m
+        Label { text: "A popup" }
+    }
+}
+
+ClosedDialogModalFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Dialog {
+        id: it
+        modal: root.m
+        title: "A dialog"
+        Label { text: "Something to read." }
+    }
+}
+
+ClosedDialogEnabledFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Dialog {
+        id: it
+        enabled: root.m
+        title: "A dialog"
+        Label { text: "Something to read." }
+    }
+}
+
+ClosedDrawerModalFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Drawer {
+        id: it
+        modal: root.m
+        drawerWidth: 240
+        Label { text: "A drawer" }
+    }
+}
+
+ClosedDrawerEnabledFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    Drawer {
+        id: it
+        enabled: root.m
+        drawerWidth: 240
+        Label { text: "A drawer" }
+    }
+}
+
+ClosedSheetEnabledFlip : Item {
+    id: root
+    width: 900
+    height: 900
+    property int heard: 0
+    property bool m: false
+    function flip() { root.m = !root.m }
+    function openIt() { it.open() }
+    function closeIt() { it.close() }
+    Rectangle { anchors.fill: parent; color: Theme.window }
+    MouseArea { anchors.fill: parent; onClicked: { root.heard = root.heard + 1 } }
+    BottomSheet {
+        id: it
+        enabled: root.m
+        Label { text: "A sheet"; height: 200 }
+    }
+}

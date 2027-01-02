@@ -1,0 +1,310 @@
+// Controls audit (ninth): the contract between a control and the screen that
+// holds it. Every handler writes what it saw into `log`, so a run shows which
+// signals one click, one tap, one key or one written value fires, how often,
+// in what order and what the control held at that moment; and every value is
+// bound to a property of the screen, to see whether the binding is still alive
+// after the user has changed the control (contract_probe_dtest.cpp).
+ContractProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property string log: ""
+    function note(what: string) { root.log = "{root.log}{what} " }
+    function clearLog() { root.log = "" }
+
+    // What the screen holds; each control below is bound to one of these.
+    property bool fCheck: false
+    property bool fSwitch: false
+    property bool fButton: false
+    property bool fRadio: false
+    property bool fDelegate: false
+    property bool fMenu: false
+    property real vSlider: 20
+    property real vDial: 20
+    property real vLow: 20
+    property int  vSpin: 5
+    property int  iCombo: 0
+    property int  iTabs: 0
+    property int  iSeg: 0
+    property int  iNav: 0
+    property int  iTumbler: 0
+    property int  iPages: 0
+    property int  iDots: 0
+    property string sField: "abc"
+    property int  vHour: 9
+
+    // What the controls hold.
+    property bool cCheck: cb.checked
+    property bool cSwitch: sw.checked
+    property bool cButton: tb.checked
+    property bool cRadio: r2.checked
+    property bool cRadio1: r1.checked
+    property bool cDelegate: cd.checked
+    property bool cMenu: mi.checked
+    property real cSlider: sl.value
+    property real cDial: dl.value
+    property real cLow: rs.first.value
+    property int  cSpin: spin.value
+    property int  cCombo: combo.currentIndex
+    property int  cTabs: tabs.currentIndex
+    property int  cSeg: seg.currentIndex
+    property int  cNav: nav.currentIndex
+    property int  cTumbler: tum.currentIndex
+    property int  cPages: pages.currentIndex
+    property int  cDots: dots.currentIndex
+    property string cField: tf.text
+    property int  cHour: tp.hour
+    property bool menuOpen: menu.opened
+    property bool comboOpen: combo.opened
+
+    function setBools(on: bool) {
+        root.fCheck = on; root.fSwitch = on; root.fButton = on; root.fRadio = on; root.fDelegate = on; root.fMenu = on
+    }
+    function setValues(v: int) {
+        root.vSlider = v; root.vDial = v; root.vLow = v; root.vSpin = v; root.vHour = v
+    }
+    function setIndexes(i: int) {
+        root.iCombo = i; root.iTabs = i; root.iSeg = i; root.iNav = i; root.iTumbler = i; root.iPages = i; root.iDots = i
+    }
+    function setText(t: string) { root.sField = t }
+
+    // Written straight into the controls, as a screen's own code would.
+    function writeBools(on: bool) {
+        pb.checked = on; cb.checked = on; sw.checked = on; r2.checked = on; cd.checked = on; mi.checked = on
+    }
+    function writeValues(v: int) {
+        sl.value = v; dl.value = v; rs.first.value = v; spin.value = v; tp.hour = v
+    }
+    function writeIndexes(i: int) {
+        combo.currentIndex = i; tabs.currentIndex = i; seg.currentIndex = i; nav.currentIndex = i
+        tum.currentIndex = i; pages.currentIndex = i; dots.currentIndex = i
+    }
+    function writeText(t: string) { tf.text = t }
+    function callClicks() { b.click(); cb.click(); sw.click(); idel.click() }
+    function callToggles() { pb.toggle(); cb.toggle(); sw.toggle() }
+    function callSteps() { spin.increase(); sl.increase(); dl.increase(); combo.step(1); pages.incrementCurrentIndex() }
+    function openMenu() { menu.open() }
+    function focusOn(n: int) {
+        if n == 0 { b.forceActiveFocus() }
+        else if n == 1 { cb.forceActiveFocus() }
+        else if n == 2 { sw.forceActiveFocus() }
+        else if n == 3 { r2.forceActiveFocus() }
+        else if n == 4 { sl.forceActiveFocus() }
+        else if n == 5 { spin.forceActiveFocus() }
+        else if n == 6 { combo.forceActiveFocus() }
+        else if n == 7 { tabs.forceActiveFocus() }
+        else if n == 8 { seg.forceActiveFocus() }
+        else if n == 9 { tum.forceActiveFocus() }
+        else if n == 10 { tf.forceActiveFocus() }
+        else if n == 11 { dl.forceActiveFocus() }
+        else if n == 12 { rs.forceActiveFocus() }
+        else if n == 13 { cd.forceActiveFocus() }
+        else if n == 14 { idel.forceActiveFocus() }
+        else if n == 15 { pb.forceActiveFocus() }
+        else if n == 16 { nav.forceActiveFocus() }
+        else if n == 17 { dots.forceActiveFocus() }
+        else if n == 18 { db.forceActiveFocus() }
+    }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Button {
+        id: b; x: 10; y: 10; width: 110; text: "Plain"
+        onPressed: { root.note("b.pressed") }
+        onReleased: { root.note("b.released") }
+        onCanceled: { root.note("b.canceled") }
+        onClicked: { root.note("b.clicked") }
+        onDoubleClicked: { root.note("b.doubleClicked") }
+        onPressAndHold: { root.note("b.pressAndHold") }
+        onToggled: { root.note("b.toggled") }
+    }
+    // A checkable button the screen does not bind, and one it does.
+    Button {
+        id: pb; x: 130; y: 10; width: 110; text: "Check"; checkable: true
+        onClicked: { root.note("pb.clicked[{pb.checked}]") }
+        onToggled: { root.note("pb.toggled[{pb.checked}]") }
+        onCheckedChanged: { root.note("pb.checked={pb.checked}") }
+    }
+    Button {
+        id: tb; x: 250; y: 10; width: 110; text: "Bound"; checkable: true; checked: root.fButton
+        onClicked: { root.note("tb.clicked[{tb.checked}]") }
+        onToggled: { root.note("tb.toggled[{tb.checked}]") }
+        onCheckedChanged: { root.note("tb.checked={tb.checked}") }
+    }
+    DelayButton {
+        id: db; x: 370; y: 10; width: 110; text: "Hold"; delay: 300
+        onPressed: { root.note("db.pressed") }
+        onReleased: { root.note("db.released") }
+        onCanceled: { root.note("db.canceled") }
+        onClicked: { root.note("db.clicked") }
+        onActivated: { root.note("db.activated") }
+        onPressAndHold: { root.note("db.pressAndHold") }
+    }
+    CheckBox {
+        id: cb; x: 10; y: 70; text: "Box"; checked: root.fCheck
+        onPressed: { root.note("cb.pressed[{cb.checked}]") }
+        onReleased: { root.note("cb.released[{cb.checked}]") }
+        onClicked: { root.note("cb.clicked[{cb.checked}]") }
+        onToggled: { root.note("cb.toggled[{cb.checked}]") }
+        onCheckedChanged: { root.note("cb.checked={cb.checked}") }
+        onCheckStateChanged: { root.note("cb.checkState={cb.checkState}") }
+    }
+    Switch {
+        id: sw; x: 130; y: 70; text: "Switch"; checked: root.fSwitch
+        onClicked: { root.note("sw.clicked[{sw.checked}]") }
+        onToggled: { root.note("sw.toggled[{sw.checked}]") }
+        onCheckedChanged: { root.note("sw.checked={sw.checked}") }
+    }
+    RadioButton {
+        id: r1; x: 290; y: 70; text: "R1"; checked: true
+        onClicked: { root.note("r1.clicked[{r1.checked}]") }
+        onToggled: { root.note("r1.toggled[{r1.checked}]") }
+        onCheckedChanged: { root.note("r1.checked={r1.checked}") }
+    }
+    RadioButton {
+        id: r2; x: 380; y: 70; text: "R2"; checked: root.fRadio
+        onClicked: { root.note("r2.clicked[{r2.checked}]") }
+        onToggled: { root.note("r2.toggled[{r2.checked}]") }
+        onCheckedChanged: { root.note("r2.checked={r2.checked}") }
+    }
+    CheckDelegate {
+        id: cd; x: 10; y: 130; width: 220; text: "Check row"; checked: root.fDelegate
+        onClicked: { root.note("cd.clicked[{cd.checked}]") }
+        onToggled: { root.note("cd.toggled[{cd.checked}]") }
+        onCheckedChanged: { root.note("cd.checked={cd.checked}") }
+    }
+    ItemDelegate {
+        id: idel; x: 250; y: 130; width: 220; text: "Row"
+        onPressed: { root.note("idel.pressed") }
+        onReleased: { root.note("idel.released") }
+        onClicked: { root.note("idel.clicked") }
+        onDoubleClicked: { root.note("idel.doubleClicked") }
+    }
+
+    Slider {
+        id: sl; x: 10; y: 200; width: 300; from: 0; to: 100; stepSize: 10; value: root.vSlider
+        onMoved: { root.note("sl.moved[{sl.value}]") }
+        onValueChanged: { root.note("sl.value={sl.value}") }
+        onPressedChanged: { root.note("sl.pressed={sl.pressed}") }
+    }
+    RangeSlider {
+        id: rs; x: 10; y: 260; width: 300; from: 0; to: 100; stepSize: 10; first.value: root.vLow; second.value: 80
+        onMoved: { root.note("rs.moved[{rs.first.value}..{rs.second.value}]") }
+    }
+    Dial {
+        id: dl; x: 340; y: 190; from: 0; to: 100; stepSize: 10; value: root.vDial
+        onMoved: { root.note("dl.moved[{dl.value}]") }
+        onValueChanged: { root.note("dl.value={dl.value}") }
+    }
+    SpinBox {
+        id: spin; x: 10; y: 330; from: 0; to: 100; value: root.vSpin
+        onValueModified: { root.note("spin.valueModified[{spin.value}]") }
+        onValueChanged: { root.note("spin.value={spin.value}") }
+    }
+    ComboBox {
+        id: combo; x: 200; y: 330; width: 200; model: ["Ada", "Grace", "Linus", "Margaret"]; currentIndex: root.iCombo
+        onActivated: { root.note("combo.activated({index})[{combo.currentIndex}]") }
+        onAccepted: { root.note("combo.accepted") }
+        onCurrentIndexChanged: { root.note("combo.currentIndex={combo.currentIndex}") }
+    }
+    TextField {
+        id: tf; x: 10; y: 410; width: 200; text: root.sField
+        onTextEdited: { root.note("tf.textEdited[{tf.text}]") }
+        onTextChanged: { root.note("tf.text={tf.text}") }
+        onAccepted: { root.note("tf.accepted") }
+        onEditingFinished: { root.note("tf.editingFinished") }
+    }
+    TabBar {
+        id: tabs
+        x: 10
+        y: 480
+        width: 400
+        currentIndex: root.iTabs
+        onActivated: { root.note("tabs.activated({index})[{tabs.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("tabs.currentIndex={tabs.currentIndex}") }
+        TabButton { text: "One" }
+        TabButton {
+            id: tab2
+            text: "Two"
+            onClicked: { root.note("tab2.clicked[{tab2.checked}]") }
+            onToggled: { root.note("tab2.toggled[{tab2.checked}]") }
+        }
+        TabButton { text: "Three" }
+    }
+    SegmentedButton {
+        id: seg; x: 10; y: 550; options: ["One", "Two", "Three"]; currentIndex: root.iSeg
+        onActivated: { root.note("seg.activated({index})[{seg.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("seg.currentIndex={seg.currentIndex}") }
+    }
+    PageIndicator {
+        id: dots; x: 300; y: 560; count: 3; interactive: true; currentIndex: root.iDots
+        onTapped: { root.note("dots.tapped({index})[{dots.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("dots.currentIndex={dots.currentIndex}") }
+    }
+    Tumbler {
+        id: tum; x: 520; y: 10; model: ["Ada", "Grace", "Linus", "Margaret"]; currentIndex: root.iTumbler
+        onActivated: { root.note("tum.activated({index})[{tum.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("tum.currentIndex={tum.currentIndex}") }
+    }
+    SwipeView {
+        id: pages
+        x: 520
+        y: 240
+        width: 260
+        height: 120
+        currentIndex: root.iPages
+        onActivated: { root.note("pages.activated({index})[{pages.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("pages.currentIndex={pages.currentIndex}") }
+        Page { Label { text: "first" } }
+        Page { Label { text: "second" } }
+        Page { Label { text: "third" } }
+    }
+    TimePicker {
+        id: tp; x: 520; y: 380; inputMode: "input"; hour: root.vHour; minute: 20
+        onEdited: { root.note("tp.edited[{tp.hour}:{tp.minute}]") }
+    }
+    Item {
+        id: menuHost
+        x: 430
+        y: 410
+        width: 80
+        height: 50
+        Menu {
+            id: menu
+            onAboutToShow: { root.note("menu.aboutToShow") }
+            onOpened: { root.note("menu.opened") }
+            onAboutToHide: { root.note("menu.aboutToHide") }
+            onClosed: { root.note("menu.closed") }
+            MenuItem {
+                id: mi; text: "Checkable"; checkable: true; checked: root.fMenu
+                onTriggered: { root.note("mi.triggered[{mi.checked}]") }
+                onClicked: { root.note("mi.clicked[{mi.checked}]") }
+                onToggled: { root.note("mi.toggled[{mi.checked}]") }
+            }
+            MenuItem {
+                id: mi2; text: "Plain"
+                onTriggered: { root.note("mi2.triggered") }
+                onClicked: { root.note("mi2.clicked") }
+            }
+        }
+    }
+    NavigationBar {
+        id: nav
+        x: 10
+        y: 640
+        width: 400
+        currentIndex: root.iNav
+        onActivated: { root.note("nav.activated({index})[{nav.currentIndex}]") }
+        onCurrentIndexChanged: { root.note("nav.currentIndex={nav.currentIndex}") }
+        NavigationItem { text: "Home"; icon.glyph: "H" }
+        NavigationItem {
+            id: nav2
+            text: "Find"
+            icon.glyph: "F"
+            onClicked: { root.note("nav2.clicked[{nav2.checked}]") }
+            onToggled: { root.note("nav2.toggled[{nav2.checked}]") }
+        }
+        NavigationItem { text: "More"; icon.glyph: "M" }
+    }
+}

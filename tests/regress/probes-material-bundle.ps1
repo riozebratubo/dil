@@ -234,6 +234,11 @@ $probes = @(
     # focused read-only field at rest, a tint and an outline written alone, a
     # finger going up from a Dial's middle scrolling the page.
     'controls-0101e|fix-0101e-probe.dil|fix_0101e_probe_dtest.cpp',
+    # Fix0101f -- the ninth controls audit, 2027-01-01 (tests\regress\controls-0101f):
+    # Material.accent on a container or a control, containers solid to a
+    # press, children in a CheckDelegate and a SwipeDelegate, Space held as a
+    # hold, ComboBox.step(), a navigation item tapped again, a picker built late.
+    'controls-0101f|fix-0101f-probe.dil|fix_0101f_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.

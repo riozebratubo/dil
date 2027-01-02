@@ -1280,6 +1280,21 @@ void tab_button_clicked(void* self)
         }
 }
 
+void tab_button_again(void* self)
+{
+    for (TabButtonEntry& b : tab_buttons())
+        if (b.self == self)
+        {
+            TabBarEntry* bar = bar_of_button(b);
+            if (!bar || !bar->set_current || !b.item || !b.item->parent)
+                return;
+            const int i = index_in_row(*b.item->parent, b.item);
+            if (i >= 0 && i == bar->current)
+                bar->set_current(bar->self, -1 - i);
+            return;
+        }
+}
+
 void tab_bar_join(void* self, const Item* row, void (*set_current)(void*, int))
 {
     for (TabBarEntry& bar : tab_bars())
