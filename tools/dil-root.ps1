@@ -75,3 +75,22 @@ function Invoke-DilAt([string] $Root, [string] $Script, [hashtable] $Bound) {
         $env:DIL_ROOT, $env:DIL_ROOT_SET_BY_SCRIPT = $saved
     }
 }
+
+# True when the build folder $Build was configured for an app in another folder than $App: the app
+# has moved (a build folder is named after the app, not after where it is), or another app of the
+# same name was built. CMake refuses such a folder ("does not match the source").
+function Test-DilBuildMoved([string] $Build, [string] $App) {
+    $cache = Join-Path $Build 'CMakeCache.txt'
+    if (-not (Test-Path -LiteralPath $cache -PathType Leaf)) { return $false }
+    $m = Select-String -LiteralPath $cache -Pattern '^CMAKE_HOME_DIRECTORY:INTERNAL=(.+)$' -Encoding UTF8 | Select-Object -First 1
+    if (-not $m) { return $false }
+    return ($m.Matches[0].Groups[1].Value.Replace('/', '\').TrimEnd('\') -ne (Get-DilFullPath $App).Replace('/', '\'))
+}
+
+# Deletes the build folder $Build when it is another folder's (Test-DilBuildMoved), so the
+# configure that follows starts it again.
+function Clear-MovedDilBuild([string] $Build, [string] $App) {
+    if (-not (Test-DilBuildMoved $Build $App)) { return }
+    Write-Host "build\$(Split-Path $Build -Leaf) was made for this app in another folder; starting it again"
+    Remove-Item -LiteralPath $Build -Recurse -Force
+}

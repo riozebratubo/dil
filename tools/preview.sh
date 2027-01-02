@@ -68,6 +68,7 @@ if [ "$font" = 1 ] && [ ! -f "$root/build/preview/Roboto-Regular.ttf" ] && comma
 fi
 
 if [ "$build" = 1 ]; then
+    clear_moved_dil_build "$dir" "$project"
     if [ ! -f "$dir/build.ninja" ] && [ "$mac" = 1 ]; then
         # The same configure tools/macos/build-macos.sh runs, for one architecture.
         cmake -S "$project" -B "$dir" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$root/dil/cmake/macos-clang.cmake" \

@@ -461,6 +461,7 @@ echo "project     $project"
 echo
 
 [ "$clean" = 0 ] || rm -rf "$build"
+clear_moved_dil_build "$build" "$project"
 mkdir -p "$out"
 if [ "$variant_fallback" = 1 ] || [ "$label_from_central" = 1 ]; then
     mkdir -p "$build/gen"
@@ -486,6 +487,7 @@ lanes=() lane_abis=() lane_builds=()
 for a in "${abis[@]:1}"; do
     lane="$root/build/$a-$app_full$mode_suffix"
     [ "$clean" = 0 ] || rm -rf "$lane"
+    clear_moved_dil_build "$lane" "$project"
     echo "lane        $a -> $lane"
     "$cmake" -S "$project" -B "$lane" -G Ninja \
         -DCMAKE_MAKE_PROGRAM="$ninja" \

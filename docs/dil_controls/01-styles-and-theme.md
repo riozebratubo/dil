@@ -47,7 +47,7 @@ Every other page of the gallery in all six is in
 ### Trying the others
 
 A project can be built in every style without changing a line, as variants of
-itself -- `samples/calculatortheme` and `samples/controlsgallery` do it:
+itself -- `samples/controlsgallery` does it:
 
 ```cmake
 set(DIL_APP_VARIANTS ${DIL_STYLES})          # material simple material2 materialp fluent cupertino materialyou neu

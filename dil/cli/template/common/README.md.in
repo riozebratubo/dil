@@ -1,0 +1,30 @@
+# @TITLE@
+
+An app made with DIL, for Android, Windows, Linux, macOS and iOS.
+
+## Build
+
+| | everything that machine can build | one platform |
+| --- | --- | --- |
+| Windows | `.\build.ps1` (or `build.bat`) | `.\build.ps1 -Platform windows -Run`, `.\build.ps1 -Install` (Android) |
+| Linux | `bash build.sh` | `bash build.sh --platform linux --run` |
+| macOS | `bash build.sh` | `bash build.sh --platform macos --run`, `--platform ios --run` |
+
+The scripts hand the work to DIL's own `build.ps1` / `build.sh`, whose options they take; the
+results are in the DIL checkout's `out/`. An Android build signs with the checkout's
+`keys/debug.keystore`; `DIL_MAKE_DEBUG_KEY=1` has the first build make one.
+
+DIL is looked for from this folder up to the root of the drive: a DIL checkout, or a folder named
+`dil` that is one. When it is somewhere else, set `DIL_ROOT`, or name its folder in a `dil-root.txt`
+here (`.gitignore` leaves it out: it is about one machine).
+
+## What is where
+
+| | |
+| --- | --- |
+| `Manifest.json` | the name, the id, the version, the platforms, and `"dil"`: the DIL it builds with, `"local"` (the checkout's own files) or a version like `"1.0.0"` |
+| `*Manifest.json`, `AndroidManifest.xml` | what one platform needs besides |
+| `CMakeLists.txt` | the files the app is made of, and the DIL modules it uses |
+| `main.cpp` | where the C++ starts |
+| `ui/` | the screens |
+| `find-dil.cmake` | finds DIL for an IDE or a plain `cmake`; a copy of DIL's |

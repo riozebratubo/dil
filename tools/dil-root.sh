@@ -63,3 +63,15 @@ without_dil_root() {
         esac
     done
 }
+
+# clear_moved_dil_build <build folder> <app folder>: deletes the build folder when it was configured
+# for an app in another folder, so the configure that follows starts it again. The app has moved (a
+# build folder is named after the app, not after where it is), or another app of the same name was
+# built; CMake refuses such a folder ("does not match the source").
+clear_moved_dil_build() {
+    local had
+    had="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$1/CMakeCache.txt" 2>/dev/null)" || return 0
+    if [ -z "$had" ] || [ "$had" -ef "$2" ]; then return 0; fi
+    echo "build/$(basename "$1") was made for this app in another folder; starting it again"
+    rm -rf "$1"
+}

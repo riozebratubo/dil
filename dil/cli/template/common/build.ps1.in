@@ -1,0 +1,50 @@
+# Builds @TITLE@ on Windows, with DIL's own build.ps1.
+#
+#     .\build.ps1                            everything Windows can build: the APK and the Windows program
+#     .\build.ps1 -Platform windows -Run     one platform; any arguments go to DIL's build.ps1 as they are
+#     .\build.ps1 -Install                   (its default platform is Android: this is the APK, on the phone)
+#
+# The results are in the DIL checkout's out\. Which checkout: DIL_ROOT, else dil-root.txt here or above,
+# else a folder named dil beside this one or one above it (DIL's BUILD.md, "Which DIL builds an app").
+# No param(): $args keeps the switches as typed.
+$ErrorActionPreference = 'Stop'
+
+function Test-Dil([string] $Dir) {
+    return (Test-Path -LiteralPath (Join-Path $Dir 'dil-use.cmake')) -and (Test-Path -LiteralPath (Join-Path $Dir 'build.ps1'))
+}
+
+$dil = $env:DIL_ROOT
+$from = 'DIL_ROOT'
+for ($d = $PSScriptRoot; -not $dil -and $d; $d = Split-Path -Parent $d) {
+    $file = Join-Path $d 'dil-root.txt'
+    if (Test-Path -LiteralPath $file) {
+        $line = Get-Content -LiteralPath $file -Encoding UTF8 | ForEach-Object { $_.Trim() } |
+            Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -First 1
+        if (-not $line) { throw "$file names no folder" }
+        $dil = if ([IO.Path]::IsPathRooted($line)) { $line } else { Join-Path $d $line }
+        $from = $file
+    }
+}
+for ($d = $PSScriptRoot; -not $dil -and $d; $d = Split-Path -Parent $d) {
+    foreach ($c in $d, (Join-Path $d 'dil')) { if (-not $dil -and (Test-Dil $c)) { $dil = $c } }
+}
+if (-not $dil) { throw 'no DIL checkout found: name its folder in DIL_ROOT, or in a dil-root.txt beside this script' }
+if (-not (Test-Dil $dil)) { throw "$from names $dil, which is not a DIL checkout" }
+$build = Join-Path $dil 'build.ps1'
+
+if ($args.Count) {
+    & $build -Project $PSScriptRoot @args
+    exit $LASTEXITCODE
+}
+
+$platforms = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).platforms
+$failed = @()
+foreach ($p in 'windows', 'android') {
+    if ($platforms -notcontains $p) { continue }
+    Write-Host "== $p" -ForegroundColor Cyan
+    $global:LASTEXITCODE = 0
+    try { & $build -Project $PSScriptRoot -Platform $p } catch { Write-Host $_ -ForegroundColor Red; $global:LASTEXITCODE = 1 }
+    if ($LASTEXITCODE) { $failed += $p }
+}
+if ($failed) { Write-Host "failed: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
+exit 0

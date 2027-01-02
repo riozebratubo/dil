@@ -12,6 +12,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # The tree these scripts are (a repo clone or an install): an app's CMakeLists.txt takes
 # dil-use.cmake from it (apps outside this repository), so it builds against this tree's dil/.
 export DIL_ROOT="$root"
+. "$root/tools/dil-root.sh"   # clear_moved_dil_build
 
 project='' arch="$(uname -m)" variant='' clean=0 appimage=1 run=0 debug=0 extra=()
 while [ $# -gt 0 ]; do
@@ -57,6 +58,7 @@ sysroot="$root/build/sysroot-$arch"
 [ -d "$sysroot/usr/include" ] || { echo "making the $arch sysroot (Debian 11) ..."; python3 "$root/tools/linux/make-sysroot.py" "$arch" $([ "$arch" = aarch64 ] && echo --qemu); }
 
 [ "$clean" = 0 ] || rm -rf "$build"
+clear_moved_dil_build "$build" "$project"
 mkdir -p "$out"
 
 cmake -S "$project" -B "$build" -G Ninja \

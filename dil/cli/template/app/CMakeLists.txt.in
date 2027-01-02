@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.22)
+# Which DIL: the checkout find-dil.cmake finds, and in it what Manifest.json's "dil" says. Before
+# project(): it picks the toolchain file too.
+include(${CMAKE_CURRENT_SOURCE_DIR}/find-dil.cmake)
+project(@SLUG@ LANGUAGES CXX C)
+
+include(${DIL_DIR}/CMakeLists.txt)
+
+# The first .dil is the app's screen: the one main.cpp runs and the preview opens.
+dil_app(
+    SOURCES main.cpp
+    DIL     ${CMAKE_CURRENT_SOURCE_DIR}/ui/main.dil)

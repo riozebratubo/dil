@@ -22,6 +22,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # The tree these scripts are (a repo clone or an install): an app's CMakeLists.txt takes
 # dil-use.cmake from it (apps outside this repository), so it builds against this tree's dil/.
 export DIL_ROOT="$root"
+. "$root/tools/dil-root.sh"   # clear_moved_dil_build
 
 project='' variant='' clean=0 zip=1 run=0 sign='' notarize='' arch=universal debug=0 extra=()
 dmg=0 store=0 installer_sign='' profile='' store_args=()
@@ -84,6 +85,7 @@ command -v ninja >/dev/null || die "ninja not found (tools/macos/bootstrap.sh)"
 xcrun --find clang >/dev/null 2>&1 || die "Xcode or its command-line tools are missing (xcode-select --install)"
 
 [ "$clean" = 0 ] || rm -rf "$build"
+clear_moved_dil_build "$build" "$project"
 cmake -S "$project" -B "$build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$root/dil/cmake/macos-clang.cmake" -DDIL_MACOS_ARCHS="$archs" \
     -DDIL_APP_VARIANT="$variant" -DCMAKE_BUILD_TYPE=$btype ${extra[@]+"${extra[@]}"}

@@ -4,7 +4,7 @@ wrote in the same run, and reports each keypad glyph's ink centre against its
 button's true centre -- no edge detection, so neither a shadow nor a
 low-contrast fill can bias it.
 
-dp -> shot px is 1.0433 (tests/apps-calculatortheme/shots.ps1 measured it), plus a
+dp -> shot px is 1.0433 (the calculatortheme app's tests/shots.ps1 measured it), plus a
 per-shot offset (the window's own origin), calibrated off the '=' key: its
 fill is saturated colour in every style, so its box is found by colour alone.
 

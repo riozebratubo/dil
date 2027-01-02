@@ -1,0 +1,9 @@
+#include "dil/app/dil_app.h"
+
+#include "main.dil.h"
+
+// The same on every platform: run() builds the screen and returns when the app closes.
+int dil_main(dil::Application& app)
+{
+    return app.run<ui::Main>();
+}

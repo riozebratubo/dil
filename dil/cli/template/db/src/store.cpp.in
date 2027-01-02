@@ -1,0 +1,63 @@
+#include "src/store.h"
+
+#include "globals.dil.h"
+#include "store.qry.h"
+
+#include "dil/platform/dil_platform.h"
+
+#include <utility>
+#include <vector>
+
+namespace store {
+
+namespace {
+
+// Says what went wrong on the screen, or clears what was said; true when it went well.
+template <class Outcome>
+bool ok(const Outcome& o)
+{
+    ui::Store::set_problem(o.success ? std::string() : o.summary());
+    return o.success;
+}
+
+void show()
+{
+    const auto all = qry::Notes::AllNotes().run();
+    if (!ok(all))
+        return;
+    std::vector<ui::Note> notes;
+    for (const auto& row : all.rows)
+    {
+        ui::Note n;
+        n.id   = (int)row.id;
+        n.text = row.text;
+        notes.push_back(std::move(n));
+    }
+    ui::Store::set_notes(std::move(notes));
+}
+
+} // namespace
+
+void open()
+{
+    static bool opened = false;
+    if (opened)
+        return;
+    opened = true;
+    if (ok(qry::storedb::open((dil::platform::files_dir() + "/@SLUG@.db").c_str())) && ok(qry::storedb::migrate()))
+        show();
+}
+
+void add(const std::string& text)
+{
+    if (ok(qry::Notes::AddNote().set_text(text).run()))
+        show();
+}
+
+void remove(int id)
+{
+    if (ok(qry::Notes::RemoveNote().set_id(id).run()))
+        show();
+}
+
+} // namespace store

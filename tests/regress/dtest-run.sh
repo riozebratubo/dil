@@ -32,6 +32,8 @@ case "$dir" in
 esac
 here="$root/tests/$dir"
 dkey="${dir//\//-}"
+# A full path (an app's own folder, outside tests/): its last part names it.
+case "$dir" in /*) here="$dir"; dkey="$(basename "$dir")" ;; esac
 probe="$(basename "${dils[0]}" .dil)"
 tag=""; [ "$style" = material ] || tag="-$style"
 work="$root/build/dtest-$dkey-$probe$tag$suffix"

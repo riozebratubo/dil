@@ -14389,12 +14389,14 @@ C:\DIL\1.0.0\installed.txt     written last (version, commit, date)
 
 Nothing needs installing by hand. An app's `CMakeLists.txt` includes
 `dil-use.cmake` (the repository root) before `project()` and `${DIL_DIR}/CMakeLists.txt`
-after it -- an app outside this repository through `find-dil.cmake`, which first finds the DIL
+after it -- through `find-dil.cmake`, which first finds the DIL
 checkout (BUILD.md, "Which DIL builds an app"):
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../find-dil.cmake)   # samples/: ../../dil-use.cmake
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
 project(myapp LANGUAGES CXX C)
 include(${DIL_DIR}/CMakeLists.txt)
 ```

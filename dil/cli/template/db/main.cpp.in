@@ -1,0 +1,11 @@
+#include "dil/app/dil_app.h"
+
+#include "main.dil.h"
+#include "src/store.h"
+
+// The same on every platform: run() builds the screen and returns when the app closes.
+int dil_main(dil::Application& app)
+{
+    store::open();   // before the first frame, which then shows the notes
+    return app.run<ui::Main>();
+}

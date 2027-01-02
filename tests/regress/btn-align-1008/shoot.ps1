@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    One portrait shot of samples/calculatortheme per variant, with the
+    One portrait shot of the calculatortheme app per variant, with the
     accessibility tree beside it (exact button boxes in dp), into
     build\calctheme-shots\align-<variant>.png/.txt. The previews must be
-    built (tests\apps-calculatortheme\shots.ps1 builds them).
+    built (the app's own tests\shots.ps1 builds them).
 
     .\tests\regress\btn-align-1008\shoot.ps1 [-Variants material2,material]
 #>

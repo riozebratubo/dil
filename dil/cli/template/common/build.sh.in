@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Builds @TITLE@ on Linux and macOS, with DIL's own build.sh.
+#
+#     ./build.sh                           everything this machine can build: the APK and the Linux program,
+#                                          or the APK, the Mac app and the iOS one (for the simulator)
+#     ./build.sh --platform linux --run    one platform; any arguments go to DIL's build.sh as they are
+#     ./build.sh --install                 (its default platform is Android: this is the APK, on the phone)
+#
+# The results are in the DIL checkout's out/. Which checkout: DIL_ROOT, else dil-root.txt here or above,
+# else a folder named dil beside this one or one above it (DIL's BUILD.md, "Which DIL builds an app").
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+is_dil() { [ -f "$1/dil-use.cmake" ] && [ -f "$1/build.sh" ]; }
+
+dil="${DIL_ROOT:-}" from=DIL_ROOT
+d="$here"
+while [ -z "$dil" ]; do
+    if [ -f "$d/dil-root.txt" ]; then
+        from="$d/dil-root.txt"
+        line="$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$from" | grep -v -e '^#' -e '^$' | head -n 1 || true)"
+        [ -n "$line" ] || { echo "$from names no folder" >&2; exit 1; }
+        case "$line" in /*) dil="$line" ;; *) dil="$d/$line" ;; esac
+    fi
+    [ "$d" = / ] && break
+    d="$(dirname "$d")"
+done
+d="$here"
+while [ -z "$dil" ]; do
+    if is_dil "$d"; then dil="$d"; elif is_dil "$d/dil"; then dil="$d/dil"; fi
+    [ "$d" = / ] && break
+    d="$(dirname "$d")"
+done
+[ -n "$dil" ] || { echo "no DIL checkout found: name its folder in DIL_ROOT, or in a dil-root.txt beside this script" >&2; exit 1; }
+is_dil "$dil" || { echo "$from names $dil, which is not a DIL checkout" >&2; exit 1; }
+
+if [ $# -gt 0 ]; then
+    exec "$dil/build.sh" --project "$here" "$@"
+fi
+
+case "$(uname -s)" in
+    Darwin) can="macos ios android" ;;
+    *)      can="linux android" ;;
+esac
+wanted="$(tr -d '\r\n' < "$here/Manifest.json" | sed -n 's/.*"platforms"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p')"
+failed=""
+for p in $can; do
+    case "$wanted" in *"\"$p\""*) ;; *) continue ;; esac
+    echo "== $p"
+    "$dil/build.sh" --project "$here" --platform "$p" || failed="$failed $p"
+done
+[ -z "$failed" ] || { echo "failed:$failed" >&2; exit 1; }

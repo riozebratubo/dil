@@ -13,7 +13,13 @@ cmake_minimum_required(VERSION 3.20)
 project(btguide_tests CXX C)
 
 get_filename_component(APP  "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-get_filename_component(REPO "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+# DIL's checkout (find-dil.cmake, looked for upwards so that the app can be moved; the checkout
+# only: a suite builds against its working tree)
+set(FIND_DIL_NO_USE ON)
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../.. ../../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
+set(REPO "${DIL_ROOT}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -1,0 +1,17 @@
+#pragma once
+
+// The app's data: notes in a SQLite file. The screen reaches it through the Store global
+// (ui/globals.dil), which it keeps up to date. The statements are in store.qry.
+
+#include <string>
+
+namespace store {
+
+// Opens the file in the app's own folder, making or upgrading its tables, and shows what is in it.
+// Once: later calls do nothing.
+void open();
+
+void add(const std::string& text);
+void remove(int id);
+
+} // namespace store

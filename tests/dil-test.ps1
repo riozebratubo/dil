@@ -343,6 +343,9 @@ $ScriptSuites = @(
     # the version (dil_support built once into it), switched to the working tree
     # and back. A few minutes; its own DIL_HOME under build\versions-test.
     'tests\dil-versions\versions-test.ps1',
+    # The dil command-line tool: the apps it starts (three built), its two ways to
+    # install a version (from the working tree, from a stand-in for GitHub).
+    'tests\dil-cli\cli-test.ps1',
 
     # The second 2026-10-23 algorithms review: the HEIF container parser on
     # files written to make it hold or work too much (no Python needed).

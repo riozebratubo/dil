@@ -156,9 +156,10 @@ These need something a fresh checkout or an unattended run doesn't have, so no r
 | `media-zip/` | ZIP writer |
 | `lang-gfx/` | graphics language cases; `shader-values-dtest.ps1`: what a ShaderEffect computes, on OpenGL and on Direct3D 11 (Windows only, in `dil-test.ps1`; `regress/dtest-run.ps1 -D3D11` puts both backends in the program) |
 | `lang-logic-types/` | logic, types and declarations cases |
-| `apps-calculatortheme/` | calculator theme drawer swipe |
+| `apps-calculatortheme/` | a SwipeDelegate inside an open Drawer, found building the calculatortheme app |
 | `apps-calculator/` | the calculator's expression engine and key machine |
 | `build-manifest/` | the central `Manifest.json`: each platform's reader (run in CMake script mode) merges it under the platform manifest, the version from it, the build-all scripts' discovery (`tools/windows/dil-manifest.ps1`, `tools/linux/manifest_apps.py`) and the Android label |
+| `dil-cli/` | the `dil` command-line tool: the apps `--create` writes (plain, `--add-db`, `--from-skeleton`) and four of them built for Windows, `--list`, `--set-dil-root` (in a registry key of its own), and `--install` / `--install-local` into a `DIL_HOME` of its own; `-Part quick` leaves the builds out |
 | `dil-versions/` | installed DIL versions: `dil-install.cmake` from a throwaway repository's tag (refusals, the install, `-List`), `dil-use.cmake`'s choice (a version, `local`, `DIL_LOCAL`, errors), and an app built for Windows on the version, its `dil_support` built once and reused, switched to the working tree and back |
 | `desktop-system/` | `dil::autostart`, `dil::volume`, `dil::sysstats`, `dil::nowplaying` against the machine it runs on; the nowplaying publisher over a stub backend |
 | `runtime-dyn/` | `dil::dyn` data layouts, the preview's layout reload, the schema |

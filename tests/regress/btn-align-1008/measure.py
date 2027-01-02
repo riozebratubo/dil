@@ -17,7 +17,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.path.join(HERE, '..', '..', '..', 'build', 'calctheme-shots')
 
-# The simple pad's key centres on the shots, from tests/apps-calculatortheme/shots.ps1.
+# The simple pad's key centres on the shots, from the calculatortheme app's tests/shots.ps1.
 COLS = [60, 170, 280, 388]
 ROWS = [456, 566, 674, 784, 894]
 KEYS = {

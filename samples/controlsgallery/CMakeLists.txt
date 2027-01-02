@@ -3,16 +3,21 @@
 #
 # One component per page of the guide (gallery.dil), each a whole screen, so
 # the preview shoots any of them by name. Every DIL style is a variant of this
-# one project, as samples/calculatortheme is:
+# one project:
 #
 #     .\build.ps1 samples\controlsgallery -Variant material
 #     .\tools\preview.ps1 -Project samples\controlsgallery -Variant material GalleryButtons --shot b.bmp
 #     .\tools\docs-guides\dil-controls\shoot.ps1        # every page, every style
 #
 cmake_minimum_required(VERSION 3.22)
+# Which DIL: find-dil.cmake, looked for upwards so that this folder can be moved (BUILD.md,
+# "Which DIL builds an app"). Before project(); it sets DIL_DIR, included below.
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
 project(controlsgallery VERSION 0.1.0 LANGUAGES CXX C)
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../dil/CMakeLists.txt)
+include(${DIL_DIR}/CMakeLists.txt)
 
 set(DIL_APP_VARIANTS ${DIL_STYLES})
 

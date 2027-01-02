@@ -4,6 +4,12 @@
 #     cmake -DVERSION=1.0.0 -DFORCE=ON -P dil-install.cmake   # throw it away and install it again
 #     cmake -DLIST=ON -P dil-install.cmake              # what is installed
 #     cmake -DVERSION=1.2 -P dil-install.cmake          # a selector: the version it picks (DIL_VERSIONS.md)
+#     cmake -DVERSION=1.0.0.8 -DLOCAL=ON -P dil-install.cmake  # this checkout's files as they are now, as 1.0.0.8
+#     cmake -DVERSION=1.0.0 -DGITHUB=ON -P dil-install.cmake   # the tag on GitHub, whatever this clone has fetched
+#
+# LOCAL needs no tag and no commit: it takes the working tree (new files too, ignored ones not), and the
+# installed copy's dil_version.h is made to say the version asked for; the checkout is left as it is.
+# GITHUB reads the tags of DIL_GITHUB_REPO (a variable, or the environment's; default DIL's repository).
 #
 # dil-install.ps1 / dil-install.sh are the same thing with a CMake found for you. dil-use.cmake includes
 # this file and calls dil_install_ensure() when an app's Manifest.json names a version that is not
@@ -41,6 +47,15 @@ if(NOT DIL_INSTALL_REPO)
         file(TO_CMAKE_PATH "$ENV{DIL_INSTALL_REPO}" DIL_INSTALL_REPO)
     else()
         set(DIL_INSTALL_REPO "${CMAKE_CURRENT_LIST_DIR}")
+    endif()
+endif()
+
+# Where -DGITHUB=ON looks for versions.
+if(NOT DIL_GITHUB_REPO)
+    if(DEFINED ENV{DIL_GITHUB_REPO} AND NOT "$ENV{DIL_GITHUB_REPO}" STREQUAL "")
+        set(DIL_GITHUB_REPO "$ENV{DIL_GITHUB_REPO}")
+    else()
+        set(DIL_GITHUB_REPO "https://github.com/riozebratubo/dil.git")
     endif()
 endif()
 
@@ -173,6 +188,29 @@ function(dil_version_selector out sel)
     endif()
 endfunction()
 
+# dil_version_match(<out> <prefix> <name>...): the newest version among the names whose first parts (build 0
+# when it has three) are <prefix>'s (dil_version_selector), "" when there is none. Names that are not
+# versions are passed over.
+function(dil_version_match out prefix)
+    set(_n "(0|[1-9][0-9]*)")
+    set(_matching "")
+    foreach(_v IN LISTS ARGN)
+        if(_v MATCHES "^${_n}\\.${_n}\\.${_n}$")
+            set(_full "${_v}.0.")
+        elseif(_v MATCHES "^${_n}\\.${_n}\\.${_n}\\.${_n}$")
+            set(_full "${_v}.")
+        else()
+            continue()
+        endif()
+        string(FIND "${_full}" "${prefix}." _at)
+        if(_at EQUAL 0)
+            list(APPEND _matching "${_v}")
+        endif()
+    endforeach()
+    dil_version_max(_best ${_matching})
+    set(${out} "${_best}" PARENT_SCOPE)
+endfunction()
+
 # dil_version_resolve(<out> <selector>)
 #
 # <out> gets the version <selector> picks: the newest of the versions it matches among this repository's
@@ -201,23 +239,7 @@ function(dil_version_resolve out selector)
             endif()
         endforeach()
     endif()
-    # The matching ones: a version whose first parts (build 0 when it has three) are the prefix's.
-    set(_n "(0|[1-9][0-9]*)")
-    set(_matching "")
-    foreach(_v IN LISTS _names)
-        if(_v MATCHES "^${_n}\\.${_n}\\.${_n}$")
-            set(_full "${_v}.0.")
-        elseif(_v MATCHES "^${_n}\\.${_n}\\.${_n}\\.${_n}$")
-            set(_full "${_v}.")
-        else()
-            continue()
-        endif()
-        string(FIND "${_full}" "${_prefix}." _at)
-        if(_at EQUAL 0)
-            list(APPEND _matching "${_v}")
-        endif()
-    endforeach()
-    dil_version_max(_best ${_matching})
+    dil_version_match(_best "${_prefix}" ${_names})
     if(_best STREQUAL "")
         if(_prefix MATCHES "^[^.]+\\.[^.]+\\.[^.]+\\.[^.]+$")
             set(_what "${_prefix}")
@@ -252,6 +274,10 @@ endfunction()
 # An installed version whose tag has moved since (made again, or another one fetched): said, not
 # acted on -- the install is what apps were built with, and only -Force replaces it.
 function(_dil_install_check_tag version mark)
+    file(STRINGS "${mark}" _local REGEX "^source local$")
+    if(_local)
+        return()   # the working tree, installed on purpose: no tag to agree with
+    endif()
     find_package(Git QUIET)
     if(NOT GIT_EXECUTABLE)
         return()
@@ -267,12 +293,34 @@ function(_dil_install_check_tag version mark)
     endif()
 endfunction()
 
-# dil_install_ensure(<version> <out_root> [FORCE])
+# Makes <root>'s dil/dil_version.h say <version>: the string, three parts when the build is 0, and the
+# four numbers.
+function(_dil_install_stamp root version)
+    string(REPLACE "." ";" _p "${version}.0")
+    list(GET _p 0 _major)
+    list(GET _p 1 _minor)
+    list(GET _p 2 _patch)
+    list(GET _p 3 _build)
+    set(_string "${_major}.${_minor}.${_patch}")
+    if(NOT _build EQUAL 0)
+        string(APPEND _string ".${_build}")
+    endif()
+    file(READ "${root}/dil/dil_version.h" _h)
+    foreach(_k MAJOR MINOR PATCH BUILD)
+        string(TOLOWER "${_k}" _lk)
+        string(REGEX REPLACE "#define DIL_VERSION_${_k} [0-9]+" "#define DIL_VERSION_${_k} ${_${_lk}}" _h "${_h}")
+    endforeach()
+    string(REGEX REPLACE "#define DIL_VERSION_STRING \"[^\"]*\"" "#define DIL_VERSION_STRING \"${_string}\"" _h "${_h}")
+    file(WRITE "${root}/dil/dil_version.h" "${_h}")
+endfunction()
+
+# dil_install_ensure(<version> <out_root> [FORCE] [TREE <tree> COMMIT <commit>])
 #
 # <out_root> gets <DIL_HOME>/<version>, installed: as it was, or made now. One install at a time per
-# version (a lock beside the folder); one that waited finds it done.
+# version (a lock beside the folder); one that waited finds it done. With TREE, a git tree of the
+# working tree (dil_install_local) is installed in place of the tag's, and stamped with the version.
 function(dil_install_ensure version out_root)
-    cmake_parse_arguments(_a "FORCE" "" "" ${ARGN})
+    cmake_parse_arguments(_a "FORCE" "TREE;COMMIT" "" ${ARGN})
     dil_install_check_version("${version}")
     dil_install_home(_home)
     set(_root "${_home}/${version}")
@@ -305,9 +353,16 @@ function(dil_install_ensure version out_root)
         message(FATAL_ERROR "DIL install: git was not found; installing DIL ${version} takes its tag from "
                             "${DIL_INSTALL_REPO}")
     endif()
-    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" rev-parse -q --verify
-                            "refs/tags/${version}^{commit}"
-                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _commit ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(_a_TREE)
+        set(_rc 0)
+        set(_commit "${_a_COMMIT}")
+        set(_src "${_a_TREE}")
+    else()
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" rev-parse -q --verify
+                                "refs/tags/${version}^{commit}"
+                        RESULT_VARIABLE _rc OUTPUT_VARIABLE _commit ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+        set(_src "${_commit}")
+    endif()
     if(NOT _rc EQUAL 0 OR _commit STREQUAL "")
         message(FATAL_ERROR "DIL install: there is no tag \"${version}\" in ${DIL_INSTALL_REPO}. A DIL version "
                             "is installed from the tag of the same name (`git tag ${version} <commit>`, no "
@@ -324,7 +379,7 @@ function(dil_install_ensure version out_root)
     # output into another process portably.
     set(_tar "${_home}/${version}.tar")
     _dil_install_run("git archive ${version}"
-        "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" archive --format=tar -o "${_tar}" "${_commit}" dil)
+        "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" archive --format=tar -o "${_tar}" "${_src}" dil)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${_tar}" WORKING_DIRECTORY "${_root}"
                     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
     file(REMOVE "${_tar}")
@@ -348,12 +403,12 @@ function(dil_install_ensure version out_root)
     set(_scripts LICENSE build.ps1 build.sh build.bat deploy.bat deploy.sh dil-use.cmake dil-install.cmake
                  dil-install.ps1 dil-install.sh find-dil.cmake keys tools/windows tools/linux tools/macos tools/ios
                  tools/android tools/variants.ps1 tools/variants.py tools/dil-root.ps1 tools/dil-root.sh)
-    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" ls-tree --name-only "${_commit}" -- ${_scripts}
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" ls-tree --name-only "${_src}" -- ${_scripts}
                     RESULT_VARIABLE _rc OUTPUT_VARIABLE _have ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
     string(REPLACE "\n" ";" _have "${_have}")
     if(_rc EQUAL 0 AND _have)
         _dil_install_run("git archive ${version} (the build scripts)"
-            "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" archive --format=tar -o "${_tar}" "${_commit}" ${_have})
+            "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}" archive --format=tar -o "${_tar}" "${_src}" ${_have})
         execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${_tar}" WORKING_DIRECTORY "${_root}"
                         RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
         file(REMOVE "${_tar}")
@@ -366,6 +421,9 @@ function(dil_install_ensure version out_root)
     set(_vh "${_root}/dil/dil_version.h")
     if(NOT EXISTS "${_vh}")
         message(FATAL_ERROR "DIL install: tag ${version} has no dil/dil_version.h")
+    endif()
+    if(_a_TREE)
+        _dil_install_stamp("${_root}" "${version}")
     endif()
     file(STRINGS "${_vh}" _line REGEX "#define DIL_VERSION_STRING ")
     set(_says "")
@@ -407,8 +465,188 @@ function(dil_install_ensure version out_root)
     endif()
 
     string(TIMESTAMP _now "%Y-%m-%dT%H:%M:%S")
-    file(WRITE "${_mark}" "version ${version}\ncommit ${_commit}\ninstalled ${_now}\nfrom ${DIL_INSTALL_REPO}\n")
+    set(_from "${DIL_INSTALL_REPO}")
+    if(DIL_INSTALL_FROM)
+        set(_from "${DIL_INSTALL_FROM}")
+    endif()
+    set(_text "version ${version}\ncommit ${_commit}\ninstalled ${_now}\nfrom ${_from}\n")
+    if(DIL_INSTALL_SOURCE)
+        string(APPEND _text "source ${DIL_INSTALL_SOURCE}\n")
+    endif()
+    if(DIL_INSTALL_CHANGED)
+        string(APPEND _text "changed yes\n")   # LOCAL: dil/ was not what that commit has
+    endif()
+    file(WRITE "${_mark}" "${_text}")
     message(STATUS "DIL install: ${version} done (${_root})")
+endfunction()
+
+# <out> gets a new empty folder of this run's own, in the system's temporary one.
+function(_dil_install_tmp out)
+    set(_t "$ENV{TMPDIR}")
+    if(CMAKE_HOST_WIN32)
+        set(_t "$ENV{TEMP}")
+    endif()
+    if(_t STREQUAL "")
+        set(_t "/tmp")
+    endif()
+    file(TO_CMAKE_PATH "${_t}" _t)
+    string(RANDOM LENGTH 12 _r)
+    file(MAKE_DIRECTORY "${_t}/dil-install-${_r}")
+    set(${out} "${_t}/dil-install-${_r}" PARENT_SCOPE)
+endfunction()
+
+# The install itself in a CMake of its own (this script again, with <args>), so <tmp> is deleted
+# whether it worked or not.
+function(_dil_install_child tmp)
+    set(_defs "")
+    if(DIL_HOME)
+        list(APPEND _defs "-DDIL_HOME=${DIL_HOME}")
+    endif()
+    if(FORCE)
+        list(APPEND _defs -DFORCE=ON)
+    endif()
+    execute_process(COMMAND ${ARGN} ${_defs} -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" RESULT_VARIABLE _rc)
+    file(REMOVE_RECURSE "${tmp}")
+    if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR "DIL install: failed (above)")
+    endif()
+endfunction()
+
+# dil_install_local(<version>): the checkout's working tree, installed as <version>.
+#
+# What a commit made now would hold, as a git tree: built with a copy of the index and an object folder
+# of its own, both temporary, so the checkout's index, refs and objects stay as they are.
+function(dil_install_local version)
+    dil_install_check_version("${version}")
+    string(REPLACE "." ";" _parts "${version}")
+    list(REMOVE_AT _parts 0)
+    foreach(_p IN LISTS _parts)
+        string(LENGTH "${_p}" _len)
+        if(_len GREATER 2)
+            message(FATAL_ERROR "DIL version \"${version}\": minor, patch and build are each under 100 (dil/dil_version.h)")
+        endif()
+    endforeach()
+    dil_install_home(_home)
+    if(EXISTS "${_home}/${version}/installed.txt" AND NOT FORCE)
+        message(FATAL_ERROR "DIL ${version} is installed already (${_home}/${version}); ask for a reinstall "
+                            "(-Force, --force) to replace it with the working tree")
+    endif()
+    find_package(Git QUIET)
+    if(NOT GIT_EXECUTABLE)
+        message(FATAL_ERROR "DIL install: git was not found; installing a checkout takes its files through git")
+    endif()
+    set(_git "${GIT_EXECUTABLE}" -C "${DIL_INSTALL_REPO}")
+    execute_process(COMMAND ${_git} rev-parse --show-toplevel HEAD RESULT_VARIABLE _rc OUTPUT_VARIABLE _said
+                    ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+    string(REPLACE "\n" ";" _said "${_said}")
+    if(NOT _rc EQUAL 0 OR NOT EXISTS "${DIL_INSTALL_REPO}/dil/dil_version.h")
+        message(FATAL_ERROR "DIL install: ${DIL_INSTALL_REPO} is not a git checkout of DIL; the working tree is "
+                            "installed from one")
+    endif()
+    list(GET _said 0 _top)
+    list(GET _said 1 _commit)
+    get_filename_component(_here "${DIL_INSTALL_REPO}" REALPATH)
+    get_filename_component(_top "${_top}" REALPATH)
+    if(NOT _here STREQUAL _top)
+        message(FATAL_ERROR "DIL install: ${DIL_INSTALL_REPO} is inside another git repository (${_top}), not a "
+                            "checkout of its own")
+    endif()
+    foreach(_what index objects)
+        execute_process(COMMAND ${_git} rev-parse --git-path ${_what} OUTPUT_VARIABLE _p OUTPUT_STRIP_TRAILING_WHITESPACE)
+        get_filename_component(_${_what} "${_p}" ABSOLUTE BASE_DIR "${DIL_INSTALL_REPO}")
+    endforeach()
+
+    _dil_install_tmp(_tmp)
+    file(MAKE_DIRECTORY "${_tmp}/objects")
+    if(EXISTS "${_index}")
+        configure_file("${_index}" "${_tmp}/index" COPYONLY)
+    endif()
+    set(ENV{GIT_INDEX_FILE} "${_tmp}/index")
+    set(ENV{GIT_OBJECT_DIRECTORY} "${_tmp}/objects")
+    set(ENV{GIT_ALTERNATE_OBJECT_DIRECTORIES} "${_objects}")
+    execute_process(COMMAND ${_git} add -A -- . ":(exclude)samples" ":(exclude)tests" ":(exclude)docs"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+    if(_rc EQUAL 0)
+        execute_process(COMMAND ${_git} write-tree RESULT_VARIABLE _rc OUTPUT_VARIABLE _tree ERROR_VARIABLE _out
+                        OUTPUT_STRIP_TRAILING_WHITESPACE)
+    endif()
+    if(NOT _rc EQUAL 0)
+        file(REMOVE_RECURSE "${_tmp}")
+        message(FATAL_ERROR "DIL install: git could not take the working tree's files:\n${_out}")
+    endif()
+    execute_process(COMMAND ${_git} rev-parse "${_tree}:dil" OUTPUT_VARIABLE _now ERROR_QUIET)
+    execute_process(COMMAND ${_git} rev-parse "HEAD:dil" OUTPUT_VARIABLE _had ERROR_QUIET)
+    set(_changed "")
+    set(_say "")
+    if(NOT _now STREQUAL _had)
+        set(_changed -DDIL_INSTALL_CHANGED=ON)
+        set(_say ", with its uncommitted changes")
+    endif()
+    message(STATUS "DIL install: the working tree of ${DIL_INSTALL_REPO}${_say}")
+    _dil_install_child("${_tmp}" "${CMAKE_COMMAND}" "-DVERSION=${version}" "-DTREE=${_tree}" "-DCOMMIT=${_commit}"
+                       "-DDIL_INSTALL_REPO=${DIL_INSTALL_REPO}" -DDIL_INSTALL_SOURCE=local ${_changed})
+endfunction()
+
+# dil_install_github(<version or selector>): the version's tag in DIL_GITHUB_REPO, fetched alone.
+function(dil_install_github selector)
+    dil_version_selector(_prefix "${selector}")
+    find_package(Git QUIET)
+    if(NOT GIT_EXECUTABLE)
+        message(FATAL_ERROR "DIL install: git was not found; it fetches the version from ${DIL_GITHUB_REPO}")
+    endif()
+    set(ENV{GIT_TERMINAL_PROMPT} 0)   # a repository that wants a password is an error, not a question
+    message(STATUS "DIL install: looking for \"${selector}\" in ${DIL_GITHUB_REPO}")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" ls-remote --tags --refs "${DIL_GITHUB_REPO}"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
+    if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR "DIL install: could not read the versions of ${DIL_GITHUB_REPO}:\n${_err}")
+    endif()
+    string(REGEX MATCHALL "refs/tags/[^\r\n]+" _refs "${_out}")
+    set(_names "")
+    foreach(_r IN LISTS _refs)
+        string(REPLACE "refs/tags/" "" _r "${_r}")
+        _dil_install_is_version(_ok "${_r}")
+        if(_ok)
+            list(APPEND _names "${_r}")
+        endif()
+    endforeach()
+    dil_version_match(_version "${_prefix}" ${_names})
+    if(_version STREQUAL "")
+        if(_names)
+            list(SORT _names COMPARE NATURAL)
+            string(REPLACE ";" ", " _names "${_names}")
+            set(_there "It has: ${_names}.")
+        else()
+            set(_there "It has no versions at all yet (no tag like 1.0.0).")
+        endif()
+        message(FATAL_ERROR "DIL \"${selector}\": no such version in ${DIL_GITHUB_REPO}. ${_there}")
+    endif()
+    dil_install_home(_home)
+    set(_mark "${_home}/${_version}/installed.txt")
+    dil_install_dilc(_dilc "${_home}/${_version}")
+    if(EXISTS "${_mark}" AND EXISTS "${_dilc}" AND NOT FORCE)
+        file(STRINGS "${_mark}" _local REGEX "^source local$")
+        if(_local)
+            message(FATAL_ERROR "DIL ${_version} is installed already, from a working tree (${_home}/${_version}); ask "
+                                "for a reinstall (-Force, --force) to replace it with GitHub's")
+        endif()
+        message("DIL ${_version} is installed already: ${_home}/${_version}")
+        return()
+    endif()
+    _dil_install_tmp(_tmp)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" init -q --bare "${_tmp}/repo" RESULT_VARIABLE _rc ERROR_VARIABLE _err)
+    if(_rc EQUAL 0)
+        message(STATUS "DIL install: fetching ${_version}")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${_tmp}/repo" fetch -q --depth 1 --no-tags "${DIL_GITHUB_REPO}"
+                                "refs/tags/${_version}:refs/tags/${_version}"
+                        RESULT_VARIABLE _rc ERROR_VARIABLE _err)
+    endif()
+    if(NOT _rc EQUAL 0)
+        file(REMOVE_RECURSE "${_tmp}")
+        message(FATAL_ERROR "DIL install: could not fetch ${_version} from ${DIL_GITHUB_REPO}:\n${_err}")
+    endif()
+    _dil_install_child("${_tmp}" "${CMAKE_COMMAND}" "-DVERSION=${_version}" -DEXACT=ON "-DDIL_INSTALL_REPO=${_tmp}/repo"
+                       "-DDIL_INSTALL_FROM=${DIL_GITHUB_REPO}" -DDIL_INSTALL_SOURCE=github)
 endfunction()
 
 # The installed versions, one "<version> <commit>" line each, in <out>.
@@ -422,6 +660,10 @@ function(dil_install_list out)
             if(EXISTS "${_home}/${_d}/installed.txt")
                 file(STRINGS "${_home}/${_d}/installed.txt" _c REGEX "^commit ")
                 string(REPLACE "commit " "" _c "${_c}")
+                file(STRINGS "${_home}/${_d}/installed.txt" _local REGEX "^source local$")
+                if(_local)
+                    string(APPEND _c " (a working tree)")
+                endif()
                 list(APPEND _lines "${_d} ${_c}")
             elseif(IS_DIRECTORY "${_home}/${_d}")
                 list(APPEND _lines "${_d} (incomplete: installed again when next asked for)")
@@ -446,7 +688,24 @@ if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
         endif()
     elseif(NOT VERSION)
         message(FATAL_ERROR "usage: cmake -DVERSION=<major.minor.patch[.build] or a selector like 1.2.*> [-DFORCE=ON] [-DDIL_HOME=<dir>] "
-                            "-P dil-install.cmake\n       cmake -DLIST=ON -P dil-install.cmake")
+                            "[-DLOCAL=ON | -DGITHUB=ON] -P dil-install.cmake\n       cmake -DLIST=ON -P dil-install.cmake")
+    elseif(LOCAL AND GITHUB)
+        message(FATAL_ERROR "DIL install: LOCAL (the working tree) or GITHUB, not both")
+    elseif(LOCAL)
+        dil_install_local("${VERSION}")
+    elseif(GITHUB)
+        dil_install_github("${VERSION}")
+    elseif(TREE OR EXACT)
+        # This script run by itself (_dil_install_child): the version is settled, what it is made of ready.
+        set(_dil_args "")
+        if(TREE)
+            list(APPEND _dil_args TREE "${TREE}" COMMIT "${COMMIT}")
+        endif()
+        if(FORCE)
+            list(APPEND _dil_args FORCE)
+        endif()
+        dil_install_ensure("${VERSION}" _dil_root ${_dil_args})
+        message("DIL ${VERSION}: ${_dil_root}")
     else()
         # A selector ("1.2") installs the version it picks, as an app's configure would.
         dil_version_resolve(_dil_version "${VERSION}")

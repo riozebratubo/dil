@@ -11,9 +11,14 @@
 #     .\tools\preview.ps1 -Project samples\btprobe    # the screen only: no Bluetooth off the phone
 #
 cmake_minimum_required(VERSION 3.22)
+# Which DIL: find-dil.cmake, looked for upwards so that this folder can be moved (BUILD.md,
+# "Which DIL builds an app"). Before project(); it sets DIL_DIR, included below.
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
 project(btprobe CXX C)
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../dil/CMakeLists.txt)
+include(${DIL_DIR}/CMakeLists.txt)
 
 # btprobe_rows.cpp names the generated row type, so it is its own translation
 # unit (see the note at its top); the preview compiles it through

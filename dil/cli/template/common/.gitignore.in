@@ -1,0 +1,7 @@
+# where DIL is on this machine
+dil-root.txt
+
+build/
+out/
+*.keystore
+*.jks

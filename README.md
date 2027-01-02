@@ -139,7 +139,15 @@ Linux and macOS.
 
 ## Your own app
 
-Copy [`samples/blank`](samples/blank), then rename `blank.dil`, the component inside it, and
+The [`dil` tool](dil/cli/README.md) starts one, for every platform, with its build scripts:
+
+```powershell
+.\update-dil-cli.ps1                          # builds the tool (./update-dil-cli.sh on Linux and macOS)
+.\dil.exe --create ..\myapp                  # --add-db for a SQLite database
+.\dil.exe --create ..\myapp --from-skeleton  # with settings, themes and a database
+```
+
+Or by hand: copy [`samples/blank`](samples/blank), then rename `blank.dil`, the component inside it, and
 the name and id in each platform's manifest. [Creating an app](docs/CREATING_AN_APP.md)
 goes from there to a finished app, one step at a time.
 
@@ -206,6 +214,7 @@ differs by platform; the [reference](dil/README.md) says where each one works.
 | | |
 | --- | --- |
 | [`blank`](samples/blank) | the template for a new app |
+| [`appskeleton`](samples/appskeleton) | a fuller start: settings page, themes, SQLite, toasts |
 | [`demo`](samples/demo) | a tour of the language and the controls |
 | [`notes`](samples/notes) | a small notes app with no C++ of its own beyond `main.cpp` |
 | [`habits`](samples/habits) | the app that Creating an app builds |

@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.22)
+# Which DIL: the checkout find-dil.cmake finds, and in it what Manifest.json's "dil" says. Before
+# project(): it picks the toolchain file too.
+include(${CMAKE_CURRENT_SOURCE_DIR}/find-dil.cmake)
+project(@SLUG@ LANGUAGES CXX C)
+
+include(${DIL_DIR}/CMakeLists.txt)
+
+# The app's own C++, for the app and for the desktop preview, which builds it only when told to
+# (PREVIEW_HARNESS).
+set(_app_cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/store.cpp)
+
+# The first .dil is the app's screen: the one main.cpp runs and the preview opens.
+# QUERIES: dilc checks each statement against the schema and writes its C++; SQLite comes with it.
+dil_app(
+    SOURCES         main.cpp ${_app_cpp}
+    DIL             ${CMAKE_CURRENT_SOURCE_DIR}/ui/main.dil
+                    ${CMAKE_CURRENT_SOURCE_DIR}/ui/globals.dil
+    QUERIES         ${CMAKE_CURRENT_SOURCE_DIR}/src/store.qry
+    INCLUDES        ${CMAKE_CURRENT_SOURCE_DIR}
+    PREVIEW_HARNESS ${_app_cpp})
+
+# store.cpp includes headers the build writes: a clean build makes them first.
+set_source_files_properties(${_app_cpp} PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/gen/store.qry.h")

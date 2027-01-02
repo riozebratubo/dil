@@ -22,6 +22,8 @@
     .\dil-install.ps1 1.0.0
     .\dil-install.ps1 1.0.0 -Force
     .\dil-install.ps1 1.*          # a selector: the newest 1.x.x.x (DIL_VERSIONS.md)
+    .\dil-install.ps1 1.0.0.8 -Local # this checkout's files as they are now, as 1.0.0.8 (no tag needed)
+    .\dil-install.ps1 1.0.0 -GitHub  # the tag on GitHub, whatever this clone has fetched
     .\dil-install.ps1 -List
 #>
 [CmdletBinding()]
@@ -29,6 +31,10 @@ param(
     [Parameter(Position = 0)] [string] $Version,
     [switch] $Force,
     [switch] $List,
+    # The working tree, uncommitted changes included, installed as $Version.
+    [switch] $Local,
+    # The version's tag in DIL's GitHub repository ($env:DIL_GITHUB_REPO names another).
+    [switch] $GitHub,
     # Where versions go; the default is $env:DIL_HOME, else C:\DIL.
     [string] $DilHome
 )
@@ -55,8 +61,10 @@ if ($DilHome) { $defs += "-DDIL_HOME=$($DilHome -replace '\\', '/')" }
 if ($List) {
     & $cmake -DLIST=ON @defs -P $script
 } else {
-    if (-not $Version) { throw 'usage: .\dil-install.ps1 <version> [-Force] [-DilHome <dir>]   or   .\dil-install.ps1 -List' }
+    if (-not $Version) { throw 'usage: .\dil-install.ps1 <version> [-Local | -GitHub] [-Force] [-DilHome <dir>]   or   .\dil-install.ps1 -List' }
     if ($Force) { $defs += '-DFORCE=ON' }
+    if ($Local) { $defs += '-DLOCAL=ON' }
+    if ($GitHub) { $defs += '-DGITHUB=ON' }
     & $cmake "-DVERSION=$Version" @defs -P $script
 }
 exit $LASTEXITCODE

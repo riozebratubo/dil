@@ -1,0 +1,19 @@
+// What the screens and the C++ share. src/store.cpp sets the properties and does the work.
+
+native {
+#include "src/store.h"
+}
+
+struct Note {
+    id: int
+    text: string
+}
+
+global Store {
+    readonly property list<Note> notes: []      // newest first
+    readonly property string problem: ""        // what the last call ran into; "" when it went well
+
+    function open() native "store::open"
+    function add(text: string) native "store::add"
+    function remove(id: int) native "store::remove"
+}

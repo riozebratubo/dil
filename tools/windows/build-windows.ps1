@@ -63,6 +63,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $root 'tools\dil-root.ps1')   # Clear-MovedDilBuild
 
 # The tree these scripts are (a repo clone or an install): an app's CMakeLists.txt takes
 # dil-use.cmake from it (apps outside this repository), so it builds against this tree's dil/.
@@ -165,6 +166,7 @@ if ($record -and -not $Clean) {
 }
 
 if ($Clean -and (Test-Path $build)) { Remove-Item $build -Recurse -Force }
+Clear-MovedDilBuild $build $projectDir
 New-Item -ItemType Directory -Force -Path $build, $out | Out-Null
 
 # ---------------------------------------------------------------------------

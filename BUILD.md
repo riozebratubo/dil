@@ -144,17 +144,23 @@ build (`DIL_ROOT_SET_BY_SCRIPT` marks it).
 
 **Without the scripts** -- Visual Studio, CLion, Zed, `cmake` by hand -- the app's
 `CMakeLists.txt` includes **`find-dil.cmake`** before `project()`. Copy it from this
-repository's root into the app's repository (one copy serves every app there) and include it by
-its path from the app:
+repository's root into the app's repository (one copy serves every app there) and let the app look
+for it, so that the app can be moved to another folder:
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../find-dil.cmake)   # the app repository's copy
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
 project(myapp LANGUAGES CXX C)
 include(${DIL_DIR}/CMakeLists.txt)
 ```
 
-It looks the same way: `-DDIL_ROOT=<folder>` (an IDE's CMake settings), then `DIL_ROOT` (what the
+`find_file` takes the `find-dil.cmake` of `-DDIL_ROOT` or `DIL_ROOT` first -- the build scripts
+set it, so with them an app builds from any folder, with no copy at all -- then the nearest in the
+four folders above the app, or in a folder named `dil` in one of them.
+
+`find-dil.cmake` looks the same way: `-DDIL_ROOT=<folder>` (an IDE's CMake settings), then `DIL_ROOT` (what the
 build scripts set), then `dil-root.txt`; then, in place of 4, a DIL checkout at or above the
 app's folder, or a folder named `dil` beside one of those folders. So a repository of apps
 cloned next to `dil` needs no setup at all. It includes the checkout's `dil-use.cmake`, which
@@ -171,8 +177,9 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../../find-dil.cmake)
 include(${DIL_ROOT}/dil/CMakeLists.txt)
 ```
 
-The apps in this repository (`samples\`) include `dil-use.cmake` directly: they always build
-with the checkout they are in.
+The apps in this repository (`samples\`) have the same lines: a sample can be moved to a
+repository of apps, and an app into `samples\`, unchanged. A build folder is named after the app
+only, so the build scripts start it again when the app in it was in another folder.
 
 ---
 
@@ -213,7 +220,7 @@ build.bat samples\calculator -Debug -Install             & rem debuggable APK, o
 build.bat ..\myapp -Platform windows -LocalDil
 build.bat ..\myapp -Platform windows -LocalDil -Run  & rem start the exe once it is built
 build.bat samples\icons -Platform windows -Compiler msvc
-build.bat samples\calculatortheme -Variant all -Platform windows
+build.bat samples\controlsgallery -Variant all -Platform windows
 
 :: Apps outside the repo
 build.bat D:\work\myapp -Platform windows -LocalDil
@@ -303,8 +310,8 @@ with `-Platform windows`, and `-Run` does nothing for Android.
 .\build.ps1 samples\gfx -Platform windows -OpenGL
 
 # ---- Every variant ---------------------------------------------------------
-.\build.ps1 samples\calculatortheme -Variant all
-.\build.ps1 samples\calculatortheme -Variant all -Platform windows
+.\build.ps1 samples\controlsgallery -Variant all
+.\build.ps1 samples\controlsgallery -Variant all -Platform windows
 ```
 
 `tools\windows\build-windows.ps1` is what `-Platform windows` runs. You can call it

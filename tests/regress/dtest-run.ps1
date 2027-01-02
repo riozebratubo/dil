@@ -56,7 +56,9 @@ if ($PSCmdlet.ParameterSetName -eq 'one') {
     # built over each other and linked each other's generated code.
     $probe = [IO.Path]::GetFileNameWithoutExtension($Dil)
     # The dir's name without '..\' (Windows reads a 'dtest-..' segment as a parent dir).
-    $work  = Join-Path $root ("build\dtest-" + (($Dir -replace '^(\.\.[\\/])+', '') -replace '[\\/]', '-') + "-$probe$styleTag")
+    # A full path (an app's own folder, outside tests\): its last part names it.
+    $dirName = if ([IO.Path]::IsPathRooted($Dir)) { Split-Path $Dir -Leaf } else { $Dir -replace '^(\.\.[\\/])+', '' }
+    $work  = Join-Path $root ("build\dtest-" + ($dirName -replace '[\\/]', '-') + "-$probe$styleTag")
     $exe   = Join-Path $work "$probe-dtest.exe"   # not $Dir: '..\x' put it outside $work, shared
 } else {
     $work = Join-Path $root "build\dtest-bundle-$Name$styleTag"
@@ -86,17 +88,20 @@ if ($D3D11) {
 }
 $ctlCpp = @(Get-ChildItem $ctlGen -Filter '*.cpp' | ForEach-Object { $_.FullName })
 
+# A probe's folder: relative to this one, or full.
+function Get-ProbeDir([string] $d) { if ([IO.Path]::IsPathRooted($d)) { $d } else { Join-Path $PSScriptRoot $d } }
+
 # No two probes with one type name of two layouts (dil-cl.ps1's Test-DilBundleNames).
 Test-DilBundleNames @($Bundle | ForEach-Object {
     $d, $pDil, $pCpp = $_ -split '\|'
-    @{ Suite = $pCpp; Dils = @(Join-Path (Join-Path $PSScriptRoot $d) $pDil) }
+    @{ Suite = $pCpp; Dils = @(Join-Path (Get-ProbeDir $d) $pDil) }
 })
 
 # Each probe: its .dil into a gen dir of its own, then its sources with that dir.
 $ownSets = @()
 foreach ($b in $Bundle) {
     $d, $pDil, $pCpp = $b -split '\|'
-    $here = Join-Path $PSScriptRoot $d
+    $here = Get-ProbeDir $d
     $gen  = if ($Bundle.Count -eq 1) { Join-Path $work 'gen' } else { Join-Path $work ('gen-' + [IO.Path]::GetFileNameWithoutExtension($pDil) + '-' + (Get-DilHash $d)) }
     New-Item -ItemType Directory -Force -Path $gen | Out-Null
     Clear-DilControlsCopy -Gen $gen -Controls $ctlGen

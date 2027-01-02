@@ -10,7 +10,7 @@
     .\tests\apps-calculatortheme\drawer-swipe-dtest.ps1 -Style fluent
 #>
 [CmdletBinding()]
-param([switch] $Quiet, [string] $Style = 'material', [switch] $App)
+param([switch] $Quiet, [string] $Style = 'material')
 
 $ErrorActionPreference = 'Stop'
 
@@ -18,7 +18,7 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $here = $PSScriptRoot
 # One directory per style: the generated controls differ (fluent has a focus
 # ring material lacks), and every .cpp in gen\ is compiled.
-$work = Join-Path $root "build\drawer-swipe-dtest-$Style$(if ($App) { '-app' })"
+$work = Join-Path $root "build\drawer-swipe-dtest-$Style"
 $gen  = Join-Path $work 'gen'
 New-Item -ItemType Directory -Force -Path $gen | Out-Null
 
@@ -38,12 +38,9 @@ $named   = $ctl | ForEach-Object { $_.Name }
 $ctl    += Get-ChildItem (Join-Path $ctlRoot 'common') -Filter '*.dil' |
                Where-Object { $named -notcontains $_.Name }
 
-# -App: the calculator's own screen instead of the probe, driven by
-# app_drawer_swipe_dtest.cpp.
-$screen = if ($App) { Join-Path $root 'samples\calculatortheme\calculatortheme.dil' } else { Join-Path $here 'drawer-swipe-probe.dil' }
+$screen = Join-Path $here 'drawer-swipe-probe.dil'
 foreach ($f in @((Get-Item $screen)) + $ctl) {
-    # -App: the calculator says ACCESSIBILITY, and the checks tap keys by name:.
-    & $dilc $f.FullName -o $gen --controls $ctlRoot --style $style @(if ($App) { '--accessibility' })
+    & $dilc $f.FullName -o $gen --controls $ctlRoot --style $style
     if ($LASTEXITCODE -ne 0) { throw "dilc failed on $($f.Name)" }
 }
 # The screen plus every control and the theme dilc emitted beside it.
@@ -74,10 +71,10 @@ $support = @(Join-Path $root 'dil\support\dil_desktop.cpp')
 $dtest   = @('dil_test', 'dil_test_loop', 'dil_test_main', 'dil_test_screen', 'dil_test_find') |
     ForEach-Object { Join-Path $root "dil\test\$_.cpp" }
 
-$srcs = @((Join-Path $here $(if ($App) { 'app_drawer_swipe_dtest.cpp' } else { 'drawer_swipe_dtest.cpp' }))) + $own + $runtime + $render + $support + $dtest
+$srcs = @((Join-Path $here 'drawer_swipe_dtest.cpp')) + $own + $runtime + $render + $support + $dtest
 $def  = '/DDIL_TEST_HOOKS'
 
-$cl = "cl /nologo /std:c++17 /EHsc /W4 /O2 /D_CRT_SECURE_NO_WARNINGS $def /I$root /I$gen /I$root\samples\calculator " +
+$cl = "cl /nologo /std:c++17 /EHsc /W4 /O2 /D_CRT_SECURE_NO_WARNINGS $def /I$root /I$gen " +
       ($srcs -join ' ') + " /Fe$exe /Fo$work\ /link /INCREMENTAL:NO opengl32.lib user32.lib"
 
 $bat = Join-Path $work 'build.bat'

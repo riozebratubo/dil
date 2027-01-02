@@ -47,8 +47,8 @@
     .\build.ps1 samples\blank -Install
     .\build.ps1 -Project D:\work\my-dil-app -Install
     .\build.ps1 samples\customstyleguide -Variant material -Install
-    .\build.ps1 samples\calculatortheme -Variant all
-    .\build.ps1 samples\calculatortheme -Variant all -Platform windows
+    .\build.ps1 samples\controlsgallery -Variant all
+    .\build.ps1 samples\controlsgallery -Variant all -Platform windows
     .\build.ps1 samples\demo -Abi armeabi-v7a -Install
     .\build.ps1 samples\links -Aab
     .\build.ps1 samples\links -Aab -Armv7
@@ -576,6 +576,7 @@ Write-Host "project     $projectDir"
 if ($Variant) { Write-Host "variant     $Variant" }
 Write-Host ''
 if ($Clean -and (Test-Path $build)) { Remove-Item $build -Recurse -Force }
+Clear-MovedDilBuild $build $projectDir
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 if ($variantFallback -or $labelFromCentral) {
     # The plain manifest with the variant's label and/or Manifest.json's name,
@@ -616,6 +617,7 @@ $lanes = @(@{ Abi = $Abi; Build = $build; So = $soOut; Unstripped = $soIn })
 foreach ($laneAbi in ($abis | Select-Object -Skip 1)) {
     $laneBuild = Join-Path $root "build\$laneAbi-$appFull$modeSuffix"
     if ($Clean -and (Test-Path $laneBuild)) { Remove-Item $laneBuild -Recurse -Force }
+    Clear-MovedDilBuild $laneBuild $projectDir
     Write-Host "lane        $laneAbi -> $laneBuild"
     & $cmake -S $projectDir -B $laneBuild -G Ninja `
         "-DCMAKE_MAKE_PROGRAM=$ninja" `

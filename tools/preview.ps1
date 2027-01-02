@@ -24,7 +24,7 @@
     .\tools\preview.ps1 -Project samples\demo -NoBuild --zoom 0.5 --shot shot.bmp
     .\tools\preview.ps1 -Project samples\demo -NoBuild --list
     .\tools\preview.ps1 -Project samples\notes
-    .\tools\preview.ps1 -Project samples\calculatortheme -Variant fluent
+    .\tools\preview.ps1 -Project samples\controlsgallery -Variant fluent
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -33,7 +33,7 @@ param(
     # The app: its folder, relative to the current folder or full, as build.ps1 built
     # it. Nothing is looked up by name; there is no default.
     [string] $Project = '',
-    # One of the app's variants (a DIL style, for samples\calculatortheme), as
+    # One of the app's variants (a DIL style, for samples\controlsgallery), as
     # build.ps1 -Variant built it: the preview is build\<abi>-<app>-<variant>'s.
     [string] $Variant = '',
 
@@ -130,8 +130,8 @@ if (-not $NoFont) {
 # ---------------------------------------------------------------------------
 
 if (-not $NoBuild) {
-    if (-not (Test-Path (Join-Path $build 'CMakeCache.txt'))) {
-        throw "$build is not configured yet. Run .\build.ps1 $Project$(if ($Variant) { " -Variant $Variant" }) first."
+    if (-not (Test-Path (Join-Path $build 'CMakeCache.txt')) -or (Test-DilBuildMoved $build $projectDir)) {
+        throw "$build is not configured yet for $projectDir. Run .\build.ps1 $Project$(if ($Variant) { " -Variant $Variant" }) first."
     }
 
     $cmakeDir = Get-ChildItem (Join-Path (Get-Sdk) 'cmake') -Directory |

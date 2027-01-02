@@ -267,11 +267,20 @@ repository (SOUNDS-LICENSE.md in each sample).
 
 -------------------------------------------------------------------------------
 
+App Skeleton's font
+-------------------
+
+samples/appskeleton/ui/fonts/opensans.ttf is Open Sans 1.10 ("Digitized data copyright (c)
+2010-2011, Google Corporation"), under the Apache License, Version 2.0
+(LICENSE-Apache-2.0.txt beside it). An app started from that sample ships the font, so it
+ships this notice and that licence too.
+
+-------------------------------------------------------------------------------
+
 Test fonts
 ----------
 
-tests/data/fonts holds two fonts the text and input tests load by path; no app or sample
-ships them. opensans.ttf is Open Sans 1.10 ("Digitized data copyright (c) 2010-2011, Google
+tests/data/fonts holds two fonts the text and input tests load by path. opensans.ttf is Open Sans 1.10 ("Digitized data copyright (c) 2010-2011, Google
 Corporation"), under the Apache License, Version 2.0 (LICENSE-Apache-2.0.txt beside it).
 freesolid6.otf is Font Awesome 6.6.0 Free Solid (Fonticons, Inc.), under the SIL Open Font
 License 1.1 (OFL.txt beside it).

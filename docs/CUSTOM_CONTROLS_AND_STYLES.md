@@ -1315,7 +1315,7 @@ There are three tools, cheapest first:
    `systemFill`, ...), materialyou's whole M3 role set and `Theme.m3("name")`.
    Those names exist only in that style, so a screen that reads them builds only
    there.
-3. **Make the variants the build's business.** `samples/calculatortheme` and
+3. **Make the variants the build's business.** `samples/controlsgallery` and
    this sample build one project per style (`set(DIL_APP_VARIANTS
    ${DIL_STYLES})`, then `STYLE ${DIL_APP_VARIANT}`). CMake can list
    different `.dil` files per variant, which is how part 4 adds the brand
@@ -1699,9 +1699,9 @@ once it's in `STYLES` in the script. Then:
   `samples/fluent` do (both reuse `samples/demo/controls_gallery.dil`), and
   a shots script like `tools/cupertino/cupertino-shots.ps1`, which takes
   `--shot`s light, dark and scrolled through the gallery into PNGs.
-- Build an existing multi-style app in it. `samples/calculatortheme` and this
+- Build an existing multi-style app in it. `samples/controlsgallery` and this
   sample take every style in `DIL_STYLES` as a variant, so
-  `.\build.ps1 samples\calculatortheme -Variant brand` works once the name is
+  `.\build.ps1 samples\controlsgallery -Variant brand` works once the name is
   registered.
 - Look at every control in light and dark, enabled and disabled, with focus
   (Tab through the gallery in the preview), pressed, and right to left.
@@ -1787,6 +1787,6 @@ Rules that keep a shared component portable:
   `dil/controls/cupertino/`, `dil/controls/fluent/`,
   `dil/controls/materialyou/` (springs, shape morphing, dynamic colour),
   `dil/controls/neu/` (every colour from one surface, shadows that follow a lamp).
-- Samples: `samples/customstyleguide` (this guide), `samples/calculatortheme`
-  (one app in every style), `samples/materialyou` (live seed, variant and
+- Samples: `samples/customstyleguide` (this guide), `samples/controlsgallery`
+  (every control, in every style), `samples/materialyou` (live seed, variant and
   contrast), `samples/fluent`, `samples/cupertino`.

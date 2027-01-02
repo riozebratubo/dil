@@ -101,6 +101,12 @@ said), and says both:
 `dil-install.ps1` / `dil-install.sh` take a selector too, and install the version
 it picks.
 
+They install from two other places as well, and so does the [`dil` tool](dil/cli/README.md):
+
+- **`-Local`** (`--local`; `dil --install-local 1.0.0.8`): the checkout's files as they are now, with
+  no tag or commit needed. The installed copy's `dil_version.h` is made to say that version.
+- **`-GitHub`** (`--github`; `dil --install 1.0.0`): the tags on GitHub, whatever this clone has fetched.
+
 Things to know:
 
 - **A new tag is picked up at the next configure.** A plain `cmake --build` doesn't

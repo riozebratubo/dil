@@ -45,6 +45,13 @@ dil/third_party/lldb-*/
 # grammar repos Zed clones beside the .wasm files when it builds the extension
 zed/extension/grammars/*/
 
+# the dil command-line tool update-dil-cli.ps1 / .sh build, and the app `dil --create --from-skeleton`
+# copies on this machine
+/dil.exe
+/dil-linux-*
+/dil-macos
+/dil-skeleton.txt
+
 # the signing keys: private, each machine has its own (the Android build says what to put here)
 /keys/
 *.keystore

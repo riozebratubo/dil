@@ -8,6 +8,11 @@
 #
 #   .\tools\embedded\thermostat-pico.ps1                the RP2350 firmware (a .uf2)
 cmake_minimum_required(VERSION 3.22)
+# Which DIL: find-dil.cmake, looked for upwards so that this folder can be moved (BUILD.md,
+# "Which DIL builds an app"). Before project(); it sets DIL_DIR, included below.
+find_file(FIND_DIL find-dil.cmake PATHS ${DIL_ROOT} $ENV{DIL_ROOT} .. ../.. ../../.. ../../../..
+          PATH_SUFFIXES dil NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH NO_CACHE REQUIRED)
+include(${FIND_DIL})
 
 # A Pico's firmware is built with the Pico SDK, which has to be brought in
 # before project(): it names the compiler.
@@ -21,7 +26,7 @@ if(DIL_BOARD STREQUAL "pico")
     pico_sdk_init()
 endif()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../dil/CMakeLists.txt)
+include(${DIL_DIR}/CMakeLists.txt)
 
 # Glyphs made ahead of time (thermostat-sim.ps1 -Bake writes the file): the
 # device draws them from its flash, and its glyph atlas costs it no memory.
