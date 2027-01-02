@@ -1,0 +1,50 @@
+// Controls audit (eighth): every colour a screen can give one control of its
+// own, set to a green no style has (#00c853) or a magenta (#d500f9) for the
+// second one. tint_probe_dtest.cpp counts the pixels of each inside the
+// control: a style that draws none of it ignores the property.
+TintProbe : Item {
+    id: root
+    width: 900
+    height: 700
+
+    function focusField() { tf.forceActiveFocus() }
+    function focusArea() { ta.forceActiveFocus() }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Button { id: t_button; x: 20; y: 20; text: "Button"; Material.background: "#00c853"; Material.foreground: "#d500f9" }
+    Button { id: t_flat; x: 160; y: 20; text: "Flat"; flat: true; Material.foreground: "#d500f9" }
+    Button { id: t_bg; x: 300; y: 20; text: "Background"; background: "#00c853" }
+    Button { id: t_outline; x: 460; y: 20; text: "Outline"; flat: true; outline: "#00c853"; outlineWidth: 2 }
+    Button { id: t_disabled; x: 600; y: 20; text: "Disabled"; enabled: false; disabledBackground: "#00c853"; disabledTextColor: "#d500f9" }
+
+    Slider { id: t_slider; x: 20; y: 100; width: 300; value: 0.6; tinted: true; tint: "#00c853" }
+    ProgressBar { id: t_progress; x: 360; y: 110; width: 300; value: 0.6; color: "#00c853" }
+    BusyIndicator { id: t_busy; x: 700; y: 90; color: "#00c853" }
+    BusyIndicator { id: t_busyAccent; x: 780; y: 90; Material.accent: "#00c853" }
+
+    Switch { id: t_switch; x: 20; y: 170; text: "Switch"; checked: true; background: "#00c853" }
+    SpinBox { id: t_spin; x: 200; y: 170; value: 5; background: "#00c853"; textColor: "#d500f9"; indicatorColor: "#d500f9" }
+    ComboBox { id: t_combo; x: 400; y: 170; width: 200; model: ["One", "Two"]; textColor: "#d500f9" }
+    Tumbler { id: t_tumbler; x: 640; y: 170; model: 10; textColor: "#d500f9" }
+
+    TabBar {
+        id: t_tabs
+        x: 20
+        y: 260
+        width: 300
+        color: "#00c853"
+        indicatorColor: "#d500f9"
+        TabButton { text: "One" }
+        TabButton { text: "Two" }
+    }
+    PageIndicator { id: t_dots; x: 360; y: 270; count: 5; currentIndex: 1; color: "#00c853"; currentColor: "#d500f9" }
+
+    TextField { id: tf; x: 20; y: 340; width: 260; text: "Field"; placeholderText: "Name"; Material.accent: "#00c853"; color: "#d500f9" }
+    TextArea { id: ta; x: 320; y: 340; width: 260; text: "Area"; placeholderText: "Notes"; Material.accent: "#00c853"; color: "#d500f9" }
+    TextField { id: t_place; x: 620; y: 340; width: 260; placeholderText: "Placeholder"; placeholderColor: "#d500f9" }
+
+    ItemDelegate { id: t_item; x: 20; y: 440; width: 260; text: "Row"; background: "#00c853"; Material.foreground: "#d500f9" }
+    CheckDelegate { id: t_checkd; x: 320; y: 440; width: 260; text: "Check row"; background: "#00c853" }
+    Label { id: t_label; x: 620; y: 450; text: "Label"; color: "#d500f9" }
+}

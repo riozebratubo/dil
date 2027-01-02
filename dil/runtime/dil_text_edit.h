@@ -30,6 +30,19 @@ std::string    utf8_of(const std::u32string& s, size_t from = 0,
 std::string clipboard_text();
 void        set_clipboard_text(const std::string& text);
 
+// A clipboard of the process's own for the editors, in place of the system's:
+// what a dil::test screen turns on, so that a test's Ctrl+C neither replaces
+// what the person at the machine had copied nor reads what another test, or
+// another program, put there (controls audit 2027-01-01g: a probe's copy took
+// the place of the user's, and a busy clipboard made its pastes come back
+// empty). private_text() is what was last copied, for a test to look at or
+// to set.
+namespace clipboard {
+void         set_private(bool on);
+bool         is_private();
+std::string& private_text();
+} // namespace clipboard
+
 class TextInput;
 
 // The input method, which a platform's glue drives: dil_android.cpp through its

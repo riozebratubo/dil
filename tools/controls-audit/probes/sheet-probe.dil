@@ -1,0 +1,19 @@
+// Controls audit (eighth): a BottomSheet in an ApplicationWindow, opened for
+// the first time and again (sheet_probe_dtest.cpp prints its height by frame).
+SheetProbe : ApplicationWindow {
+    id: root
+    width: 400
+    height: 800
+    property int cmd: 0
+    property real sheetH: sheet.sheetHeight
+    property real ownH: sheet.height
+    onCmdChanged: {
+        if root.cmd == 1 { sheet.open() }
+        else if root.cmd == 2 { sheet.close() }
+    }
+    Label { text: "A page" }
+    BottomSheet {
+        id: sheet
+        Label { text: "A sheet"; height: 200 }
+    }
+}

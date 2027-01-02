@@ -3944,6 +3944,28 @@ constexpr int kMaxFrameTaskHooks = 16;
 void add_frame_task_hook(void (*run)());
 void run_frame_tasks();
 
+// Whether any of an item can be seen: shown (effective_visible()), not
+// see-through to nothing (an opacity of 0 on it or on anything holding it),
+// and not wholly outside something that clips it or outside its window -- a
+// page of a SwipeView that is not the one up, a row scrolled out of a list.
+// `visible` alone says none of the last two, and a control that moves by
+// itself (a BusyIndicator, an indeterminate ProgressBar, a Skeleton) kept the
+// whole screen drawing sixty times a second where nobody could see it
+// (controls audit 2027-01-01g). Under a rotation, a scale or a `transform:`
+// the frames say too little, and the answer is yes.
+//
+// watch() has `told` called when the answer changes -- looked at as every
+// frame ends, so with the places this frame's layout gave -- and once at the
+// first look if it is false; forget() before `ctx` goes away. The controls'
+// SightProbe (controls/common/sight_probe.dil) is what calls these.
+namespace sight {
+typedef void (*ToldFn)(void* ctx, bool seen);
+bool seen(const Item& item);
+void watch(Item* item, ToldFn told, void* ctx);
+void forget(void* ctx);
+void look();   // dil::end()'s
+} // namespace sight
+
 // The trees of the app's other windows (a Window element's, a popup's own
 // OS window) laid out from inside the screen's build, each at its window's
 // scale and size: what a binding reads of their geometry is then settled by

@@ -228,6 +228,12 @@ $probes = @(
     # the grid, the wheel on a wrapping Dial, a clicked SpinBox's ring, a
     # TextArea's padding, a ComboBox's floating label.
     'controls-1231b|fix-probe.dil|fix_probe_dtest.cpp',
+    # Fix0101e -- the eighth controls audit, 2027-01-01 (tests\regress\controls-0101e):
+    # a BottomSheet's first opening slides, whole-dp heights of CheckBox,
+    # RadioButton and ToolButton, what moves by itself at rest out of sight, a
+    # focused read-only field at rest, a tint and an outline written alone, a
+    # finger going up from a Dial's middle scrolling the page.
+    'controls-0101e|fix-0101e-probe.dil|fix_0101e_probe_dtest.cpp',
     # Mirror1112 -- controls under LayoutMirroring and in a right-to-left
     # language against the reference controls, 2026-11-12: a control is mirrored when
     # its layout is, and a popup's layout takes the language's direction.

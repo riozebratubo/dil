@@ -262,6 +262,12 @@ BottomSheet : ControlBase {
     // ---- moving it --------------------------------------------------------
 
     property int dil_at: -1   // the detent it rests at, or is heading for
+    // Told to open before it had any room to open into (it has no height of
+    // its own until it first takes the overlay): the refit that brings the
+    // room slides to the detent instead of writing it. The first open() of
+    // every sheet jumped to its height in one frame (controls audit
+    // 2027-01-01g).
+    property bool dil_owesSlide: false
     NumberAnimation {
         id: slide
         target: control
@@ -296,6 +302,7 @@ BottomSheet : ControlBase {
         // Shutting a sheet that is not up takes no layer: a modal one held
         // the whole screen with nothing on it.
         if n >= 0 || control.sheetHeight > 0.5 { control.dil_hold() }
+        control.dil_owesSlide = n >= 0 && control.detentHeight(n) < 0.5
         control.dil_slideTo(n < 0 ? 0 : control.detentHeight(n))
     }
     function open() {
@@ -323,7 +330,8 @@ BottomSheet : ControlBase {
     }
     function dil_refit() {
         if control.dil_at >= 0 && !control.dil_dragging {
-            if slide.running {
+            if slide.running || control.dil_owesSlide {
+                if control.detentHeight(control.dil_at) >= 0.5 { control.dil_owesSlide = false }
                 control.dil_slideTo(control.detentHeight(control.dil_at))
             } else {
                 control.sheetHeight = control.detentHeight(control.dil_at)

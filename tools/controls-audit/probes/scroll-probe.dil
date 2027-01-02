@@ -1,0 +1,137 @@
+// Controls audit (eighth): controls inside something that scrolls. A finger
+// or a wheel that starts on a control: who moves, the control, the scroller,
+// or both (scroll_probe_dtest.cpp prints each; it asserts nothing).
+ScrollProbe : Item {
+    id: root
+    width: 900
+    height: 1200
+
+    property real scrollY: flick.contentY
+    property int  pageIndex: pages.currentIndex
+    property real pagePos: pages.position
+
+    property int  btnClicks: 0
+    property bool btnPressed: btn.pressed
+    property bool btnHovered: btn.hovered
+    property real slValue: sl.value
+    property bool slPressed: sl.pressed
+    property bool slHovered: sl.hovered
+    property real vslValue: vsl.value
+    property real rsFirst: rs.first.value
+    property bool swChecked: sw.checked
+    property bool swHovered: sw.hovered
+    property bool chkChecked: chk.checked
+    property bool chkHovered: chk.hovered
+    property real dialValue: dl.value
+    property int  spinValue: spin.value
+    property int  comboIndex: combo.currentIndex
+    property bool comboOpen: combo.opened
+    property int  tumblerIndex: tumbler.currentIndex
+    property real swipePos: sdel.swipe.position
+    property int  swipeClicks: 0
+    property bool tfFocus: tf.activeFocus
+    property int  tfCursor: tf.cursorPosition
+    property string tfSelected: tf.selectedText
+    property string taText: ta.text
+    property bool taFocus: ta.activeFocus
+    property int  segIndex: seg.currentIndex
+    property int  tabIndex: tabs.currentIndex
+    property int  delClicks: 0
+    property bool delHovered: idel.hovered
+    property int  radioClicks: 0
+    property bool tbHovered: tb.hovered
+    property int  tbClicks: 0
+    property real pageSlValue: pageSl.value
+    property real pageRsFirst: pageRs.first.value
+    property bool pageSwChecked: pageSw.checked
+    property real pageSwipePos: pageDel.swipe.position
+    property int  pageTumbler: pageTum.currentIndex
+    property int  innerIndex: innerTabs.currentIndex
+
+    function scrollTo(y: real) { flick.contentY = y }
+    function pageTo(i: int) { pages.currentIndex = i }
+    function focusOn(n: int) {
+        if n == 0 { sl.forceActiveFocus() }
+        else if n == 1 { spin.forceActiveFocus() }
+        else if n == 2 { combo.forceActiveFocus() }
+        else if n == 3 { tumbler.forceActiveFocus() }
+        else if n == 4 { dl.forceActiveFocus() }
+        else if n == 5 { tabs.forceActiveFocus() }
+        else if n == 6 { ta.forceActiveFocus() }
+        else if n == 7 { tf.forceActiveFocus() }
+        else if n == 8 { btn.forceActiveFocus() }
+    }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Flickable {
+        id: flick
+        x: 0
+        y: 0
+        width: 440
+        height: 1200
+        contentHeight: 2400
+        clip: true
+
+        Item {
+            width: 440
+            height: 2400
+
+            Button { id: btn; x: 20; y: 20; width: 300; text: "Button"; onClicked: { root.btnClicks = root.btnClicks + 1 } }
+            Slider { id: sl; x: 20; y: 90; width: 300; from: 0; to: 100; value: 50 }
+            RangeSlider { id: rs; x: 20; y: 150; width: 300; from: 0; to: 100; first.value: 25; second.value: 75 }
+            Switch { id: sw; x: 20; y: 210; text: "Switch" }
+            CheckBox { id: chk; x: 200; y: 210; text: "Check" }
+            Dial { id: dl; x: 20; y: 270; from: 0; to: 100; value: 50 }
+            Slider { id: vsl; x: 260; y: 270; height: 160; orientation: Dil.Vertical; from: 0; to: 100; value: 50 }
+            SpinBox { id: spin; x: 20; y: 450; value: 5 }
+            ComboBox { id: combo; x: 200; y: 450; width: 200; model: ["One", "Two", "Three", "Four"] }
+            Tumbler { id: tumbler; x: 20; y: 520; model: 20; currentIndex: 10 }
+            SwipeDelegate { id: sdel; x: 160; y: 540; width: 260; text: "Swipe me"; onClicked: { root.swipeClicks = root.swipeClicks + 1 } }
+            ItemDelegate { id: idel; x: 160; y: 610; width: 260; text: "Row"; onClicked: { root.delClicks = root.delClicks + 1 } }
+            TextField { id: tf; x: 20; y: 740; width: 300; text: "Some words to select here" }
+            TextArea { id: ta; x: 20; y: 810; width: 300; height: 90; text: "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten" }
+            SegmentedButton { id: seg; x: 20; y: 920; options: ["One", "Two", "Three"]; currentIndex: 0 }
+            TabBar {
+                id: tabs
+                x: 20
+                y: 990
+                width: 300
+                TabButton { text: "One" }
+                TabButton { text: "Two" }
+                TabButton { text: "Three" }
+            }
+            RadioButton { id: radio; x: 20; y: 1060; text: "Radio"; onClicked: { root.radioClicks = root.radioClicks + 1 } }
+            TextArea { id: taShort; x: 20; y: 1110; width: 300; height: 70; text: "short" }
+            ToolButton { id: tb; x: 200; y: 1060; text: "Tool"; onClicked: { root.tbClicks = root.tbClicks + 1 } }
+        }
+    }
+
+    // Pages that turn sideways, with controls that also move sideways.
+    SwipeView {
+        id: pages
+        x: 460
+        y: 0
+        width: 420
+        height: 520
+        Item {
+            Slider { id: pageSl; x: 20; y: 20; width: 300; from: 0; to: 100; value: 50 }
+            RangeSlider { id: pageRs; x: 20; y: 80; width: 300; from: 0; to: 100; first.value: 25; second.value: 75 }
+            Switch { id: pageSw; x: 20; y: 140; text: "Switch" }
+            SwipeDelegate { id: pageDel; x: 20; y: 200; width: 300; text: "Swipe me" }
+            Tumbler { id: pageTum; x: 20; y: 270; model: 20; currentIndex: 10 }
+            TabBar {
+                id: innerTabs
+                x: 170
+                y: 290
+                width: 240
+                TabButton { text: "A" }
+                TabButton { text: "B" }
+                TabButton { text: "C" }
+            }
+            Label { x: 170; y: 380; text: "plain ground" }
+        }
+        Item { Label { x: 20; y: 20; text: "second" } }
+        Item { Label { x: 20; y: 20; text: "third" } }
+    }
+}

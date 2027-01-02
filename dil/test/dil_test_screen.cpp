@@ -4,6 +4,7 @@
 
 #include "dil/render/dil_font.h"
 #include "dil/runtime/dil_after.h"
+#include "dil/runtime/dil_text_edit.h"
 
 namespace dil {
 namespace test {
@@ -92,6 +93,9 @@ ScreenHost::ScreenHost(const ScreenOptions& opts)
     prepare_screen(opts_.scale);
     // This screen's clock is its own: its first frame is the program's first.
     dil::reset_frame_origin();
+    // ...and so is its editors' clipboard: a test's copy and paste stay out
+    // of the system's (dil_text_edit.h).
+    dil::clipboard::set_private(true);
 }
 
 ScreenHost::~ScreenHost()

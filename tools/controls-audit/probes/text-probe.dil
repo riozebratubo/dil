@@ -1,0 +1,139 @@
+// Controls audit (eighth): the controls that take typing, side by side --
+// what each holds and says after the same keys (text_probe_dtest.cpp prints
+// it; it asserts nothing).
+TextProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property string tfText: tf.text
+    property string tfSel: tf.selectedText
+    property int    tfCursor: tf.cursorPosition
+    property bool   tfFocus: tf.activeFocus
+    property int    tfEdited: 0
+    property int    tfAccepted: 0
+    property int    tfFinished: 0
+    property int    tfChanged: 0
+    property bool   tfUndo: tf.canUndo
+
+    property string taText: ta.text
+    property string taSel: ta.selectedText
+    property bool   taFocus: ta.activeFocus
+    property int    taEdited: 0
+    property int    taFinished: 0
+    property int    taLines: ta.lineCount
+
+    property string pwText: pw.text
+    property string pwShown: pw.displayText
+    property string maxText: mx.text
+    property string roText: ro.text
+    property bool   roFocus: ro.activeFocus
+    property string roSel: ro.selectedText
+    property string numText: num.text
+    property bool   numOk: num.acceptableInput
+    property string maskText: mask.text
+
+    property int    spinValue: spin.value
+    property string spinShown: spin.displayText
+    property bool   spinFocus: spin.activeFocus
+    property int    spinModified: 0
+    property int    plainValue: plain.value
+    property bool   plainFocus: plain.activeFocus
+    property bool   plainRing: plain.visualFocus
+
+    property string comboEdit: combo.editText
+    property int    comboIndex: combo.currentIndex
+    property string comboText: combo.currentText
+    property bool   comboOpen: combo.opened
+    property int    comboAccepted: 0
+    property int    comboActivated: 0
+
+    property string acText: ac.text
+    property bool   acOpen: ac.opened
+    property int    acCount: ac.count
+    property int    acHi: ac.highlightedIndex
+    property int    acAccepted: 0
+    property int    acActivated: 0
+    property int    acEdited: 0
+    property int    acFinished: 0
+
+    property int    okClicks: 0
+    property bool   okFocus: ok.activeFocus
+
+    function focusOn(n: int) {
+        if n == 0 { tf.forceActiveFocus() }
+        else if n == 1 { ta.forceActiveFocus() }
+        else if n == 2 { pw.forceActiveFocus() }
+        else if n == 3 { mx.forceActiveFocus() }
+        else if n == 4 { ro.forceActiveFocus() }
+        else if n == 5 { spin.forceActiveFocus() }
+        else if n == 6 { combo.forceActiveFocus() }
+        else if n == 7 { ac.forceActiveFocus() }
+        else if n == 8 { num.forceActiveFocus() }
+        else if n == 9 { mask.forceActiveFocus() }
+        else if n == 10 { plain.forceActiveFocus() }
+        else if n == 11 { ok.forceActiveFocus() }
+    }
+    function setTf(t: string) { tf.text = t }
+    function setTa(t: string) { ta.text = t }
+    function setSpin(v: int) { spin.value = v }
+    function setAc(t: string) { ac.text = t }
+    function setCombo(i: int) { combo.currentIndex = i }
+    function roOff() { ro.readOnly = false }
+    function tfOff() { tf.enabled = false }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    TextField {
+        id: tf
+        x: 20
+        y: 20
+        width: 300
+        placeholderText: "Name"
+        onTextEdited: { root.tfEdited = root.tfEdited + 1 }
+        onAccepted: { root.tfAccepted = root.tfAccepted + 1 }
+        onEditingFinished: { root.tfFinished = root.tfFinished + 1 }
+        onTextChanged: { root.tfChanged = root.tfChanged + 1 }
+    }
+    TextArea {
+        id: ta
+        x: 20
+        y: 100
+        width: 300
+        height: 120
+        placeholderText: "Notes"
+        onTextEdited: { root.taEdited = root.taEdited + 1 }
+        onEditingFinished: { root.taFinished = root.taFinished + 1 }
+    }
+    TextField { id: pw; x: 20; y: 240; width: 300; echoMode: "Password"; placeholderText: "Password" }
+    TextField { id: mx; x: 20; y: 320; width: 300; maximumLength: 5; placeholderText: "Five" }
+    TextField { id: ro; x: 20; y: 400; width: 300; readOnly: true; text: "Read only words" }
+    TextField { id: num; x: 20; y: 480; width: 300; validator: IntValidator { bottom: 10; top: 99 }; placeholderText: "10..99" }
+    TextField { id: mask; x: 20; y: 560; width: 300; inputMask: "99:99" }
+
+    SpinBox { id: spin; x: 360; y: 20; from: 10; to: 200; value: 50; editable: true; onValueModified: { root.spinModified = root.spinModified + 1 } }
+    SpinBox { id: plain; x: 360; y: 100; from: 0; to: 99; value: 5 }
+    ComboBox {
+        id: combo
+        x: 360
+        y: 180
+        width: 260
+        editable: true
+        model: ["Apple", "Apricot", "Banana", "Cherry"]
+        onAccepted: { root.comboAccepted = root.comboAccepted + 1 }
+        onActivated: { root.comboActivated = root.comboActivated + 1 }
+    }
+    AutocompleteField {
+        id: ac
+        x: 360
+        y: 260
+        width: 260
+        placeholderText: "Fruit"
+        model: ["Apple", "Apricot", "Banana", "Cherry"]
+        onAccepted: { root.acAccepted = root.acAccepted + 1 }
+        onActivated: { root.acActivated = root.acActivated + 1 }
+        onTextEdited: { root.acEdited = root.acEdited + 1 }
+        onEditingFinished: { root.acFinished = root.acFinished + 1 }
+    }
+    Button { id: ok; x: 360; y: 560; text: "OK"; onClicked: { root.okClicks = root.okClicks + 1 } }
+}

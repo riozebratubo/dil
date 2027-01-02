@@ -1,0 +1,169 @@
+// Controls audit (eighth): does the screen come to rest? After each thing a
+// person does to a control, how many frames until nothing asks for another
+// (rest_probe_dtest.cpp prints it; "never" is a screen that keeps drawing).
+RestProbe : Item {
+    id: root
+    width: 900
+    height: 900
+
+    property bool busyRun: false
+    property bool busyShown: true
+    property bool groupShown: true
+    property bool innerRun: false
+    property bool barRun: false
+    property bool barShown: true
+    property bool loadRun: false
+    property bool loadShown: true
+    property bool skelRun: false
+    property bool skelShown: true
+    property bool pageBusy: false
+    property bool stackBusy: false
+    property bool farBusy: false
+    property bool clearBusy: false
+
+    property bool comboOpen: combo.opened
+    property bool menuOpen: menu.opened
+    property bool dlgOpen: dlg.opened
+    property bool drawerOpen: drawer.opened
+    property bool sheetOpen: sheet.opened
+    property real sheetH: sheet.sheetHeight
+    property real drawerPos: drawer.position
+
+    // Written from the test between frames, so that the very next frame is the first of the slide.
+    property int cmd: 0
+    onCmdChanged: {
+        if root.cmd == 1 { sheet.open() }
+        else if root.cmd == 2 { sheet.close() }
+        else if root.cmd == 3 { drawer.open() }
+        else if root.cmd == 4 { drawer.close() }
+        else if root.cmd == 5 { dlg.open() }
+        else if root.cmd == 6 { dlg.close() }
+        else if root.cmd == 7 { menu.open() }
+        else if root.cmd == 8 { menu.close() }
+    }
+    property real dlgOpacity: dlg.opacity
+    function farTo(y: real) { far.contentY = y }
+    function pageTo(i: int) { pages.currentIndex = i }
+    function clearTo(o: real) { clearBox.opacity = o }
+    function openMenu() { menu.open() }
+    function closeMenu() { menu.close() }
+    function openDlg() { dlg.open() }
+    function closeDlg() { dlg.close() }
+    function openDrawer() { drawer.open() }
+    function closeDrawer() { drawer.close() }
+    function openSheet() { sheet.open() }
+    function closeSheet() { sheet.close() }
+    function toast() { toasts.show("Saved", 1500) }
+    function pushPage() { stack.push(second) }
+    function focusOn(n: int) {
+        if n == 0 { btn.forceActiveFocus() }
+        else if n == 1 { sl.forceActiveFocus() }
+        else if n == 2 { tf.forceActiveFocus() }
+        else if n == 3 { ro.forceActiveFocus() }
+    }
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    Button { id: btn; x: 20; y: 20; text: "Button"; ToolTip.visible: btn.hovered; ToolTip.text: "A tip"; ToolTip.delay: 0 }
+    Switch { id: sw; x: 160; y: 20; text: "Switch" }
+    CheckBox { id: chk; x: 320; y: 20; text: "Check" }
+    RadioButton { id: radio; x: 460; y: 20; text: "Radio" }
+    Slider { id: sl; x: 20; y: 90; width: 300; from: 0; to: 100; value: 50 }
+    SpinBox { id: spin; x: 360; y: 90; value: 5 }
+    TabBar {
+        id: tabs
+        x: 20
+        y: 160
+        width: 300
+        TabButton { text: "One" }
+        TabButton { id: tab2; text: "Two" }
+    }
+    SegmentedButton { id: seg; x: 360; y: 160; options: ["One", "Two", "Three"]; currentIndex: 0 }
+    ComboBox { id: combo; x: 20; y: 230; width: 200; model: ["One", "Two", "Three"] }
+    DelayButton { id: delay; x: 260; y: 230; text: "Hold"; delay: 2000 }
+    TextField { id: tf; x: 20; y: 310; width: 200; text: "Field" }
+    TextField { id: ro; x: 260; y: 310; width: 200; text: "Read only"; readOnly: true }
+    Dial { id: dl; x: 500; y: 230; from: 0; to: 100; value: 50 }
+    Tumbler { id: tumbler; x: 660; y: 20; model: 20; currentIndex: 10 }
+    RangeSlider { id: rs; x: 20; y: 390; width: 300; from: 0; to: 100; first.value: 25; second.value: 75 }
+    PageIndicator { id: dots; x: 360; y: 390; count: 5; currentIndex: 1; interactive: true }
+    ItemDelegate { id: idel; x: 500; y: 390; width: 200; text: "Row" }
+    ProgressBar { id: still; x: 20; y: 450; width: 300; value: 0.4 }
+
+    // The ones that move by themselves.
+    BusyIndicator { id: busy; x: 20; y: 480; running: root.busyRun; visible: root.busyShown }
+    Item {
+        x: 100
+        y: 480
+        width: 60
+        height: 60
+        visible: root.groupShown
+        BusyIndicator { id: inner; running: root.innerRun }
+    }
+    ProgressBar { id: bar; x: 200; y: 500; width: 200; indeterminate: root.barRun; visible: root.barShown }
+    LoadingIndicator { id: load; x: 440; y: 480; running: root.loadRun; visible: root.loadShown }
+    Skeleton { id: skel; x: 540; y: 480; width: 200; height: 60; running: root.skelRun; visible: root.skelShown }
+
+    // A page that is not the one shown, a page under another, and one scrolled out of sight.
+    SwipeView {
+        id: pages
+        x: 20
+        y: 580
+        width: 200
+        height: 100
+        Item { Label { text: "first" } }
+        Item { BusyIndicator { running: root.pageBusy } }
+    }
+    StackView {
+        id: stack
+        x: 260
+        y: 580
+        width: 200
+        height: 100
+        Item { id: first; BusyIndicator { running: root.stackBusy } }
+        Item { id: second; Rectangle { anchors.fill: parent; color: Theme.window } }
+    }
+    Flickable {
+        id: far
+        x: 500
+        y: 580
+        width: 200
+        height: 100
+        contentHeight: 1000
+        clip: true
+        Item {
+            width: 200
+            height: 1000
+            BusyIndicator { y: 800; running: root.farBusy }
+        }
+    }
+    Item {
+        x: 740
+        y: 580
+        width: 100
+        height: 100
+        id: clearBox
+        opacity: 0
+        BusyIndicator { running: root.clearBusy }
+    }
+
+    Menu {
+        id: menu
+        MenuItem { text: "Copy" }
+        MenuItem { text: "Paste" }
+    }
+    Dialog {
+        id: dlg
+        title: "A dialog"
+        Label { text: "Words" }
+    }
+    BottomSheet {
+        id: sheet
+        Label { text: "A sheet"; height: 200 }
+    }
+    Drawer {
+        id: drawer
+        Label { text: "A drawer" }
+    }
+    ToastManager { id: toasts; anchors.fill: parent }
+}

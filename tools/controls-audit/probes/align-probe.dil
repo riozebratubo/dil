@@ -1,0 +1,55 @@
+// Controls audit (eighth): the controls a form puts side by side, in one row
+// centred on a line. align_probe_dtest.cpp prints each one's height, where
+// its text sits against the row's middle, its letters' size and how far in
+// from its edge they start: a style's controls should agree with each other.
+AlignProbe : Item {
+    id: root
+    width: 1400
+    height: 500
+
+    Rectangle { anchors.fill: parent; color: Theme.window }
+
+    // The row's middle, drawn, for the picture.
+    Rectangle { x: 0; y: 100; width: 1400; height: 1; color: "#ff000040" }
+
+    Row {
+        id: line
+        x: 10
+        y: 40
+        height: 120
+        spacing: 10
+        Label { id: c_label; anchors.verticalCenter: parent.verticalCenter; text: "Hg0" }
+        Button { id: c_button; anchors.verticalCenter: parent.verticalCenter; text: "Hg1" }
+        Button { id: c_flat; anchors.verticalCenter: parent.verticalCenter; text: "Hg2"; flat: true }
+        ToolButton { id: c_tool; anchors.verticalCenter: parent.verticalCenter; text: "Hg3" }
+        TextField { id: c_field; anchors.verticalCenter: parent.verticalCenter; width: 100; text: "Hg4" }
+        ComboBox { id: c_combo; anchors.verticalCenter: parent.verticalCenter; width: 120; model: ["Hg5", "b"] }
+        SpinBox { id: c_spin; anchors.verticalCenter: parent.verticalCenter; value: 66 }
+        CheckBox { id: c_check; anchors.verticalCenter: parent.verticalCenter; text: "Hg7" }
+        RadioButton { id: c_radio; anchors.verticalCenter: parent.verticalCenter; text: "Hg8" }
+        Switch { id: c_switch; anchors.verticalCenter: parent.verticalCenter; text: "Hg9" }
+        DelayButton { id: c_delay; anchors.verticalCenter: parent.verticalCenter; text: "HgA" }
+        SegmentedButton { id: c_seg; anchors.verticalCenter: parent.verticalCenter; options: ["HgB", "HgC"] }
+    }
+
+    // A second row: the fields with a label that floats, an editable box, a
+    // field with nothing in it, and the rows a list is made of.
+    Row {
+        id: line2
+        x: 10
+        y: 200
+        height: 120
+        spacing: 10
+        TextField { id: d_field; anchors.verticalCenter: parent.verticalCenter; width: 120; text: "Hg4"; placeholderText: "Name"; floatingLabel: true }
+        ComboBox { id: d_combo; anchors.verticalCenter: parent.verticalCenter; width: 140; model: ["Hg5", "b"]; placeholderText: "Name"; floatingLabel: true }
+        ComboBox { id: d_edit; anchors.verticalCenter: parent.verticalCenter; width: 140; model: ["Hg6", "b"]; editable: true }
+        SpinBox { id: d_spin; anchors.verticalCenter: parent.verticalCenter; value: 66; editable: true }
+        AutocompleteField { id: d_auto; anchors.verticalCenter: parent.verticalCenter; width: 120; text: "Hg7" }
+        TextArea { id: d_area; anchors.verticalCenter: parent.verticalCenter; width: 120; text: "Hg8" }
+        ItemDelegate { id: d_item; anchors.verticalCenter: parent.verticalCenter; width: 110; text: "Hg9" }
+        CheckDelegate { id: d_checkd; anchors.verticalCenter: parent.verticalCenter; width: 130; text: "HgA" }
+        SwipeDelegate { id: d_swipe; anchors.verticalCenter: parent.verticalCenter; width: 110; text: "HgB" }
+        MenuItem { id: d_menu; anchors.verticalCenter: parent.verticalCenter; width: 110; text: "HgC" }
+        TabButton { id: d_tab; anchors.verticalCenter: parent.verticalCenter; text: "HgD" }
+    }
+}

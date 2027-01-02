@@ -4646,8 +4646,109 @@ Frame begin_region(Rect r, float scale, input::Session* session)
     return begin_common(r, scale, session);
 }
 
+//-----------------------------------------------------------------------------
+// dil::sight (dil.h)
+//-----------------------------------------------------------------------------
+
+namespace sight {
+
+namespace {
+struct Watch
+{
+    Item*  item;
+    ToldFn told;
+    void*  ctx;
+    bool   seen;
+};
+std::vector<Watch>& watches()
+{
+    static std::vector<Watch> v;
+    return v;
+}
+} // namespace
+
+bool seen(const Item& item)
+{
+    if (!item.effective_visible())
+        return false;
+    bool        turned = false;
+    const Item* top    = &item;
+    for (const Item* it = &item; it; it = it->parent)
+    {
+        if (it->opacity <= 0.0f)
+            return false;
+        if (it->transformed())
+            turned = true;
+        top = it;
+    }
+    const Rect r = item.frame;
+    // Not placed yet, or drawn somewhere its frame does not say.
+    if (turned || r.w <= 0.0f || r.h <= 0.0f)
+        return true;
+    for (const Item* it = item.parent; it; it = it->parent)
+    {
+        // What clips, and the tree's root: its window.
+        if (!it->clips() && it != top)
+            continue;
+        const Rect& c = it->frame;
+        if (c.w <= 0.0f || c.h <= 0.0f)
+            continue;
+        if (r.x >= c.x + c.w || r.x + r.w <= c.x || r.y >= c.y + c.h || r.y + r.h <= c.y)
+            return false;
+    }
+    return true;
+}
+
+void watch(Item* item, ToldFn told, void* ctx)
+{
+    if (!item || !told)
+        return;
+    for (Watch& w : watches())
+        if (w.ctx == ctx)
+        {
+            w.item = item;
+            w.told = told;
+            return;
+        }
+    watches().push_back({ item, told, ctx, true });
+}
+
+void forget(void* ctx)
+{
+    std::vector<Watch>& v = watches();
+    for (size_t i = v.size(); i-- > 0;)
+        if (v[i].ctx == ctx)
+            v.erase(v.begin() + (ptrdiff_t)i);
+}
+
+void look()
+{
+    std::vector<Watch>& v = watches();
+    bool told_any = false;
+    // By index: what is told writes a property, and must not be trusted to
+    // leave the list alone.
+    for (size_t i = 0; i < v.size(); ++i)
+    {
+        const bool now = seen(*v[i].item);
+        if (now == v[i].seen)
+            continue;
+        v[i].seen = now;
+        const ToldFn told = v[i].told;
+        void* const  ctx  = v[i].ctx;
+        told(ctx, now);
+        told_any = true;
+    }
+    // What was told wrote a property between two builds: the next one reads it.
+    if (told_any)
+        want_next_frame();
+}
+
+} // namespace sight
+
 void end(Frame& f)
 {
+    // Who can be seen, with the places this frame gave them (dil::sight).
+    sight::look();
     const double end_t0 = phase_clock_ms();
     struct EndTimer
     {

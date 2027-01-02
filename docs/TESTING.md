@@ -821,7 +821,14 @@ those, use `dil::test::wait()`/`wait_until()` from step 3, not `advance()`.
 A control that never goes idle, such as a running `BusyIndicator` or an
 indeterminate `ProgressBar`, makes `settle()` spin to its cap and fail. Use
 `s.frames(n)` there. It's still deterministic, because the animation runs on
-the virtual clock.
+the virtual clock. (One that is running where nothing of it can be seen --
+scrolled out of a clipping view, on a `SwipeView` page not shown -- is idle.)
+
+A `Screen`'s text fields copy to and paste from a clipboard of the test
+process's own, not the system's: `Ctrl+C` in a test leaves what you had
+copied alone, and no other program's clipboard reaches a test.
+`dil::clipboard::private_text()` (`dil/runtime/dil_text_edit.h`) is what was
+last copied, to check or to set before a paste.
 
 **A host draws fewer frames than a test.** The actions above run a few frames
 each, and `advance()` one every 60th of a second. A real host draws one frame

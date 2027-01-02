@@ -22,14 +22,41 @@ namespace dil {
 namespace {
 // Whether there is text to offer to paste, asked of the host without reading it where the host can (iOS: no "allow paste" prompt
 // on every focus); read as before elsewhere.
+bool g_private_clip = false;
+
+// The editors' clipboard: the system's, or the process's own (clipboard::set_private).
+std::string clip_get()
+{
+    return g_private_clip ? clipboard::private_text() : clipboard_text();
+}
+void clip_put(const std::string& text)
+{
+    if (g_private_clip)
+        clipboard::private_text() = text;
+    else
+        set_clipboard_text(text);
+}
+
 bool clip_has_text()
 {
+    if (g_private_clip)
+        return !clipboard::private_text().empty();
     bool has = false;
     if (clipboard::has_text_known(has))
         return has;
     return !clipboard_text().empty();
 }
 } // namespace
+
+namespace clipboard {
+void set_private(bool on) { g_private_clip = on; }
+bool is_private() { return g_private_clip; }
+std::string& private_text()
+{
+    static std::string text;
+    return text;
+}
+} // namespace clipboard
 
 namespace {
 
@@ -1525,7 +1552,7 @@ void TextInput::copy()
 {
     if (echo_mode != EchoMode::Normal || !buf_.has_selection())
         return;
-    set_clipboard_text(replaced_for_clipboard(selected_text(), copy_replace));
+    clip_put(replaced_for_clipboard(selected_text(), copy_replace));
 }
 
 void TextInput::cut()
@@ -1540,7 +1567,7 @@ void TextInput::paste()
 {
     if (read_only)
         return;
-    const std::u32string s = clean(utf32_of(clipboard_text()));
+    const std::u32string s = clean(utf32_of(clip_get()));
     if (!s.empty())
         edit(buf_.sel_start(), buf_.sel_end(), s, false, false);
 }
@@ -2319,14 +2346,17 @@ void TextInput::tick(const Ctx& c)
         // as often: asking for its own as well woke a screen at rest with a
         // focused field three times a second instead of two. Only a field
         // with no caret to blink asks for it.
+        // One that is read only has no caret and can paste nothing
+        // (can_paste()): it asks for no frame at all. It asked for the look
+        // at the clipboard, once a second for as long as it had the focus --
+        // a SpinBox's number after a click on it, a read-only field (controls
+        // audit 2027-01-01g).
         if (!read_only)
             want_frame_at(blink_from_ + (floor((c.time - blink_from_) / kBlinkHalf) + 1.0) * kBlinkHalf);
-        else
-            want_frame_at(pasted_look_ + kPasteLook);
     }
 
     const bool focused = active_focus();
-    if (focused && c.time - pasted_look_ >= kPasteLook)
+    if (focused && !read_only && c.time - pasted_look_ >= kPasteLook)
     {
         pasted_look_ = c.time;
         can_paste_   = clip_has_text();
@@ -3070,7 +3100,7 @@ void TextInput::menu_do(MenuAction action)
     case MenuAction::Cut:
         if (echo_mode == EchoMode::Normal && buf_.has_selection() && !read_only)
         {
-            set_clipboard_text(replaced_for_clipboard(selected_text(), copy_replace));
+            clip_put(replaced_for_clipboard(selected_text(), copy_replace));
             edit(buf_.sel_start(), buf_.sel_end(), std::u32string(), false, true);
         }
         hide_grips();
@@ -3083,7 +3113,7 @@ void TextInput::menu_do(MenuAction action)
         return;
     case MenuAction::Paste:
     {
-        const std::u32string s = clean(utf32_of(clipboard_text()));
+        const std::u32string s = clean(utf32_of(clip_get()));
         if (!s.empty())
             edit(buf_.sel_start(), buf_.sel_end(), s, false, true);
         hide_grips();
